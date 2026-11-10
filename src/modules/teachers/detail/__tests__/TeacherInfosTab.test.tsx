@@ -59,6 +59,13 @@ describe("TeacherInfosTab", () => {
     expect(screen.getByRole("button", { name: "Réinitialiser le mot de passe" })).toBeInTheDocument()
   })
 
+  it("garde la zone de réinitialisation du mot de passe visible en mode édition", async () => {
+    renderTab()
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier" }))
+    await screen.findByRole("button", { name: "Enregistrer" })
+    expect(screen.getByRole("button", { name: "Réinitialiser le mot de passe" })).toBeInTheDocument()
+  })
+
   it("cache « Modifier » sans permission d'édition", async () => {
     renderTab({ canEditTeacher: false })
     await screen.findByText("180 000 FCFA")

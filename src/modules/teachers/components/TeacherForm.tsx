@@ -508,7 +508,7 @@ export default function TeacherForm({
                     />
                   </FormControl>
                   </AdornedInput>
-                <p className="text-xs text-muted-foreground">Format attendu : 225 suivi de 10 chiffres.</p>
+                <p className="text-xs text-muted-foreground">Format attendu : 10 chiffres suivant +225.</p>
                 <FormMessage />
               </FormItem>
             )}

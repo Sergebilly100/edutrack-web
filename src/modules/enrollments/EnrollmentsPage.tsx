@@ -463,7 +463,7 @@ export default function EnrollmentsPage() {
     <TourGuide steps={enrollmentsTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
     <PageLayout
       title="Inscriptions"
-      subtitle={selectedTab === "re-enrollment" ? "Suivez les élèves à traiter et ceux déjà réinscrits." : selectedYear ? `Dossiers de l’année ${selectedYear.label}.` : "Consultez les inscriptions de l’année en cours."}
+      subtitle={selectedTab === "re-enrollment" ? "Suivez les élèves à traiter et ceux déjà réinscrits." : selectedYear ? `Dossiers de l’année scolaire ${selectedYear.label}.` : "Consultez les inscriptions de l’année en cours."}
       actions={
         hasPermission("enrollments.create") ? (
           <Button asChild data-tour="enrollments-new-btn">
@@ -515,7 +515,7 @@ export default function EnrollmentsPage() {
           <div className="space-y-4 rounded-lg border bg-card p-4" data-tour="enrollments-filters">
             <div className="flex flex-wrap items-center justify-between gap-2">
               {selectedYear
-                ? <p className="text-sm font-medium" aria-label={`Année scolaire affichée : ${selectedYear.label}`}>Année {selectedYear.label}</p>
+                ? <p className="text-sm font-medium" aria-label={`Année scolaire affichée : ${selectedYear.label}`}>Année scolaire : {selectedYear.label}</p>
                 : <p className="text-sm text-muted-foreground">Aucune année scolaire active</p>}
               {hasPermission("students.view")
                 ? <Button asChild variant="link" className="min-h-12 px-0"><Link to="/students/history">Dossiers des années passées</Link></Button>

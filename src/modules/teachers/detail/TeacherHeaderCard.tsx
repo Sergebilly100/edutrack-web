@@ -69,7 +69,7 @@ export function TeacherHeaderCard({ teacher, canToggleBlocked, canEditTeacher, i
         {canToggleBlocked ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" className="min-h-11 shrink-0">
+              <Button type="button" variant="outline" className="min-h-11 shrink-0" data-tour="teacher-detail-actions">
                 Actions
                 <ChevronDown className="ml-2 h-4 w-4" aria-hidden="true" />
               </Button>

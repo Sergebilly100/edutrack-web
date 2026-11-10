@@ -193,9 +193,34 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
   const accountLabel = !teacher.isActive ? "Inactif" : teacher.isBlocked ? "Bloqué" : "Actif"
   const accountTone = !teacher.isActive ? "neutral" : teacher.isBlocked ? "danger" : "success"
 
+  const accountCard = (
+        <Card data-tour="teacher-detail-account">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-lg">Compte</CardTitle>
+            <StatusPill tone={accountTone}>{accountLabel}</StatusPill>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {canResetTeacherPassword ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Génère un mot de passe temporaire {hasEmail ? `envoyé à ${teacher.email}` : "(aucun email renseigné : il sera affiché à l'écran)"}.
+                  Le professeur devra le changer à sa prochaine connexion.
+                </p>
+                <Button type="button" variant="outline" className="min-h-11" disabled={resetPasswordMutation.isPending} onClick={() => setResetConfirmOpen(true)}>
+                  {resetPasswordMutation.isPending ? "Réinitialisation..." : "Réinitialiser le mot de passe"}
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">Votre poste ne permet pas de réinitialiser le mot de passe.</p>
+            )}
+          </CardContent>
+        </Card>
+  )
+
   return (
     <div className="space-y-4" data-tour="teacher-detail-infos-form">
       {editing && canEditTeacher ? (
+        <>
         <Card className="border-primary">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle className="text-lg">Modifier les informations</CardTitle>
@@ -234,6 +259,8 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
             />
           </CardContent>
         </Card>
+          {accountCard}
+        </>
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -291,27 +318,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
               </CardContent>
             </Card>
 
-            <Card data-tour="teacher-detail-account">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                <CardTitle className="text-lg">Compte</CardTitle>
-                <StatusPill tone={accountTone}>{accountLabel}</StatusPill>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {canResetTeacherPassword ? (
-                  <>
-                    <p className="text-sm text-muted-foreground">
-                      Génère un mot de passe temporaire {hasEmail ? `envoyé à ${teacher.email}` : "(aucun email renseigné : il sera affiché à l'écran)"}.
-                      Le professeur devra le changer à sa prochaine connexion.
-                    </p>
-                    <Button type="button" variant="outline" className="min-h-11" disabled={resetPasswordMutation.isPending} onClick={() => setResetConfirmOpen(true)}>
-                      {resetPasswordMutation.isPending ? "Réinitialisation..." : "Réinitialiser le mot de passe"}
-                    </Button>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">Votre poste ne permet pas de réinitialiser le mot de passe.</p>
-                )}
-              </CardContent>
-            </Card>
+            {accountCard}
           </div>
         </>
       )}
