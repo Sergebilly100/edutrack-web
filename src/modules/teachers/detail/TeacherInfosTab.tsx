@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
+import { Banknote, BookOpen, Briefcase, CalendarDays, Flag, Hash, Mail, MapPin, Phone, ShieldCheck, User, UserRound, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useToast } from "@/components/ui/use-toast"
 import TeacherForm, { type TeacherFormServerError } from "@/modules/teachers/components/TeacherForm"
@@ -52,14 +54,41 @@ const resolveGenericMessage = (error: unknown): string => {
 }
 
 const TO_FILL = "À renseigner"
+const TRACKED_FIELDS = 6
 
-function ReadValue({ label, value }: { label: string; value: string | null | undefined }) {
+/** Ligne d'information : icône, libellé à gauche, valeur à droite. Une valeur vide propose « Ajouter ». */
+function InfoRow({ label, value, icon: Icon, onAdd, stacked = false }: { label: string; value: string | null | undefined; icon: LucideIcon; onAdd?: () => void; stacked?: boolean }) {
   const filled = Boolean(value && value.trim())
   return (
-    <div className="space-y-0.5">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className={filled ? "text-base font-semibold" : "text-base text-muted-foreground"}>{filled ? value : TO_FILL}</dd>
+    <div className={`flex flex-col gap-1 border-b border-border py-3 last:border-b-0 ${stacked ? "" : "sm:flex-row sm:items-center sm:gap-4"}`}>
+      <dt className={`flex items-center gap-2 text-sm text-muted-foreground ${stacked ? "" : "sm:w-48 sm:shrink-0"}`}>
+        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {label}
+      </dt>
+      <dd className="flex min-w-0 flex-1 items-center justify-between gap-2">
+        {filled ? (
+          <span className="break-all text-base font-semibold">{value}</span>
+        ) : (
+          <>
+            <span className="text-base italic text-muted-foreground">{TO_FILL}</span>
+            {onAdd ? (
+              <Button type="button" variant="link" className="h-auto min-h-11 px-2 text-sm" onClick={onAdd}>
+                Ajouter<span className="sr-only"> {label.toLowerCase()}</span>
+              </Button>
+            ) : null}
+          </>
+        )}
+      </dd>
     </div>
+  )
+}
+
+function SectionTitle({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
+  return (
+    <CardTitle className="flex items-center gap-2 text-lg">
+      <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+      {children}
+    </CardTitle>
   )
 }
 
@@ -190,13 +219,18 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
     setDirty(false)
     setDiscardOpen(false)
   }
+  const tracked = [teacher.birthDate, teacher.birthPlace, teacher.sex, teacher.nationality, teacher.phone, teacher.matricule]
+  const filledCount = tracked.filter(Boolean).length
+  const missingCount = tracked.length - filledCount
+  const completion = Math.round((filledCount / tracked.length) * 100)
+  const addHandler = canEditTeacher ? () => setEditing(true) : undefined
   const accountLabel = !teacher.isActive ? "Inactif" : teacher.isBlocked ? "Bloqué" : "Actif"
   const accountTone = !teacher.isActive ? "neutral" : teacher.isBlocked ? "danger" : "success"
 
   const accountCard = (
         <Card data-tour="teacher-detail-account">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-lg">Compte</CardTitle>
+            <SectionTitle icon={ShieldCheck}>Compte</SectionTitle>
             <StatusPill tone={accountTone}>{accountLabel}</StatusPill>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -263,62 +297,97 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
         </>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">{lastUpdate ?? ""}</p>
-            {canEditTeacher ? (
-              <Button type="button" className="min-h-11" onClick={() => setEditing(true)}>Modifier</Button>
-            ) : null}
-          </div>
+          <Card>
+            <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-base font-semibold">
+                    {missingCount === 0 ? "Fiche complète" : `Fiche complétée à ${completion}\u00a0%`}
+                  </p>
+                  <span className="text-sm text-muted-foreground">{`${filledCount} / ${TRACKED_FIELDS} informations facultatives renseignées`}</span>
+                </div>
+                <Progress value={completion} aria-label="Complétion de la fiche" />
+                {lastUpdate ? <p className="text-sm text-muted-foreground">{lastUpdate}</p> : null}
+              </div>
+              {canEditTeacher ? (
+                <Button type="button" className="min-h-11 shrink-0" onClick={() => setEditing(true)}>Modifier</Button>
+              ) : null}
+            </CardContent>
+          </Card>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader><CardTitle className="text-lg">Identité</CardTitle></CardHeader>
-              <CardContent>
-                <dl className="grid gap-4 sm:grid-cols-2">
-                  <ReadValue label="Prénom" value={teacher.firstName} />
-                  <ReadValue label="Nom" value={teacher.lastName} />
-                  <ReadValue label="Date de naissance" value={formatBirthDate(teacher.birthDate)} />
-                  <ReadValue label="Lieu de naissance" value={teacher.birthPlace} />
-                  <ReadValue label="Sexe" value={teacher.sex ? SEX_LABELS[teacher.sex] : null} />
-                  <ReadValue label="Nationalité" value={formatNationality(teacher.nationality, teacher.sex)} />
-                </dl>
-              </CardContent>
-            </Card>
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-2"><SectionTitle icon={User}>Identité</SectionTitle></CardHeader>
+                <CardContent>
+                  <dl>
+                    <InfoRow icon={User} label="Prénom" value={teacher.firstName} />
+                    <InfoRow icon={User} label="Nom" value={teacher.lastName} />
+                    <InfoRow icon={CalendarDays} label="Date de naissance" value={formatBirthDate(teacher.birthDate)} onAdd={addHandler} />
+                    <InfoRow icon={MapPin} label="Lieu de naissance" value={teacher.birthPlace} onAdd={addHandler} />
+                    <InfoRow icon={UserRound} label="Sexe" value={teacher.sex ? SEX_LABELS[teacher.sex] : null} onAdd={addHandler} />
+                    <InfoRow icon={Flag} label="Nationalité" value={formatNationality(teacher.nationality, teacher.sex)} onAdd={addHandler} />
+                  </dl>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader><CardTitle className="text-lg">Contact et contrat</CardTitle></CardHeader>
-              <CardContent>
-                <dl className="grid gap-4 sm:grid-cols-2">
-                  <ReadValue label="Téléphone" value={formatPhone(teacher.phone)} />
-                  <ReadValue label="Email" value={teacher.email} />
-                  <ReadValue label="Type de contrat" value={teacher.type === "vacataire" ? "Vacataire" : "Permanent"} />
-                  <ReadValue
-                    label={teacher.type === "vacataire" ? "Taux horaire" : "Salaire fixe"}
-                    value={formatAmount(teacher.type === "vacataire" ? teacher.hourlyRate : teacher.monthlySalary)}
-                  />
-                  <ReadValue label="Matricule" value={teacher.matricule} />
-                </dl>
-              </CardContent>
-            </Card>
+              <Card>
+                <CardHeader className="space-y-1 pb-3">
+                  <SectionTitle icon={BookOpen}>Affectations pédagogiques</SectionTitle>
+                  <p className="text-sm text-muted-foreground">Une matière par bloc, plusieurs classes possibles</p>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {assignments.length === 0 ? <p className="italic text-muted-foreground">{TO_FILL}</p> : null}
+                  {assignments.map((group) => (
+                    <div key={group.subject} className="space-y-2 rounded-lg border border-border bg-muted/30 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold">{group.subject}</span>
+                        <span className="text-xs text-muted-foreground">{`${group.classes.length} classe${group.classes.length > 1 ? "s" : ""}`}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {group.classes.length === 0 ? <span className="text-sm text-muted-foreground">Aucune classe</span> : null}
+                        {group.classes.map((className) => <StatusPill key={className} tone="info">{className}</StatusPill>)}
+                      </div>
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
 
-            <Card>
-              <CardHeader className="space-y-1">
-                <CardTitle className="text-lg">Affectations pédagogiques</CardTitle>
-                <p className="text-sm text-muted-foreground">Une matière par bloc, plusieurs classes possibles</p>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {assignments.length === 0 ? <p className="text-muted-foreground">{TO_FILL}</p> : null}
-                {assignments.map((group) => (
-                  <div key={group.subject} className="flex flex-wrap items-center gap-3">
-                    <span className="font-semibold">{group.subject}</span>
-                    {group.classes.length === 0 ? <span className="text-sm text-muted-foreground">Aucune classe</span> : null}
-                    {group.classes.map((className) => <StatusPill key={className} tone="neutral">{className}</StatusPill>)}
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-2"><SectionTitle icon={Briefcase}>Contrat</SectionTitle></CardHeader>
+                <CardContent>
+                  <div className="mb-2 flex items-center gap-3 rounded-lg bg-primary/10 p-4">
+                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                      <Banknote className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm text-muted-foreground">{teacher.type === "vacataire" ? "Taux horaire" : "Salaire fixe"}</p>
+                      <p className="text-xl font-bold">
+                        {formatAmount(teacher.type === "vacataire" ? teacher.hourlyRate : teacher.monthlySalary) ?? TO_FILL}
+                      </p>
+                    </div>
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                  <dl>
+                    <InfoRow icon={Briefcase} label="Type de contrat" value={teacher.type === "vacataire" ? "Vacataire" : "Permanent"}  stacked />
+                    <InfoRow icon={Hash} label="Matricule" value={teacher.matricule} onAdd={addHandler}  stacked />
+                  </dl>
+                </CardContent>
+              </Card>
 
-            {accountCard}
+              <Card>
+                <CardHeader className="pb-2"><SectionTitle icon={Phone}>Contact</SectionTitle></CardHeader>
+                <CardContent>
+                  <dl>
+                    <InfoRow icon={Phone} label="Téléphone" value={formatPhone(teacher.phone)} onAdd={addHandler}  stacked />
+                    <InfoRow icon={Mail} label="Email" value={teacher.email} onAdd={addHandler}  stacked />
+                  </dl>
+                </CardContent>
+              </Card>
+
+              {accountCard}
+            </div>
           </div>
         </>
       )}
