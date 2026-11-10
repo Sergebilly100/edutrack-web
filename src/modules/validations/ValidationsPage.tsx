@@ -765,6 +765,12 @@ export default function ValidationsPage() {
                 <dt className="text-muted-foreground">Écart GPS</dt>
                 <dd className="font-medium">{item.checkinDistance === null ? "Non mesuré" : `+${Math.round(item.checkinDistance)}m`}</dd>
               </div>
+              {item.kinds.includes("late_sync") && item.syncedAt && (
+                <div className="flex justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2">
+                  <dt className="text-muted-foreground">Reçu le</dt>
+                  <dd className="font-medium">{formatDate(item.syncedAt.slice(0, 10))} à {formatTime(item.syncedAt)}</dd>
+                </div>
+              )}
             </dl>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               <Button type="button" disabled={isBusy} onClick={() => setApproveTarget(item)}>
@@ -791,6 +797,7 @@ export default function ValidationsPage() {
               <TableHead>Créneau</TableHead>
               <TableHead>Salle</TableHead>
               <TableHead>Heure</TableHead>
+              <TableHead>Reçu le</TableHead>
               <TableHead>Écart GPS</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -805,6 +812,11 @@ export default function ValidationsPage() {
                 <TableCell>{item.slotLabel ?? "-"}</TableCell>
                 <TableCell>{item.roomName ?? "-"}</TableCell>
                 <TableCell>{formatTime(item.checkedInAt)}</TableCell>
+                <TableCell>
+                  {item.kinds.includes("late_sync") && item.syncedAt
+                    ? `${formatDate(item.syncedAt.slice(0, 10))} à ${formatTime(item.syncedAt)}`
+                    : "-"}
+                </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-900">
                     {item.checkinDistance === null ? "Non mesuré" : `+${Math.round(item.checkinDistance)}m`}

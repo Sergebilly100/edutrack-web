@@ -1,9 +1,10 @@
-import { CheckCircle2, CircleX, Clock, MapPin } from "lucide-react"
+import { CalendarX, CheckCircle2, CircleX, Clock, CloudOff, MapPin } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 
 import type {
   MissingEndScanSession,
+  ValidationCriterion,
   ValidationHistoryStatus,
   ValidationKind,
 } from "../validations.api"
@@ -14,13 +15,15 @@ const KIND_LABEL: Record<ValidationKind, string> = {
   gps_suspicious: "GPS suspect",
 }
 
-export function KindBadges({ kinds }: { kinds: ValidationKind[] | undefined | null }) {
+export function KindBadges({ kinds }: { kinds: ValidationCriterion[] | undefined | null }) {
   // Défensif : si la donnée provient d'un cache stale ou d'une réponse API
   // mal formée, on ne casse pas le rendu - on omet juste les badges.
   if (!Array.isArray(kinds) || kinds.length === 0) return null
   const hasShortHours = kinds.includes("short_hours")
   const hasGpsSuspicious = kinds.includes("gps_suspicious")
-  if (!hasShortHours && !hasGpsSuspicious) return null
+  const hasLateSync = kinds.includes("late_sync")
+  const hasOffSchedule = kinds.includes("off_schedule")
+  if (!hasShortHours && !hasGpsSuspicious && !hasLateSync && !hasOffSchedule) return null
   return (
     <div className="flex flex-wrap items-center gap-1">
       {hasShortHours && (
@@ -39,6 +42,24 @@ export function KindBadges({ kinds }: { kinds: ValidationKind[] | undefined | nu
         >
           <MapPin className="mr-1 h-3 w-3" />
           {KIND_LABEL.gps_suspicious}
+        </Badge>
+      )}
+      {hasLateSync && (
+        <Badge
+          variant="outline"
+          className="border-rose-200 bg-rose-50 text-rose-700"
+        >
+          <CloudOff className="mr-1 h-3 w-3" />
+          Synchro tardive
+        </Badge>
+      )}
+      {hasOffSchedule && (
+        <Badge
+          variant="outline"
+          className="border-rose-200 bg-rose-50 text-rose-700"
+        >
+          <CalendarX className="mr-1 h-3 w-3" />
+          Hors jour prévu
         </Badge>
       )}
     </div>

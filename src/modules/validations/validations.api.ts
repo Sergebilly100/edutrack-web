@@ -8,6 +8,8 @@ const asNullableNumber = (value: unknown): number | null => {
 }
 
 export type ValidationKind = "gps_suspicious" | "short_hours"
+/** Critères affichés en badge : `late_sync` et `off_schedule` sont rangés dans « Présences suspectes ». */
+export type ValidationCriterion = ValidationKind | "late_sync" | "off_schedule"
 
 export type PendingValidationItem = {
   attendanceId: string
@@ -27,7 +29,9 @@ export type PendingValidationItem = {
   /** Onglet primaire d'affichage. */
   kind: ValidationKind
   /** Tous les critères déclenchés (>= 1). Permet d'afficher plusieurs badges. */
-  kinds: ValidationKind[]
+  kinds: ValidationCriterion[]
+  /** Heure de réception du pointage par le serveur (null pour les anciens pointages). */
+  syncedAt: string | null
   slotLabel: string | null
   roomName: string | null
 }
@@ -47,11 +51,11 @@ export type PendingValidationCount = {
 const normalizeKind = (value: unknown): ValidationKind =>
   value === "gps_suspicious" ? "gps_suspicious" : "short_hours"
 
-const normalizeKindsArray = (value: unknown, fallback: ValidationKind): ValidationKind[] => {
+const VALIDATION_CRITERIA: readonly ValidationCriterion[] = ["gps_suspicious", "short_hours", "late_sync", "off_schedule"]
+
+const normalizeKindsArray = (value: unknown, fallback: ValidationKind): ValidationCriterion[] => {
   if (!Array.isArray(value)) return [fallback]
-  const result = value
-    .map((v) => (v === "gps_suspicious" || v === "short_hours" ? (v as ValidationKind) : null))
-    .filter((v): v is ValidationKind => v !== null)
+  const result = value.filter((v): v is ValidationCriterion => VALIDATION_CRITERIA.includes(v as ValidationCriterion))
   return result.length > 0 ? result : [fallback]
 }
 
@@ -81,6 +85,7 @@ const normalizeItem = (value: unknown): PendingValidationItem => {
     hourlyRate: asNullableNumber(row.hourlyRate ?? row.hourly_rate),
     kind,
     kinds: normalizeKindsArray(row.kinds, kind),
+    syncedAt: asNullableString(row.syncedAt ?? row.synced_at),
     slotLabel: asNullableString(row.slotLabel ?? row.slot_label),
     roomName: asNullableString(row.roomName ?? row.room_name),
   }
@@ -312,7 +317,7 @@ export type ValidationHistoryItem = {
   validationReason: string | null
   validatedAt: string | null
   kind: ValidationKind
-  kinds: ValidationKind[]
+  kinds: ValidationCriterion[]
   slotLabel: string | null
   roomName: string | null
   scheduleDurationMinutes: number
