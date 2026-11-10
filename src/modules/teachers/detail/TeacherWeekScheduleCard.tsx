@@ -1,0 +1,116 @@
+import { useMemo } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { useNavigate } from "react-router-dom"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { fetchWeeklySchedule } from "@/modules/teachers/teachers.api"
+import { QueryErrorState, SubjectPill } from "@/shared/components"
+import { buildSubjectToneIndex } from "@/shared/components/SubjectPill"
+import { businessToday } from "@/shared/lib/academic-calendar"
+import { cn } from "@/lib/utils"
+
+import { isoDayOfWeek, WEEK_DAYS } from "./teacher-detail.helpers"
+
+export function TeacherWeekScheduleCard({ teacherId }: { teacherId: string }) {
+  const navigate = useNavigate()
+  const query = useQuery({
+    queryKey: ["schedule", "weekly", teacherId],
+    queryFn: () => fetchWeeklySchedule(),
+  })
+
+  const todayIso = isoDayOfWeek(businessToday())
+
+  const slots = useMemo(
+    () =>
+      (query.data?.schedules ?? [])
+        .filter((item) => item.teacher.id === teacherId)
+        .sort((a, b) => a.timeSlot.sortOrder - b.timeSlot.sortOrder || a.timeSlot.startTime.localeCompare(b.timeSlot.startTime)),
+    [query.data?.schedules, teacherId]
+  )
+
+  const subjects = useMemo(() => [...new Set(slots.map((slot) => slot.subject))].sort((a, b) => a.localeCompare(b, "fr")), [slots])
+  const toneIndex = useMemo(() => buildSubjectToneIndex(subjects), [subjects])
+  const showSubjectOnSlots = subjects.length >= 2
+  const weekendCount = slots.filter((slot) => slot.dayOfWeek > 5).length
+
+  return (
+    <Card className="h-full" aria-busy={query.isLoading}>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+        <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
+          <span>Emploi du temps de la semaine</span>
+          {subjects.length === 1 ? <span className="font-semibold text-muted-foreground">· {subjects[0]}</span> : null}
+          {showSubjectOnSlots
+            ? subjects.map((subject) => <SubjectPill key={subject} name={subject} toneIndex={toneIndex.get(subject)} />)
+            : null}
+        </CardTitle>
+        <Button type="button" variant="outline" className="min-h-11" onClick={() => navigate("/schedule")}>
+          Voir l'EDT complet
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {query.isLoading ? (
+          <div className="space-y-2" role="status">
+            <p className="text-sm text-muted-foreground">Chargement…</p>
+            <div className="grid grid-cols-5 gap-2">
+              {WEEK_DAYS.map((day) => (
+                <Skeleton key={day.iso} className="h-28 w-full" />
+              ))}
+            </div>
+          </div>
+        ) : query.isError ? (
+          <QueryErrorState message="Impossible de charger l'emploi du temps." onRetry={() => void query.refetch()} isRetrying={query.isFetching} />
+        ) : slots.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+            Aucun créneau cette semaine pour ce professeur.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            <div className="overflow-x-auto">
+              <div className="grid min-w-[760px] grid-cols-5 gap-2">
+                {WEEK_DAYS.map((day) => {
+                  const daySlots = slots.filter((slot) => slot.dayOfWeek === day.iso)
+                  const isToday = day.iso === todayIso
+                  return (
+                    <section
+                      key={day.iso}
+                      aria-label={day.label}
+                      className={cn("min-w-[125px] space-y-2 rounded-lg p-2", isToday && "bg-accent")}
+                    >
+                      <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
+                        <h3 className="text-sm font-semibold">{day.label}</h3>
+                        {isToday ? (
+                          <span className="inline-flex whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                            Aujourd'hui
+                          </span>
+                        ) : null}
+                      </div>
+                      {daySlots.length === 0 ? <p className="text-xs text-muted-foreground">—</p> : null}
+                      {daySlots.map((slot) => (
+                        <div key={slot.id} className="space-y-1 rounded-md border border-l-4 border-border border-l-primary bg-card p-2">
+                          <p className="whitespace-nowrap text-sm font-semibold tabular-nums">
+                            {slot.timeSlot.startTime} – {slot.timeSlot.endTime}
+                          </p>
+                          {showSubjectOnSlots ? <SubjectPill name={slot.subject} toneIndex={toneIndex.get(slot.subject)} /> : null}
+                          <p className="whitespace-nowrap text-xs text-muted-foreground">
+                            {slot.class.name} · {slot.room.name}
+                          </p>
+                        </div>
+                      ))}
+                    </section>
+                  )
+                })}
+              </div>
+            </div>
+            {weekendCount > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                + {weekendCount} créneau{weekendCount > 1 ? "x" : ""} le week-end, visible{weekendCount > 1 ? "s" : ""} dans l'EDT complet.
+              </p>
+            ) : null}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}

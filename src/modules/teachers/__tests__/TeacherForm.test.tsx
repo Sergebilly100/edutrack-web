@@ -62,8 +62,8 @@ describe("TeacherForm", () => {
       />
     )
 
-    expect(screen.getByText("Taux horaire (FCFA)")).toBeInTheDocument()
-    expect(screen.queryByText("Salaire fixe (FCFA)")).not.toBeInTheDocument()
+    expect(screen.getByText("Taux horaire")).toBeInTheDocument()
+    expect(screen.queryByText("Salaire fixe")).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Matière du bloc 1" })).toBeEnabled())
   })
 
@@ -88,8 +88,8 @@ describe("TeacherForm", () => {
       />
     )
 
-    expect(screen.getByText("Salaire fixe (FCFA)")).toBeInTheDocument()
-    expect(screen.queryByText("Taux horaire (FCFA)")).not.toBeInTheDocument()
+    expect(screen.getByText("Salaire fixe")).toBeInTheDocument()
+    expect(screen.queryByText("Taux horaire")).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole("button", { name: "Modifier les classes du bloc 1" })).toBeEnabled())
 
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
@@ -140,8 +140,8 @@ describe("C10 formulaire par blocs", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
     await screen.findByText("Choisissez une matière")
     expect(onSubmit).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole("button", { name: "Supprimer le bloc 3" }))
-    fireEvent.click(screen.getByRole("button", { name: "Supprimer le bloc 2" }))
+    fireEvent.click(screen.getByRole("button", { name: "Retirer le bloc 3" }))
+    fireEvent.click(screen.getByRole("button", { name: "Retirer le bloc 2" }))
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ teachingAssignments: teacherValues.teachingAssignments.slice(0, 2) })))
   })
@@ -173,7 +173,7 @@ describe("C10 formulaire par blocs", () => {
     fireEvent.change(screen.getByLabelText("Prénom"), { target: { value: "Awa" } })
     fireEvent.change(screen.getByLabelText("Nom"), { target: { value: "Kouamé" } })
     fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "2250701234567" } })
-    fireEvent.change(screen.getByLabelText("Taux horaire (FCFA)"), { target: { value: "5000" } })
+    fireEvent.change(screen.getByLabelText("Taux horaire"), { target: { value: "5000" } })
     fireEvent.click(screen.getByRole("button", { name: /Suivant/ }))
     await waitFor(() => expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent("Affectations pédagogiques"))
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))

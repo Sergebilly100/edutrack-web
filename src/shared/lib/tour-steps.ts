@@ -172,20 +172,20 @@ export const teacherDetailTourSteps: AideStep[] = [
   {
     target: "[data-tour='teacher-detail-salary']",
     title: "Synthèse du mois en cours",
-    content: "Ce bloc affiche pour le mois actuel : les heures prévues à l'EDT, les heures effectivement pointées, les heures d'absence, les heures restantes à faire et le statut du salaire (en attente, payé…). C'est une vue rapide avant d'aller dans le détail. NB: HAV = Heures à valider (présences pointées mais non validées par la direction).",
+    content: "Ce bloc affiche pour le mois actuel : une barre de répartition, les heures faites (hors heures à valider), l'absence, les heures restantes, les heures à valider ou en cours s'il y en a, et le statut du salaire (en attente, payé…). C'est une vue rapide avant d'aller dans le détail.",
     placement: "bottom",
     skipBeacon: true,
   },
   {
     target: "[data-tour='teacher-detail-profile']",
     title: "Carte profil",
-    content: "Les informations essentielles du prof : nom, matières, type de contrat (vacataire = payé à l'heure ; permanent = salaire fixe mensuel), statut et taux. Le bouton « Bloquer » coupe immédiatement son accès à l'application de pointage ; « Débloquer » le rétablit.",
+    content: "Les informations essentielles du prof : nom, matières, classes, type de contrat (vacataire = payé à l'heure ; permanent = salaire fixe mensuel), statut et coordonnées. Le menu « Actions » permet de bloquer le compte : le professeur ne peut plus être affecté à l'emploi du temps ni apparaître dans son catalogue, mais sa connexion n'est pas coupée. « Débloquer le compte » le rétablit.",
     placement: "right",
   },
   {
     target: "[data-tour='teacher-detail-weekly-schedule']",
     title: "EDT de la semaine",
-    content: "Ce bloc affiche les créneaux de cours de ce professeur pour aujourd'hui et demain. Cliquez sur « Voir EDT semaine complète » pour afficher tous les jours. Si aucun créneau n'apparaît, le prof n'a pas été affecté à des cours dans l'emploi du temps.",
+    content: "Ce bloc affiche les créneaux de cours de ce professeur du lundi au vendredi, avec le jour d'aujourd'hui surligné. Quand il enseigne plusieurs matières, chaque créneau porte sa pastille de matière. « Voir l'EDT complet » ouvre l'emploi du temps. Si aucun créneau n'apparaît, le prof n'a pas été affecté à des cours.",
     placement: "top",
   },
   {
@@ -197,7 +197,7 @@ export const teacherDetailTourSteps: AideStep[] = [
   {
     target: "[data-tour='teacher-detail-month']",
     title: "Choisir le mois analysé",
-    content: "Changez le mois pour revoir l'historique d'un mois passé. Le calendrier et le tableau en dessous suivent ce choix.",
+    content: "Changez le mois pour revoir l'historique d'un mois passé. Les quatre cartes et le tableau en dessous suivent ce choix.",
     placement: "bottom",
   },
   {
@@ -205,12 +205,6 @@ export const teacherDetailTourSteps: AideStep[] = [
     title: "Les heures du mois",
     content: "Quatre cartes pour le mois choisi : les heures prévues à l'EDT, les heures faites (hors heures encore à valider), les heures d'absence et les heures restantes à faire.",
     placement: "right",
-  },
-  {
-    target: "[data-tour='teacher-detail-heatmap']",
-    title: "Le calendrier de présence",
-    content: "Une vue du mois en un coup d'œil : chaque jour est coloré selon que le professeur était présent, en retard, absent ou non marqué. Repérez les jours à problème avant d'ouvrir le détail.",
-    placement: "left",
   },
   {
     target: "[data-tour='teacher-detail-presence-table']",
@@ -221,14 +215,14 @@ export const teacherDetailTourSteps: AideStep[] = [
   {
     target: "[data-tour='teacher-detail-docs-upload']",
     title: "Ajouter un document",
-    content: "Déposez un fichier ou cliquez pour le choisir. Il apparaît ensuite dans la liste « Documents » juste en dessous.",
+    content: "Cliquez sur « + Ajouter un document » ou déposez un fichier dans la zone sous la liste. Il apparaît ensuite dans la liste.",
     placement: "top",
     requires: ["teachers.documents"],
   },
   {
     target: "[data-tour='teacher-detail-infos-form']",
     title: "Informations du professeur",
-    content: "Cliquez sur « Enregistrer » pour valider vos changements. Seuls les profils qui peuvent modifier les professeurs peuvent le faire.",
+    content: "Cliquez sur « Modifier » pour changer les informations, puis sur « Enregistrer » (actif seulement s'il y a un changement). Seuls les profils qui peuvent modifier les professeurs peuvent le faire.",
     placement: "top",
   },
   {

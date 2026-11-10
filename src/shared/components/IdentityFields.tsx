@@ -47,7 +47,7 @@ export function BirthPlaceField({ idPrefix, value, onChange, disabled = false, r
     <div className="space-y-2">
       <Label htmlFor={`${idPrefix}-birth-place`}>Lieu de naissance{required ? " *" : ""}</Label>
       <Input id={`${idPrefix}-birth-place`} value={value.birthPlace} maxLength={BIRTH_PLACE_MAX + 20} disabled={disabled}
-        placeholder="Ville ou localité" aria-invalid={Boolean(placeError)}
+        placeholder="Ex. Abidjan" className="placeholder:italic" aria-invalid={Boolean(placeError)}
         aria-describedby={placeError ? `${idPrefix}-birth-place-error` : undefined}
         onChange={(event) => onChange({ ...value, birthPlace: event.target.value })} />
       {placeError ? <p id={`${idPrefix}-birth-place-error`} role="alert" className="text-sm text-destructive">{placeError}</p> : null}

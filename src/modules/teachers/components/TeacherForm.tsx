@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef } from "react"
+import { useEffect, useMemo, useState, useRef, type ReactNode } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useFieldArray, useForm, useWatch } from "react-hook-form"
 import { useQuery } from "@tanstack/react-query"
@@ -33,6 +33,7 @@ import { Check, ChevronDown, Search, X, Plus, Trash2 } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/shared/components/Spinner"
+import { StatusPill } from "@/shared/components/StatusPill"
 import { BirthPlaceField, IdentityFields } from "@/shared/components/IdentityFields"
 import { birthDateIssue, yesterdayInBusinessTimezone } from "@/shared/lib/date-validation"
 import { birthPlaceError, cleanBirthPlace } from "@/shared/lib/identity"
@@ -122,6 +123,37 @@ const teacherFormSchema = z
   })
 
 type TeacherFormValues = z.infer<typeof teacherFormSchema>
+
+export type TeacherFormServerError = { field: "phone" | "email" | "type" | "hourlyRate" | "monthlySalary" | "assignmentBlocks"; message: string }
+
+const PHONE_PREFIX = "225"
+const PHONE_LOCAL_LENGTH = 10
+
+/** Saisie du téléphone : on affiche les 10 chiffres locaux, on stocke « 225 » + 10 chiffres. */
+const toStoredPhone = (typed: string): string => {
+  let digits = typed.replace(/\D/g, "")
+  if (digits.length > PHONE_LOCAL_LENGTH && digits.startsWith(PHONE_PREFIX)) digits = digits.slice(PHONE_PREFIX.length)
+  digits = digits.slice(0, PHONE_LOCAL_LENGTH)
+  return digits ? `${PHONE_PREFIX}${digits}` : ""
+}
+const toDisplayedPhone = (stored: string): string =>
+  stored.startsWith(PHONE_PREFIX) ? stored.slice(PHONE_PREFIX.length) : stored
+
+/** Montant : « 180000 » s'affiche « 180 000 », la valeur stockée reste « 180000 ». */
+const toDigits = (typed: string): string => typed.replace(/\D/g, "").slice(0, 9)
+const toDisplayedAmount = (stored: string): string => (stored ? new Intl.NumberFormat("fr-FR").format(Number(stored)) : "")
+
+const FIELD_PLACEHOLDER = "placeholder:italic"
+
+function AdornedInput({ prefix, suffix, children }: { prefix?: string; suffix?: string; children: ReactNode }) {
+  return (
+    <div className="relative">
+      {prefix ? <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{prefix}</span> : null}
+      {children}
+      {suffix ? <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-muted-foreground">{suffix}</span> : null}
+    </div>
+  )
+}
 
 type MultiSelectOption = {
   value: string
@@ -270,6 +302,14 @@ type TeacherFormProps = {
   submitLabel?: string
   lockSubjects?: boolean
   onSubmit: (payload: TeacherUpsertPayload) => Promise<void> | void
+  /** Mode fiche : affiche la barre « Annuler / Enregistrer » (actif seulement si le formulaire a changé). */
+  onCancel?: () => void
+  /** Texte à gauche de la barre d'actions (ex. « Dernière modification… »). */
+  footerNote?: ReactNode
+  onDirtyChange?: (dirty: boolean) => void
+  /** Associe une erreur du serveur à un champ ; si elle est reconnue, elle s'affiche sous ce champ. */
+  resolveServerError?: (error: unknown) => TeacherFormServerError | null
+  autoFocusField?: "phone"
 }
 
 export default function TeacherForm({
@@ -278,6 +318,11 @@ export default function TeacherForm({
   submitLabel = "Enregistrer",
   lockSubjects = false,
   onSubmit,
+  onCancel,
+  footerNote,
+  onDirtyChange,
+  resolveServerError,
+  autoFocusField,
 }: TeacherFormProps) {
   const form = useForm<TeacherFormValues>({
     resolver: zodResolver(teacherFormSchema),
@@ -323,7 +368,7 @@ export default function TeacherForm({
   const initialized = useRef(false)
   useEffect(() => {
     if (!initialized.current && subjectsQuery.data) {
-      form.setValue("assignmentBlocks", groupTeachingAssignments(initialValues?.teachingAssignments ?? [], subjectsQuery.data))
+      form.reset({ ...form.getValues(), assignmentBlocks: groupTeachingAssignments(initialValues?.teachingAssignments ?? [], subjectsQuery.data) }, { keepErrors: true })
       initialized.current = true
     }
   }, [form, subjectsQuery.data, initialValues?.teachingAssignments])
@@ -342,6 +387,15 @@ export default function TeacherForm({
     form.setValue("monthlySalary", "", { shouldDirty: true, shouldValidate: true })
   }, [form, type])
 
+  const isDirty = form.formState.isDirty
+  useEffect(() => {
+    onDirtyChange?.(isDirty)
+  }, [isDirty, onDirtyChange])
+  useEffect(() => {
+    if (autoFocusField === "phone") form.setFocus("phone")
+  }, [autoFocusField, form])
+  const isFicheMode = Boolean(onCancel)
+
   const handleSubmit = async (values: TeacherFormValues) => {
     const resolved = assignmentsLocked ? { pairs: [], errors: [] } : resolveAssignmentBlocks(values.assignmentBlocks, subjectsQuery.data ?? [], classesQuery.data?.classes ?? [], activeYearId)
     if (resolved.errors.length) {
@@ -349,7 +403,8 @@ export default function TeacherForm({
       return
     }
     const teachingAssignments = resolved.pairs
-    await onSubmit({
+    try {
+      await onSubmit({
       firstName: values.firstName.trim(),
       lastName: values.lastName.trim(),
       matricule: values.matricule.trim() || null,
@@ -364,7 +419,16 @@ export default function TeacherForm({
       ...(assignmentsLocked ? {} : { teachingAssignments }),
       hourlyRate: values.type === "vacataire" ? Number(values.hourlyRate) : null,
       monthlySalary: values.type === "permanent" ? Number(values.monthlySalary) : null,
-    })
+      })
+    } catch (error) {
+      const mapped = resolveServerError?.(error)
+      if (mapped) {
+        form.setError(mapped.field, { type: "server", message: mapped.message })
+        return
+      }
+      if (resolveServerError) return
+      throw error
+    }
   }
 
   return (
@@ -380,7 +444,7 @@ export default function TeacherForm({
               <FormItem>
                 <FormLabel>Prénom</FormLabel>
                 <FormControl>
-                  <Input placeholder="Ibrahim" {...field} />
+                  <Input placeholder="Ex. Ibrahim" className={FIELD_PLACEHOLDER} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -394,7 +458,7 @@ export default function TeacherForm({
               <FormItem>
                 <FormLabel>Nom</FormLabel>
                 <FormControl>
-                  <Input placeholder="Diallo" {...field} />
+                  <Input placeholder="Ex. Diallo" className={FIELD_PLACEHOLDER} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -423,22 +487,6 @@ export default function TeacherForm({
           <IdentityFields idPrefix="teacher" value={identity} onChange={onIdentityChange} />
         </fieldset>
 
-        <FormField
-          control={form.control}
-          name="matricule"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Matricule (optionnel)</FormLabel>
-              <FormControl>
-                <Input placeholder="MAT-2026-001" {...field} />
-              </FormControl>
-              <p className="text-xs text-muted-foreground">
-                Identifiant interne pour distinguer les professeurs homonymes.
-              </p>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
         <div className="grid gap-4 md:grid-cols-2">
           <FormField
             control={form.control}
@@ -446,17 +494,21 @@ export default function TeacherForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Téléphone</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="2250701234567"
-                    inputMode="tel"
-                    maxLength={13}
-                    autoComplete="tel"
-                    {...field}
-                    onChange={(event) => field.onChange(event.target.value.replace(/\D/g, "").slice(0, 13))}
-                  />
-                </FormControl>
-                <p className="text-xs text-muted-foreground">Format attendu: 225XXXXXXXXXX.</p>
+                <AdornedInput prefix="+225">
+                  <FormControl>
+                    <Input
+                      placeholder="Ex. 0701234567"
+                      inputMode="tel"
+                      maxLength={PHONE_LOCAL_LENGTH + PHONE_PREFIX.length}
+                      autoComplete="tel"
+                      className={`min-h-11 pl-14 ${FIELD_PLACEHOLDER}`}
+                      {...field}
+                      value={toDisplayedPhone(field.value)}
+                      onChange={(event) => field.onChange(toStoredPhone(event.target.value))}
+                    />
+                  </FormControl>
+                  </AdornedInput>
+                <p className="text-xs text-muted-foreground">Format attendu : 225 suivi de 10 chiffres.</p>
                 <FormMessage />
               </FormItem>
             )}
@@ -473,7 +525,8 @@ export default function TeacherForm({
                     type="email"
                     inputMode="email"
                     autoComplete="email"
-                    placeholder="prof@ecole.ci"
+                    placeholder="Ex. prof@ecole.ci"
+                    className={FIELD_PLACEHOLDER}
                     {...field}
                   />
                 </FormControl>
@@ -486,7 +539,7 @@ export default function TeacherForm({
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
           <FormField
             control={form.control}
             name="type"
@@ -515,18 +568,19 @@ export default function TeacherForm({
               name="hourlyRate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Taux horaire (FCFA)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step={1}
-                      placeholder="5000"
-                      className="min-h-12"
-                      {...field}
-                    />
-                  </FormControl>
+                  <FormLabel>Taux horaire</FormLabel>
+                  <AdornedInput suffix="FCFA">
+                    <FormControl>
+                      <Input
+                        inputMode="numeric"
+                        placeholder="Ex. 5 000"
+                        className={`min-h-12 pr-14 ${FIELD_PLACEHOLDER}`}
+                        {...field}
+                        value={toDisplayedAmount(field.value)}
+                        onChange={(event) => field.onChange(toDigits(event.target.value))}
+                      />
+                    </FormControl>
+                    </AdornedInput>
                   <FormMessage />
                 </FormItem>
               )}
@@ -537,23 +591,40 @@ export default function TeacherForm({
               name="monthlySalary"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Salaire fixe (FCFA)</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step={1}
-                      placeholder="350000"
-                      className="min-h-12"
-                      {...field}
-                    />
-                  </FormControl>
+                  <FormLabel>Salaire fixe</FormLabel>
+                  <AdornedInput suffix="FCFA">
+                    <FormControl>
+                      <Input
+                        inputMode="numeric"
+                        placeholder="Ex. 180 000"
+                        className={`min-h-12 pr-14 ${FIELD_PLACEHOLDER}`}
+                        {...field}
+                        value={toDisplayedAmount(field.value)}
+                        onChange={(event) => field.onChange(toDigits(event.target.value))}
+                      />
+                    </FormControl>
+                    </AdornedInput>
                   <FormMessage />
                 </FormItem>
               )}
             />
           )}
+        <FormField
+          control={form.control}
+          name="matricule"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Matricule (optionnel)</FormLabel>
+              <FormControl>
+                <Input placeholder="Ex. MAT-2026-001" className={`min-h-12 ${FIELD_PLACEHOLDER}`} {...field} />
+              </FormControl>
+              <p className="text-xs text-muted-foreground">
+                Identifiant interne pour distinguer les professeurs homonymes.
+              </p>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
         </div>
 
         </div>
@@ -570,7 +641,7 @@ export default function TeacherForm({
           {subjectsQuery.isLoading || classesQuery.isLoading ? <Skeleton className="h-12 w-full" /> : subjectsQuery.isError || classesQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les matières et classes.<Button type="button" variant="outline" className="ml-2 min-h-12" onClick={() => { void subjectsQuery.refetch(); void classesQuery.refetch() }}>Réessayer</Button></AlertDescription></Alert> : <>
             {blocks.map((block, index) => <fieldset key={block.id} className="min-w-0" disabled={assignmentsLocked || isPending}>
               <legend className="sr-only">Bloc {index + 1}</legend>
-              <div className="grid grid-cols-[minmax(0,1fr)_3rem] gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_3rem]">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
                 <FormField control={form.control} name={`assignmentBlocks.${index}.subjectName`} render={({ field }) => <FormItem className="col-span-2 min-w-0 sm:col-span-1">
                   <FormLabel>Matière<span className="sr-only"> du bloc {index + 1}</span></FormLabel>
                   <Select value={field.value} disabled={assignmentsLocked || isPending} onValueChange={field.onChange}><FormControl><SelectTrigger className="min-h-12"><SelectValue placeholder="Choisir une matière" /></SelectTrigger></FormControl><SelectContent>{subjectOptions.map((name) => <SelectItem key={name} value={name} className="min-h-12">{name}</SelectItem>)}</SelectContent></Select>
@@ -581,7 +652,7 @@ export default function TeacherForm({
                   <MultiSelectCombobox title={`Classes du bloc ${index + 1}`} description="Classes de l’année active. La matière doit être configurée pour leur niveau." selectedValues={field.value} options={activeClasses.map((schoolClass) => ({ value: schoolClass.id, label: schoolClass.name, description: `${schoolClass.level.name} · ${schoolClass.studentCount} élèves` }))} disabled={assignmentsLocked || isPending} onChange={field.onChange} />
                   <FormMessage />
                 </FormItem>} />
-                <Button type="button" variant="ghost" size="icon" className="mt-[calc(1rem+1rem)] h-12 w-12 self-start text-muted-foreground hover:text-destructive" disabled={assignmentsLocked || isPending} onClick={() => remove(index)} aria-label={`Supprimer le bloc ${index + 1}`} title={`Supprimer le bloc ${index + 1}`}><Trash2 className="h-4 w-4" aria-hidden="true" /></Button>
+                <Button type="button" variant="outline" className="mt-[calc(1rem+1rem)] min-h-12 self-start border-destructive/40 text-destructive hover:text-destructive" disabled={assignmentsLocked || isPending} onClick={() => remove(index)} aria-label={`Retirer le bloc ${index + 1}`}><Trash2 className="mr-2 h-4 w-4 sm:hidden" aria-hidden="true" /><span className="hidden sm:inline">Retirer</span><span className="sm:hidden">Retirer</span></Button>
               </div>
             </fieldset>)}
             {!activeYearId ? <p className="text-sm text-muted-foreground">Ouvrez une année scolaire active avant de définir les affectations.</p> : null}
@@ -590,6 +661,20 @@ export default function TeacherForm({
 
         {twoSteps && step === 1 ? (
           <Button type="button" className="min-h-12 w-full" onClick={() => void goToAssignments()}>Suivant : affectations pédagogiques</Button>
+        ) : isFicheMode ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            <div className="text-xs text-muted-foreground">{footerNote}</div>
+            <div className="flex items-center gap-2">
+              <Button type="button" variant="outline" className="min-h-11" disabled={isPending} onClick={onCancel}>Annuler</Button>
+              <Button
+                type="submit"
+                className="min-h-11"
+                disabled={isPending || !isDirty || (!assignmentsLocked && (subjectsQuery.isLoading || classesQuery.isLoading || subjectsQuery.isError || classesQuery.isError))}
+              >
+                {isPending ? <><Spinner size="sm" className="mr-2" />Enregistrement...</> : submitLabel}
+              </Button>
+            </div>
+          </div>
         ) : (
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             {twoSteps ? <Button type="button" variant="outline" className="min-h-12 sm:w-1/3" disabled={isPending} onClick={() => setStep(1)}>Retour</Button> : null}
