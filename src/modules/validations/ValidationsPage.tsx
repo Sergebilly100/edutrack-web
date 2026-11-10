@@ -101,8 +101,11 @@ type BulkWarnTarget =
 const isEligibleSession = (session: MissingEndScanSession): boolean =>
   session.endScanAction === null || session.endScanActionCancelledAt !== null
 
+// Liste tronquée (vue « tous les mois ») : on s'appuie sur les compteurs complets du serveur.
 const countEligibleSessions = (teacher: MissingEndScanTeacher): number =>
-  teacher.sessions.filter(isEligibleSession).length
+  teacher.sessionsTruncated
+    ? Math.max(0, teacher.missingEndScanCount - teacher.warningCount - teacher.sanctionCount)
+    : teacher.sessions.filter(isEligibleSession).length
 
 const PENDING_LIMIT = 20
 
@@ -1160,6 +1163,11 @@ export default function ValidationsPage() {
         </div>
         {isTodo ? (
           <p className="text-sm text-muted-foreground">{endScanTodoTeachers.length} professeur(s), {endScanTotal} cours sans scan de fin à traiter</p>
+        ) : null}
+        {endScanTeachers.some((teacher) => teacher.sessionsTruncated) ? (
+          <p className="text-sm text-muted-foreground">
+            Seuls les cours les plus récents de chaque professeur sont détaillés. Choisissez un mois pour les voir tous.
+          </p>
         ) : null}
 
         <div className="space-y-2">

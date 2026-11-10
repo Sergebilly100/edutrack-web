@@ -202,6 +202,8 @@ export type MissingEndScanTeacher = {
   warningCount: number
   sanctionCount: number
   sessions: MissingEndScanSession[]
+  /** Vue « tous les mois » : seules les séances les plus récentes sont renvoyées, les compteurs restent complets. */
+  sessionsTruncated: boolean
 }
 
 const normalizeEndScanAction = (value: unknown): EndScanAction | null => {
@@ -243,6 +245,7 @@ const normalizeMissingEndScanTeacher = (value: unknown): MissingEndScanTeacher =
     warningCount: asNumber(row.warningCount ?? row.warning_count),
     sanctionCount: asNumber(row.sanctionCount ?? row.sanction_count),
     sessions,
+    sessionsTruncated: row.sessionsTruncated === true,
   }
 }
 
