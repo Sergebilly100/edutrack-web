@@ -16,6 +16,10 @@ type DocumentUploadProps = {
   entityType: DocumentEntityType
   entityId: string
   onUploadSuccess: (document: DocumentItem) => void
+  /** Zone réduite à une ligne. */
+  compact?: boolean
+  /** Identifiant du déclencheur, pour l'ouvrir depuis un bouton voisin. */
+  triggerId?: string
 }
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -47,7 +51,7 @@ const toUserError = (error: unknown) => {
   return "Échec du téléversement. Réessayez."
 }
 
-export function DocumentUpload({ entityType, entityId, onUploadSuccess }: DocumentUploadProps) {
+export function DocumentUpload({ entityType, entityId, onUploadSuccess, compact = false, triggerId }: DocumentUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const queryClient = useQueryClient()
   const { toast } = useToast()
@@ -107,11 +111,13 @@ export function DocumentUpload({ entityType, entityId, onUploadSuccess }: Docume
         type="button"
         variant="outline"
         className={cn(
-          "h-auto min-h-12 w-full rounded-lg border-dashed border-border/80 bg-background p-5 text-left transition",
+          "h-auto min-h-12 w-full rounded-lg border-dashed border-border/80 bg-background text-left transition",
+          compact ? "px-4 py-2" : "p-5",
           "hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           dragActive ? "border-primary bg-primary/5" : ""
         )}
         onClick={() => inputRef.current?.click()}
+        id={triggerId}
         data-testid="document-upload-dropzone"
         onDragOver={(event) => {
           event.preventDefault()
@@ -131,12 +137,14 @@ export function DocumentUpload({ entityType, entityId, onUploadSuccess }: Docume
         }}
       >
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 rounded-md bg-primary/10 p-2 text-primary">
-            <UploadCloud className="h-4 w-4" />
-          </div>
+          {compact ? null : (
+            <div className="mt-0.5 rounded-md bg-primary/10 p-2 text-primary">
+              <UploadCloud className="h-4 w-4" />
+            </div>
+          )}
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">Déposer un fichier ou cliquer pour parcourir</p>
-            <p className="mt-1 text-xs text-muted-foreground">PDF, JPG, JPEG, PNG • max 10 Mo</p>
+            <p className={cn("text-sm font-medium", compact && "text-center")}>Déposer un fichier ou cliquer pour parcourir</p>
+            {compact ? null : <p className="mt-1 text-xs text-muted-foreground">PDF, JPG, JPEG, PNG • max 10 Mo</p>}
           </div>
         </div>
 

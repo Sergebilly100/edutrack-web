@@ -66,6 +66,6 @@ export function IdentityFields(props: FieldProps) {
 }
 
 /** Valeur discrète pour les fiches : « Non renseigné » en texte atténué, jamais de valeur inventée. */
-export function IdentityValue({ children }: { children: string | null | undefined }) {
-  return children ? <span>{children}</span> : <span className="text-muted-foreground">Non renseigné</span>
+export function IdentityValue({ children, empty = "Non renseigné" }: { children: string | null | undefined; empty?: string }) {
+  return children ? <span>{children}</span> : <span className="text-muted-foreground">{empty}</span>
 }

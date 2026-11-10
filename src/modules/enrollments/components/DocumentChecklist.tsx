@@ -26,9 +26,12 @@ function errorMessage(error: unknown): string {
 export function DocumentChecklist({
   studentId,
   canEdit,
+  missingLabel = "Photo ou fichier",
 }: {
   studentId: string
   canEdit: boolean
+  /** Libellé du bouton d'une pièce manquante. */
+  missingLabel?: string
 }) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
@@ -116,7 +119,7 @@ export function DocumentChecklist({
                   />
                   <Button type="button" variant="outline" className="min-h-12" disabled={pending} onClick={() => inputRefs.current[document.id]?.click()}>
                     {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : document.status === "provided" ? <Upload className="mr-2 h-4 w-4" /> : <Camera className="mr-2 h-4 w-4" />}
-                    {pending ? "Envoi…" : document.status === "provided" ? "Remplacer" : "Photo ou fichier"}
+                    {pending ? "Envoi…" : document.status === "provided" ? "Remplacer" : missingLabel}
                   </Button>
                   {document.status === "provided" ? (
                     <Button type="button" variant="ghost" className="min-h-12" onClick={() => statusMutation.mutate({ id: document.id, status: "to_renew" })}>À renouveler</Button>

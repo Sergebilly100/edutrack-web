@@ -33,6 +33,8 @@ type DocumentListProps = {
   canManageEnrollmentDocuments?: boolean
   readOnly?: boolean
   schoolYear?: { startDate: string; endDate: string } | null
+  /** Filtre local sur le nom du document. */
+  searchTerm?: string
 }
 
 type DossierDocument = {
@@ -69,6 +71,7 @@ export function DocumentList({
   canManageEnrollmentDocuments = false,
   readOnly = false,
   schoolYear = null,
+  searchTerm = "",
 }: DocumentListProps) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
@@ -167,12 +170,15 @@ export function DocumentList({
         documentTypeId: document.documentTypeId,
         status: document.status === "to_renew" ? "to_renew" as const : "provided" as const,
       })),
-  ].filter((document) => !schoolYear || Boolean(document.createdAt &&
+  ].filter((document) => searchTerm.trim() === "" || document.name.toLocaleLowerCase("fr").includes(searchTerm.trim().toLocaleLowerCase("fr")))
+    .filter((document) => !schoolYear || Boolean(document.createdAt &&
     document.createdAt.slice(0, 10) >= schoolYear.startDate && document.createdAt.slice(0, 10) <= schoolYear.endDate))
     .sort((left, right) => (right.createdAt ?? "").localeCompare(left.createdAt ?? ""))
 
   if (documents.length === 0) {
-    return (
+    return searchTerm.trim() !== "" ? (
+      <EmptyState icon={FileText} title="Aucun document ne correspond à la recherche" />
+    ) : (
       <EmptyState
         icon={FileText}
         title="Aucun document"

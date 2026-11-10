@@ -291,8 +291,8 @@ export const studentsTourSteps: AideStep[] = [
 export const studentDetailTourSteps: AideStep[] = [
   {
     target: "[data-tour='student-detail-profile']",
-    title: "Fiche identité",
-    content: "Résumé de l'élève : nom, classe, matricule, date et lieu de naissance, sexe et nationalité. Les badges indiquent si l'élève est actif et s'il est à risque ce mois-ci (rouge = plus de 3 absences = suivi renforcé recommandé).",
+    title: "Identité et parent principal",
+    content: "Nom, statut, classe, matricule, âge, sexe, lieu de naissance, nationalité et redoublement. À droite : le parent principal, avec un téléphone sur lequel vous pouvez toucher pour appeler. Une valeur manquante s'affiche « — ».",
     placement: "bottom",
     skipBeacon: true,
   },
@@ -305,29 +305,15 @@ export const studentDetailTourSteps: AideStep[] = [
   {
     target: "[data-tour='student-detail-finance']",
     title: "Situation financière",
-    content: "Cette bande est verte si les échéances sont à jour, rouge si elles sont en retard. Elle donne le reste total à régler, les paiements confirmés et les remises accordées. Elle apparaît seulement pour les profils qui peuvent consulter la finance.",
+    content: "À gauche, l'état des échéances (en retard ou à jour). À droite, la part de la scolarité payée, le reste à régler sur l'année et le dernier paiement. Elle apparaît seulement pour les profils qui peuvent consulter la finance.",
     placement: "top",
     requires: ["tuition.view", "payments.view", "payments.record"],
   },
   {
     target: "[data-tour='student-detail-tabs']",
     title: "Les onglets du dossier",
-    content: "Selon vos droits : « Absences », « Fil d'activité » (la chronologie du dossier), « Dossier » (les pièces), « Bulletins », « Résultats », « Paiements », « Infos Parents » (contacts pour les alertes SMS) et « Notifications Parents » (messages envoyés, à renvoyer en cas d'échec).",
+    content: "Selon vos droits : « Fil d'activité » (avec le bloc « À traiter »), « Absences », « Résultats », « Bulletins », « Paiements », « Dossier » (les pièces), « Infos parents » et « Notifications ». Une pastille orange signale quelque chose à traiter : absences non justifiées, pièces manquantes.",
     placement: "bottom",
-  },
-  {
-    target: "[data-tour='student-detail-absences']",
-    title: "Statistiques d'absences",
-    content: "Ces cartes résument les absences depuis l'inscription, ce mois-ci et cette semaine, avec une estimation de présence sur le mois. C'est ici que vous voyez rapidement si un élève décroche.",
-    placement: "bottom",
-    requires: ["attendance.view"],
-  },
-  {
-    target: "[data-tour='student-detail-absence-filters']",
-    title: "Filtrer les absences",
-    content: "Choisissez un mois, une matière ou un statut pour ne garder que les absences voulues, sans quitter le dossier.",
-    placement: "bottom",
-    requires: ["attendance.view"],
   },
 ]
 

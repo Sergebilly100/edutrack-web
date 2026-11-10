@@ -4,9 +4,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/shared/api/client"
 
-const mocks = vi.hoisted(() => ({ getCurrentProfile: vi.fn(), getHistoricalProfile: vi.fn(), getAcademicSummary: vi.fn(), getFinancialStatus: vi.fn(), getParentAccess: vi.fn(), permissions: new Set<string>() }))
+const mocks = vi.hoisted(() => ({ getCurrentProfile: vi.fn(), getHistoricalProfile: vi.fn(), getAcademicSummary: vi.fn(), getFinancialStatus: vi.fn(), getParentAccess: vi.fn(), getAbsenceRecords: vi.fn(), getDossier: vi.fn(), listReportCards: vi.fn(), permissions: new Set<string>() }))
 vi.mock("@/modules/students/students.api", () => ({
-  getCurrentStudentProfile: mocks.getCurrentProfile, getHistoricalStudentProfile: mocks.getHistoricalProfile, getStudentAbsenceRecords: vi.fn(),
+  getCurrentStudentProfile: mocks.getCurrentProfile, getHistoricalStudentProfile: mocks.getHistoricalProfile, getStudentAbsenceRecords: mocks.getAbsenceRecords, getStudentDossier: mocks.getDossier, listStudentReportCards: mocks.listReportCards,
   getStudentParentAccess: mocks.getParentAccess,
   updateStudent: vi.fn(), excuseAbsence: vi.fn(), retrySmsNotification: vi.fn(),
 }))
@@ -15,7 +15,13 @@ vi.mock("@/modules/enrollments/enrollments.api", async (original) => ({
   getStudentAcademicSummary: mocks.getAcademicSummary,
   listStudentDocuments: vi.fn().mockResolvedValue([]),
 }))
-vi.mock("@/modules/finance/finance.api", () => ({ getFinancialStatus: mocks.getFinancialStatus }))
+vi.mock("@/modules/finance/finance.api", () => ({
+  getFinancialStatus: mocks.getFinancialStatus,
+  listPayments: vi.fn().mockResolvedValue([]),
+  requestPaymentReceipt: vi.fn(),
+  getStudentTuitionSchedule: vi.fn(),
+  listTuitionPlans: vi.fn().mockResolvedValue([]),
+}))
 vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (permission: string) => mocks.permissions.has(permission) }) }))
 vi.mock("@/shared/hooks/useTourGuide", () => ({ useTourGuide: () => ({ run: false }) }))
 vi.mock("@/shared/hooks/useStudentLabel", () => ({
@@ -43,7 +49,12 @@ const renderHistoricalPage = () => render(
 )
 
 describe("StudentDetailPage loading errors", () => {
-  beforeEach(() => { vi.clearAllMocks(); mocks.permissions.clear() })
+  beforeEach(() => {
+    vi.clearAllMocks(); mocks.permissions.clear()
+    mocks.getDossier.mockResolvedValue({ student: {}, events: [] })
+    mocks.listReportCards.mockResolvedValue([])
+    mocks.getAbsenceRecords.mockResolvedValue([])
+  })
   afterEach(() => onlineManager.setOnline(true))
 
   it("transmet l’UUID du lien et propose une nouvelle tentative pour une erreur serveur", async () => {
@@ -110,7 +121,7 @@ describe("StudentDetailPage loading errors", () => {
     expect(mocks.getFinancialStatus).toHaveBeenCalledWith(studentId, "year-active")
   })
 
-  it("affiche les comptes parents éligibles dans Infos Parents et ouvre la réinitialisation", async () => {
+  it("affiche les comptes parents éligibles dans Infos parents et ouvre la réinitialisation", async () => {
     mocks.permissions.add("students.edit")
     mocks.getCurrentProfile.mockResolvedValue({
       id: studentId, firstName: "Awa", lastName: "Koné", matricule: "MAT-1", birthDate: null,
@@ -129,7 +140,7 @@ describe("StudentDetailPage loading errors", () => {
     })
     renderPage()
 
-    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Infos Parents" }), { button: 0 })
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Infos parents" }), { button: 0 })
     await waitFor(() => expect(mocks.getParentAccess).toHaveBeenCalledWith(studentId))
     expect(await screen.findByText("Awa Kouassi")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Réinitialiser l’accès" }))
@@ -150,7 +161,7 @@ describe("StudentDetailPage loading errors", () => {
     mocks.getParentAccess.mockResolvedValueOnce({ available: true, parents: [] })
     renderPage()
 
-    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Infos Parents" }), { button: 0 })
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Infos parents" }), { button: 0 })
     expect(await screen.findByText("Aucun compte parent éligible n’est lié à un élève confirmé.")).toBeInTheDocument()
   })
 
@@ -167,7 +178,7 @@ describe("StudentDetailPage loading errors", () => {
     mocks.getParentAccess.mockRejectedValue(new Error("network"))
     renderPage()
 
-    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Infos Parents" }), { button: 0 })
+    fireEvent.mouseDown(await screen.findByRole("tab", { name: "Infos parents" }), { button: 0 })
     expect(await screen.findByText("Accès parent indisponibles")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Réessayer" }))
     await waitFor(() => expect(mocks.getParentAccess).toHaveBeenCalledTimes(2))
@@ -205,7 +216,7 @@ describe("StudentDetailPage loading errors", () => {
     expect(screen.getByLabelText("Année scolaire consultée")).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "Dossier" })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "Fil d'activité" })).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "Infos Parents" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Infos parents" })).toBeInTheDocument()
     expect(mocks.getCurrentProfile).not.toHaveBeenCalled()
   })
 })
