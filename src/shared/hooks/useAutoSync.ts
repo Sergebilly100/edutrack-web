@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 
 import { toast } from "@/components/ui/use-toast"
 import { queryClient } from "@/shared/api/query-client"
-import { syncOfflineQueue, useOfflineStore } from "@/shared/store/offline.store"
+import { isLastSyncBlockedByAuth, syncOfflineQueue, useOfflineStore } from "@/shared/store/offline.store"
 
 // Délai avant de re-tenter une sync si des items sont restés en queue
 // (processor manquant temporairement, échec serveur transient).
@@ -49,6 +49,7 @@ export function useAutoSync() {
 
     void (async () => {
       try {
+        const rejectedBefore = useOfflineStore.getState().rejected.length
         const syncedCount = await syncOfflineQueue()
         if (cancelled) return
         void queryClient.refetchQueries({ type: "active" })
@@ -60,11 +61,23 @@ export function useAutoSync() {
           })
         }
 
+        // Audit F-T5-02 : une action refusée par le serveur est signalée.
+        const newlyRejected = useOfflineStore.getState().rejected.length - rejectedBefore
+        if (newlyRejected > 0) {
+          toast({
+            variant: "destructive",
+            title: "Action refusée par le serveur",
+            description: `${newlyRejected} action${newlyRejected > 1 ? "s" : ""} hors ligne n'${newlyRejected > 1 ? "ont" : "a"} pas été enregistrée${newlyRejected > 1 ? "s" : ""}. Consultez le détail dans la file de synchronisation.`,
+          })
+        }
+
         // S'il reste des items (processor manquant temporairement, échec
         // serveur transient), on retente dans 15s sans attendre qu'un
-        // changement d'état React relance l'effet.
+        // changement d'état React relance l'effet. Pas de nouvel essai si la
+        // synchronisation attend une reconnexion (401/403) : elle repartira
+        // après la connexion (F-T5-01).
         const remaining = useOfflineStore.getState().queue.length
-        if (remaining > 0 && navigator.onLine) {
+        if (remaining > 0 && navigator.onLine && !isLastSyncBlockedByAuth()) {
           retryTimer = window.setTimeout(() => {
             void syncOfflineQueue()
               .then(() => queryClient.refetchQueries({ type: "active" }))

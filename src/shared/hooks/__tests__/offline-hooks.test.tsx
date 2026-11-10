@@ -151,7 +151,7 @@ describe("offline hooks", () => {
     vi.useRealTimers()
   })
 
-  it("continues syncing remaining items if one fails after maxRetries", async () => {
+  it("stops at the first persistent failure so later dependent items keep their order (audit F-T5-07)", async () => {
     setOnlineStatus(false)
     const failingFn = vi.fn(async () => {
       throw new Error("server error")
@@ -179,9 +179,9 @@ describe("offline hooks", () => {
     })
 
     await waitFor(() => {
-      expect(successFn).toHaveBeenCalledTimes(1)
-      expect(useOfflineStore.getState().queue).toHaveLength(1)
-      expect(useOfflineStore.getState().queue[0].queueKey).toBe("failing-op")
+      // L'action suivante (ex. appel après pointage) n'est pas rejouée avant la première.
+      expect(successFn).not.toHaveBeenCalled()
+      expect(useOfflineStore.getState().queue.map((item) => item.queueKey)).toEqual(["failing-op", "success-op"])
     })
   })
 

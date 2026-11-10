@@ -43,3 +43,25 @@ self.addEventListener("notificationclick", (event) => {
     })
   )
 })
+
+// Audit T5 (F-T5-05) : les anciennes versions mettaient en cache des réponses
+// d'API (listes d'élèves avec téléphones des parents, salaires, validations…)
+// sans distinction de compte. Ces caches survivent à la mise à jour du Service
+// Worker (cleanupOutdatedCaches ne nettoie que le précache) : on les supprime
+// à l'activation pour ne rien laisser sur les appareils partagés.
+const LEGACY_API_CACHES = [
+  "attendance-history-v1-cache", "attendance-teacher-me-cache", "attendance-today-cache",
+  "attendance-today-v1-cache", "classes-cache", "dashboard-cache", "notifications-log-v1-cache",
+  "notifications-templates-cache", "permissions-cache", "rooms-cache", "salaries-cache",
+  "schedule-cache", "school-info-cache", "settings-cache", "settings-public-cache",
+  "students-cache", "subscriptions-cache", "teacher-compliance-cache", "teachers-cache",
+  "validations-cache",
+]
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(names.filter((name) => LEGACY_API_CACHES.includes(name)).map((name) => caches.delete(name)))
+    )
+  )
+})

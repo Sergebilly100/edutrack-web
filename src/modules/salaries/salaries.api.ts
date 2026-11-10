@@ -142,6 +142,12 @@ export type UpdateSalaryStatusInput = {
   status: "paid" | "disputed"
   notes?: string
   hoursToPay?: number
+  /**
+   * Clé anti-doublon générée au clic : identique pour l'envoi en ligne et pour
+   * un éventuel rejeu hors ligne, le serveur ne crée jamais deux paiements
+   * pour la même clé (audit F-T5-04).
+   */
+  requestId?: string
 }
 
 export type ExportJobState = "queued" | "running" | "done" | "failed" | "unknown"
@@ -356,6 +362,7 @@ export const updateSalaryStatus = async (input: UpdateSalaryStatusInput): Promis
     status: input.status,
     notes: input.notes?.trim() ? input.notes.trim() : undefined,
     hoursToPay: typeof input.hoursToPay === "number" ? input.hoursToPay : undefined,
+    requestId: input.requestId,
   })
 }
 

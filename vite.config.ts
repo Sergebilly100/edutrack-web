@@ -9,18 +9,38 @@ const isAnalyze = process.env.ANALYZE === "true"
 // Garde-fou build prod : VITE_API_URL est inliné dans le bundle, une valeur
 // manquante/placeholder/localhost produit un package silencieusement inutilisable.
 // On échoue tôt et clairement plutôt que de livrer un build cassé.
+const PRIVATE_HOST = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?)/i
+
+// Audit T5 (F-T5-06) : l'API de production est servie sur le même domaine que
+// le front (`/api/v1`, relayé par nginx) ou, à défaut, en HTTPS sur un hôte
+// public. Une URL HTTP ou une IP privée casse l'app (contenu mixte, CORS) ;
+// un schéma d'école imposé contourne la résolution par sous-domaine.
 const assertProductionApiUrl = (mode: string): void => {
   if (mode !== "production") return
   const env = loadEnv(mode, process.cwd(), "VITE_")
   const apiUrl = env.VITE_API_URL?.trim() ?? ""
-  const isValid =
-    /^https?:\/\//.test(apiUrl) &&
-    !apiUrl.includes("__SET_VITE_API_URL__") &&
-    !/localhost|127\.0\.0\.1/.test(apiUrl)
-  if (!isValid) {
+  const problems: string[] = []
+  if (!apiUrl || apiUrl.includes("__SET_VITE_API_URL__")) {
+    problems.push("VITE_API_URL manquante")
+  } else if (apiUrl.startsWith("/")) {
+    if (apiUrl.startsWith("//")) problems.push("VITE_API_URL ne doit pas être une URL sans protocole")
+  } else {
+    let url: URL | null = null
+    try {
+      url = new URL(apiUrl)
+    } catch {
+      problems.push("VITE_API_URL n'est pas une URL valide")
+    }
+    if (url && url.protocol !== "https:") problems.push("VITE_API_URL doit être en HTTPS (ou relative, ex. /api/v1)")
+    if (url && PRIVATE_HOST.test(url.hostname)) problems.push("VITE_API_URL pointe vers une adresse locale ou privée")
+  }
+  if ((env.VITE_DEFAULT_TENANT_SCHEMA ?? "").trim() !== "") {
+    problems.push("VITE_DEFAULT_TENANT_SCHEMA doit être vide en production")
+  }
+  if (problems.length > 0) {
     throw new Error(
-      `[build] VITE_API_URL invalide pour la production : "${apiUrl}". ` +
-        `Renseigne l'URL publique de l'API (avec /api/v1) dans .env.production avant de packager.`
+      `[build] Configuration de production invalide (${problems.join(" ; ")}). ` +
+        `Valeur actuelle de VITE_API_URL : "${apiUrl}". Corrige .env.production avant de packager.`
     )
   }
 }
@@ -63,203 +83,13 @@ export default defineConfig(({ mode }) => {
         // Les requêtes /api/ ne doivent jamais retomber sur le fallback SPA (index.html) :
         // un login renverrait alors du HTML au lieu du JSON attendu → spinner infini.
         navigateFallbackDenylist: [/^\/api\//],
-        // NetworkFirst : on tente le réseau d'abord (timeout court) puis on tombe
-        //   sur le cache. C'est ce qu'on veut pour les données dynamiques que le
-        //   prof/directeur consulte régulièrement (dashboard, listes).
-        // StaleWhileRevalidate : on sert le cache immédiatement et on rafraîchit
-        //   en arrière-plan. Utilisé pour les données semi-statiques (policy école,
-        //   feature flags) où la fraicheur n'est pas critique.
-        // CacheFirst : on sert le cache sans appel réseau si frais. Utilisé pour
-        //   les ressources rarement mises à jour (rooms, schedule).
-        runtimeCaching: [
-          // ── Attendance (lecture) ───────────────────────────────────────
-          {
-            urlPattern: /\/api\/attendance\/today/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "attendance-today-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/v1\/attendance\/(today|active)/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "attendance-today-v1-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/v1\/attendance\/history/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "attendance-history-v1-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/v1\/attendance\/teacher\/me/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "attendance-teacher-me-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/v1\/attendance\/teacher-compliance/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "teacher-compliance-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 60 * 60 },
-            },
-          },
-          // ── Élèves, classes, professeurs ────────────────────────────────
-          {
-            urlPattern: /\/api\/(v1\/)?students/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "students-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 24 * 60 * 60 },
-            },
-          },
-          {
-            // Contextual enrollment checks must reach the server.
-            urlPattern: ({ url }) => /\/api\/(v1\/)?classes/.test(url.pathname)
-              && url.searchParams.get("enrollmentValidation") === "1",
-            handler: "NetworkOnly",
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?classes/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "classes-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 24 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?teachers/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "teachers-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 30 * 60 },
-            },
-          },
-          // ── Dashboard, validations, salaires ────────────────────────────
-          {
-            urlPattern: /\/api\/(v1\/)?dashboard/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "dashboard-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 30 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?validations/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "validations-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 30 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?salaries/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "salaries-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 30 * 60 },
-            },
-          },
-          // ── Notifications log ──────────────────────────────────────────
-          {
-            urlPattern: /\/api\/v1\/notifications\/log/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "notifications-log-v1-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 30 * 60 },
-            },
-          },
-          // ── Données semi-statiques ─────────────────────────────────────
-          {
-            urlPattern: /\/api\/(v1\/)?schedule/,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "schedule-cache",
-              expiration: { maxAgeSeconds: 24 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?school\/(info|public-info)/,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "school-info-cache",
-              expiration: { maxAgeSeconds: 12 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?settings\/public/,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "settings-public-cache",
-              expiration: { maxAgeSeconds: 12 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?settings/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "settings-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 6 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?permissions/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "permissions-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 12 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?notifications\/templates/,
-            handler: "StaleWhileRevalidate",
-            options: {
-              cacheName: "notifications-templates-cache",
-              expiration: { maxAgeSeconds: 12 * 60 * 60 },
-            },
-          },
-          {
-            urlPattern: /\/api\/(v1\/)?subscriptions/,
-            handler: "NetworkFirst",
-            options: {
-              cacheName: "subscriptions-cache",
-              networkTimeoutSeconds: 3,
-              expiration: { maxAgeSeconds: 6 * 60 * 60 },
-            },
-          },
-          // ── Rooms (rare changement, OK en CacheFirst) ──────────────────
-          {
-            urlPattern: /\/api\/(v1\/)?rooms/,
-            handler: "CacheFirst",
-            options: {
-              cacheName: "rooms-cache",
-              expiration: { maxAgeSeconds: 7 * 24 * 60 * 60 },
-            },
-          },
-        ],
+        // Audit T5 (F-T5-05) : aucune réponse d'API n'est mise en cache par le
+        // Service Worker. La clé de ce cache serait l'URL seule : sur un appareil
+        // partagé (salle des profs, secrétariat), la réponse d'un compte serait
+        // servie à un autre, et `CacheFirst` figerait des données modifiables.
+        // La lecture hors ligne repose sur le cache TanStack Query persisté,
+        // lié à son propriétaire (src/shared/api/query-client.ts).
+        runtimeCaching: [],
       },
     }),
   ],

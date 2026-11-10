@@ -15,6 +15,25 @@ export type OfflineQueueItem<TVariables = unknown> = {
   ownerId?: string
 }
 
+/**
+ * Action refusée définitivement par le serveur lors de la synchronisation
+ * (ex. délai de 7 jours dépassé, appel clos, présence déjà traitée). Elle est
+ * retirée de la file mais conservée ici pour être montrée à l'utilisateur
+ * (audit F-T5-02) : il ne doit jamais croire qu'une action a été enregistrée.
+ */
+export type OfflineRejectedItem = {
+  id: string
+  queueKey: string
+  timestamp: number
+  rejectedAt: number
+  status: number
+  code?: string
+  message: string
+  ownerId?: string
+}
+
+const MAX_REJECTED_ITEMS = 50
+
 type OfflineQueueProcessor<TData = unknown, TVariables = unknown> = {
   mutationFn: (variables: TVariables) => Promise<TData>
   onSync?: (data: TData) => void
@@ -23,10 +42,13 @@ type OfflineQueueProcessor<TData = unknown, TVariables = unknown> = {
 
 type OfflineState = {
   queue: OfflineQueueItem[]
+  rejected: OfflineRejectedItem[]
   _hasHydrated: boolean
   addToQueue: (item: OfflineQueueItem) => void
   removeFromQueue: (id: string) => void
   clearQueue: () => void
+  rejectQueueItem: (item: OfflineQueueItem, failure: { status: number; code?: string; message: string }) => void
+  dismissRejected: (id: string) => void
   setHasHydrated: (value: boolean) => void
 }
 
@@ -84,13 +106,39 @@ const delay = (ms: number) =>
     setTimeout(resolve, ms)
   })
 
-const getHttpStatus = (error: unknown): number | undefined =>
-  (error as { response?: { status?: number } })?.response?.status
+// L'intercepteur axios rejette une ApiError (`status`/`code` au premier
+// niveau) ; on lit aussi la forme axios brute (`response.status`) par sûreté.
+// Audit F-T5-01 : l'ancienne lecture (`response.status` seul) ne voyait jamais
+// le code HTTP réel, si bien qu'aucune erreur n'était jamais jugée définitive.
+const getHttpStatus = (error: unknown): number | undefined => {
+  const candidate = error as { status?: unknown; response?: { status?: unknown } } | null
+  if (typeof candidate?.status === "number") return candidate.status
+  if (typeof candidate?.response?.status === "number") return candidate.response.status
+  return undefined
+}
 
+const getErrorCode = (error: unknown): string | undefined => {
+  const candidate = error as { code?: unknown; response?: { data?: { code?: unknown } } } | null
+  if (typeof candidate?.response?.data?.code === "string") return candidate.response.data.code
+  return typeof candidate?.code === "string" && /^[A-Z][A-Z0-9_]+$/.test(candidate.code) ? candidate.code : undefined
+}
+
+/** 401/403 : session expirée, mot de passe à changer, école suspendue… l'action reste en file. */
+const isAuthenticationPending = (error: unknown): boolean => {
+  const status = getHttpStatus(error)
+  return status === 401 || status === 403
+}
+
+/** Refus métier définitif (4xx hors authentification, 408 et 429) : inutile de rejouer. */
 const isTerminalOfflineError = (error: unknown): boolean => {
   const status = getHttpStatus(error)
-  return status !== undefined && status >= 400 && status < 500 && status !== 408 && status !== 429
+  return status !== undefined && status >= 400 && status < 500
+    && status !== 401 && status !== 403 && status !== 408 && status !== 429
 }
+
+/** Vrai si la dernière synchronisation s'est arrêtée faute d'authentification. */
+let lastSyncBlockedByAuth = false
+export const isLastSyncBlockedByAuth = (): boolean => lastSyncBlockedByAuth
 
 async function processWithRetry<TData, TVariables>(
   mutationFn: (variables: TVariables) => Promise<TData>,
@@ -104,8 +152,8 @@ async function processWithRetry<TData, TVariables>(
     try {
       return await mutationFn(variables)
     } catch (error) {
-      // Erreur métier côté serveur (4xx sauf 429) → pas la peine de retenter
-      if (isTerminalOfflineError(error)) {
+      // Refus métier ou authentification manquante → pas la peine de retenter ici
+      if (isTerminalOfflineError(error) || isAuthenticationPending(error)) {
         throw error
       }
 
@@ -124,6 +172,7 @@ export const useOfflineStore = create<OfflineState>()(
   persist(
     (setState) => ({
       queue: [],
+      rejected: [],
       _hasHydrated: false,
       addToQueue: (item) => {
         setState((state) => ({
@@ -138,6 +187,27 @@ export const useOfflineStore = create<OfflineState>()(
       clearQueue: () => {
         setState({ queue: [] })
       },
+      rejectQueueItem: (item, failure) => {
+        setState((state) => ({
+          queue: state.queue.filter((queued) => queued.id !== item.id),
+          rejected: [
+            {
+              id: item.id,
+              queueKey: item.queueKey,
+              timestamp: item.timestamp,
+              rejectedAt: Date.now(),
+              status: failure.status,
+              code: failure.code,
+              message: failure.message,
+              ownerId: item.ownerId,
+            },
+            ...state.rejected.filter((rejected) => rejected.id !== item.id),
+          ].slice(0, MAX_REJECTED_ITEMS),
+        }))
+      },
+      dismissRejected: (id) => {
+        setState((state) => ({ rejected: state.rejected.filter((item) => item.id !== id) }))
+      },
       setHasHydrated: (value) => {
         setState({ _hasHydrated: value })
       },
@@ -145,7 +215,7 @@ export const useOfflineStore = create<OfflineState>()(
     {
       name: OFFLINE_STORE_PERSIST_KEY,
       storage: createJSONStorage(() => idbStorage),
-      partialize: (state) => ({ queue: state.queue }),
+      partialize: (state) => ({ queue: state.queue, rejected: state.rejected }),
       // L'IndexedDB est async : sans cet écouteur, addToQueue/removeFromQueue
       // peuvent s'exécuter avant la rehydratation, et l'état restauré écrase
       // ensuite la mutation locale (badge fantôme après sync).
@@ -204,6 +274,7 @@ export async function syncOfflineQueue(): Promise<number> {
 
   syncLock = (async (): Promise<number> => {
     let syncedCount = 0
+    lastSyncBlockedByAuth = false
 
     try {
       // Sans ce gate, un appel au boot (avant la rehydratation IndexedDB)
@@ -240,9 +311,10 @@ export async function syncOfflineQueue(): Promise<number> {
           continue
         }
 
-        // On traite les items séquentiellement pour éviter les conflits (ex : deux mutations sur le même planning). 
-        // En cas d'échec, on arrête la boucle pour éviter de rejouer les items suivants (potentiellement liés) dans le désordre. 
-        // Le retry avec backoff est géré dans processWithRetry, qui rejoue l'item jusqu'à maxRetries avant d'abandonner et passer au suivant.
+        // Traitement séquentiel, dans l'ordre chronologique. processWithRetry rejoue
+        // l'item avec backoff (maxRetries) ; ensuite : refus définitif → liste des
+        // refus et item suivant ; authentification manquante ou panne persistante
+        // → arrêt de la boucle (les actions liées, ex. QR puis appel, attendent).
         try {
           const data = await processWithRetry( // en cas d'erreur, on réessaie jusqu'à maxRetries avec un backoff exponentiel
             processor.mutationFn,
@@ -253,19 +325,33 @@ export async function syncOfflineQueue(): Promise<number> {
           processor.onSync?.(data)
           useOfflineStore.getState().removeFromQueue(item.id)
           syncedCount += 1
-        } catch (error) { // erreur après max retries - on log et on passe à l'item suivant pour éviter de bloquer toute la queue
-          if (isTerminalOfflineError(error)) {
+        } catch (error) {
+          if (isAuthenticationPending(error)) {
+            // Session expirée, mot de passe à changer, école suspendue : on garde
+            // l'action et on s'arrête ; elle repartira après reconnexion (F-T5-01).
+            lastSyncBlockedByAuth = true
             console.warn(
-              `[offline-sync] Dropping terminal queue item ${item.id} (${item.queueKey}) after HTTP ${getHttpStatus(error)}`
+              `[offline-sync] Sync paused: authentication required (HTTP ${getHttpStatus(error)}) for item ${item.id}`
             )
-            useOfflineStore.getState().removeFromQueue(item.id)
+            break
+          }
+          if (isTerminalOfflineError(error)) {
+            // Refus définitif : retiré de la file mais conservé pour être montré (F-T5-02).
+            useOfflineStore.getState().rejectQueueItem(item, {
+              status: getHttpStatus(error) ?? 0,
+              code: getErrorCode(error),
+              message: error instanceof Error ? error.message : "Action refusée par le serveur",
+            })
             continue
           }
 
+          // Panne réseau/serveur persistante : on s'arrête pour ne pas rejouer
+          // les actions suivantes (QR, appel) avant celle-ci (F-T5-07).
           console.error(
             `[offline-sync] Failed to sync queue item ${item.id} after ${processor.maxRetries} retries`,
             error
           )
+          break
         }
       }
     } finally {

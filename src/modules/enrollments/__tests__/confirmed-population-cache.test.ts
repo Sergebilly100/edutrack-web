@@ -25,9 +25,17 @@ const populationKeys = [
 ] as const
 
 describe("refreshConfirmedPopulation", () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    window.localStorage.clear()
+  })
 
   it("écarte les anciens replis offline et les données persistées des deux années", async () => {
+    // Le cache persisté n'est écrit que pour une session identifiée (audit F-T5-03).
+    window.localStorage.setItem(
+      "edutrack-auth-snapshot-v1",
+      JSON.stringify({ version: 1, savedAt: Date.now(), user: { id: "director-1", schemaName: "school_alpha" }, tenant: null, permissions: [] })
+    )
     const cacheDelete = vi.fn().mockResolvedValue(true)
     vi.stubGlobal("caches", { delete: cacheDelete })
     const client = new QueryClient()

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { CloudOff, RefreshCw } from "lucide-react"
+import { AlertTriangle, CloudOff, RefreshCw } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -13,6 +13,7 @@ import {
 import { useToast } from "@/components/ui/use-toast"
 import { cn } from "@/lib/utils"
 import { queryClient } from "@/shared/api/query-client"
+import { useAuthStore } from "@/shared/store/auth.store"
 import { syncOfflineQueue, useOfflineStore } from "@/shared/store/offline.store"
 
 // Étiquettes lisibles par les utilisateurs pour chaque type d'action en queue.
@@ -42,7 +43,13 @@ const labelFor = (queueKey: string): string =>
 // 
 export function OfflineQueueBadge() {
   const queue = useOfflineStore((state) => state.queue)
+  const allRejected = useOfflineStore((state) => state.rejected)
+  const dismissRejected = useOfflineStore((state) => state.dismissRejected)
   const hasHydrated = useOfflineStore((state) => state._hasHydrated)
+  const currentUserId = useAuthStore((state) => state.user?.id)
+  // Audit F-T5-02 : actions refusées par le serveur, visibles par leur seul auteur
+  // (appareil partagé).
+  const rejected = allRejected.filter((item) => item.ownerId === undefined || item.ownerId === currentUserId)
   const { toast } = useToast()
   const [open, setOpen] = useState(false)
   const [syncing, setSyncing] = useState(false)
@@ -67,9 +74,10 @@ export function OfflineQueueBadge() {
   // Avant rehydratation IndexedDB, la queue lue depuis Zustand est vide
   // mais des items peuvent exister en stockage : on attend pour ne pas
   // afficher un faux 0 puis sauter à un vrai N.
-  if (!hasHydrated || queue.length === 0) {
+  if (!hasHydrated || (queue.length === 0 && rejected.length === 0)) {
     return null
   }
+  const showsOnlyRejected = queue.length === 0
   
   const handleSyncNow = async () => {
     setSyncing(true)
@@ -123,28 +131,77 @@ export function OfflineQueueBadge() {
         onClick={() => setOpen(true)}
         className={cn(
           "h-8 gap-1.5 px-2 text-xs text-bold",
-          browserOnline
+          browserOnline && !showsOnlyRejected
             ? "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
             : "border-red-300 bg-red-50 text-red-900 hover:bg-red-100"
         )}
-        aria-label={`${queue.length} action${queue.length > 1 ? "s" : ""} en attente de synchronisation`}
+        aria-label={
+          showsOnlyRejected
+            ? `${rejected.length} action${rejected.length > 1 ? "s" : ""} refusée${rejected.length > 1 ? "s" : ""} par le serveur`
+            : `${queue.length} action${queue.length > 1 ? "s" : ""} en attente de synchronisation`
+        }
         data-testid="offline-queue-badge"
       >
-        <CloudOff className="h-3.5 w-3.5" aria-hidden />
-        <span className="font-semibold">{queue.length}</span>
-        <span className="hidden sm:inline">Hors ligne en attente</span>
+        {showsOnlyRejected ? (
+          <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
+        ) : (
+          <CloudOff className="h-3.5 w-3.5" aria-hidden />
+        )}
+        <span className="font-semibold">{showsOnlyRejected ? rejected.length : queue.length}</span>
+        <span className="hidden sm:inline">{showsOnlyRejected ? "Actions refusées" : "Hors ligne en attente"}</span>
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Actions en attente de synchronisation</DialogTitle>
+            <DialogTitle>{showsOnlyRejected ? "Actions refusées par le serveur" : "Actions en attente de synchronisation"}</DialogTitle>
             <DialogDescription>
               {browserOnline
                 ? "Ces actions seront envoyées automatiquement. Vous pouvez aussi forcer un envoi maintenant."
                 : "Ces actions seront envoyées dès le retour de la connexion."}
             </DialogDescription>
           </DialogHeader>
+
+          {rejected.length > 0 ? (
+            <section className="space-y-2" aria-labelledby="offline-rejected-title">
+              <h3 id="offline-rejected-title" className="text-sm font-semibold text-red-700">
+                Refusées par le serveur : non enregistrées
+              </h3>
+              <ul className="max-h-48 space-y-2 overflow-y-auto">
+                {rejected.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-red-900">
+                        {labelFor(item.queueKey)} du{" "}
+                        {new Date(item.timestamp).toLocaleString("fr-FR", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                      <p className="text-red-800">{item.message}</p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="min-h-[48px] shrink-0"
+                      onClick={() => dismissRejected(item.id)}
+                    >
+                      Masquer
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                Ces actions n'ont pas été prises en compte. Si besoin, contactez la direction.
+              </p>
+            </section>
+          ) : null}
 
           <ul className="max-h-72 space-y-2 overflow-y-auto">
             {queue.map((item) => (
@@ -174,7 +231,7 @@ export function OfflineQueueBadge() {
             <Button
               type="button"
               onClick={() => void handleSyncNow()}
-              disabled={!browserOnline || syncing}
+              disabled={!browserOnline || syncing || queue.length === 0}
             >
               <RefreshCw
                 className={cn("mr-2 h-4 w-4", syncing && "animate-spin")}

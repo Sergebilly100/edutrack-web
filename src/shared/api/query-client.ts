@@ -20,6 +20,8 @@ type PersistedQuery = {
 type PersistedQueryCache = {
   version: 1
   savedAt: number
+  /** Propriétaire du cache (`école:utilisateur` ou `parent:id`) - audit F-T5-03. */
+  owner?: string
   queries: PersistedQuery[]
 }
 
@@ -28,6 +30,29 @@ const isBrowser = typeof window !== "undefined"
 const shouldPersistQuery = (queryKey: QueryKey): boolean => {
   const [prefix] = queryKey
   return typeof prefix === "string" && !NON_PERSISTED_QUERY_PREFIXES.has(prefix)
+}
+
+/**
+ * Propriétaire du cache persisté, lu depuis les sessions mémorisées (sans
+ * jeton). Les appareils de l'école sont partagés : le cache d'un compte ne doit
+ * jamais être restauré ni montré à un autre (audit F-T5-03).
+ */
+export const resolveQueryCacheOwner = (): string | null => {
+  if (!isBrowser) return null
+  try {
+    if (window.location.pathname.startsWith("/parent")) {
+      const parent = JSON.parse(window.localStorage.getItem("parent-auth") ?? "null") as
+        | { state?: { user?: { id?: string } | null } }
+        | null
+      return parent?.state?.user?.id ? `parent:${parent.state.user.id}` : null
+    }
+    const staff = JSON.parse(window.localStorage.getItem("edutrack-auth-snapshot-v1") ?? "null") as
+      | { user?: { id?: string; schemaName?: string } }
+      | null
+    return staff?.user?.id ? `${staff.user.schemaName ?? ""}:${staff.user.id}` : null
+  } catch {
+    return null
+  }
 }
 
 const removePersistedQueryCache = async (): Promise<void> => {
@@ -101,7 +126,13 @@ export async function restoreQueryCache(): Promise<void> {
     const cache = await get<PersistedQueryCache>(QUERY_CACHE_STORAGE_KEY)
     if (!cache) return
 
-    if (cache.version !== 1 || Date.now() - cache.savedAt > QUERY_CACHE_MAX_AGE_MS) {
+    const owner = resolveQueryCacheOwner()
+    if (
+      cache.version !== 1 ||
+      Date.now() - cache.savedAt > QUERY_CACHE_MAX_AGE_MS ||
+      !owner ||
+      cache.owner !== owner
+    ) {
       await removePersistedQueryCache()
       return
     }
@@ -140,9 +171,16 @@ export function persistQueryCacheNow(client: QueryClient = queryClient): Promise
 
   // Serialize writes so a pending debounce cannot restore a pre-confirmation
   // snapshot after the explicit post-confirmation write.
+  const owner = resolveQueryCacheOwner()
   pendingCacheWrite = pendingCacheWrite.then(async () => {
     try {
-      await set(QUERY_CACHE_STORAGE_KEY, { version: 1, savedAt: Date.now(), queries })
+      // Pas de session identifiée ou cache vidé (déconnexion) : rien ne doit
+      // rester sur l'appareil.
+      if (!owner || queries.length === 0) {
+        await removePersistedQueryCache()
+        return
+      }
+      await set(QUERY_CACHE_STORAGE_KEY, { version: 1, savedAt: Date.now(), owner, queries })
     } catch {
       // Quota dépassé : on garde le cache mémoire et on évite de casser l'app.
     }
@@ -158,6 +196,14 @@ function installQueryCachePersistence(): void {
     if (saveTimer !== null) {
       window.clearTimeout(saveTimer)
     }
+    // Cache vidé (déconnexion, session expirée) : purge immédiate, sans attendre
+    // le délai d'écriture - une redirection pourrait l'empêcher (F-T5-03).
+    if (queryClient.getQueryCache().getAll().length === 0) {
+      saveTimer = null
+      void removePersistedQueryCache()
+      return
+    }
+
     saveTimer = window.setTimeout(() => {
       saveTimer = null
       void persistQueryCacheNow()
