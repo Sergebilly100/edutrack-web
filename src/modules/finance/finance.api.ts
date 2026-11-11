@@ -1,4 +1,4 @@
-import { apiClient } from "@/shared/api/client"
+import { apiClient, IMPORT_REQUEST_TIMEOUT_MS } from "@/shared/api/client"
 import { triggerBlobDownload } from "@/shared/api/pdfExport.api"
 import { asBoolean, asNullableString, asNumber, asString, isRecord } from "@/shared/utils/parsers"
 
@@ -344,17 +344,17 @@ export async function exportCashJournalExcel(filter: CashJournalFilter): Promise
 const fileForm = (file: File): FormData => { const form = new FormData(); form.append("file", file); return form }
 
 export async function analyzePaymentImport(file: File): Promise<PaymentImportAnalysis> {
-  const response = await apiClient.post("/payment-import/analyze", fileForm(file))
+  const response = await apiClient.post("/payment-import/analyze", fileForm(file), { timeout: IMPORT_REQUEST_TIMEOUT_MS })
   return response.data as PaymentImportAnalysis
 }
 
 export async function previewPaymentImport(file: File): Promise<PaymentImportPreview> {
-  const response = await apiClient.post("/payment-import/preview", fileForm(file))
+  const response = await apiClient.post("/payment-import/preview", fileForm(file), { timeout: IMPORT_REQUEST_TIMEOUT_MS })
   return response.data as PaymentImportPreview
 }
 
 export async function confirmPaymentImport(file: File): Promise<{ createdCount: number; errors: PaymentImportPreview["errors"]; totalRows: number }> {
-  const response = await apiClient.post("/payment-import/confirm", fileForm(file))
+  const response = await apiClient.post("/payment-import/confirm", fileForm(file), { timeout: IMPORT_REQUEST_TIMEOUT_MS })
   return response.data
 }
 

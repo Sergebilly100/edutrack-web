@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { apiClient as api } from "@/shared/api/client"
+import { apiClient as api, IMPORT_REQUEST_TIMEOUT_MS } from "@/shared/api/client"
 import { triggerBlobDownload } from "@/shared/api/pdfExport.api"
 
 // ─── Import history ───────────────────────────────────────────────────────────
@@ -283,7 +283,7 @@ export async function dryRun(
     schedulePeriod?: { weekStart: string; weekEnd: string }
   }
 ): Promise<DryRunResponse> {
-  const response = await api.post(`/import/${type}/dry-run`, toFormData(file, options))
+  const response = await api.post(`/import/${type}/dry-run`, toFormData(file, options), { timeout: IMPORT_REQUEST_TIMEOUT_MS })
   const parsed = DryRunResponseSchema.parse(response.data)
 
   return {
@@ -308,7 +308,7 @@ export async function confirmImport(
     conflictAcknowledged?: boolean
   }
 ): Promise<ConfirmImportResponse> {
-  const response = await api.post(`/import/${type}/confirm`, toFormData(file, options))
+  const response = await api.post(`/import/${type}/confirm`, toFormData(file, options), { timeout: IMPORT_REQUEST_TIMEOUT_MS })
   const parsed = ConfirmResponseSchema.parse(response.data)
 
   return {

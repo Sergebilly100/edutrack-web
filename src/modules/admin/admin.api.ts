@@ -1,4 +1,4 @@
-import { apiClient as api } from "@/shared/api/client"
+import { apiClient as api, IMPORT_REQUEST_TIMEOUT_MS } from "@/shared/api/client"
 
 export type TenantPlan = "essential" | "pro" | "establishment"
 export type TenantStatus = "trial" | "active" | "suspended" | "cancelled"
@@ -853,14 +853,14 @@ export type MidyearRecoveryResult = {
   classesWithoutHomeroomTeacher?: Array<{ id: string; name: string }>
 }
 export const analyzeMidyearImport = async (tenantId: string, importType: MidyearImportType, file: File, yearId: string): Promise<MidyearImportAnalysis> => {
-  const response = await api.post<MidyearImportAnalysis>(midyearImportUrl(tenantId, importType, "analyze"), midyearFileForm(file), { params: { school_year_id: yearId } })
+  const response = await api.post<MidyearImportAnalysis>(midyearImportUrl(tenantId, importType, "analyze"), midyearFileForm(file), { params: { school_year_id: yearId }, timeout: IMPORT_REQUEST_TIMEOUT_MS })
   return response.data
 }
 export const previewMidyearImport = async (tenantId: string, importType: MidyearImportType, file: File, yearId: string): Promise<MidyearRecoveryPreview> => {
-  const response = await api.post<MidyearRecoveryPreview>(midyearImportUrl(tenantId, importType, "preview"), midyearFileForm(file), { params: { school_year_id: yearId } })
+  const response = await api.post<MidyearRecoveryPreview>(midyearImportUrl(tenantId, importType, "preview"), midyearFileForm(file), { params: { school_year_id: yearId }, timeout: IMPORT_REQUEST_TIMEOUT_MS })
   return response.data
 }
 export const confirmMidyearImport = async (tenantId: string, importType: MidyearImportType, file: File, yearId: string, previewToken: string): Promise<MidyearRecoveryResult> => {
-  const response = await api.post<MidyearRecoveryResult>(midyearImportUrl(tenantId, importType, "confirm"), midyearFileForm(file), { params: { school_year_id: yearId, preview_token: previewToken } })
+  const response = await api.post<MidyearRecoveryResult>(midyearImportUrl(tenantId, importType, "confirm"), midyearFileForm(file), { params: { school_year_id: yearId, preview_token: previewToken }, timeout: IMPORT_REQUEST_TIMEOUT_MS })
   return response.data
 }

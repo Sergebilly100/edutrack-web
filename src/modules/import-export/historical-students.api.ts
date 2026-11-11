@@ -1,4 +1,4 @@
-import { apiClient as api } from '@/shared/api/client'
+import { apiClient as api, IMPORT_REQUEST_TIMEOUT_MS } from '@/shared/api/client'
 import { triggerBlobDownload } from '@/shared/api/pdfExport.api'
 
 export const HISTORICAL_TARGETS = [
@@ -30,13 +30,13 @@ export type HistoricalResult = { schoolYearLabel: string; createdCount: number; 
 const root = '/import/historical-students'
 const fileForm = (file: File, schoolYearLabel: string) => { const body = new FormData(); body.append('schoolYearLabel', schoolYearLabel); body.append('file', file); return body }
 export async function analyzeHistoricalStudents(file: File, schoolYearLabel: string) {
-  return (await api.post<HistoricalAnalysis>(`${root}/analyze`, fileForm(file, schoolYearLabel))).data
+  return (await api.post<HistoricalAnalysis>(`${root}/analyze`, fileForm(file, schoolYearLabel), { timeout: IMPORT_REQUEST_TIMEOUT_MS })).data
 }
 export async function saveHistoricalMapping(fields: HistoricalMappingField[]) {
   return (await api.put(`${root}/profile`, { fields })).data
 }
 export async function confirmHistoricalStudents(file: File, schoolYearLabel: string) {
-  return (await api.post<HistoricalResult>(`${root}/confirm`, fileForm(file, schoolYearLabel))).data
+  return (await api.post<HistoricalResult>(`${root}/confirm`, fileForm(file, schoolYearLabel), { timeout: IMPORT_REQUEST_TIMEOUT_MS })).data
 }
 export async function downloadHistoricalTemplate() {
   const response = await api.get<Blob>(`${root}/template`, { responseType: 'blob' })

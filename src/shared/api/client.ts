@@ -23,6 +23,14 @@ export class ApiError extends Error {
 // paiement salaire "succès apparent" en offline venait en partie de là).
 const REQUEST_TIMEOUT_MS = 15_000
 
+/**
+ * Imports Excel : traités dans la requête (jusqu'à 20 000 lignes côté API).
+ * Avec le délai standard de 15 s, l'écran affichait une erreur alors que le
+ * serveur terminait et enregistrait l'import (audit F-T6-03). Doit rester
+ * inférieur ou égal au délai du proxy nginx (default.conf, 120 s).
+ */
+export const IMPORT_REQUEST_TIMEOUT_MS = 120_000
+
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   withCredentials: true,
