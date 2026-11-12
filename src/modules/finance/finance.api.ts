@@ -431,8 +431,15 @@ export async function recordPayment(payload: {
   }
 }
 
-export async function cancelPayment(id: string, reason: string): Promise<void> {
-  await apiClient.post(`/payments/${id}/cancel`, { reason })
+/**
+ * Annule un paiement. Quand le versement réglait aussi l'abonnement aux alertes
+ * parents (inscription), seule la part scolarité est annulée : l'API renvoie le
+ * montant de l'abonnement conservé pour que l'écran le signale (audit Q-T7d-3).
+ */
+export async function cancelPayment(id: string, reason: string): Promise<{ parentAlertsKeptAmount: number | null }> {
+  const response = await apiClient.post(`/payments/${id}/cancel`, { reason })
+  const kept = (response.data as { parentAlertsSubscriptionKept?: { amount?: unknown } | null } | undefined)?.parentAlertsSubscriptionKept
+  return { parentAlertsKeptAmount: typeof kept?.amount === "number" ? kept.amount : null }
 }
 
 export async function requestPaymentReceipt(id: string): Promise<{ jobId: string }> {
