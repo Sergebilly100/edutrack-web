@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import axios from "axios"
 import { ChevronDown, ChevronUp, ListFilter } from "lucide-react"
@@ -77,21 +78,24 @@ export default function EvaluationReviewPage() {
   const { toast } = useToast()
   const scheduledSectionRef = useRef<HTMLDivElement>(null)
   const spontaneousSectionRef = useRef<HTMLElement>(null)
-  const [year, setYear] = useState("")
-  const [period, setPeriod] = useState("")
+  // Lien direct (ex. alerte « note spontanée importante » du tableau de bord) :
+  // vue, année, période, classe, matière et élève lus dans l'URL.
+  const [searchParams] = useSearchParams()
+  const [year, setYear] = useState(() => searchParams.get("year") ?? "")
+  const [period, setPeriod] = useState(() => searchParams.get("period") ?? "")
   const [level, setLevel] = useState("")
-  const [classId, setClassId] = useState("")
-  const [subject, setSubject] = useState("")
+  const [classId, setClassId] = useState(() => searchParams.get("class") ?? "")
+  const [subject, setSubject] = useState(() => searchParams.get("subject") ?? "")
   const [teacher, setTeacher] = useState("")
   const [sort, setSort] = useState<"delay" | "teacher" | "class">("delay")
-  const [view, setView] = useState("scheduled")
+  const [view, setView] = useState(() => searchParams.get("view") === "spontaneous" ? "spontaneous" : "scheduled")
   const [page, setPage] = useState(1)
   const [spontaneousPage, setSpontaneousPage] = useState(1)
   const [spontaneousPageSize, setSpontaneousPageSize] = useState(20)
   const [openId, setOpenId] = useState<string | null>(null)
   const [openStudentId, setOpenStudentId] = useState<string | null>(null)
-  const [studentSearchInput, setStudentSearchInput] = useState("")
-  const [studentSearch, setStudentSearch] = useState("")
+  const [studentSearchInput, setStudentSearchInput] = useState(() => searchParams.get("q") ?? "")
+  const [studentSearch, setStudentSearch] = useState(() => searchParams.get("q") ?? "")
   const [remindTarget, setRemindTarget] = useState<ReviewEvaluation | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [batchOpen, setBatchOpen] = useState(false)

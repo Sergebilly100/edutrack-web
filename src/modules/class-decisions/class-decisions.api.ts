@@ -48,13 +48,16 @@ export type BulkClassDecisionPreviewItem = ClassDecision & {
   proposedNextLevelId: string | null
   proposedNextLevelName: string | null
   isEligible: boolean
-  blockingReason: "GENERAL_AVERAGE_PENDING" | null
+  /** ALREADY_RE_ENROLLED : élève déjà inscrit l'année suivante, décision figée. */
+  blockingReason: "GENERAL_AVERAGE_PENDING" | "ALREADY_RE_ENROLLED" | null
 }
 
 export type BulkClassDecisionsPreview = {
   items: BulkClassDecisionPreviewItem[]
   eligibleCount: number
   pendingCount: number
+  /** Élèves déjà réinscrits, écartés de la validation groupée. */
+  lockedCount?: number
   canApply: boolean
 }
 

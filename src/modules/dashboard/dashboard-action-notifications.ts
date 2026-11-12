@@ -12,6 +12,7 @@ export const DASHBOARD_ACTION_ROUTES: Record<string, { href: string; label: stri
   teacher_at_risk: { href: "/dashboard/risks?tab=teachers", label: "Voir les professeurs" },
   dossier_incomplete: { href: "/enrollments", label: "Voir les inscriptions" },
   conduct_decision_pending: { href: "/academic/conduct", label: "Prendre les décisions" },
+  spontaneous_grade_high: { href: "/academic/evaluations?view=spontaneous", label: "Voir la note et le justificatif" },
   config_active_year: { href: "/academic/school-years", label: "Voir les années scolaires" },
   config_school_info: { href: "/settings?tab=general", label: "Compléter les informations" },
   config_levels: { href: "/academic/levels", label: "Configurer les niveaux" },
@@ -34,6 +35,7 @@ const ACTION_TITLES: Record<string, string> = {
   teacher_absences_high: "Absences profs élevées",
   salary_pending: "Salaires à terminer",
   validations_pending: "Validations en attente",
+  spontaneous_grade_high: "Note spontanée importante",
   commission_overdue: "Reversement com. en retard",
   payment_reminder_needed: "Relances paiements",
   report_cards_blocked: "Bulletins bloqués",
@@ -64,7 +66,8 @@ export const actionItemToNotification = (item: DashboardActionItem): Notificatio
     message: item.message || "À traiter.",
     meta: item.priority === "high" ? "Priorité haute" : item.priority === "medium" ? "Priorité moyenne" : "Priorité basse",
     tone: item.priority === "high" ? "danger" : item.priority === "medium" ? "warning" : "info",
-    targetHref: route.href,
+    // Une note spontanée renvoie directement vers son évaluation (élève, classe, matière).
+    targetHref: item.href ?? route.href,
     actionLabel: route.label,
   }
 }

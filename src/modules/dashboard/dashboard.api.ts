@@ -198,6 +198,8 @@ export type DashboardActionItem = {
   priority: "low" | "medium" | "high"
   message: string | null
   generatedAt: string | null
+  /** Lien propre à l'élément (ex. note spontanée élevée → son évaluation). */
+  href?: string | null
 }
 
 export type DashboardQRAlertType =
@@ -809,6 +811,7 @@ export const getDashboardActionItems = async (): Promise<DashboardActionItem[]> 
       priority: normalizedPriority,
       message: asNullableString(row.message),
       generatedAt: asNullableString(row.generatedAt ?? row.generated_at),
+      href: asNullableString(row.href),
     }
   }).filter((item) => item.id.length > 0 && item.type.length > 0)
 }

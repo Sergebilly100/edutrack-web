@@ -293,7 +293,9 @@ export default function ClassDecisionsPage() {
       header: "Décision proposée",
       cell: ({ row }) => row.original.isEligible && row.original.proposedDecision ? (
         <div className="space-y-1"><Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">{decisionLabels[row.original.proposedDecision]}</Badge><p className="text-xs text-muted-foreground">{row.original.proposedNextLevelName ?? "Sans niveau suivant"}</p></div>
-      ) : <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200">Moyenne en attente</Badge>,
+      ) : row.original.blockingReason === "ALREADY_RE_ENROLLED"
+        ? <Badge variant="outline">Déjà réinscrit</Badge>
+        : <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200">Moyenne en attente</Badge>,
     },
   ]
 
@@ -520,6 +522,11 @@ export default function ClassDecisionsPage() {
                         {bulkPreview.pendingCount} moyenne(s) en attente
                       </Badge>
                     ) : null}
+                    {(bulkPreview.lockedCount ?? 0) > 0 ? (
+                      <Badge variant="outline">
+                        {bulkPreview.lockedCount} déjà réinscrit(s), non modifié(s)
+                      </Badge>
+                    ) : null}
                   </div>
                   <DataTable
                     columns={previewColumns}
@@ -544,7 +551,9 @@ export default function ClassDecisionsPage() {
                         <p className="text-sm">
                           {item.isEligible && item.proposedDecision
                             ? `${decisionLabels[item.proposedDecision]} · ${item.proposedNextLevelName ?? "Sans niveau suivant"}`
-                            : "Moyenne générale en attente"}
+                            : item.blockingReason === "ALREADY_RE_ENROLLED"
+                              ? "Déjà réinscrit : décision figée"
+                              : "Moyenne générale en attente"}
                         </p>
                       </div>
                     )}
