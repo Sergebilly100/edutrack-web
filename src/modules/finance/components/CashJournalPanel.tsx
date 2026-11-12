@@ -49,6 +49,13 @@ function CancellationNote({ entry }: { entry: JournalEntry }) {
 
 function StudentCell({ entry, canOpenStudent, schoolYearId }: Pick<RowProps, "entry" | "canOpenStudent" | "schoolYearId">) {
   const name = entry.studentName
+  // Audit F-T7-27 : un paiement reste au journal même si l'élève a été supprimé.
+  if (entry.studentDeleted) {
+    return <>
+      <span className="font-medium">{name}</span>
+      <span className="block text-xs text-muted-foreground">{entry.studentMatricule ?? "Sans matricule"} · Élève supprimé</span>
+    </>
+  }
   return <>
     {canOpenStudent
       ? <Link to={`${FINANCE_PATHS.historyDetail(entry.studentId)}?schoolYearId=${encodeURIComponent(schoolYearId)}`} className="font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{name}</Link>

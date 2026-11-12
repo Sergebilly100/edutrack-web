@@ -64,7 +64,7 @@ export type CashJournalPagination = {
 }
 
 export type CashJournal = {
-  entries: Array<Payment & { studentMatricule: string | null; studentName: string; classId: string; className: string; cancelledBy: string | null }>
+  entries: Array<Payment & { studentMatricule: string | null; studentName: string; studentDeleted: boolean; classId: string; className: string; cancelledBy: string | null }>
   totals: Record<PaymentMethod, number> & { grandTotal: number }
   counts: { confirmed: number; cancelled: number }
   count: number
@@ -272,7 +272,7 @@ export async function getCashJournal(filter: CashJournalFilter & Partial<Pick<Ca
   return {
     entries: (Array.isArray(journal.entries) ? journal.entries : []).map((item) => {
       const row = record(item)
-      return { ...parsePayment(item), studentMatricule: asNullableString(row.studentMatricule), studentName: asString(row.studentName), classId: asString(row.classId), className: asString(row.className), cancelledBy: asNullableString(row.cancelledBy) }
+      return { ...parsePayment(item), studentMatricule: asNullableString(row.studentMatricule), studentName: asString(row.studentName), studentDeleted: row.studentDeleted === true, classId: asString(row.classId), className: asString(row.className), cancelledBy: asNullableString(row.cancelledBy) }
     }),
     totals: { cash: asNumber(totals.cash), mobile_money: asNumber(totals.mobile_money), bank_transfer: asNumber(totals.bank_transfer), grandTotal: asNumber(totals.grandTotal) },
     counts: { confirmed: asNumber(record(journal.counts).confirmed), cancelled: asNumber(record(journal.counts).cancelled) },
