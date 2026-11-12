@@ -18,9 +18,9 @@ export const subscriptionsAide: AidePage = {
       id: "creer-abonnement",
       titre: "Comment créer un abonnement ?",
       etapes: [
-        "Cliquez sur « Nouvel abonnement ».",
-        "Choisissez le parent, ou créez-le avec son nom et son téléphone.",
-        "Choisissez la classe et l'élève, puis la durée.",
+        "Cliquez sur le bouton « Nouvel abonnement » en haut de page.",
+        "Choisissez le parent, ou créez-le avec son nom et son numéro de téléphone.",
+        "Choisissez la classe et l'élève, puis la durée de l'abonnement'.",
         "Choisissez la méthode de paiement : espèces, MTN MoMo ou Orange Money.",
         "Cliquez sur « Créer l'abonnement », puis « Copier les accès » et transmettez-les au parent.",
       ],

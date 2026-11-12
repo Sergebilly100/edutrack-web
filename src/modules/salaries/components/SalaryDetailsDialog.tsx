@@ -110,7 +110,7 @@ export function SalaryDetailsDialog({ open, onOpenChange, row, details, isLoadin
         { key: "earned", label: "Salaire acquis (heures effectuées)", value: formatFcfa(summary.currentEarnedAmount ?? 0) },
         {
           key: "deduction",
-          label: "Retenue pour absences non validées",
+          label: "Retenue pour absences",
           value: absenceAmount > 0 ? `− ${formatFcfa(absenceAmount)}` : formatFcfa(0),
           tone: absenceAmount > 0 ? "danger" : "default",
         },
@@ -178,7 +178,7 @@ export function SalaryDetailsDialog({ open, onOpenChange, row, details, isLoadin
           <div className="grid gap-3 sm:grid-cols-3">
             <KeyFigure label="Heures prévues" value={formatHoursCount(summary.hoursPlanned)} />
             <KeyFigure label="Heures effectuées" value={formatHoursCount(summary.hoursDone)} />
-            <KeyFigure label={isPermanent ? "Heures manquées" : "Absences non validées"} value={formatHoursCount(absenceHours)} tone={absenceHours > 0 ? "danger" : "default"} />
+            <KeyFigure label={isPermanent ? "Heures manquées" : "Absences"} value={formatHoursCount(absenceHours)} tone={absenceHours > 0 ? "danger" : "default"} />
           </div>
 
           <LabelValueList rows={isPermanent ? permanentBreakdown : breakdown} />
@@ -194,7 +194,7 @@ export function SalaryDetailsDialog({ open, onOpenChange, row, details, isLoadin
                     size="sm"
                     variant="outline"
                     aria-pressed={filter === item.id}
-                    className={cn("min-h-10 rounded-full", filter === item.id && "border-primary bg-blue-50 text-blue-800 dark:bg-blue-950/40 dark:text-blue-200")}
+                    className={cn("min-h-10 rounded-xl", filter === item.id && "border-primary bg-blue-50 text-blue-800 dark:bg-blue-950/40 dark:text-blue-200")}
                     onClick={() => { setFilter(item.id); setExpanded(false) }}
                   >
                     {item.label} · {counts[item.id]}

@@ -44,7 +44,7 @@ export function TeacherHeaderCard({ teacher, canToggleBlocked, canEditTeacher, i
             <p className="text-sm text-muted-foreground">
               {teacher.subjects.length > 0 ? teacher.subjects.join(", ") : "Aucune matière"}
               {" · "}
-              {classNames.length > 0 ? `Classes : ${classNames.join(", ")}` : "Aucune classe affectée"}
+              {classNames.length > 0 ? `Classes enseignés : ${classNames.join(", ")}` : "Aucune classe affectée"}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 text-sm">
               <span className="break-all">{teacher.email?.trim() || "Email non renseigné"}</span>

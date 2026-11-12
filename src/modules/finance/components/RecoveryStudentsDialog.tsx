@@ -106,7 +106,7 @@ export function RecoveryStudentsDialog({ open, onClose, schoolYearId, levelId, s
         </div> : null}
         <div className="relative"><Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label={`Rechercher un ${studentNoun(labels, 1)} ou un matricule`} placeholder={`Rechercher un ${studentNoun(labels, 1)} ou un matricule`} value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-11 pl-9" /></div>
         <div role="group" aria-label="Filtrer par statut" className="flex flex-wrap gap-2">
-          {filters.map((item) => <Button key={item.value} type="button" variant="outline" aria-pressed={filter === item.value} onClick={() => setFilter(item.value)} className={cn("min-h-10 rounded-full", filter === item.value && "border-primary bg-primary/10 text-primary")}>{item.label} · {item.count}</Button>)}
+          {filters.map((item) => <Button key={item.value} type="button" variant="outline" aria-pressed={filter === item.value} onClick={() => setFilter(item.value)} className={cn("min-h-10 rounded-xl", filter === item.value && "border-primary bg-primary/10 text-primary")}>{item.label} · {item.count}</Button>)}
         </div>
         {loading ? <div aria-label={`Chargement des ${studentPlural(labels)}`} className="space-y-3">{Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-14 w-full" />)}</div> : null}
         {query.isError ? <QueryErrorState message={`Impossible de charger les ${studentPlural(labels)} de cette classe.`} onRetry={() => void query.refetch()} /> : null}

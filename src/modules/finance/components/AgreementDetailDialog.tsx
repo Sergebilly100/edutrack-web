@@ -197,7 +197,7 @@ function OverrideSummary({ entry }: { entry: AgreementRegisterEntry }) {
   const breakdown = buildOverrideBreakdown(entry)
   const isReduction = breakdown.adjustment < 0
   const rows: LabelValueRow[] = [
-    { key: "plan", label: "Plan de référence", value: formatFcfa(breakdown.planAmount) },
+    { key: "plan", label: "Plan de référence (Montant de scolarité)", value: formatFcfa(breakdown.planAmount) },
     {
       key: "adjustment",
       label: isCustomTotalOverride(entry) ? "Ajustement du montant" : "Remise accordée",
@@ -230,7 +230,7 @@ function ScheduleSummary({ entry, steps, onEdit }: { entry: AgreementRegisterEnt
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <KeyFigure variant="plain" label="Plan de référence" value={formatFcfa(entry.plan_total_amount)} />
+        <KeyFigure variant="plain" label="Plan de référence (scolarité)" value={formatFcfa(entry.plan_total_amount)} />
         <KeyFigure variant="plain" label="Encaissé" value={formatFcfa(entry.total_paid)} />
         <KeyFigure variant="plain" label="Solde" value={formatFcfa(entry.remaining_due)} />
       </div>

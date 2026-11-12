@@ -11,14 +11,14 @@ export const schoolYearsAide: AidePage = {
   requires: ["school_years.view"],
   visite: "school-years",
   resume:
-    "Cette page règle le calendrier de l'année : les périodes d'évaluation et la date d'ouverture de la fin d'année. Les dates décident quand les professeurs saisissent leurs avis et quand on prépare les bulletins.",
+    "Cette page règle le calendrier de l'année : les périodes d'évaluation et la date d'ouverture de la fin d'année. Les dates décident quand les professeurs saisissent leurs avis sur les élèves et quand on prépare les bulletins.",
   prerequis: ["L'année scolaire est ouverte par IvoirEdu. Sans année, la page affiche « Aucune année scolaire »."],
   taches: [
     {
       id: "modifier-periode",
       titre: "Comment modifier les dates d'une période ?",
       etapes: [
-        "Cliquez sur la période pour l'ouvrir.",
+        "Rendez vous dans la section \"Périodes d’évaluation\" et cliquez sur la période pour l'ouvrir.",
         "Cliquez sur « Modifier » suivi du nom de la période.",
         "Changez le début, le début de revue ou la fin.",
         "Lisez le message « Impact », puis cliquez sur « Enregistrer ».",
@@ -50,9 +50,9 @@ export const schoolYearsAide: AidePage = {
     },
   ],
   bonASavoir: [
-    "La « revue » ouvre la conduite et la préparation des bulletins ; les notes restent modifiables jusqu'à la validation de chaque matière.",
+    "La « revue (arrêt des notes) » ouvre la conduite et la préparation des bulletins; les notes restent modifiables jusqu'à la validation de chaque matière.",
     "Une période dont les bulletins sont générés est figée : ses dates ne changent plus.",
-    "La date d'ouverture de la fin d'année doit précéder la fin de l'année scolaire.",
+    "La date d'ouverture de la période de fin d'année doit précéder la fin de l'année scolaire.",
     "Modifier la période courante demande une confirmation : les dates changent pour tout le monde.",
   ],
 }
@@ -215,13 +215,13 @@ export const evaluationsAide: AidePage = {
   visite: "evaluations",
   resume:
     "Cette page suit les évaluations des professeurs et la saisie des notes. Elle vous montre qui est en retard et permet de le relancer.",
-  prerequis: ["Une période d'évaluation doit être configurée pour l'année, dans Structure scolaire."],
+  prerequis: ["Une période d'évaluation (Trimestre ou Semestre) doit être configurée pour l'année, dans Structure scolaire."],
   taches: [
     {
       id: "choisir-periode",
       titre: "Comment regarder une classe ou une matière précise ?",
       etapes: [
-        "Choisissez l'année et la période.",
+        "Dans le filtre, choisissez l'année scolaire et la période.",
         "Choisissez le niveau, puis la classe, puis la matière, puis le professeur.",
         "Lisez les cartes de synthèse et la liste en dessous.",
       ],
@@ -256,7 +256,7 @@ export const evaluationsAide: AidePage = {
     },
     {
       id: "notes-spontanees",
-      titre: "Comment retrouver les notes d'un élève hors programme ?",
+      titre: "Comment retrouver les notes spontanées d'un élève (hors programme) ?",
       etapes: [
         "Ouvrez l'onglet « Notes spontanées ».",
         "Tapez le nom ou le matricule dans « Rechercher un élève ».",
@@ -326,14 +326,14 @@ export const reportCardsAide: AidePage = {
   prerequis: [
     "La période doit être en revue : sinon la génération est indisponible.",
     "Chaque matière doit être clôturée et validée, et chaque élève doit avoir une moyenne générale.",
-    "La note de conduite finale de chaque élève doit être arrêtée dans « Conduite ».",
+    "La note de conduite finale de chaque élève doit être arrêtée dans le menu « Conduite ».",
   ],
   taches: [
     {
       id: "generer-bulletins",
       titre: "Comment générer les bulletins d'une classe ?",
       etapes: [
-        "Choisissez l'année, la classe et la période.",
+        "Choisissez l'année scolaire, la classe et la période.",
         "Dans « Préparation de la classe », vérifiez que chaque matière est terminée.",
         "Lisez le message à côté du bouton : il dit ce qui manque.",
         "Cliquez sur « Générer les bulletins de la classe ».",

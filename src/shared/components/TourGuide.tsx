@@ -40,7 +40,7 @@ function TourTooltip({ step, index, size, isLastStep, backProps, primaryProps, c
           type="button"
           variant="outline"
           size="icon"
-          className="-mr-2 -mt-2 h-12 w-12 shrink-0 rounded-full border-2 border-foreground/40 bg-muted text-foreground hover:bg-muted"
+          className="-mr-1 -mt-1 h-10 w-10 shrink-0 rounded-xl border-2 border-foreground/40 bg-muted text-foreground hover:bg-muted"
           aria-label="Fermer la visite"
           title="Fermer la visite"
         >

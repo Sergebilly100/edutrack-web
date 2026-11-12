@@ -1386,7 +1386,7 @@ export const schoolYearsTourSteps: AideStep[] = [
   {
     target: "[data-tour='years-periods']",
     title: "Les périodes d'évaluation",
-    content: "Chaque période a trois dates : début, début de revue et fin. Cliquez sur une période pour l'ouvrir, puis sur « Modifier » pour changer ses dates. Une pastille indique son état : à venir, saisie des notes, revue de conduite ou clôturée.",
+    content: "Chaque période a trois dates : début, début de revue (date d'arrêt des notes) et fin. Cliquez sur une période pour l'ouvrir, puis sur « Modifier » pour changer ses dates. Une pastille indique son état : à venir, saisie des notes, revue de conduite ou clôturée.",
     placement: "top",
     requires: ["school_years.view"],
   },
@@ -1402,7 +1402,7 @@ export const evaluationsTourSteps: AideStep[] = [
   {
     target: "[data-tour='evaluations-filters']",
     title: "Choisir ce que vous regardez",
-    content: "Choisissez l'année et la période, puis affinez par niveau, classe, matière ou professeur. Les menus se règlent les uns après les autres.",
+    content: "Dans le filtre, choisissez l'année scolaire et la période, puis affinez par niveau, classe, matière ou professeur. Les menus se règlent les uns après les autres.",
     placement: "bottom",
     skipBeacon: true,
   },
@@ -1456,7 +1456,7 @@ export const reportCardsTourSteps: AideStep[] = [
   {
     target: "[data-tour='report-cards-list']",
     title: "Publier et télécharger",
-    content: "Les bulletins générés sont ici. « Publier » les rend visibles aux parents. « PDF » télécharge un bulletin. Une publication ne se défait pas sans réclamation approuvée.",
+    content: "Les bulletins générés sont ici. « Publier » les rend visibles aux parents. Le bouton « PDF » permet de télécharger un bulletin. Une publication ne se défait pas sans réclamation approuvée.",
     placement: "top",
   },
 ]

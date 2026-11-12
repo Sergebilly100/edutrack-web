@@ -157,7 +157,7 @@ export const teacherNotesAide: AidePage = {
   roles: ["teacher"],
   visite: "teacher-notes",
   resume:
-    "Cet espace regroupe votre travail sur les notes : programmer des évaluations, saisir les notes, calculer puis valider les moyennes de chaque matière, et renseigner la conduite quand la revue est ouverte.",
+    "Cet espace regroupe votre travail sur les notes : programmer des évaluations, saisir les notes, calculer puis valider les moyennes de chaque matière, et renseigner la conduite quand la revue est ouverte (période d'arrêt des notes).",
   prerequis: [
     "La direction doit vous avoir attribué la classe et la matière : sinon la liste reste vide.",
     "Une période d'évaluation doit être ouverte pour la classe : voir Structure scolaire côté direction.",

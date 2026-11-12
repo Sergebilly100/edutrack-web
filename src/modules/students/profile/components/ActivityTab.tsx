@@ -118,7 +118,7 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
               <li key={todo.id} className={cn("rounded-lg border p-3", todo.tone === "warning" ? "border-amber-300 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100" : "bg-card")}>
                 <p className="font-semibold">{todo.title}</p>
                 {todo.detail ? <p className="text-sm text-muted-foreground">{todo.detail}</p> : null}
-                <Button type="button" variant="link" className="min-h-11 px-0" onClick={() => onOpenTab(todo.tab)}>{todo.actionLabel}</Button>
+                <Button type="button" variant="link" className="min-h-11 px-2" onClick={() => onOpenTab(todo.tab)}>{todo.actionLabel}</Button>
               </li>
             ))}
           </ul>
