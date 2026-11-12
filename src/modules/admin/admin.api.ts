@@ -442,20 +442,6 @@ export type TenantListResponse = {
   }
 }
 
-export type CreateTenantPayload = {
-  name: string
-  subdomain: string
-  plan: TenantPlan
-  directorName: string
-  directorPhone: string
-  directorEmail?: string
-}
-
-export type UpdateTenantPayload = {
-  plan?: TenantPlan
-  status?: TenantStatus
-}
-
 export type TenantStatsResponse = {
   tenantId: string
   dau: number
@@ -472,15 +458,6 @@ export type TenantStatsResponse = {
     teacherName: string
     absenceCount: number
   }>
-}
-
-export type ImpersonationResponse = {
-  token: string
-  tokenType: "Bearer"
-  expiresIn: string
-  tenantId: string
-  schemaName: string
-  readOnly: boolean
 }
 
 export const listSchools = (query: SchoolListQuery = {}) =>
@@ -602,17 +579,8 @@ export const getTenants = (query: TenantListQuery = {}) =>
     })
     .then((response) => response.data)
 
-export const createTenant = (payload: CreateTenantPayload) =>
-  api.post("/admin/tenants", payload).then((response) => response.data)
-
-export const updateTenant = (tenantId: string, payload: UpdateTenantPayload) =>
-  api.patch<{ success: boolean }>(`/admin/tenants/${tenantId}`, payload).then((response) => response.data)
-
 export const getTenantStats = (tenantId: string) =>
   api.get<TenantStatsResponse>(`/admin/tenants/${tenantId}/stats`).then((response) => response.data)
-
-export const impersonateTenant = (tenantId: string) =>
-  api.post<ImpersonationResponse>(`/admin/tenants/${tenantId}/impersonate`).then((response) => response.data)
 
 export const getSchoolPayments = (tenantId: string) =>
   api
