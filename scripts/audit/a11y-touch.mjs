@@ -37,6 +37,7 @@ for (const path of paths) {
   })
   const touch = await page.evaluate(() => {
     const selector = 'button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=checkbox], [role=combobox], [role=switch], [role=radio], [role=menuitem]'
+    const coarse = matchMedia('(pointer: coarse)').matches
     const items = [...document.querySelectorAll(selector)].filter((el) => {
       const r = el.getBoundingClientRect()
       const style = getComputedStyle(el)
@@ -44,9 +45,14 @@ for (const path of paths) {
     })
     const sizes = items.map((el) => {
       const r = el.getBoundingClientRect()
-      return { min: Math.min(r.width, r.height), label: (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName).trim().slice(0, 40), h: Math.round(r.height), w: Math.round(r.width) }
+      // Zone de toucher agrandie par un pseudo-élément (cases à cocher, interrupteurs).
+      const after = getComputedStyle(el, '::after')
+      const hitW = after.content !== 'none' && after.position === 'absolute' ? Math.max(r.width, parseFloat(after.width) || 0) : r.width
+      const hitH = after.content !== 'none' && after.position === 'absolute' ? Math.max(r.height, parseFloat(after.height) || 0) : r.height
+      return { min: Math.min(hitW, hitH), label: (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName).trim().slice(0, 40), h: Math.round(r.height), w: Math.round(r.width) }
     })
     return {
+      coarse,
       total: sizes.length,
       under48: sizes.filter((s) => s.min < 48).length,
       under40: sizes.filter((s) => s.min < 40).length,

@@ -102,8 +102,8 @@ test.describe("Flux pointage prof", () => {
     await page.getByRole("button", { name: "Faire l'appel maintenant" }).click()
 
     await expect(page.getByTestId("teacher-checkin-step-3")).toBeVisible()
-    await expect(page.getByTestId("teacher-student-list")).toContainText("Aya Kouamé")
-    await expect(page.getByTestId("teacher-student-list")).toContainText("Koffi N'Guessan")
+    await expect(page.getByTestId("teacher-student-list")).toContainText("KOUAMÉ Aya")
+    await expect(page.getByTestId("teacher-student-list")).toContainText("N'GUESSAN Koffi")
   })
 
   test('déjà pointé → message "Déjà enregistré" sans bouton', async ({ page }) => {

@@ -42,7 +42,7 @@ test.describe("Appel élèves", () => {
     const row = page.getByTestId(`teacher-student-row-${studentId}`)
 
     await absentButton.click()
-    await expect(row).toContainText("Aya Kouamé")
+    await expect(row).toContainText("KOUAMÉ Aya")
     await expect(page.getByText(/1 absent/i)).toBeVisible()
 
     await presentButton.click()

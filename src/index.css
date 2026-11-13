@@ -239,3 +239,46 @@
     background-size: 16px 16px;
   }
 }
+
+/*
+ * Audit F-T11-05 (décision Q-T11-1) : zones tactiles d'au moins 48 px sur écran tactile
+ * (règle n° 17 d'AGENTS.md), sans changer l'affichage au clavier/souris sur ordinateur.
+ * Hors couches Tailwind et en !important pour primer sur les utilitaires de hauteur des
+ * composants (min-h-9, h-10…). Cases à cocher, boutons radio et interrupteurs gardent leur
+ * dessin : leur zone de toucher est agrandie par un pseudo-élément invisible.
+ */
+@media (pointer: coarse) {
+  button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]),
+  [role="button"],
+  [role="tab"],
+  [role="combobox"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+  select {
+    min-height: 48px !important;
+  }
+
+  /* Largeur minimale réservée aux boutons-icônes : les rangées de boutons texte (jours de la
+     semaine, onglets) gardent le partage de largeur prévu par leur grille. */
+  button:has(> svg:only-child),
+  [role="button"]:has(> svg:only-child) {
+    min-width: 48px !important;
+  }
+
+  [role="checkbox"],
+  [role="radio"],
+  [role="switch"] {
+    position: relative;
+  }
+
+  [role="checkbox"]::after,
+  [role="radio"]::after,
+  [role="switch"]::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 48px);
+    height: max(100%, 48px);
+    transform: translate(-50%, -50%);
+  }
+}
