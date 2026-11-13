@@ -99,13 +99,20 @@ export default defineConfig(({ mode }) => {
     },
   },
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks: (id) => {
-          if (["react", "react-dom", "react-router-dom"].some((m) => id.includes(m))) return "react-vendor"
-          if (id.includes("recharts")) return "chart-vendor"
-          if (["html5-qrcode", "qrcode.react"].some((m) => id.includes(m))) return "qr-vendor"
-          if (["@tanstack/react-query", "@tanstack/react-table"].some((m) => id.includes(m))) return "query-vendor"
+        // Audit F-T11-02 : avec rolldown, `manualChunks` entraînait les dépendances de recharts
+        // (dont React) dans `chart-vendor`, préchargé alors sur toutes les pages (156 Kio gzip).
+        // Groupes prioritaires sans entraînement des dépendances : les graphiques et le QR ne
+        // sont chargés qu'avec les écrans qui les utilisent (contrôle : npm run size).
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: "react-vendor", test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/, priority: 40 },
+            { name: "query-vendor", test: /node_modules[\\/]@tanstack[\\/]/, priority: 30 },
+            { name: "qr-vendor", test: /node_modules[\\/](html5-qrcode|qrcode\.react)[\\/]/, priority: 20 },
+            { name: "chart-vendor", test: /node_modules[\\/](recharts|d3-[a-z-]+|victory-vendor)[\\/]/, priority: 10 },
+          ],
         },
       },
     },

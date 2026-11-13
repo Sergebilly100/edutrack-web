@@ -811,7 +811,7 @@ export default function SalariesPage() {
                 </Button>
 
                 <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className={`${HEADER_CONTROL_HEIGHT} w-[210px]`} data-testid="salaries-month-select-trigger">
+                  <SelectTrigger className={`${HEADER_CONTROL_HEIGHT} w-[210px]`} data-testid="salaries-month-select-trigger" aria-label="Mois de paie">
                     <SelectValue placeholder="Sélectionner un mois" />
                   </SelectTrigger>
                   <SelectContent>
@@ -989,7 +989,7 @@ export default function SalariesPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as typeof typeFilter)}>
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[140px]" aria-label="Filtrer par type de professeur">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -999,7 +999,7 @@ export default function SalariesPage() {
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[140px]" aria-label="Filtrer par statut de paie">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

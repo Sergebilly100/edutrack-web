@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Info } from "lucide-react"
 
-import { AlertBanner, EmptyState, MonthPicker, OfflineGuard, PageLayout } from "@/shared/components"
+import { AlertBanner, EmptyState, MonthPicker, OfflineGuard, PageLayout, QueryErrorState } from "@/shared/components"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -222,6 +223,15 @@ export default function SubscriptionRevenuePage() {
         }))} />
       ) : null}
 
+      {/* Audit T11 : états de chargement et d'erreur distincts d'un mois sans revenu. */}
+      {summaryQuery.isError && !summary ? (
+        <QueryErrorState
+          title="Commission indisponible"
+          message="Le récapitulatif du mois n'a pas pu être chargé."
+          onRetry={() => void summaryQuery.refetch()}
+          isRetrying={summaryQuery.isFetching}
+        />
+      ) : null}
       {summary ? (
         <section className="space-y-3 rounded-lg border p-4" data-tour="revenue-commission">
           <div>
@@ -261,7 +271,16 @@ export default function SubscriptionRevenuePage() {
               <p className="text-lg font-semibold">{new Set(monthSubscriptions.map((item) => item.parent_id)).size}</p>
             </div>
           </div>
-          {monthSubscriptions.length === 0 ? (
+          {monthSubscriptionsQuery.isLoading ? (
+            <Skeleton className="h-24 w-full rounded-lg" />
+          ) : monthSubscriptionsQuery.isError && !monthSubscriptionsQuery.data ? (
+            <QueryErrorState
+              title="Abonnements indisponibles"
+              message="Les abonnements de ce mois n'ont pas pu être chargés."
+              onRetry={() => void monthSubscriptionsQuery.refetch()}
+              isRetrying={monthSubscriptionsQuery.isFetching}
+            />
+          ) : monthSubscriptions.length === 0 ? (
             <EmptyState title="Aucun abonnement" message="Aucun abonnement trouvé pour ce mois." />
           ) : (
             <Table>
@@ -314,7 +333,16 @@ export default function SubscriptionRevenuePage() {
               </p>
             </div>
           </div>
-          {payments.length === 0 ? (
+          {paymentsQuery.isLoading ? (
+            <Skeleton className="h-24 w-full rounded-lg" />
+          ) : paymentsQuery.isError && !paymentsQuery.data ? (
+            <QueryErrorState
+              title="Reversements indisponibles"
+              message="Les reversements de ce mois n'ont pas pu être chargés."
+              onRetry={() => void paymentsQuery.refetch()}
+              isRetrying={paymentsQuery.isFetching}
+            />
+          ) : payments.length === 0 ? (
             <EmptyState title="Aucun reversement" message="Aucun reversement enregistré sur ce mois." />
           ) : (
             <Table>

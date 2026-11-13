@@ -68,3 +68,14 @@ describe("ParentSchedulePage", () => {
     expect(await screen.findByText("Maths")).toBeInTheDocument()
   })
 })
+
+describe("ParentSchedulePage - erreur de chargement (audit F-T11-01)", () => {
+  it("emploi du temps en erreur : message d'erreur, pas « Pas de cours »", async () => {
+    listStudentsMock.mockResolvedValue([{ id: "student-1", first_name: "Yao", last_name: "Kouassi", class_name: "6e A" }])
+    getScheduleMock.mockRejectedValueOnce(new Error("Network Error"))
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={queryClient}><ParentSchedulePage /></QueryClientProvider>)
+    expect(await screen.findByText("Emploi du temps indisponible")).toBeInTheDocument()
+    expect(screen.queryByText("Pas de cours ce jour")).not.toBeInTheDocument()
+  })
+})

@@ -1,3 +1,4 @@
+import { toastError } from "@/shared/lib/error-toast"
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Bell, CheckCircle2, CircleX, ClipboardCheck, Flag, Info, MapPin, RefreshCw } from "lucide-react"
@@ -416,6 +417,8 @@ export default function DashboardPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["dashboard", "action-items"] })
     },
+    // Audit F-T11-08 : un échec de clôture était silencieux (l'alerte restait sans explication).
+    onError: (error, id) => toastError({ title: "Alerte non clôturée", error, retry: () => resolveItemMutation.mutate(id) }),
   })
 
   // La cloche et « Priorités du jour » dérivent strictement de la même liste
@@ -429,7 +432,7 @@ export default function DashboardPage() {
     resolveItemMutation.mutate(id)
   }, [resolveItemMutation])
   const dismissAllNotifications = useCallback(() => {
-    void Promise.all(notificationItems.map((item) => resolveItemMutation.mutateAsync(item.id)))
+    void Promise.allSettled(notificationItems.map((item) => resolveItemMutation.mutateAsync(item.id)))
   }, [notificationItems, resolveItemMutation])
 
   const dispatchMobileHeaderState = useCallback(() => {

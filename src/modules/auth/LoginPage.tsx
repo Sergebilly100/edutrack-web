@@ -125,7 +125,7 @@ export default function LoginPage() {
           <div className="rounded-2xl border border-gray-200 bg-white p-7 shadow-lg dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-6">
               <h2 className="text-base font-semibold text-gray-900 dark:text-white">Connexion</h2>
-              <p className="mt-0.5 text-xs text-gray-400 dark:text-white/40">
+              <p className="mt-0.5 text-xs text-gray-500 dark:text-white/60">
                 Accès réservé au personnel de l'établissement
               </p>
             </div>
@@ -177,7 +177,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <p className="text-[11px] text-gray-400 dark:text-white/25">
+              <p className="text-[11px] text-gray-500 dark:text-white/60">
                 Contactez le support IvoirEdu si vous avez oublié vos identifiants.
               </p>
 
@@ -215,7 +215,7 @@ export default function LoginPage() {
             </form>
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-gray-400 dark:text-white/20">
+          <p className="mt-6 text-center text-[11px] text-gray-500 dark:text-white/60">
             © {new Date().getFullYear()} IvoirEdu · Tous droits réservés
           </p>
         </div>

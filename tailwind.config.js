@@ -26,7 +26,7 @@ module.exports = {
         sm: "calc(var(--radius) - 4px)"
       },
       fontFamily: {
-        sans: ["Inter var", "Inter", "system-ui", "-apple-system", "sans-serif"]
+        sans: ["Inter Variable", "Inter", "system-ui", "-apple-system", "sans-serif"]
       },
       boxShadow: {
         card: "0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)",

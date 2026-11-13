@@ -1,3 +1,4 @@
+import { toastError } from "@/shared/lib/error-toast"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
@@ -157,6 +158,9 @@ export default function StudentAbsenceDetail({
       if (error instanceof OfflineMutationQueuedError) {
         setExcuseDialogId(null)
         setExcuseReason("")
+      } else {
+        // Audit F-T11-08 : l'échec en ligne laissait la boîte ouverte sans aucun message.
+        toastError({ title: "Absence non excusée", error, fallback: "L'absence n'a pas pu être excusée.", retry: () => void handleConfirmExcuse() })
       }
     }
   }

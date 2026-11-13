@@ -1,4 +1,5 @@
-@import url("https://rsms.me/inter/inter.css");
+/* Audit F-T11-03 : police Inter servie localement (@fontsource-variable/inter, importée dans
+   main.tsx et mise en cache hors ligne) au lieu de rsms.me (345 Kio, CSS bloquante, tiers). */
 
 @tailwind base;
 @tailwind components;

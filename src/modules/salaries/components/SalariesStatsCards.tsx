@@ -124,7 +124,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
           <div className="flex items-center justify-between text-sm">
             <span className="text-gray-500">{formatRate(paymentProgress)} du mois réglé</span>
           </div>
-          <Progress value={paymentProgress} className="h-2" />
+          <Progress value={paymentProgress} className="h-2" aria-label="Avancement des paiements du mois" />
         </div>
       </Card>
 

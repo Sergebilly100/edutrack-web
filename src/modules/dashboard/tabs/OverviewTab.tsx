@@ -215,7 +215,7 @@ function AttendanceHistoryChart({ history }: { history: DashboardHistoryPoint[] 
       </CardHeader>
       <CardContent className="px-5 pb-5">
         {trend.length > 0 ? <>
-          <div className="h-64 min-w-0" aria-label="Graphique empilé des présences professeurs sur sept jours">
+          <div className="h-64 min-w-0" role="img" aria-label="Graphique empilé des présences professeurs sur sept jours">
             <ResponsiveContainer
               width="100%"
               height="100%"
@@ -299,7 +299,7 @@ function AcademicProgress({ levels, confirmedStudents, isLoading, isError }: { l
         <div><CardTitle className="text-lg">Performance académique de la période</CardTitle><CardDescription>Moyennes générales réelles, regroupées par niveau.</CardDescription>{!isLoading && hasIncompleteSubjects ? <Badge variant="outline" className="mt-2 border-amber-200 bg-amber-50 text-amber-800">Provisoire : moyennes non clôturées</Badge> : null}</div>
         <Button asChild type="button" variant="ghost" size="sm" className="min-h-10 text-blue-700"><Link to="/academic/evaluations">Détails</Link></Button>
       </CardHeader>
-      <CardContent className="overflow-x-auto px-5 pb-5">
+      <CardContent className="overflow-x-auto px-5 pb-5" tabIndex={0} role="region" aria-label="Performance académique de la période">
         {!isLoading && confirmedStudents === 0 ? <EmptyState title="Aucun élève confirmé" message="Les dossiers en attente ne font pas partie de l’effectif scolaire de cette année." classNameRendu="py-5" /> : null}
         {isLoading ? <Skeleton className="h-56 w-full" /> : levels.length > 0 ? (
           <table className="w-full min-w-[42rem] text-sm">
@@ -448,7 +448,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
       </CardHeader>
       <CardContent className="px-5 pb-5">
         {visibleCourses.length > 0 ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Présences professeurs aujourd’hui">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -534,7 +534,7 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
               </p>
             ) : null}
             {levels.length > 0 ? (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Suivi financier par niveau">
                 <Table>
                   <TableHeader>
                     <TableRow>

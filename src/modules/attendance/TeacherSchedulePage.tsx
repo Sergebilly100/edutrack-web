@@ -258,7 +258,7 @@ export default function TeacherSchedulePage() {
                   {Math.round(complianceQuery.data?.complianceRate ?? 0)}%
                 </Badge>
               </div>
-              <Progress value={complianceQuery.data?.complianceRate ?? 0} />
+              <Progress value={complianceQuery.data?.complianceRate ?? 0} aria-label="Taux de conformité du mois" />
               {complianceQuery.data && !complianceQuery.data.hasScheduledLessons ? (
                 <p className="mt-2 text-xs text-muted-foreground">Aucun cours programmé ce mois</p>
               ) : null}

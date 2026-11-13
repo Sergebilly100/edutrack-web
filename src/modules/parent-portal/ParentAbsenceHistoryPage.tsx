@@ -6,7 +6,7 @@ import { Link } from "react-router-dom"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { EmptyState, MonthPicker, OfflineIndicator } from "@/shared/components"
+import { EmptyState, MonthPicker, OfflineIndicator, QueryErrorState } from "@/shared/components"
 import { getParentAbsences, listParentStudents } from "@/modules/parent-portal/parent.api"
 import { currentIsoMonth, formatDateFr, monthLabelFr } from "@/modules/parent-portal/parent.utils"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
@@ -50,6 +50,18 @@ export default function ParentAbsenceHistoryPage() {
     return <Skeleton className="h-24 w-full rounded-lg" />
   }
 
+  // Audit F-T11-01 : une erreur de chargement ne doit jamais s'afficher comme « aucune absence ».
+  if (studentsQuery.isError && !studentsQuery.data) {
+    return (
+      <QueryErrorState
+        title="Absences indisponibles"
+        message="Impossible de charger la liste de vos enfants. Vérifiez votre connexion puis réessayez."
+        onRetry={() => void studentsQuery.refetch()}
+        isRetrying={studentsQuery.isFetching}
+      />
+    )
+  }
+
   return (
     <div className="space-y-4 text-base">
       <OfflineIndicator />
@@ -70,7 +82,7 @@ export default function ParentAbsenceHistoryPage() {
               sessionStorage.setItem(SELECTED_STUDENT_STORAGE_KEY, value)
             }}
           >
-            <SelectTrigger className="h-10 text-base">
+            <SelectTrigger className="h-10 text-base" aria-label={`Choisir un ${studentLabels.singularLower}`}>
               <SelectValue placeholder={`Sélectionnez un ${studentLabels.singularLower}`} />
             </SelectTrigger>
             <SelectContent>
@@ -91,7 +103,16 @@ export default function ParentAbsenceHistoryPage() {
         </div>
       </div>
 
-      {absencesQuery.isLoading ? (
+      {(studentsQuery.data ?? []).length === 0 ? (
+        <EmptyState title={`Aucun ${studentLabels.singularLower} rattaché`} message="Contactez l'école pour rattacher votre compte à votre enfant." />
+      ) : absencesQuery.isError && !absencesQuery.data ? (
+        <QueryErrorState
+          title="Absences indisponibles"
+          message="Les absences de ce mois n'ont pas pu être chargées. Elles ne sont pas forcément nulles : réessayez."
+          onRetry={() => void absencesQuery.refetch()}
+          isRetrying={absencesQuery.isFetching}
+        />
+      ) : absencesQuery.isPending ? (
         <div className="space-y-2">
           <Skeleton className="h-20 w-full rounded-xl" />
           <Skeleton className="h-20 w-full rounded-xl" />

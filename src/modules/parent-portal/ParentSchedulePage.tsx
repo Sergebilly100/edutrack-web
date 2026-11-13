@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, XCircle } from "lucide-react"
 
-import { EmptyState, OfflineIndicator } from "@/shared/components"
+import { EmptyState, OfflineIndicator, QueryErrorState } from "@/shared/components"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -89,10 +89,22 @@ export default function ParentSchedulePage() {
     setSelectedDayIndex(idx >= 0 ? idx : 0)
   }, [scheduleQuery.data, selectedStudentId, week, days])
 
-  const isInitialScheduleLoading = scheduleQuery.isLoading && !scheduleQuery.data
+  const isInitialScheduleLoading = scheduleQuery.isPending && !scheduleQuery.data
 
   if (studentsQuery.isLoading) {
     return <Skeleton className="h-24 w-full rounded-lg" />
+  }
+
+  // Audit F-T11-01 : une erreur de chargement ne doit pas s'afficher comme un emploi du temps vide.
+  if (studentsQuery.isError && !studentsQuery.data) {
+    return (
+      <QueryErrorState
+        title="Emploi du temps indisponible"
+        message="Impossible de charger la liste de vos enfants. Vérifiez votre connexion puis réessayez."
+        onRetry={() => void studentsQuery.refetch()}
+        isRetrying={studentsQuery.isFetching}
+      />
+    )
   }
 
   return (
@@ -214,6 +226,13 @@ export default function ParentSchedulePage() {
             <Skeleton className="h-20 w-full rounded-xl" />
             <Skeleton className="h-20 w-full rounded-xl" />
           </div>
+        ) : scheduleQuery.isError && !scheduleQuery.data ? (
+          <QueryErrorState
+            title="Emploi du temps indisponible"
+            message="Les cours de cette semaine n'ont pas pu être chargés : réessayez."
+            onRetry={() => void scheduleQuery.refetch()}
+            isRetrying={scheduleQuery.isFetching}
+          />
         ) : (days[selectedDayIndex]?.slots.length ?? 0) === 0 ? (
           <EmptyState title="Pas de cours ce jour" message="Aucun cours au programme." />
         ) : (

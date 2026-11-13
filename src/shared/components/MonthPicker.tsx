@@ -19,9 +19,11 @@ type MonthPickerProps = {
   months?: string[]
   className?: string
   placeholder?: string
+  /** Nom accessible du sélecteur (audit F-T11-06). */
+  ariaLabel?: string
 }
 
-export function MonthPicker({ value, onChange, months, className, placeholder }: MonthPickerProps) {
+export function MonthPicker({ value, onChange, months, className, placeholder, ariaLabel = "Mois affiché" }: MonthPickerProps) {
   const today = getCurrentMonth()
 
   const options: string[] = months && months.length > 0
@@ -34,7 +36,7 @@ export function MonthPicker({ value, onChange, months, className, placeholder }:
 
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className={className}>
+      <SelectTrigger className={className} aria-label={ariaLabel}>
         <SelectValue placeholder={placeholder ?? "Sélectionner un mois"} />
       </SelectTrigger>
       <SelectContent>
