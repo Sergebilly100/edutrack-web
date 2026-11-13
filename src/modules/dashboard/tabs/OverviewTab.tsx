@@ -14,7 +14,8 @@ import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { formatFcfa, formatFcfaBalance, formatRate } from "@/shared/utils/formatting"
 import { formatHours } from "@/modules/dashboard/dashboard.helpers"
-import { fetchFinancialSummary } from "@/modules/finance/finance.api"
+import { dashboardStatsQuery, financialSummaryQuery } from "@/modules/dashboard/dashboard.queries"
+import type { fetchFinancialSummary } from "@/modules/finance/finance.api"
 import {
   calculateAnnualRemainingBalance,
   calculateToDateBalance,
@@ -25,7 +26,7 @@ import {
 } from "@/modules/finance/financial-dashboard.helpers"
 import {
   getDashboardPilotage,
-  getDashboardStats,
+  type getDashboardStats,
   type DashboardCourseItem,
   type DashboardHistoryPoint,
 } from "@/modules/dashboard/dashboard.api"
@@ -105,18 +106,8 @@ export function OverviewTab({
     queryFn: () => getDashboardPilotage({ schoolYearId, gradingPeriodId }),
     staleTime: QUERY_STALE_TIME,
   })
-  const statsQuery = useQuery({
-    queryKey: ["dashboard-stats"],
-    queryFn: () => getDashboardStats(),
-    staleTime: QUERY_STALE_TIME,
-    enabled: canViewAttendance,
-  })
-  const financialQuery = useQuery({
-    queryKey: ["finance", "financial-summary", schoolYearId],
-    queryFn: () => fetchFinancialSummary(schoolYearId),
-    staleTime: QUERY_STALE_TIME,
-    enabled: canViewFinance && Boolean(schoolYearId),
-  })
+  const statsQuery = useQuery({ ...dashboardStatsQuery, enabled: canViewAttendance })
+  const financialQuery = useQuery({ ...financialSummaryQuery(schoolYearId), enabled: canViewFinance && Boolean(schoolYearId) })
 
   const pilotage = pilotageQuery.data
   const watchItems = priorityActions

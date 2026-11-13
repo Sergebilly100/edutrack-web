@@ -11,6 +11,10 @@ const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
 vi.mock("@/shared/api/client", () => ({
   apiClient: {
     get: vi.fn((url: string) => {
+      // Audit F-T11-04 : le nom de l'école vient de la requête partagée GET /school/info.
+      if (url === "/school/info") {
+        return Promise.resolve(fetchSchoolInfoMock()).then((data) => ({ data }))
+      }
       if (url === "/grading-periods") {
         return Promise.resolve({
           data: {

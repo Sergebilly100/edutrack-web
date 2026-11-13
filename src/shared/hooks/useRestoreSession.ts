@@ -74,7 +74,7 @@ const isNetworkUnavailable = (error: unknown): boolean => {
  * Séquence :
  *   1. POST /auth/refresh  - withCredentials envoie le cookie automatiquement
  *   2. Décoder le JWT pour extraire schemaName (lecture client-side, sans vérif signature)
- *   3. GET  /auth/me       - récupérer le profil utilisateur avec le nouveau token
+ *   3. GET  /auth/me et GET /permissions/me en parallèle (même jeton)
  *   4. Hydrater user + accessToken dans le store
  *   5. Dans tous les cas → marquer isSessionRestored = true
  *
@@ -134,13 +134,18 @@ export function useRestoreSession(): void {
 
         setAccessToken(newAccessToken)
 
-        // Étape 3 - Récupérer le profil complet
+        // Étape 3 - Profil complet et permissions EN PARALLÈLE : les deux ne dépendent que du
+        // jeton (audit F-T11-04 : un aller-retour réseau de moins avant le premier écran).
+        const permissionsLoaded = refreshPermissions()
         const meResponse = await axios.get<MeResponse>("/auth/me", {
           baseURL: import.meta.env.VITE_API_URL,
           withCredentials: true,
           headers: {
             Authorization: `Bearer ${newAccessToken}`,
           },
+        }).catch(async (error: unknown) => {
+          await permissionsLoaded
+          throw error
         })
 
         const { user, tenant } = meResponse.data
@@ -161,7 +166,7 @@ export function useRestoreSession(): void {
           plan: "standard",
         })
         setTenant(tenant ?? null)
-        await refreshPermissions()
+        await permissionsLoaded
       } catch (error) {
         const snapshot = isNetworkUnavailable(error) ? readAuthSnapshot() : null
 

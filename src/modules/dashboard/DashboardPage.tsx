@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { fetchSchoolInfo } from "@/modules/onboarding/onboarding.api"
+import { schoolInfoQuery } from "@/shared/api/school-info.query"
 import { listSchoolYears, type SchoolYear } from "@/modules/academic/academic.api"
 import {
   getAttendanceHistory,
@@ -34,10 +34,10 @@ import { formatDateTimeFr } from "@/shared/utils/formatting"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { dashboardTourSteps } from "@/shared/lib/tour-steps"
+import { dashboardStatsQuery, financialSummaryQuery } from "@/modules/dashboard/dashboard.queries"
 
-const OverviewTab = lazy(() =>
-  import("@/modules/dashboard/tabs/OverviewTab").then(m => ({ default: m.OverviewTab }))
-)
+const loadOverviewTab = () => import("@/modules/dashboard/tabs/OverviewTab")
+const OverviewTab = lazy(() => loadOverviewTab().then(m => ({ default: m.OverviewTab })))
 
 const LAST_DASHBOARD_REFRESH_STORAGE_KEY = "edutrack.dashboard.last-refresh"
 
@@ -302,12 +302,8 @@ export default function DashboardPage() {
   })
 
 
-  const schoolQuery = useQuery({
-    queryKey: ["dashboard", "school-v3"],
-    queryFn: fetchSchoolInfo,
-    staleTime: QUERY_STALE_TIME,
-    retry: false,
-  })
+  // Même entrée de cache que le libellé élève et le droit d'export : un seul GET /school/info.
+  const schoolQuery = useQuery({ ...schoolInfoQuery, retry: false })
 
   const schoolYearsQuery = useQuery({
     queryKey: ["academic", "school-years"],
@@ -331,6 +327,18 @@ export default function DashboardPage() {
     staleTime: QUERY_STALE_TIME,
     retry: false,
   })
+
+  // Audit F-T11-04 : le code de l'onglet et ses données partaient en dernier (après l'année
+  // scolaire puis le téléchargement du module). On les lance dès que possible, en parallèle.
+  useEffect(() => {
+    void loadOverviewTab()
+  }, [])
+  useEffect(() => {
+    if (canViewAttendance) void queryClient.prefetchQuery(dashboardStatsQuery)
+  }, [canViewAttendance, queryClient])
+  useEffect(() => {
+    if (canViewFinance && schoolYearId) void queryClient.prefetchQuery(financialSummaryQuery(schoolYearId))
+  }, [canViewFinance, schoolYearId, queryClient])
 
   // Seules les données structurantes (en-tête + compteurs globaux) gatent le
   // skeleton plein écran. Chaque autre bloc gère son propre chargement / erreur
@@ -380,6 +388,7 @@ export default function DashboardPage() {
       setRefreshSuccess(false)
       await Promise.all([
         queryClient.refetchQueries({ queryKey: ["dashboard"], type: "active" }),
+        queryClient.refetchQueries({ queryKey: schoolInfoQuery.queryKey, type: "active" }),
         queryClient.refetchQueries({ queryKey: ["dashboard-stats"], type: "active" }),
         queryClient.refetchQueries({ queryKey: ["finance", "financial-summary"], type: "active" }),
         queryClient.refetchQueries({ queryKey: ["academic", "school-years"], type: "active" }),

@@ -1,11 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { apiClient } from "@/shared/api/client"
-
-type SchoolInfoResponse = {
-  student_label?: string | null
-  teaching_type?: "primaire" | "secondaire" | "superieur" | "mixte" | null
-}
+import { schoolInfoQuery } from "@/shared/api/school-info.query"
 
 export type StudentLabels = {
   singular: string
@@ -44,10 +39,8 @@ export function useStudentLabel(): string {
  */
 export function useStudentLabels(): StudentLabels {
   const query = useQuery({
-    queryKey: ["school", "student-label"],
-    queryFn: async () => {
-      const response = await apiClient.get<SchoolInfoResponse>("/school/info")
-      const data = response.data
+    ...schoolInfoQuery,
+    select: (data): StudentLabels => {
       if (typeof data.student_label === "string" && data.student_label.trim().length > 0) {
         return labelsFromSingular(data.student_label)
       }
@@ -55,7 +48,6 @@ export function useStudentLabels(): StudentLabels {
         ? labelsFromSingular("Étudiant(e)")
         : DEFAULT_LABELS
     },
-    staleTime: 1000 * 60 * 10,
   })
 
   return query.data ?? DEFAULT_LABELS
