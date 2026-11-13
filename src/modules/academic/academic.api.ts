@@ -614,6 +614,8 @@ export type ReportCardSummary = {
   studentName: string
   generalAverage: number
   rank: number
+  /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
+  rankTied?: boolean
   status: "generated" | "published"
 }
 

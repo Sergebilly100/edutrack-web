@@ -222,6 +222,8 @@ export type ParentReportCardSummary = {
   schoolYearLabel: string
   generalAverage: number
   rank: number
+  /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
+  rankTied?: boolean
   classHeadcount: number
   publishedAt: string
 }
@@ -330,6 +332,8 @@ export type ParentLatestReportCard = {
   schoolYearLabel: string
   generalAverage: number
   rank: number
+  /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
+  rankTied?: boolean
   classHeadcount: number
   publishedAt: string
 }

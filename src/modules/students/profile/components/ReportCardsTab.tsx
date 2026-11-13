@@ -103,7 +103,7 @@ export function ReportCardsTab({ studentId, schoolYearId, className, canViewResu
             )
           }
           const { card } = entry
-          const rank = formatStudentRankWithHeadcount(card.rank, card.classHeadcount)
+          const rank = formatStudentRankWithHeadcount(card.rank, card.classHeadcount, card.rankTied)
           return (
             <article key={entry.key} className={cn("rounded-lg border bg-card p-4 sm:p-5")} aria-label={`${card.periodLabel}, publié`}>
               <header className="flex items-start justify-between gap-2">
@@ -115,7 +115,7 @@ export function ReportCardsTab({ studentId, schoolYearId, className, canViewResu
               </header>
               <dl className="mt-3 flex gap-8">
                 <div><dt className="text-sm text-muted-foreground">Moyenne</dt><dd className="text-2xl font-semibold tabular-nums">{formatAverage(card.generalAverage)}/20</dd></div>
-                <div><dt className="text-sm text-muted-foreground">Rang</dt><dd className="text-2xl font-semibold tabular-nums" aria-label={`Rang : ${formatStudentRank(card.rank) ?? "non renseigné"} sur ${card.classHeadcount}`}>{rank ?? "—"}</dd></div>
+                <div><dt className="text-sm text-muted-foreground">Rang</dt><dd className="text-2xl font-semibold tabular-nums" aria-label={`Rang : ${formatStudentRank(card.rank, card.rankTied) ?? "non renseigné"} sur ${card.classHeadcount}`}>{rank ?? "—"}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button type="button" className="min-h-11" onClick={() => setSelectedCardId(card.id)}><FileText className="mr-2 h-4 w-4" />Consulter</Button>
@@ -144,7 +144,7 @@ export function ReportCardsTab({ studentId, schoolYearId, className, canViewResu
           {detailQuery.isError ? <QueryErrorState title="Bulletin indisponible" message="Impossible de lire ce bulletin." onRetry={() => void detailQuery.refetch()} /> : null}
           {detailQuery.data ? (
             <div className="space-y-4">
-              <p className="text-sm">Moyenne générale : <strong>{formatAverage(detailQuery.data.generalAverage)}/20</strong> · Rang : <strong aria-label={`Rang : ${formatStudentRank(detailQuery.data.rank) ?? "non renseigné"} sur ${detailQuery.data.classHeadcount}`}>{formatStudentRankWithHeadcount(detailQuery.data.rank, detailQuery.data.classHeadcount) ?? "—"}</strong></p>
+              <p className="text-sm">Moyenne générale : <strong>{formatAverage(detailQuery.data.generalAverage)}/20</strong> · Rang : <strong aria-label={`Rang : ${formatStudentRank(detailQuery.data.rank, detailQuery.data.rankTied) ?? "non renseigné"} sur ${detailQuery.data.classHeadcount}`}>{formatStudentRankWithHeadcount(detailQuery.data.rank, detailQuery.data.classHeadcount, detailQuery.data.rankTied) ?? "—"}</strong></p>
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader><TableRow><TableHead>Matière</TableHead><TableHead>Moyenne</TableHead><TableHead>Coefficient</TableHead><TableHead>Rang</TableHead></TableRow></TableHeader>
@@ -154,7 +154,7 @@ export function ReportCardsTab({ studentId, schoolYearId, className, canViewResu
                         <TableCell>{line.lineType === "conduct" ? "Conduite" : line.subjectName ?? "Matière"}</TableCell>
                         <TableCell>{formatAverage(line.average)}/20</TableCell>
                         <TableCell>{line.coefficient}</TableCell>
-                        <TableCell aria-label={`Rang : ${formatStudentRank(line.rank) ?? "non renseigné"}`}>{formatStudentRank(line.rank) ?? "—"}</TableCell>
+                        <TableCell aria-label={`Rang : ${formatStudentRank(line.rank, line.rankTied) ?? "non renseigné"}`}>{formatStudentRank(line.rank, line.rankTied) ?? "—"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

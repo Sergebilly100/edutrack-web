@@ -7,6 +7,7 @@ export type PeriodSummary = {
   period: Period
   average: number | null
   rank: number | null
+  rankTied: boolean
   evaluationCount: number
   /** Période en cours : la moyenne n'est pas définitive. */
   provisional: boolean
@@ -45,6 +46,7 @@ export function summarizePeriods(results: StudentYearResults): PeriodSummary[] {
       period,
       average,
       rank: general?.rank ?? null,
+      rankTied: general?.rankTied === true,
       evaluationCount,
       provisional: average !== null && period.isCurrent,
       unavailableReason: average !== null ? null : evaluationCount === 0 ? "0 note publiée" : "moyenne non calculée",

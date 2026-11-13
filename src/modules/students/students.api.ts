@@ -193,7 +193,7 @@ export type StudentYearResults = {
     id: string; gradingPeriodId: string; periodLabel: string; subjectName: string | null; label: string;
     evaluationDate: string | null; teacherName: string | null; score: number; maxScore: number; coefficient: number;
   }>
-  averages: Array<{ id: string; gradingPeriodId: string; periodLabel: string; subjectName: string | null; average: number; rank: number | null }>
+  averages: Array<{ id: string; gradingPeriodId: string; periodLabel: string; subjectName: string | null; average: number; rank: number | null; rankTied?: boolean }>
   conduct: Array<{ id: string; gradingPeriodId: string; periodLabel: string; note: number; coefficient: number }>
 }
 
@@ -227,6 +227,8 @@ export type StudentReportCardSummary = {
   className: string
   generalAverage: number
   rank: number
+  /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
+  rankTied?: boolean
   classHeadcount: number
   publishedAt: string
 }
@@ -237,6 +239,8 @@ export type StudentReportCardDetail = {
   className: string
   generalAverage: number
   rank: number
+  /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
+  rankTied?: boolean
   classHeadcount: number
   classAverage: number
   status: "published"
@@ -247,6 +251,7 @@ export type StudentReportCardDetail = {
     average: number
     coefficient: number
     rank: number | null
+    rankTied?: boolean
   }>
 }
 

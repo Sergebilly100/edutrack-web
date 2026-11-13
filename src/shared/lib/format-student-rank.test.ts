@@ -16,3 +16,17 @@ describe("formatStudentRank", () => {
     expect(formatStudentRankWithHeadcount(null, 30)).toBeNull()
   })
 })
+
+// Décision Serge (audit Q-T12-6) : rang dense conservé, rang partagé signalé « ex æquo ».
+describe("rangs ex æquo", () => {
+  it("ajoute « ex æquo » à un rang partagé, avec ou sans effectif", () => {
+    expect(formatStudentRank(1, true)).toBe("1er ex æquo")
+    expect(formatStudentRank(2, true)).toBe("2ème ex æquo")
+    expect(formatStudentRankWithHeadcount(1, 30, true)).toBe("1er ex æquo / 30")
+    expect(formatStudentRank(2, false)).toBe("2ème")
+    expect(formatStudentRank(2)).toBe("2ème")
+  })
+  it("n'invente pas d'ex æquo sans rang", () => {
+    expect(formatStudentRank(null, true)).toBeNull()
+  })
+})

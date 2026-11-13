@@ -71,7 +71,7 @@ export function buildActivityFeed(input: ActivityFeedInput): ActivityItem[] {
   }
 
   for (const card of input.reportCards ?? []) {
-    const rank = formatStudentRankWithHeadcount(card.rank, card.classHeadcount)
+    const rank = formatStudentRankWithHeadcount(card.rank, card.classHeadcount, card.rankTied)
     items.push({
       id: `report-card-${card.id}`,
       kind: "report_card",

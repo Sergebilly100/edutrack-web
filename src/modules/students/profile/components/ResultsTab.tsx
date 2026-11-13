@@ -75,7 +75,7 @@ export function ResultsTab({ studentId, schoolYearId, schoolYearLabel, headcount
         <dl className="flex flex-wrap gap-x-8 gap-y-3">
           {summaries.map((summary) => {
             const headcount = headcountByPeriodLabel?.get(summary.period.label)
-            const rank = summary.rank !== null ? formatStudentRank(summary.rank) : null
+            const rank = summary.rank !== null ? formatStudentRank(summary.rank, summary.rankTied) : null
             return (
               <div key={summary.period.id}>
                 <dt className="text-sm text-muted-foreground">{summary.period.label}</dt>

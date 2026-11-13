@@ -435,8 +435,8 @@ export default function ReportCardsPage() {
                   <TableBody>
                     {(cardsQuery.data ?? []).map((card) => (
                       <TableRow key={card.id}>
-                        <TableCell aria-label={`Rang : ${formatStudentRank(card.rank) ?? "non renseigné"}`}>
-                          {formatStudentRank(card.rank) ?? "-"}
+                        <TableCell aria-label={`Rang : ${formatStudentRank(card.rank, card.rankTied) ?? "non renseigné"}`}>
+                          {formatStudentRank(card.rank, card.rankTied) ?? "-"}
                         </TableCell>
                         <TableCell className="font-medium">{card.studentName}</TableCell>
                         <TableCell>{card.generalAverage.toFixed(2)}/20</TableCell>

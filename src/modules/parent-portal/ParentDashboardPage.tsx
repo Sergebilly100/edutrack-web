@@ -369,9 +369,9 @@ export default function ParentDashboardPage() {
                 <span className="block text-sm font-semibold text-blue-900 dark:text-blue-100">
                   Bulletin du {overviewQuery.data.latestPublishedReportCard.periodLabel} disponible
                 </span>
-                <span className="block truncate text-xs text-blue-800/80 dark:text-blue-200/80" aria-label={`Moyenne ${overviewQuery.data.latestPublishedReportCard.generalAverage.toFixed(2)} sur 20, rang ${formatStudentRank(overviewQuery.data.latestPublishedReportCard.rank) ?? "non renseigné"} sur ${overviewQuery.data.latestPublishedReportCard.classHeadcount}`}>
+                <span className="block truncate text-xs text-blue-800/80 dark:text-blue-200/80" aria-label={`Moyenne ${overviewQuery.data.latestPublishedReportCard.generalAverage.toFixed(2)} sur 20, rang ${formatStudentRank(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "non renseigné"} sur ${overviewQuery.data.latestPublishedReportCard.classHeadcount}`}>
                   Moyenne {overviewQuery.data.latestPublishedReportCard.generalAverage.toFixed(2)}/20 · rang{" "}
-                  {formatStudentRankWithHeadcount(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.classHeadcount) ?? "-"}
+                  {formatStudentRankWithHeadcount(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.classHeadcount, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "-"}
                 </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-blue-700" />

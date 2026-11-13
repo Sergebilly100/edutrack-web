@@ -189,7 +189,7 @@ export default function ParentReportCardsPage() {
                     <CardTitle className="text-2xl font-bold">{card.generalAverage.toFixed(2)}/20</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <Badge variant="outline" aria-label={`Rang : ${formatStudentRank(card.rank) ?? "non renseigné"} sur ${card.classHeadcount}`}>Rang {formatStudentRankWithHeadcount(card.rank, card.classHeadcount) ?? "-"}</Badge>
+                    <Badge variant="outline" aria-label={`Rang : ${formatStudentRank(card.rank, card.rankTied) ?? "non renseigné"} sur ${card.classHeadcount}`}>Rang {formatStudentRankWithHeadcount(card.rank, card.classHeadcount, card.rankTied) ?? "-"}</Badge>
                     <Button
                       type="button"
                       variant="outline"
