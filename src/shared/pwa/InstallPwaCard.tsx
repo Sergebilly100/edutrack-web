@@ -82,14 +82,14 @@ export function InstallPwaCard({ audience, headline, className }: InstallPwaCard
   return (
     <>
       <Card className={`relative border-blue-200 bg-blue-50/60 ${className ?? ""}`}>
-        <button
+        <Button variant="ghost" size="icon"
           type="button"
           onClick={handleDismiss}
           aria-label="Masquer jusqu'à la prochaine connexion"
-          className="absolute right-2 top-2 rounded-md p-1 text-blue-700/70 transition-colors hover:bg-blue-100 hover:text-blue-900"
+          className="absolute right-2 top-2 rounded-md p-1 text-blue-700/70 transition-colors hover:bg-blue-100 hover:text-blue-900 h-auto w-auto hover:translate-y-0"
         >
           <X className="h-4 w-4" />
-        </button>
+        </Button>
         <CardContent className="flex flex-col gap-3 p-4 pr-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 shrink-0 rounded-full bg-blue-100 p-2 text-blue-700">

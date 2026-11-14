@@ -34,7 +34,7 @@ import { logout as logoutApi } from "@/modules/auth/auth.api"
 import { getSmsFeatureSettings } from "@/modules/subscriptions/subscriptions.api"
 import { getPendingValidationCount } from "@/modules/validations/validations.api"
 import { useActionBadges } from "@/modules/dashboard/action-badges"
-import { ActionBadge } from "@/shared/components/ActionBadge"
+import { ActionBadge, actionBadgeId } from "@/shared/components/ActionBadge"
 import { fetchConductDecisionWorkspace } from "@/modules/academic/academic.api"
 import { getConductReminderCount, getOpenConductScopes } from "@/modules/academic/conduct-navigation"
 import { useEndOfYearReviewStatus } from "@/modules/class-decisions/useEndOfYearReviewStatus"
@@ -238,27 +238,26 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
         )}
         <div className="flex items-center gap-1">
           {!collapsed && (
-            <button
+            <Button variant="ghost" size="icon"
               type="button"
               onClick={handleTogglePinned}
-              className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-accent active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-accent active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 hover:translate-y-0"
               aria-label={pinned ? "Désépingler" : "Épingler"}
             >
               {pinned ? <Pin className="w-4 h-4 text-primary" /> : <PinOff className="w-4 h-4 text-muted-foreground" />}
-            </button>
+            </Button>
           )}
-          <button
+          <Button variant="ghost" size="icon"
             type="button"
             onClick={handleToggleCollapsed}
             className={cn(
               "hidden lg:flex h-8 w-8 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 ease-out-quint active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100",
-              pinned ? "text-muted-foreground/60" : "hover:bg-accent"
-            )}
+              pinned ? "text-muted-foreground/60" : "hover:bg-accent", "hover:translate-y-0 disabled:opacity-100")}
             aria-label={collapsed ? "Ouvrir" : "Réduire"}
             disabled={pinned}
           >
             {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -312,12 +311,15 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
                 <Button
                   type="button"
                   variant="ghost"
+                  aria-describedby={group.label !== expandedGroup && group.label !== activeGroup
+                    && group.items.some((item) => (badgeCountFor(item.href) ?? 0) > 0)
+                    ? actionBadgeId("group", group.label) : undefined}
                   className="flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   <span className="flex items-center gap-2">
                     {group.label}
                     {group.label !== expandedGroup && group.label !== activeGroup
-                      ? <ActionBadge count={group.items.reduce((total, item) => total + (badgeCountFor(item.href) ?? 0), 0)} details={group.items.flatMap((item) => badgeDetailsFor(item.href) ?? [])} />
+                      ? <ActionBadge describedById={actionBadgeId("group", group.label)} count={group.items.reduce((total, item) => total + (badgeCountFor(item.href) ?? 0), 0)} details={group.items.flatMap((item) => badgeDetailsFor(item.href) ?? [])} />
                       : null}
                   </span>
                   <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-150 data-[state=open]:rotate-180" />
@@ -364,18 +366,17 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
                 { value: "dark", icon: Moon },
                 { value: "system", icon: Monitor },
               ] as const).map(({ value, icon: Icon }) => (
-                <button
+                <Button variant="ghost" size="icon"
                   key={value}
                   type="button"
                   onClick={() => setTheme(value)}
                   className={cn(
                     "flex h-7 w-7 items-center justify-center rounded-md transition-[background-color,color,box-shadow,transform] duration-150 ease-out-quint active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100",
-                    theme === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                  )}
+                    theme === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground", "hover:translate-y-0 [&_svg]:size-3.5")}
                   aria-label={value}
                 >
                   <Icon className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -385,26 +386,25 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
       {collapsed && (
         <div className="space-y-1">
           {user?.role === "director" && location.pathname !== "/dashboard" ? <NotificationButton className="mx-auto" /> : null}
-          <button
+          <Button variant="ghost" size="icon"
             type="button"
             onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-            className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-accent active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+            className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-accent active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 hover:translate-y-0"
             aria-label="Changer le thème"
           >
             {resolvedTheme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          </Button>
         </div>
       )}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
+          <Button variant="ghost"
             type="button"
             className={cn(
               "mt-auto flex w-full items-center gap-3 rounded-lg p-2",
               "cursor-pointer border-t pt-3 transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-accent active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100",
-              collapsed && "justify-center"
-            )}
+              "hover:translate-y-0 h-auto justify-start font-normal", collapsed && "justify-center")}
           >
             <Avatar className="h-8 w-8 shrink-0">
               <AvatarImage src={user?.profilePhotoUrl ?? undefined} alt={user?.name ?? "Utilisateur"} />
@@ -419,7 +419,7 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
               <p className="truncate text-sm font-medium leading-none">{user?.name}</p>
               <p className="truncate text-xs text-muted-foreground">{getUserRoleLabel(user)}</p>
             </div>
-          </button>
+          </Button>
         </DropdownMenuTrigger>
 
         <DropdownMenuContent side="top" align="start" className="mb-1 w-52">
@@ -495,14 +495,14 @@ export function MobileMenuButton() {
   const setMobileOpen = useSidebarStore((state) => state.setMobileOpen)
 
   return (
-    <button
+    <Button variant="ghost" size="icon"
       type="button"
       onClick={() => setMobileOpen(true)}
-      className="flex h-9 w-9 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-accent active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+      className="flex h-9 w-9 items-center justify-center rounded-lg transition-[background-color,color,transform] duration-150 ease-out-quint hover:bg-accent active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 hover:translate-y-0 [&_svg]:size-5"
       aria-label="Ouvrir le menu de navigation"
     >
       <Menu className="w-5 h-5" />
-    </button>
+    </Button>
   )
 }
 

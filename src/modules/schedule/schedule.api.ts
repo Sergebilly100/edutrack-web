@@ -1,8 +1,20 @@
 import { z } from "zod"
 
-import type { TeacherSchedule } from "@/modules/attendance/TeacherFlow"
 import { apiClient as api } from "@/shared/api/client"
 import { normalizeTime } from "@/shared/utils/time"
+
+/** Cours d'un professeur (pointage). Anciennement défini dans `TeacherFlow.tsx`, composant retiré (F-T11-09). */
+export type TeacherSchedule = {
+  id: string
+  class_id: string
+  class_name: string
+  subject_name: string
+  room_id: string
+  room_name: string
+  start_at: string
+  end_at: string
+  attendance_status?: "present" | "absent" | "late" | null
+}
 
 // ─── Types publics ─────────────────────────────────────────────────────────────
 

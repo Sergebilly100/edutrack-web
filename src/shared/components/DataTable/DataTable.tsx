@@ -32,6 +32,7 @@ import {
 import { DataTablePagination } from "./DataTablePagination"
 import { DataTableSkeleton } from "./DataTableSkeleton"
 import { DataTableToolbar } from "./DataTableToolbar"
+import { Button } from "@/components/ui/button"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
@@ -112,9 +113,9 @@ export function DataTable<TData, TValue>({
                 return (
                   <TableHead key={header.id}>
                     {header.isPlaceholder ? null : canSort ? (
-                      <button
+                      <Button variant="ghost"
                         type="button"
-                        className="inline-flex items-center gap-1 text-left text-sm"
+                        className="inline-flex items-center gap-1 text-left text-sm h-auto min-h-0 p-0 justify-start gap-1 whitespace-normal hover:bg-transparent hover:text-current hover:translate-y-0 [&_svg]:size-3.5"
                         onClick={header.column.getToggleSortingHandler()}
                       >
                         {flexRender(header.column.columnDef.header, header.getContext())}
@@ -125,7 +126,7 @@ export function DataTable<TData, TValue>({
                         ) : (
                           <ArrowUpDownIcon className="h-3.5 w-3.5" />
                         )}
-                      </button>
+                      </Button>
                     ) : (
                       flexRender(header.column.columnDef.header, header.getContext())
                     )}

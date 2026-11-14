@@ -483,13 +483,13 @@ function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBu
               const amount = Number(bucket.total_amount)
               const share = totalOverdue > 0 ? (amount / totalOverdue) * 100 : 0
               return (
-                <button
+                <Button variant="ghost"
                   key={bucket.bucket}
                   type="button"
                   onClick={() => setOpenBucket(bucket.bucket)}
                   aria-haspopup="dialog"
                   aria-label={`Voir les élèves : ${labels[bucket.bucket]}, ${formatFcfa(amount)}, ${bucket.student_count} élève${bucket.student_count === 1 ? "" : "s"}`}
-                  className="group block min-h-12 w-full cursor-pointer space-y-2 rounded-lg border bg-card p-3 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group block min-h-12 w-full cursor-pointer space-y-2 rounded-lg border bg-card p-3 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring h-auto whitespace-normal font-normal hover:text-current hover:translate-y-0"
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="font-medium text-sm">{labels[bucket.bucket]}</span>
@@ -508,7 +508,7 @@ function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBu
                       {bucket.student_count} élève{bucket.student_count === 1 ? "" : "s"}
                     </span>
                   </div>
-                </button>
+                </Button>
               )
             })}
           </div>

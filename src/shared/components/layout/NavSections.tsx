@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react"
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { cn } from "@/lib/utils"
-import { ActionBadge } from "@/shared/components/ActionBadge"
+import { ActionBadge, actionBadgeId } from "@/shared/components/ActionBadge"
 import { toNavBlocks, type NavItem } from "@/shared/components/layout/nav-items"
 
 type NavSectionsProps = {
@@ -50,10 +50,11 @@ export function NavSections({ group, items, isActive, renderItem, badgeFor, touc
                 touch ? "min-h-11" : "min-h-9",
               )}
               aria-label={`${block.section}${open ? ", ouvert" : ", fermé"}`}
+              aria-describedby={!open && totals > 0 ? actionBadgeId("section", `${group}-${block.section}`) : undefined}
             >
               <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150 group-data-[state=open]:rotate-90 motion-reduce:transition-none" />
               <span className="flex-1 text-left">{block.section}</span>
-              {!open ? <ActionBadge count={totals} details={details} /> : null}
+              {!open ? <ActionBadge describedById={actionBadgeId("section", `${group}-${block.section}`)} count={totals} details={details} /> : null}
             </CollapsibleTrigger>
             <CollapsibleContent className={cn("ml-[15px] border-l border-border pl-1.5", touch ? "space-y-1" : "space-y-0.5")}>
               {block.items.map((item) => <Fragment key={item.href}>{renderItem(item)}</Fragment>)}

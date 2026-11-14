@@ -201,7 +201,7 @@ export default function AdminPage() {
               <AlertDescription>
                 <strong>{revenue!.cards.schoolsWithOverdue} école{revenue!.cards.schoolsWithOverdue > 1 ? "s" : ""} en retard</strong>
                 {" - "}IvoirEdu est dû <strong>{fmt(revenue!.cards.totalOverdueFcfa)}</strong> sur les mensualités impayées.
-                {" "}<button type="button" className="underline underline-offset-2 ml-1" onClick={() => navigate("/admin/revenue")}>Voir détail →</button>
+                {" "}<Button variant="link" type="button" className="underline underline-offset-2 ml-1 h-auto p-0 align-baseline font-normal text-inherit hover:translate-y-0" onClick={() => navigate("/admin/revenue")}>Voir détail →</Button>
               </AlertDescription>
             </Alert>
           )}

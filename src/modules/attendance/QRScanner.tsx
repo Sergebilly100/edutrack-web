@@ -119,13 +119,13 @@ export default function QRScanner({ onTokenDetected, scheduleId, scanType, showM
       ) : null}
 
       {!shouldShowManualFallback ? (
-        <button
+        <Button variant="link"
           type="button"
-          className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline transition-colors"
+          className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline transition-colors h-auto p-0 font-normal hover:translate-y-0"
           onClick={() => setManualOpen(true)}
         >
           QR illisible ? Saisir le code manuellement
-        </button>
+        </Button>
       ) : null}
 
       {shouldShowManualFallback ? (
@@ -152,13 +152,13 @@ export default function QRScanner({ onTokenDetected, scheduleId, scanType, showM
           </div>
           {manualError ? <p className="text-xs text-red-600">{manualError}</p> : null}
           {manualOpen && !showManualFallback ? (
-            <button
+            <Button variant="link"
               type="button"
-              className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+              className="text-xs text-muted-foreground underline-offset-2 hover:underline h-auto p-0 font-normal hover:translate-y-0"
               onClick={() => { setManualOpen(false); setManualCode(""); setManualError(null) }}
             >
               ← Revenir au scan caméra
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}

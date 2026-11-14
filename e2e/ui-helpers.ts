@@ -50,7 +50,8 @@ export async function openRowAction(page: Page, row: Locator, action: string) {
   await page.getByRole("menuitem", { name: action, exact: true }).click()
 }
 
-/** Audit T12 (C5) : une inscription est une ligne de tableau sur bureau et une carte-lien sur téléphone. */
+/** Audit T12 (C5) : une inscription est une ligne de tableau sur bureau et une carte sur téléphone
+ * (F-T12-15 : `article` à lien étiré, actions hors du lien). */
 export function enrollmentEntry(page: Page, pattern: RegExp) {
-  return page.getByRole("row", { name: pattern }).or(page.getByRole("link", { name: pattern })).first()
+  return page.getByRole("row", { name: pattern }).or(page.getByRole("article").filter({ hasText: pattern })).first()
 }

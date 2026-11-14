@@ -56,11 +56,9 @@ export const OFFLINE_QUEUE_KEYS = {
   scheduleUpdate: "schedule-update",
   scheduleDelete: "schedule-delete",
   scheduleDeleteFromDate: "schedule-delete-from-date",
-  // Attendance : les 3 étapes prof. Les composants TeacherFlow et
-  // TeacherCheckInFlow utilisent ces queueKey mais avec des wrappers
-  // d'API parfois différents (teacherScheduleApi.* vs fonctions
-  // standalone) - heureusement, ils visent les mêmes endpoints HTTP,
-  // donc rejouer avec la version standalone est sûr.
+  // Attendance : les 3 étapes prof. TeacherCheckInFlow utilise ces queueKey via
+  // teacherScheduleApi.* ; le rejeu passe par les fonctions standalone, qui visent
+  // les mêmes endpoints HTTP, donc rejouer avec la version standalone est sûr.
   attendanceCheckin: "attendance-checkin",
   attendanceQrScan: "attendance-qr-scan",
   attendanceQrSkip: "attendance-qr-skip",

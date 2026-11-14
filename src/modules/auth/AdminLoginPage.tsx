@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { Eye, EyeOff, LogIn, Shield } from 'lucide-react';
+import { LogIn, Shield } from 'lucide-react';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/shared/store/auth.store';
 
 import { loginAdmin } from './auth.api';
+import { PasswordInput } from "@/shared/components/PasswordInput"
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
@@ -18,7 +19,6 @@ export default function AdminLoginPage() {
   const setRefreshToken = useAuthStore((state) => state.setRefreshToken);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -131,25 +131,15 @@ export default function AdminLoginPage() {
                 >
                   Mot de passe
                 </Label>
-                <div className="relative">
-                  <Input
+                <PasswordInput
                     id="password"
                     name="password"
-                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     className="h-11 border-white/10 bg-white/[0.07] pr-11 text-white placeholder:text-white/25 focus-visible:border-indigo-500/70 focus-visible:ring-indigo-500/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-white/30 transition-colors hover:text-white/60"
-                    aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
+                  toggleClassName="text-white/30 hover:text-white/60"
+                />
               </div>
 
               {errorMessage ? (

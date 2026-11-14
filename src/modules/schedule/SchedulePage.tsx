@@ -1394,10 +1394,10 @@ export default function SchedulePage() {
 
           <div className="space-y-3">
             <div className="space-y-1">
-              <Label>Période</Label>
+              <Label htmlFor="schedule-period">Période</Label>
               <Select value={formState.schedulePeriodId}
                 onValueChange={(v) => setFormState((p) => ({ ...p, schedulePeriodId: v }))}>
-                <SelectTrigger><SelectValue placeholder="Choisir une période" /></SelectTrigger>
+                <SelectTrigger id="schedule-period"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
                 <SelectContent>
                   {formPeriodOptions.length === 0 ? (
                     <SelectItem value="__none__" disabled>
@@ -1416,8 +1416,9 @@ export default function SchedulePage() {
 
             {!editingSchedule ? (
               <div className="space-y-1">
-                <Label>Type de créneau</Label>
+                <Label id="schedule-recurrence-label">Type de créneau</Label>
                 <RadioGroup
+                  aria-labelledby="schedule-recurrence-label"
                   value={formState.recurrence ?? ""}
                   onValueChange={(v) =>
                     setFormState((p) => ({ ...p, recurrence: v as "recurring" | "one_shot" }))
@@ -1459,10 +1460,10 @@ export default function SchedulePage() {
             ) : null}
 
             <div className="space-y-1">
-              <Label>Professeur</Label>
+              <Label htmlFor="schedule-teacher">Professeur</Label>
               <Select value={formState.teacherId}
                 onValueChange={(v) => setFormState((p) => ({ ...p, teacherId: v, subject: "", subjectId: "", classId: "" }))}>
-                <SelectTrigger><SelectValue placeholder="Choisir un professeur" /></SelectTrigger>
+                <SelectTrigger id="schedule-teacher"><SelectValue placeholder="Choisir un professeur" /></SelectTrigger>
                 <SelectContent>
                   {(data?.catalog.teachers ?? []).map((t) => (
                     <SelectItem key={t.id} value={t.id} disabled={isTeacherBlocked(t.id)}>
@@ -1474,10 +1475,10 @@ export default function SchedulePage() {
             </div>
 
             <div className="space-y-1">
-              <Label>Classe</Label>
+              <Label htmlFor="schedule-class">Classe</Label>
               <Select value={formState.classId}
                 onValueChange={(v) => setFormState((p) => ({ ...p, classId: v, subject: "", subjectId: "" }))}>
-                <SelectTrigger><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
+                <SelectTrigger id="schedule-class"><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
                 <SelectContent>
                   {selectedTeacherClasses.map((c) => (
                     <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
@@ -1487,10 +1488,10 @@ export default function SchedulePage() {
             </div>
 
             <div className="space-y-1">
-              <Label>Matière</Label>
+              <Label htmlFor="schedule-subject">Matière</Label>
               {!formState.teacherId || !formState.classId ? (
                 <Select disabled>
-                  <SelectTrigger><SelectValue placeholder="Sélectionnez un professeur et une classe" /></SelectTrigger>
+                  <SelectTrigger id="schedule-subject"><SelectValue placeholder="Sélectionnez un professeur et une classe" /></SelectTrigger>
                   <SelectContent />
                 </Select>
               ) : selectedTeacherSubjects.length > 0 ? (
@@ -1499,7 +1500,7 @@ export default function SchedulePage() {
                     ...p, subjectId: v,
                     subject: selectedTeacherSubjects.find((item) => item.subjectId === v)?.subjectName ?? "",
                   }))}>
-                  <SelectTrigger><SelectValue placeholder="Choisir une matière" /></SelectTrigger>
+                  <SelectTrigger id="schedule-subject"><SelectValue placeholder="Choisir une matière" /></SelectTrigger>
                   <SelectContent>
                     {selectedTeacherSubjects.map((s) => (
                       <SelectItem key={s.subjectId} value={s.subjectId}>{s.subjectName}</SelectItem>
@@ -1560,10 +1561,10 @@ export default function SchedulePage() {
                   })()
                 ) : (
                   <>
-                    <Label>Jour</Label>
+                    <Label htmlFor="schedule-day">Jour</Label>
                     <Select value={formState.dayOfWeek}
                       onValueChange={(v) => setFormState((p) => ({ ...p, dayOfWeek: v }))}>
-                      <SelectTrigger><SelectValue placeholder="Choisir un jour" /></SelectTrigger>
+                      <SelectTrigger id="schedule-day"><SelectValue placeholder="Choisir un jour" /></SelectTrigger>
                       <SelectContent>
                         {DAYS.map((day) => (
                           <SelectItem key={day.value} value={String(day.value)}>{day.label}</SelectItem>
@@ -1598,10 +1599,10 @@ export default function SchedulePage() {
             </div>
 
             <div className="space-y-1">
-              <Label>Salle</Label>
+              <Label htmlFor="schedule-room">Salle</Label>
               <Select value={formState.roomId}
                 onValueChange={(v) => setFormState((p) => ({ ...p, roomId: v }))}>
-                <SelectTrigger><SelectValue placeholder="Choisir une salle" /></SelectTrigger>
+                <SelectTrigger id="schedule-room"><SelectValue placeholder="Choisir une salle" /></SelectTrigger>
                 <SelectContent>
                   {(data?.catalog.rooms ?? []).map((r) => (
                     <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>

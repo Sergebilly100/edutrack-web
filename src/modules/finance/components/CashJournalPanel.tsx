@@ -66,7 +66,7 @@ function StudentCell({ entry, canOpenStudent, schoolYearId }: Pick<RowProps, "en
 
 function ReceiptCell({ entry, onReceipt, receiptRunning }: Pick<RowProps, "entry" | "onReceipt" | "receiptRunning">) {
   if (entry.status === "cancelled") return <span>{formatReceiptNumber(entry.receiptNumber)}</span>
-  return <button type="button" disabled={receiptRunning} onClick={() => onReceipt(entry.id)} aria-label={`Télécharger le reçu ${entry.receiptNumber}`} className="min-h-10 rounded-md font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60">{formatReceiptNumber(entry.receiptNumber)}</button>
+  return <Button variant="link" type="button" disabled={receiptRunning} onClick={() => onReceipt(entry.id)} aria-label={`Télécharger le reçu ${entry.receiptNumber}`} className="min-h-10 rounded-md font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60 h-auto p-0 hover:translate-y-0 disabled:opacity-60">{formatReceiptNumber(entry.receiptNumber)}</Button>
 }
 
 const reference = (entry: JournalEntry) => entry.providerReference ?? entry.schoolReceiptReference

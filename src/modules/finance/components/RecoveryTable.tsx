@@ -43,7 +43,7 @@ export function RecoveryTable({ levels, classes, total, labels, onViewStudents }
             const rows = classesOf(level.levelId)
             return <Fragment key={level.levelId}>
               <TableRow>
-                <TableCell className="font-semibold"><button type="button" aria-expanded={open} onClick={() => toggle(level.levelId, index)} className="flex min-h-10 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{open ? <ChevronDown aria-hidden="true" className="h-4 w-4" /> : <ChevronRight aria-hidden="true" className="h-4 w-4" />}{level.levelName}<span className="text-xs font-normal text-muted-foreground">{rows.length} classe{rows.length > 1 ? "s" : ""}</span></button></TableCell>
+                <TableCell className="font-semibold"><Button variant="ghost" type="button" aria-expanded={open} onClick={() => toggle(level.levelId, index)} className="flex min-h-10 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring h-auto px-0 py-0 justify-start font-semibold hover:bg-transparent hover:text-current hover:translate-y-0">{open ? <ChevronDown aria-hidden="true" className="h-4 w-4" /> : <ChevronRight aria-hidden="true" className="h-4 w-4" />}{level.levelName}<span className="text-xs font-normal text-muted-foreground">{rows.length} classe{rows.length > 1 ? "s" : ""}</span></Button></TableCell>
                 <TableCell className={num}>{level.studentCount}</TableCell><TableCell className={num}>{formatFcfa(level.expected)}</TableCell><TableCell className={num}>{formatFcfa(level.paid)}</TableCell><TableCell className={`${num} font-semibold`}>{formatFcfa(level.remaining)}</TableCell>
                 <TableCell><RateCell rate={level.recoveryRate} label={`Taux de ${level.levelName}`} /></TableCell><TableCell className={num}>{level.studentsToFollow}</TableCell><TableCell />
               </TableRow>
@@ -65,9 +65,9 @@ export function RecoveryTable({ levels, classes, total, labels, onViewStudents }
         const open = isOpen(level.levelId, index)
         const rows = classesOf(level.levelId)
         return <li key={level.levelId} className="rounded-lg border bg-card">
-          <button type="button" aria-expanded={open} onClick={() => toggle(level.levelId, index)} className="flex min-h-12 w-full items-center justify-between gap-2 p-4 text-left font-semibold">
+          <Button variant="ghost" type="button" aria-expanded={open} onClick={() => toggle(level.levelId, index)} className="flex min-h-12 w-full items-center justify-between gap-2 p-4 text-left font-semibold h-auto whitespace-normal hover:bg-transparent hover:text-current hover:translate-y-0">
             <span className="flex items-center gap-2">{open ? <ChevronDown aria-hidden="true" className="h-4 w-4" /> : <ChevronRight aria-hidden="true" className="h-4 w-4" />}{level.levelName}</span><span className="text-sm tabular-nums">{ratePercent(level.recoveryRate)} %</span>
-          </button>
+          </Button>
           {open ? <ul className="divide-y border-t">{rows.map((item) => <li key={item.classId} className="space-y-2 p-4 text-sm">
             <div className="flex items-center justify-between font-medium"><span>{item.className}</span><span className="tabular-nums">{ratePercent(item.recoveryRate)} %</span></div>
             <RateBar rate={item.recoveryRate} label={`Taux de ${item.className}`} />

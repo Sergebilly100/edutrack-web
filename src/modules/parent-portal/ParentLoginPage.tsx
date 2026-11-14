@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Eye, EyeOff, GraduationCap, LogIn } from "lucide-react"
+import { GraduationCap, LogIn } from "lucide-react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { parentLogin, fetchParentSchoolInfo } from "@/modules/parent-portal/parent.api"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { PasswordInput } from "@/shared/components/PasswordInput"
 
 export default function ParentLoginPage() {
   const navigate = useNavigate()
@@ -23,7 +24,6 @@ export default function ParentLoginPage() {
 
   const [phone, setPhone] = useState("")
   const [password, setPassword] = useState("")
-  const [showPassword, setShowPassword] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const loginMutation = useMutation({
@@ -117,24 +117,14 @@ export default function ParentLoginPage() {
                 >
                   Mot de passe
                 </Label>
-                <div className="relative">
-                  <Input
+                <PasswordInput
                     id="parent-password"
-                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     required
                     className="h-11 border-gray-200 bg-white pr-11 text-gray-900 placeholder:text-gray-400 focus-visible:border-blue-500 focus-visible:ring-blue-500/20 dark:border-white/10 dark:bg-white/[0.07] dark:text-white dark:placeholder:text-white/25 dark:focus-visible:border-blue-500/70 dark:focus-visible:ring-blue-500/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-gray-400 transition-colors hover:text-gray-600 dark:text-white/30 dark:hover:text-white/60"
-                    aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
+                  toggleClassName="text-gray-400 hover:text-gray-600 dark:text-white/30 dark:hover:text-white/60"
+                />
                 <p className="text-[11px] text-gray-400 dark:text-white/25">
                   Mot de passe oublié ? Contactez l'adminstration de l'école.
                 </p>

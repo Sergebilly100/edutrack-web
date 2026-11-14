@@ -22,6 +22,7 @@ import {
 import { getAvatarColor, getInitials } from "@/shared/utils/avatar"
 import { getUserRoleLabel } from "@/shared/lib/user-role-label"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { Button } from "@/components/ui/button"
 
 interface UserMenuProps {
   collapsed?: boolean
@@ -62,10 +63,11 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
     <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button variant="ghost"
           type="button"
           className={cn(
             "flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted",
+            "h-auto justify-start font-normal hover:translate-y-0",
             collapsed ? "justify-center px-0" : ""
           )}
           aria-label="Ouvrir le menu utilisateur"
@@ -82,7 +84,7 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
               <p className="truncate text-xs text-muted-foreground">{userRole}</p>
             </div>
           ) : null}
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem onClick={() => navigate(user?.role === "super_admin" ? "/admin/account" : "/account")}>

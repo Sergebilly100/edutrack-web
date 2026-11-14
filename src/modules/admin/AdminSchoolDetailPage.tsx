@@ -2330,14 +2330,14 @@ export default function AdminSchoolDetailPage() {
                         <AlertDescription>
                           <strong>{overdueMonths.length} mois en retard :</strong>{" "}
                           {overdueMonths.map((m) => (
-                            <button
+                            <Button variant="link"
                               key={m.month}
                               type="button"
-                              className="mx-1 underline"
+                              className="mx-1 underline h-auto p-0 align-baseline font-normal text-inherit hover:translate-y-0"
                               onClick={() => setReversementMonth(m.month)}
                             >
                               {m.month} ({formatFcfa(m.commission_remaining_fcfa)} restants)
-                            </button>
+                            </Button>
                           ))}
                         </AlertDescription>
                       </Alert>

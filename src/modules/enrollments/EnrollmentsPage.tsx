@@ -582,14 +582,16 @@ export default function EnrollmentsPage() {
             <div className="space-y-3 md:hidden">
               {sortedEnrollments.map(({ enrollment, isActiveYear }) => {
                 const href = dossierHref(enrollment, isActiveYear);
-                return <article key={enrollment.id} role={href ? "link" : undefined} tabIndex={href ? 0 : undefined}
-                  aria-label={href ? `Ouvrir le dossier de ${studentName(enrollment)}` : undefined}
-                  onClick={() => { if (href) navigate(href) }}
-                  onKeyDown={(event) => { if (href && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); navigate(href) } }}
-                  className="space-y-3 rounded-lg border bg-card p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                // Audit F-T12-15 : plus de carte « lien » contenant le bouton d'actions (élément interactif
+                // imbriqué). Le nom est un vrai lien étiré sur toute la carte ; les actions passent au-dessus.
+                return <article key={enrollment.id}
+                  className="relative space-y-3 rounded-lg border bg-card p-4 focus-within:ring-2 focus-within:ring-ring">
                   <div className="flex items-center gap-3">
                     <Avatar><AvatarFallback className="bg-blue-50 text-blue-700">{studentInitials(enrollment)}</AvatarFallback></Avatar>
-                    <div className="min-w-0"><p className="font-medium">{studentName(enrollment)}</p>
+                    <div className="min-w-0"><p className="font-medium">{href ? (
+                      <Link to={href} aria-label={`Ouvrir le dossier de ${studentName(enrollment)}`}
+                        className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none">{studentName(enrollment)}</Link>
+                    ) : studentName(enrollment)}</p>
                       {matriculesByStudentId.get(enrollment.studentId) !== undefined ? <p className="text-xs text-muted-foreground">{matriculesByStudentId.get(enrollment.studentId) ?? "Sans matricule"}</p> : null}
                       <p className="text-sm text-muted-foreground">{enrollment.className}</p>
                       <p className="text-xs text-muted-foreground">Inscrit le <EnrollmentDate value={enrollment.enrolledAt} /></p></div>
@@ -599,7 +601,7 @@ export default function EnrollmentsPage() {
                     {enrollment.isRepeating ? <Badge variant="outline">Redoublant</Badge> : null}
                     <Badge className={`border ${statusClassName[enrollment.status]}`}>{enrollmentStatusLabel[enrollment.status]}</Badge>
                     {documentsConfigured && enrollment.documentStatus !== "not_configured" ? <EnrollmentDocumentBadge enrollment={enrollment} /> : null}
-                    <div className="ml-auto">{dossierActions(enrollment, isActiveYear)}</div>
+                    <div className="relative z-10 ml-auto">{dossierActions(enrollment, isActiveYear)}</div>
                   </div>
                 </article>;
               })}

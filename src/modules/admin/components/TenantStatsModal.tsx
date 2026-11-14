@@ -77,7 +77,7 @@ export default function TenantStatsModal({
                     <XAxis dataKey="date" tick={{ fontSize: 12 }} />
                     <YAxis tick={{ fontSize: 12 }} domain={[0, 100]} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="attendanceRate" stroke="#2563eb" strokeWidth={2} dot={false} />
+                    <Line type="monotone" dataKey="attendanceRate" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>

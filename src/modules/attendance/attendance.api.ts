@@ -409,7 +409,7 @@ export const teacherScheduleApi = {
   },
 }
 
-// ── Exports standalone (utilisés par TeacherFlow.tsx) ────────────────────────
+// ── Exports standalone (pointage et rejeu hors ligne) ─────────────────────────
 
 export const checkIn = (payload: CheckInPayload) =>
   api
@@ -458,29 +458,6 @@ export const bulkStudents = (payload: BulkStudentsPayload) =>
       notifSendAfter: r.data?.data?.notifSendAfter ?? 0,
       isLocked: r.data?.data?.isLocked ?? false,
     }))
-
-export const fetchStudents = (classId: string) =>
-  api
-    .get<{
-      data?: Array<{
-        id: string
-        firstName?: string
-        lastName?: string
-        first_name?: string
-        last_name?: string
-        matricule?: string | null
-      }>
-    }>("/students", { params: { class_id: classId } })
-    .then((r) =>
-      (r.data?.data ?? []).map((student) => ({
-        id: student.id,
-        full_name: formatPersonName({
-          lastName: student.lastName ?? student.last_name,
-          firstName: student.firstName ?? student.first_name,
-        }),
-        matricule: student.matricule ?? null,
-      }))
-    )
 
 export const fetchRooms = async (): Promise<RoomItem[]> => {
   const response = await api.get<unknown>("/rooms")

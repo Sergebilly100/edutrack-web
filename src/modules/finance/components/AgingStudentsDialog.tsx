@@ -148,16 +148,16 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
               </ul>
             ) : null}
             {/* Toujours monté : l'indice s'estompe et se replie en douceur au lieu de disparaître d'un coup (pas de `disabled` : une règle globale force opacity:1 sur les boutons désactivés). */}
-            <button
+            <Button variant="ghost"
               type="button"
               tabIndex={hasMoreBelow ? 0 : -1}
               aria-hidden={!hasMoreBelow}
               onClick={() => { if (hasMoreBelow) listElement?.scrollBy?.({ top: Math.round(listElement.clientHeight * 0.8), behavior: "smooth" }) }}
-              className={`sticky bottom-0 flex m-auto px-4 items-center justify-center gap-2 overflow-hidden rounded-md border bg-background text-sm font-medium text-primary transition-all duration-300 ease-out hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${hasMoreBelow ? "mt-1 max-h-11 min-h-11 opacity-100" : "pointer-events-none mt-0 max-h-0 min-h-0 border-transparent opacity-0"}`}
+              className={`py-0 hover:text-primary hover:translate-y-0 active:translate-y-0 active:scale-100 sticky bottom-0 flex m-auto px-4 items-center justify-center gap-2 overflow-hidden rounded-md border bg-background text-sm font-medium text-primary transition-all duration-300 ease-out hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${hasMoreBelow ? "mt-1 max-h-11 min-h-11 opacity-100" : "pointer-events-none mt-0 max-h-0 min-h-0 border-transparent opacity-0"}`}
             >
               <ChevronDown aria-hidden="true" className="h-4 w-4" />
               Faites défiler pour voir la suite
-            </button>
+            </Button>
           </div>
         </div>
           {data && data.pagination.total > 0 ? (

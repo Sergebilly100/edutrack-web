@@ -16,7 +16,7 @@ vi.mock("@/shared/hooks/useOfflineMutation", () => ({
   }),
 }))
 
-describe("TeacherFlow - QR Scan Offline", () => {
+describe("Cache des salles (IndexedDB) pour le scan QR hors ligne", () => {
   let queryClient: QueryClient
 
   beforeEach(() => {

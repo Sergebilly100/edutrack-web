@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
-import { Eye, EyeOff, KeyRound } from "lucide-react"
+import { KeyRound } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { changeParentPassword } from "@/modules/parent-portal/parent.api"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
+import { PasswordInput } from "@/shared/components/PasswordInput"
 
 const PASSWORD_MIN_LENGTH = 8
 
@@ -30,9 +31,6 @@ export default function ParentFirstLoginPasswordPage() {
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [showCurrent, setShowCurrent] = useState(false)
-  const [showNew, setShowNew] = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const mutation = useMutation({
@@ -97,25 +95,14 @@ export default function ParentFirstLoginPasswordPage() {
             <Label htmlFor="first-login-current-password" className="text-sm font-medium">
               Mot de passe temporaire
             </Label>
-            <div className="relative">
-              <Input
+            <PasswordInput
                 id="first-login-current-password"
-                type={showCurrent ? "text" : "password"}
                 className="h-12 pr-11 text-base"
                 value={currentPassword}
                 onChange={(event) => setCurrentPassword(event.target.value)}
                 autoComplete="current-password"
                 required
-              />
-              <button
-                type="button"
-                onClick={() => setShowCurrent((p) => !p)}
-                className="absolute right-0 top-0 flex h-12 w-11 items-center justify-center text-muted-foreground/60 transition-colors hover:text-muted-foreground"
-                aria-label={showCurrent ? "Masquer" : "Afficher"}
-              >
-                {showCurrent ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+            />
           </div>
 
           {/* Nouveau mot de passe */}
@@ -123,25 +110,14 @@ export default function ParentFirstLoginPasswordPage() {
             <Label htmlFor="first-login-new-password" className="text-sm font-medium">
               Nouveau mot de passe
             </Label>
-            <div className="relative">
-              <Input
+            <PasswordInput
                 id="first-login-new-password"
-                type={showNew ? "text" : "password"}
                 className="h-12 pr-11 text-base"
                 value={newPassword}
                 onChange={(event) => setNewPassword(event.target.value)}
                 autoComplete="new-password"
                 required
-              />
-              <button
-                type="button"
-                onClick={() => setShowNew((p) => !p)}
-                className="absolute right-0 top-0 flex h-12 w-11 items-center justify-center text-muted-foreground/60 transition-colors hover:text-muted-foreground"
-                aria-label={showNew ? "Masquer" : "Afficher"}
-              >
-                {showNew ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+            />
           </div>
 
           {/* Confirmation */}
@@ -149,25 +125,14 @@ export default function ParentFirstLoginPasswordPage() {
             <Label htmlFor="first-login-confirm-password" className="text-sm font-medium">
               Confirmer le nouveau mot de passe
             </Label>
-            <div className="relative">
-              <Input
+            <PasswordInput
                 id="first-login-confirm-password"
-                type={showConfirm ? "text" : "password"}
                 className="h-12 pr-11 text-base"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 autoComplete="new-password"
                 required
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirm((p) => !p)}
-                className="absolute right-0 top-0 flex h-12 w-11 items-center justify-center text-muted-foreground/60 transition-colors hover:text-muted-foreground"
-                aria-label={showConfirm ? "Masquer" : "Afficher"}
-              >
-                {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+            />
           </div>
 
           {errorMessage ? (

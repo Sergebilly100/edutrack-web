@@ -43,7 +43,11 @@ export function DetailDialog({ open, onOpenChange, title, subtitle, initialsOf, 
             </span>
           ) : null}
           <div className="min-w-0 flex-1">
-            <DialogTitle className="text-xl leading-tight">{title}  {badges ?  badges : null} </DialogTitle>
+            {/* Audit F-T12-15 : pastilles hors du titre, pour que le nom de la fenêtre reste le titre seul. */}
+            <div className="flex flex-wrap items-center gap-2">
+              <DialogTitle className="text-xl leading-tight">{title}</DialogTitle>
+              {badges ? <div className="flex flex-wrap items-center gap-1.5">{badges}</div> : null}
+            </div>
             {subtitle ? <DialogDescription className="mt-1">{subtitle}</DialogDescription> : <DialogDescription className="sr-only">{title}</DialogDescription>}
           </div>
         </div>
