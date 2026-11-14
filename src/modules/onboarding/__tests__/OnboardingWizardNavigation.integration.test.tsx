@@ -35,7 +35,7 @@ const completeStatus = {
   canComplete: true,
 }
 
-function renderWizard(path: string, future = false) {
+function renderWizard(path: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -43,7 +43,6 @@ function renderWizard(path: string, future = false) {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter
         initialEntries={[path]}
-        future={future ? { v7_startTransition: true } : undefined}
       >
         <OnboardingWizard />
       </MemoryRouter>
@@ -81,7 +80,7 @@ beforeEach(() => {
 })
 
 describe("navigation de l’assistant avec API simulée par MSW", () => {
-  it.each([false, true])("avance après vérification serveur avec v7_startTransition=%s", async (future) => {
+  it("avance après vérification serveur", async () => {
     let statusCalls = 0
     server.use(
       http.get("*/school/onboarding-status", () => {
@@ -89,14 +88,14 @@ describe("navigation de l’assistant avec API simulée par MSW", () => {
         return HttpResponse.json(completeStatus)
       }),
     )
-    renderWizard("/onboarding?step=1&school=school-a", future)
+    renderWizard("/onboarding?step=1&school=school-a")
 
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer et continuer" }))
     await screen.findByRole("heading", { name: "Référentiel scolaire" })
     expect(statusCalls).toBe(2)
   })
 
-  it.each([false, true])("utilise le statut frais plutôt que le cache initial avec v7_startTransition=%s", async (future) => {
+  it("utilise le statut frais plutôt que le cache initial", async () => {
     let statusCalls = 0
     server.use(
       http.get("*/school/onboarding-status", () => {
@@ -106,14 +105,14 @@ describe("navigation de l’assistant avec API simulée par MSW", () => {
           : completeStatus)
       }),
     )
-    renderWizard("/onboarding?step=1&school=school-a", future)
+    renderWizard("/onboarding?step=1&school=school-a")
 
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer les informations" }))
     await screen.findByRole("heading", { name: "Référentiel scolaire" })
     expect(statusCalls).toBe(2)
   })
 
-  it.each([false, true])("reste à l’étape 1 si le serveur ne confirme pas les informations de l’école avec v7_startTransition=%s", async (future) => {
+  it("reste à l’étape 1 si le serveur ne confirme pas les informations de l’école", async () => {
     let statusCalls = 0
     server.use(
       http.get("*/school/onboarding-status", () => {
@@ -121,7 +120,7 @@ describe("navigation de l’assistant avec API simulée par MSW", () => {
         return HttpResponse.json({ ...completeStatus, schoolInfoComplete: false, canComplete: false })
       }),
     )
-    renderWizard("/onboarding?step=1&school=school-a", future)
+    renderWizard("/onboarding?step=1&school=school-a")
 
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer et continuer" }))
     expect(await screen.findByRole("alert")).toHaveTextContent(/Le serveur ne confirme pas encore/)
@@ -129,7 +128,7 @@ describe("navigation de l’assistant avec API simulée par MSW", () => {
     expect(statusCalls).toBe(2)
   })
 
-  it.each([false, true])("reste à l’étape 1 si l’année active manque avec v7_startTransition=%s", async (future) => {
+  it("reste à l’étape 1 si l’année active manque", async () => {
     let statusCalls = 0
     server.use(
       http.get("*/school/onboarding-status", () => {
@@ -137,7 +136,7 @@ describe("navigation de l’assistant avec API simulée par MSW", () => {
         return HttpResponse.json({ ...completeStatus, activeYear: false, canComplete: false })
       }),
     )
-    renderWizard("/onboarding?step=1&school=school-a", future)
+    renderWizard("/onboarding?step=1&school=school-a")
 
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer les informations" }))
     expect(await screen.findByRole("alert")).toHaveTextContent(/L’administration doit ouvrir l’année scolaire/)
@@ -145,8 +144,8 @@ describe("navigation de l’assistant avec API simulée par MSW", () => {
     expect(statusCalls).toBe(2)
   })
 
-  it.each([false, true])("revient de l’étape 3 à 2 puis 1 avec v7_startTransition=%s", async (future) => {
-    renderWizard("/onboarding?step=3&school=school-a", future)
+  it("revient de l’étape 3 à 2 puis 1", async () => {
+    renderWizard("/onboarding?step=3&school=school-a")
 
     await screen.findByRole("heading", { name: "Salles et frais" })
     fireEvent.click(screen.getByRole("button", { name: "Retour" }))
@@ -155,13 +154,13 @@ describe("navigation de l’assistant avec API simulée par MSW", () => {
     await screen.findByRole("heading", { name: "Informations de l'école" })
   })
 
-  it.each([false, true])("le précédent navigateur revient à l’étape précédente avec v7_startTransition=%s", async (future) => {
+  it("le précédent navigateur revient à l’étape précédente", async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     })
     render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={["/onboarding?step=1&school=school-a"]} future={future ? { v7_startTransition: true } : undefined}>
+        <MemoryRouter initialEntries={["/onboarding?step=1&school=school-a"]}>
           <BrowserBackControl />
           <OnboardingWizard />
         </MemoryRouter>

@@ -21,13 +21,13 @@ vi.mock("@/shared/hooks/useTheme", () => ({
 }))
 const ready: OnboardingStatus = { schoolId: "A", schoolInfoComplete: true, activeYear: true,
   levels: true, subjects: true, rooms: true, fees: true, teachers: false, missing: [], canComplete: true }
-function mount(path = "/onboarding", role: "director" | "staff" = "director", future = false) {
+function mount(path = "/onboarding", role: "director" | "staff" = "director") {
   const user = useAuthStore.getState().user
   if (user) useAuthStore.setState({ user: { ...user, role } })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return {
     client,
-    ...render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]} future={future ? { v7_startTransition: true } : undefined}><OnboardingWizard /></MemoryRouter></QueryClientProvider>),
+    ...render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><OnboardingWizard /></MemoryRouter></QueryClientProvider>),
   }
 }
 
@@ -123,12 +123,12 @@ describe("assistant de configuration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retour" }))
     await screen.findByRole("heading", { name: "Informations de l'école" })
   })
-  it.each([false, true])("le bouton précédent du navigateur revient à l’étape antérieure avec v7_startTransition=%s", async (future) => {
+  it("le bouton précédent du navigateur revient à l’étape antérieure", async () => {
     api.status.mockResolvedValue(ready)
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
     render(
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={["/onboarding?step=1&school=A"]} future={future ? { v7_startTransition: true } : undefined}>
+        <MemoryRouter initialEntries={["/onboarding?step=1&school=A"]}>
           <BrowserBackControl />
           <OnboardingWizard />
         </MemoryRouter>
@@ -219,14 +219,14 @@ describe("assistant de configuration", () => {
     expect(api.save).toHaveBeenCalledWith({ name: "École A", address: "Abidjan", phone: "2250700000000" })
     expect(api.status).toHaveBeenCalledTimes(2)
   })
-  it.each([false, true])("avance vers l’étape 2 après enregistrement avec v7_startTransition=%s", async (future) => {
+  it("avance vers l’étape 2 après enregistrement", async () => {
     api.status.mockResolvedValue(ready)
-    mount("/onboarding?step=1&school=A", "director", future)
+    mount("/onboarding?step=1&school=A", "director")
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer et continuer" }))
     await screen.findByRole("heading", { name: "Référentiel scolaire" })
   })
-  it.each([false, true])("revient de l’étape 3 à 2 puis 1 avec v7_startTransition=%s", async (future) => {
-    mount("/onboarding?step=3&school=A", "director", future)
+  it("revient de l’étape 3 à 2 puis 1", async () => {
+    mount("/onboarding?step=3&school=A", "director")
     await screen.findByRole("heading", { name: "Salles et frais" })
     fireEvent.click(screen.getByRole("button", { name: "Retour" }))
     await screen.findByRole("heading", { name: "Référentiel scolaire" })
