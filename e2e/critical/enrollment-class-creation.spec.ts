@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { navigateMenu, returningUser } from "../ui-helpers"
+import { enrollmentEntry, fillEnrollmentIdentity, navigateMenu, openRowAction, returningUser } from "../ui-helpers"
 
 const api = () => process.env.E2E_API_URL!
 async function login(page: Page) {
@@ -18,6 +18,7 @@ async function startEnrollment(page: Page, suffix: string) {
   await navigateMenu(page, "Vie scolaire", "Inscriptions")
   await page.getByRole("link", { name: "Nouvelle inscription" }).click()
   await page.getByLabel("Prénom *", { exact: true }).fill("Aya C9")
+  await fillEnrollmentIdentity(page)
   await page.getByLabel("Nom *", { exact: true }).fill(suffix)
   await page.getByLabel("Matricule (facultatif)").fill(`C9-${suffix}`)
   await expect(page.getByText(/Année scolaire active QA \d{4}/)).toBeVisible()
@@ -65,8 +66,8 @@ for (const device of [
       expect((await enrolled.json()).enrollment).toMatchObject({ classId: schoolClass.id, schoolYearId: schoolClass.schoolYear.id })
       await page.getByRole("button", { name: "Terminer le dossier" }).click()
       await expect(page).toHaveURL(/\/enrollments$/)
-      const row = page.getByRole("row", { name: new RegExp(suffix) })
-      await row.getByRole("link", { name: "Caisse" }).click()
+      const row = enrollmentEntry(page, new RegExp(suffix, "i"))
+      await openRowAction(page, row, "Caisse")
       await page.getByLabel("Montant reçu *").fill("25000")
       await page.getByLabel("Référence du reçu de caisse *").fill(`RC-C9-${device.name}`)
       const confirmed = page.waitForResponse((result) => result.url().endsWith("/confirm-payment") && result.request().method() === "POST")
@@ -75,7 +76,7 @@ for (const device of [
       expect(response.status()).toBe(200)
       expect((await response.json()).enrollment).toMatchObject({ status: "confirmed", classId: schoolClass.id })
       await expect(page).toHaveURL(/\/enrollments$/)
-      await expect(page.getByRole("row", { name: new RegExp(suffix) })).toContainText("Confirmée")
+      await expect(enrollmentEntry(page, new RegExp(suffix, "i"))).toContainText("Confirmée")
       await navigateMenu(page, "Académique", "Structure scolaire")
       await page.getByRole("tab", { name: "Classes", exact: true }).click()
       if (device.mobile) {

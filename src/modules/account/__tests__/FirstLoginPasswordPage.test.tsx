@@ -3,7 +3,11 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 
-const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
+const { navigateMock, authUser, resolveDirectorHomeRouteMock } = vi.hoisted(() => ({
+  navigateMock: vi.fn(),
+  authUser: { id: "u1", role: "teacher", mustChangePassword: true },
+  resolveDirectorHomeRouteMock: vi.fn(),
+}))
 const changePasswordMock = vi.fn()
 const setAccessTokenMock = vi.fn()
 const setUserMock = vi.fn()
@@ -21,12 +25,16 @@ vi.mock("@/modules/settings/settings.api", () => ({
 vi.mock("@/shared/store/auth.store", () => ({
   useAuthStore: (selector: (s: Record<string, unknown>) => unknown) => {
     const store = {
-      user: { id: "u1", role: "teacher", mustChangePassword: true },
+      user: authUser,
       setUser: setUserMock,
       setAccessToken: setAccessTokenMock,
     }
     return selector(store)
   },
+}))
+
+vi.mock("@/modules/onboarding/onboarding.api", () => ({
+  resolveDirectorHomeRoute: () => resolveDirectorHomeRouteMock(),
 }))
 
 vi.mock("@/shared/hooks/usePermissions", () => ({
@@ -49,6 +57,7 @@ const renderPage = () =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  authUser.role = "teacher"
   refreshPermissionsMock.mockResolvedValue(undefined)
 })
 
@@ -165,5 +174,19 @@ describe("FirstLoginPasswordPage", () => {
     })
 
     expect(navigateMock).not.toHaveBeenCalled()
+  })
+
+  // Audit T12 (C5) : un directeur d'école neuve reprend l'assistant de configuration après son premier
+  // mot de passe (avant : tableau de bord), comme après une connexion.
+  it("renvoie le directeur vers l'accueil calculé (assistant si la configuration n'est pas terminée)", async () => {
+    authUser.role = "director"
+    resolveDirectorHomeRouteMock.mockResolvedValueOnce("/onboarding")
+    changePasswordMock.mockResolvedValueOnce({ accessToken: "token-directeur" })
+    renderPage()
+    fireEvent.change(document.getElementById("first-login-current-password")!, { target: { value: "Temp123!" } })
+    fireEvent.change(document.getElementById("first-login-new-password")!, { target: { value: "Nouveau1A!" } })
+    fireEvent.change(document.getElementById("first-login-confirm-password")!, { target: { value: "Nouveau1A!" } })
+    fireEvent.submit(screen.getByRole("button", { name: /mettre à jour/i }).closest("form")!)
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/onboarding", { replace: true }))
   })
 })

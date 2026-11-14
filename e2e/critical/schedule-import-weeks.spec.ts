@@ -6,6 +6,10 @@ const apiRequire = createRequire(new URL('../../../edutrack-api/package.json', i
 const ExcelJS: typeof import('../../../edutrack-api/node_modules/exceljs') = apiRequire('exceljs');
 const api = () => process.env.E2E_API_URL!;
 
+// Audit T12 (C5) : exécuté même si le test échoue ou expire.
+let restorePeriods: (() => Promise<void>) | null = null;
+test.afterEach(async () => { await restorePeriods?.(); restorePeriods = null; });
+
 for (const device of [{ name: 'Android', width: 393, height: 851, offset: 1, mobile: true }, { name: 'bureau', width: 1280, height: 900, offset: 4, mobile: false }]) {
   test.describe(`C11 ${device.name}`, () => {
     test.use({ viewport: { width: device.width, height: device.height }, isMobile: device.mobile, hasTouch: device.mobile });
@@ -19,6 +23,14 @@ for (const device of [{ name: 'Android', width: 393, height: 851, offset: 1, mob
       const headers = { authorization: `Bearer ${(await (await auth).json()).accessToken}` };
       await expect(page).toHaveURL(/\/dashboard$/);
       const periods = await (await page.request.get(`${api()}/schedule/periods`, { headers })).json();
+      // Audit T12 (C5) : les périodes désactivées pour simuler un « premier EDT » sont rétablies à la fin,
+      // sinon les specs suivantes (C13) n'ont plus aucun cours tenu aujourd'hui.
+      const previouslyActive = periods.periods.filter((period: { is_active: boolean }) => period.is_active);
+      restorePeriods = async () => {
+        for (const period of previouslyActive) {
+          await page.request.put(`${api()}/schedule/periods/${period.id}`, { headers, data: { is_active: true } });
+        }
+      };
       for (const period of periods.periods) {
         expect((await page.request.put(`${api()}/schedule/periods/${period.id}`, { headers, data: { is_active: false } })).ok()).toBe(true);
       }
@@ -66,7 +78,13 @@ for (const device of [{ name: 'Android', width: 393, height: 851, offset: 1, mob
       const confirmed = await written; expect(confirmed.status()).toBe(200); expect((await confirmed.json()).imported).toBe(1);
 
       await navigateMenu(page, 'Vie scolaire', 'Emploi du temps');
-      for (let i=0;i<device.offset;i++) await page.getByRole('button',{ name:'Semaine suivante',exact:true }).click();
+      // Audit T12 (C5) : attendre le changement de semaine après chaque clic (sinon des clics se perdent).
+      for (let i=0;i<device.offset;i++) {
+        const weekLabel = page.getByText(/^Semaine du /).first();
+        const before = await weekLabel.innerText();
+        await page.getByRole('button',{ name:'Semaine suivante',exact:true }).click();
+        await expect(weekLabel).not.toHaveText(before);
+      }
       const add = page.locator('[data-tour="schedule-add-btn"]'); await expect(add).toBeEnabled(); await add.click();
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('radio',{ name:/Récurrent/ }).check();
@@ -74,8 +92,12 @@ for (const device of [{ name: 'Android', width: 393, height: 851, offset: 1, mob
         await dialog.getByRole('combobox').nth(index).click();
         await page.getByRole('option',{ name,exact:true }).click();
       };
-      await select(1,teacher.name); await select(2,'Mathematiques'); await select(3,'Classe QA');
-      await select(4,'Sam'); await select(5,'14:00'); await select(6,'15:00');
+      // Audit T12 (C5) : ordre Professeur, Classe, Matière (dépend des deux), Jour ; heures saisies au clavier.
+      await dialog.getByRole('combobox').nth(0).click();
+      await page.getByRole('option',{ name:new RegExp(start.toISOString().slice(0,10)) }).click();
+            await select(1,teacher.name); await select(2,'Classe QA'); await select(3,'Mathematiques');
+      await select(4,'Sam');
+      await dialog.getByRole('textbox').nth(0).fill('14:00'); await dialog.getByRole('textbox').nth(1).fill('15:00');
       const manual = page.waitForResponse((r) => r.url().endsWith('/schedule') && r.request().method()==='POST');
       await dialog.getByRole('button',{ name:'Ajouter le créneau',exact:true }).click();
       const added = await manual; expect(added.status()).toBe(201);

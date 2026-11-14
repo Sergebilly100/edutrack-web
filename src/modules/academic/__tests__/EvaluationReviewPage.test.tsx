@@ -50,7 +50,8 @@ describe("EvaluationReviewPage", () => {
     expect(within(screen.getByRole("region", { name: "Filtres" })).getByRole("combobox", { name: "Classe" })).toBeDisabled()
     const toggle = await screen.findByRole("button", { name: /Devoir 1/ })
     expect(fetchReview).toHaveBeenCalledWith(expect.objectContaining({ schoolYearId: "y1", gradingPeriodId: "p1" }))
-    expect(screen.getByText("Année active : 2026-2027")).toBeInTheDocument()
+    // Audit T12 (C5) : ligne « Année active : … » retirée le 07/11 ; le statut est dans le libellé de l'année.
+    expect(screen.getByRole("combobox", { name: "Année scolaire" })).toHaveTextContent("Année active")
     expect(within(screen.getByRole("region", { name: "Synthèse" })).getAllByText("1", { selector: "strong" })).toHaveLength(3)
     expect(screen.getByRole("progressbar", { name: "Complétion des notes" })).toHaveAttribute("aria-valuenow", "50")
     fireEvent.click(toggle)

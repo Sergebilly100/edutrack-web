@@ -77,7 +77,8 @@ describe("SchoolYearsPage", () => {
     renderPage()
     await screen.findByRole("heading", { name: /Décisions de fin d’année ·/ })
     expect(screen.getByRole("button", { name: "Ouvrir Fin d’année" })).toBeDisabled()
-    expect(screen.getByText(/Disponible à partir du 31\/05\/2027/)).toBeVisible()
+    // Audit T12 (C5) : libellé retouché le 12/11 (« Bouton disponible à partir du … »).
+    expect(screen.getByText(/Bouton disponible à partir du 31\/05\/2027/)).toBeVisible()
   })
 
   it("propose la route existante quand la date d’ouverture est passée", async () => {

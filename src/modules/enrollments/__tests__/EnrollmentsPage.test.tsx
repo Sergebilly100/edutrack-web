@@ -206,7 +206,8 @@ describe("EnrollmentsPage", () => {
       <MemoryRouter initialEntries={["/enrollments"]}><EnrollmentsPage /></MemoryRouter>
     </QueryClientProvider>)
 
-    expect(await screen.findByText("Année 03/2026 - 12/2026")).toBeInTheDocument()
+    // Audit T12 (C5) : libellé devenu « Année scolaire : … ».
+    expect(await screen.findByText("Année scolaire : 03/2026 - 12/2026")).toBeInTheDocument()
     await waitFor(() => expect(mocks.listEnrollments).toHaveBeenCalledWith(expect.objectContaining({ schoolYearId: "year-active" })))
     expect(screen.queryByRole("combobox", { name: "Année scolaire" })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Dossiers des années passées" })).toHaveAttribute("href", "/students/history")

@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { resolveDirectorHomeRoute } from "@/modules/onboarding/onboarding.api"
 import { changePassword } from "@/modules/settings/settings.api"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { usePermissions } from "@/shared/hooks/usePermissions"
@@ -54,7 +55,8 @@ export default function FirstLoginPasswordPage() {
       if (accessToken) setAccessToken(accessToken)
       if (user) setUser({ ...user, mustChangePassword: false })
       await refreshPermissions()
-      navigate(resolveHomeForRole(user?.role), { replace: true })
+      // Un directeur d'école neuve reprend l'assistant de configuration, comme après une connexion.
+      navigate(user?.role === "director" ? await resolveDirectorHomeRoute() : resolveHomeForRole(user?.role), { replace: true })
     },
     onError: (error) => {
       if (isAxiosError(error)) {

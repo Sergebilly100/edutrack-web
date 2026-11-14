@@ -7,16 +7,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { fetchSchoolInfo } from '@/modules/onboarding/onboarding.api';
+import { resolveDirectorHomeRoute } from '@/modules/onboarding/onboarding.api';
 import { usePermissions } from '@/shared/hooks/usePermissions';
 import { useAuthStore } from '@/shared/store/auth.store';
 
 import { login } from './auth.api';
-
-const resolveDirectorPostLoginRoute = async (): Promise<'/dashboard' | '/onboarding'> => {
-  const school = await fetchSchoolInfo();
-  return school.onboarding_completed === true ? '/dashboard' : '/onboarding';
-};
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -81,12 +76,7 @@ export default function LoginPage() {
       } else if (result.user.role === 'super_admin') {
         navigate('/admin');
       } else if (result.user.role === 'director') {
-        try {
-          const target = await resolveDirectorPostLoginRoute();
-          navigate(target);
-        } catch {
-          navigate('/onboarding');
-        }
+        navigate(await resolveDirectorHomeRoute());
       } else {
         navigate('/dashboard');
       }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { navigateMenu, returningUser } from "../ui-helpers"
+import { enrollmentEntry, fillEnrollmentIdentity, navigateMenu, openRowAction, returningUser } from "../ui-helpers"
 
 // No route.fulfill in this file: browser → real controllers/services → PostgreSQL.
 // Only outbound SMS/PDF providers are substituted by the shared API harness.
@@ -27,6 +27,7 @@ test("F10/F16 : nouvelle inscription, caisse et relecture du paiement confirmé"
   await navigateMenu(page, "Vie scolaire", "Inscriptions")
   await page.getByRole("link", { name: "Nouvelle inscription" }).click()
   await page.getByLabel("Prénom *", { exact: true }).fill("Nouvelle")
+  await fillEnrollmentIdentity(page)
   await page.getByLabel("Nom *", { exact: true }).fill("Recette")
   await page.getByLabel("Matricule (facultatif)").fill("QA-INSCRIPTION")
   await expect(page.getByText(/Année scolaire active QA \d{4}/)).toBeVisible()
@@ -36,8 +37,9 @@ test("F10/F16 : nouvelle inscription, caisse et relecture du paiement confirmé"
   await expect(page.getByText("Documents requis", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Terminer le dossier" }).click()
   await expect(page).toHaveURL(/\/enrollments$/)
-  const row = page.getByRole("row", { name: /Recette Nouvelle/ })
-  await row.getByRole("link", { name: "Caisse" }).click()
+  // Audit T12 (C5) : nom « NOM Prénom » et actions de ligne dans un menu.
+  const row = enrollmentEntry(page, /Recette Nouvelle/i)
+  await openRowAction(page, row, "Caisse")
   await page.getByLabel("Montant reçu *").fill("120001")
   await expect(page.getByRole("alert").filter({ hasText: "dépasse" })).toBeVisible()
   await page.getByLabel("Montant reçu *").fill("25000")
@@ -51,12 +53,15 @@ test("F10/F16 : nouvelle inscription, caisse et relecture du paiement confirmé"
   expect(result.payment).toMatchObject({ amount: 25000, status: "confirmed", schoolReceiptReference: "QA-CAISSE-001" })
   await expect(page).toHaveURL(/\/enrollments$/)
   await page.reload()
-  await expect(page.getByRole("row", { name: /Recette Nouvelle/ })).toContainText("Confirmée")
-  await expect(page.getByRole("row", { name: /Recette Nouvelle/ }).getByRole("link", { name: "Caisse" })).toHaveCount(0)
+  await expect(enrollmentEntry(page, /Recette Nouvelle/i)).toContainText("Confirmée")
+  await enrollmentEntry(page, /Recette Nouvelle/i).getByRole("button", { name: /^Actions pour / }).click()
+  await expect(page.getByRole("menuitem", { name: "Caisse", exact: true })).toHaveCount(0)
+  await page.keyboard.press("Escape")
 })
 
 test("F25/F26/F28/F29 : conduite finale, moyennes, publication et visibilité parent", async ({ page, browser }) => {
   test.setTimeout(90000)
+  // Audit T12 (C5) : noms d'élèves au format « NOM Prénom » (0102).
   const teacherToken = await login(page, "teacher")
   const contextResponse = await page.request.get(`${api()}/academic/teacher-context`, { headers: { authorization: `Bearer ${teacherToken}` } })
   expect(contextResponse.ok()).toBeTruthy()
@@ -68,25 +73,27 @@ test("F25/F26/F28/F29 : conduite finale, moyennes, publication et visibilité pa
   await page.goto("/academic/conduct")
   await page.getByRole("combobox", { name: "Classe" }).click()
   await page.getByRole("option", { name: /Classe QA/ }).click()
-  await page.getByRole("checkbox", { name: "Sélectionner Aya Recette" }).check()
-  await page.getByRole("checkbox", { name: "Sélectionner Koffi Recette" }).check()
+  await page.getByRole("checkbox", { name: "Sélectionner RECETTE Aya" }).check()
+  await page.getByRole("checkbox", { name: "Sélectionner RECETTE Koffi" }).check()
   await page.getByLabel("Note / 20").fill("18")
   await page.getByRole("button", { name: "Appliquer à la sélection" }).click()
   await expect(page.getByText("2 note(s) de conduite enregistrée(s)", { exact: true })).toBeVisible()
 
   await page.goto(`/academic/notes?tab=decisions&classId=${klass.id}&gradingPeriodId=${period.id}`)
-  for (const name of ["Aya Recette", "Koffi Recette"]) {
+  for (const name of ["RECETTE Aya", "RECETTE Koffi"]) {
     await page.getByRole("button", { name, exact: true }).click()
     await page.getByLabel("Note finale / 20").fill("18")
     await page.getByRole("button", { name: "Arrêter la note" }).click()
     await expect(page.getByText("18/20 arrêtée")).toBeVisible()
   }
   await page.reload()
-  await page.getByRole("button", { name: "Aya Recette", exact: true }).click()
+  await page.getByRole("button", { name: "RECETTE Aya", exact: true }).click()
   await expect(page.getByText("18/20 arrêtée")).toBeVisible()
 
   await page.goto(`/academic/notes?classId=${klass.id}&gradingPeriodId=${period.id}`)
-  await page.getByRole("button", { name: "Ouvrir le calcul" }).click()
+  // Audit T12 (C5) : le calcul s'ouvre depuis l'onglet « Moyennes » (calcul démarré par la fixture).
+  await page.getByRole("tab", { name: "Moyennes", exact: true }).click()
+  await page.getByRole("link", { name: /^(Reprendre le calcul|Consulter le calcul)/ }).first().click()
   await page.getByRole("button", { name: "Voir les moyennes par élève" }).click()
   await page.getByRole("button", { name: "Valider mes moyennes de Mathematiques" }).click()
   await expect(page.getByText("Moyennes validées", { exact: true })).toBeVisible()
@@ -102,32 +109,33 @@ test("F25/F26/F28/F29 : conduite finale, moyennes, publication et visibilité pa
     // The dashboard link appears only after publication; exercise the empty protected page directly.
     await parent.goto("/parent/report-cards")
     await parent.getByRole("combobox", { name: "Enfant" }).click()
-    await parent.getByRole("option", { name: /Aya Recette/ }).click()
+    await parent.getByRole("option", { name: /RECETTE Aya/ }).click()
     await expect(parent.getByText("Aucun bulletin publié")).toBeVisible()
 
     const director = await directorContext.newPage()
     await login(director, "director")
     await navigateMenu(director, "Académique", "Bulletins")
-    await director.getByLabel("Classe", { exact: true }).click()
+    // Audit T12 (C5) : champ « Classe » marqué obligatoire (nom accessible « Classe (obligatoire) »).
+    await director.getByLabel(/^Classe/).click()
     await director.getByRole("option", { name: "Classe QA", exact: true }).click()
     await director.getByLabel("Période", { exact: true }).click()
     await director.getByRole("option", { name: /Période QA/ }).click()
     await director.getByRole("button", { name: "Générer les bulletins de la classe" }).click()
-    await expect(director.getByRole("row", { name: /Aya Recette|Recette Aya/ })).toBeVisible()
+    await expect(director.getByRole("row", { name: /RECETTE Aya|Recette Aya/ })).toBeVisible()
     await parent.reload()
     await parent.getByRole("combobox", { name: "Enfant" }).click()
-    await parent.getByRole("option", { name: /Aya Recette/ }).click()
+    await parent.getByRole("option", { name: /RECETTE Aya/ }).click()
     await expect(parent.getByText("Aucun bulletin publié")).toBeVisible()
     await director.getByRole("button", { name: "Publier tous les générés" }).click()
-    await expect(director.getByRole("row", { name: /Aya Recette|Recette Aya/ })).toContainText("Publié")
+    await expect(director.getByRole("row", { name: /RECETTE Aya|Recette Aya/ })).toContainText("Publié")
     await parent.goto("/parent/dashboard")
     await parent.getByRole("link", { name: /Bulletin du Période QA disponible/ }).click()
     await parent.reload()
     await parent.getByRole("combobox", { name: "Enfant" }).click()
-    await parent.getByRole("option", { name: /Aya Recette/ }).click()
+    await parent.getByRole("option", { name: /RECETTE Aya/ }).click()
     await expect(parent.getByText("16.40/20")).toBeVisible()
     await parent.getByRole("combobox", { name: "Enfant" }).click()
-    await parent.getByRole("option", { name: /Koffi Recette/ }).click()
+    await parent.getByRole("option", { name: /RECETTE Koffi/ }).click()
     await expect(parent.getByText("16.40/20")).toBeVisible()
   } finally {
     await parentContext.close()
@@ -136,20 +144,21 @@ test("F25/F26/F28/F29 : conduite finale, moyennes, publication et visibilité pa
 })
 
 test("F21/F22 : la relance ouvre les paiements du bon enfant et conserve son état lu", async ({ page }) => {
+  // Audit T12 (C5) : noms au format « NOM Prénom » ; parents QA abonnés (mode payant, C46).
   await login(page, "parent")
   await page.getByRole("link", { name: "Voir les notifications" }).click()
   await expect(page.getByRole("heading", { name: "Notifications", exact: true })).toBeVisible()
-  const notification = page.getByRole("button", { name: /Rappel de scolarité.*Koffi Recette/ })
+  const notification = page.getByRole("button", { name: /Rappel de scolarité.*RECETTE Koffi/ })
   await expect(notification).toContainText("Nouveau")
   const marked = page.waitForResponse((r) => /\/notifications\/[^/]+\/read$/.test(r.url()) && r.request().method() === "PATCH")
   await notification.click()
   expect((await marked).status()).toBe(200)
   await expect(page).toHaveURL(/\/parent\/payments\?student=/)
-  await expect(page.getByRole("combobox", { name: "Enfant" })).toContainText("Recette Koffi")
+  await expect(page.getByRole("combobox", { name: "Enfant" })).toContainText("RECETTE Koffi")
   await expect(page.getByRole("region", { name: "Situation financière" })).toContainText("120")
   await page.getByRole("link", { name: "Voir les notifications" }).click()
   await page.reload()
-  await expect(page.getByRole("button", { name: /Rappel de scolarité.*Koffi Recette/ })).not.toContainText("Nouveau")
+  await expect(page.getByRole("button", { name: /Rappel de scolarité.*RECETTE Koffi/ })).not.toContainText("Nouveau")
   await page.getByRole("button", { name: "Tout marquer comme lu" }).click()
   await expect(page.getByRole("button", { name: "Tout marquer comme lu" })).toHaveCount(0)
   await page.reload()

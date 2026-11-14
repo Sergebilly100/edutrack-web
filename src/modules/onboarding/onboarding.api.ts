@@ -32,6 +32,16 @@ export type OnboardingStatus = {
 export const fetchSchoolInfo = () =>
   api.get<SchoolInfoResponse>("/school/info").then((response) => response.data)
 
+/** Accueil du directeur : l'assistant de configuration tant que celle-ci n'est pas terminée. */
+export const resolveDirectorHomeRoute = async (): Promise<"/dashboard" | "/onboarding"> => {
+  try {
+    const school = await fetchSchoolInfo()
+    return school.onboarding_completed === true ? "/dashboard" : "/onboarding"
+  } catch {
+    return "/onboarding"
+  }
+}
+
 export const patchSchoolInfo = (payload: SchoolInfoPayload) =>
   api.patch<SchoolInfoResponse>("/school/info", payload).then((response) => response.data)
 

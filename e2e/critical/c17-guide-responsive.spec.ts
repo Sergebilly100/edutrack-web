@@ -38,7 +38,8 @@ test("B06 : l'aide s'ouvre à 360 px et le centre d'aide est atteignable depuis 
   await page.goto("/students")
   await page.getByRole("button", { name: "Ouvrir l'aide de la page" }).click()
   const panel = page.getByRole("dialog")
-  await expect(panel.getByText("À quoi sert cette page")).toBeVisible()
+  // Audit T12 (C5) : la description de la fenêtre reprend aussi « à quoi sert cette page » ; on vise le titre.
+  await expect(panel.getByRole("heading", { name: "À quoi sert cette page" })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   await panel.getByRole("button", { name: "Fermer" }).click()
   await page.goto("/aide")

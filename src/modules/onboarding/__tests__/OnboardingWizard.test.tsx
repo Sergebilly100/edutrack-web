@@ -102,7 +102,8 @@ describe("assistant de configuration", () => {
     await screen.findByRole("heading", { name: "Terminer la configuration" })
 
     fireEvent.click(screen.getByRole("button", { name: "Retour" }))
-    await screen.findByRole("heading", { name: "Profils à préparer" })
+    // Audit T12 (C5) : titre devenu « Profils à préparer (Facultatif) ».
+    await screen.findByRole("heading", { name: "Profils à préparer (Facultatif)" })
 
     fireEvent.click(screen.getByRole("button", { name: "Retour" }))
     await screen.findByRole("heading", { name: "Salles et frais" })

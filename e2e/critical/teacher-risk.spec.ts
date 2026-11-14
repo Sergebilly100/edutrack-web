@@ -30,6 +30,8 @@ test("C13 : configure les retards et ouvre leur motif depuis le dashboard sur An
   const claims = token ? JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()) as { schemaName?: string } : {}
   const schema = headers["x-tenant-schema"] ?? claims.schemaName
   expect(schema).toMatch(/^school_test_/)
+  // Audit T12 (C5) : créneau du professeur QA réellement tenu aujourd'hui (mêmes conditions que l'API,
+  // F-T7-05) ; les specs précédentes de la passe ajoutent ou remplacent des créneaux.
   execFileSync(process.execPath, ["--import", "tsx", "--input-type=module", "--eval", `
     import { withTenantSchema } from './src/shared/database/db.ts';
     import { buildAttendanceService } from './src/modules/attendance/attendance.service.ts';
@@ -39,7 +41,8 @@ test("C13 : configure les retards et ouvre leur motif depuis le dashboard sur An
     const schema = process.env.E2E_SCHEMA_NAME;
     if (!schema?.startsWith('school_test_')) throw new Error('Disposable schema required');
     await withTenantSchema(schema, async (db) => {
-      const { rows } = await db.execute(sql\`SELECT s.id, t.user_id FROM schedules s INNER JOIN teachers t ON t.id=s.teacher_id WHERE t.username='qa.teacher' LIMIT 1\`);
+      const { rows } = await db.execute(sql\`SELECT s.id, t.user_id FROM schedules s INNER JOIN teachers t ON t.id=s.teacher_id INNER JOIN schedule_periods sp ON sp.id=s.schedule_period_id WHERE t.username='qa.teacher' AND s.is_active AND sp.is_active AND CURRENT_DATE BETWEEN sp.valid_from AND sp.valid_to AND (s.start_date IS NULL OR s.start_date <= CURRENT_DATE) AND (s.end_date IS NULL OR s.end_date > CURRENT_DATE) AND NOT EXISTS (SELECT 1 FROM schedule_exceptions se WHERE se.schedule_id=s.id AND se.exception_date=CURRENT_DATE) ORDER BY s.created_at ASC, s.id LIMIT 1\`);
+      if (!rows[0]) { const all = await db.execute(sql\`SELECT s.is_active, s.start_date::text, s.end_date::text, s.day_of_week, s.subject_id IS NOT NULL AS has_subject, sp.name, sp.is_active AS period_active, sp.valid_from::text, sp.valid_to::text FROM schedules s JOIN teachers t ON t.id=s.teacher_id JOIN schedule_periods sp ON sp.id=s.schedule_period_id WHERE t.username='qa.teacher'\`); throw new Error('Aucun créneau du professeur QA tenu aujourd’hui : ' + JSON.stringify(all.rows)); }
       await buildAttendanceService(db).checkIn({ scheduleId: rows[0].id }, { schemaName: schema, userId: rows[0].user_id });
       await buildRiskService(db).recalculateTeachers();
     });
@@ -54,8 +57,9 @@ test("C13 : configure les retards et ouvre leur motif depuis le dashboard sur An
 
   await page.goto("/dashboard")
   await page.getByRole("button", { name: "Mettre à jour les données" }).click()
-  await page.getByRole("link").filter({ hasText: "Professeurs à suivre" }).first().click()
-  await expect(page).toHaveURL(/\/dashboard\/risks\?tab=teachers$/)
+  // Audit T12 (C5) : le tableau de bord détaille les professeurs par signal (« Retards répétés »).
+  await page.getByRole("link", { name: /^1 Retards répétés/ }).click()
+  await expect(page).toHaveURL(/\/dashboard\/risks\?tab=teachers&signal=lateness$/)
   await expect(page.getByRole("tab", { name: "Professeurs" })).toHaveAttribute("aria-selected", "true")
   const row = page.getByRole("row").filter({ hasText: "Integration Teacher" })
   await expect(row).toHaveCount(1)

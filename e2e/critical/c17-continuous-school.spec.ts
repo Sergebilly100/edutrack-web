@@ -1,6 +1,6 @@
 import { createRequire } from "node:module"
 import { expect, test } from "@playwright/test"
-import { navigateMenu, returningUser } from "../ui-helpers"
+import { completeFirstLogin, fillEnrollmentIdentity, navigateMenu, openRowAction, returningUser } from "../ui-helpers"
 
 const apiRequire = createRequire(new URL("../../../edutrack-api/package.json", import.meta.url))
 const ExcelJS: typeof import("../../../edutrack-api/node_modules/exceljs") = apiRequire("exceljs")
@@ -76,22 +76,30 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await director.getByRole("button", { name: "Se connecter" }).click()
     const directorLogin = await signedIn
     expect(directorLogin.status()).toBe(200)
-    const token = (await directorLogin.json() as { accessToken: string }).accessToken
+    // Audit T12 (C5) : depuis F-T7-36, le directeur d'une école neuve choisit son mot de passe au premier
+    // accès ; l'ancien jeton est révoqué, celui renvoyé par le changement le remplace.
+    const token = await completeFirstLogin(director, directorPassword, `C17-Direction-${suffix}A1`)
+      ?? (await directorLogin.json() as { accessToken: string }).accessToken
     const headers = { authorization: `Bearer ${token}`, "x-tenant-schema": schema }
     await expect(director).toHaveURL(/\/onboarding/)
+    // Audit T12 (C5) : les informations saisies à la création suffisent à valider l'étape 1 ; l'assistant
+    // ouvre l'étape 2. On revient vérifier la reprise de l'adresse.
+    await expect(director.getByRole("heading", { name: "Référentiel scolaire" })).toBeVisible()
+    await director.getByRole("button", { name: "Retour" }).click()
     await expect(director.getByLabel("Adresse", { exact: true })).toHaveValue("Rue C17, Cocody")
     await director.getByLabel("Téléphone", { exact: true }).fill(directorPhone)
     await director.getByRole("button", { name: "Enregistrer et continuer" }).click()
     await expect(director.getByRole("heading", { name: "Référentiel scolaire" })).toBeVisible()
     await expect(director.getByRole("button", { name: /Ajouter le professeur|Ajouter l’élève|Ajouter un créneau/ })).toHaveCount(0)
 
+    // Audit T12 (C5) : le lien de retour s'intitule « Retour à la configuration ».
     await director.getByRole("link", { name: "Configurer les niveaux" }).click()
     await director.getByRole("button", { name: "Ajouter un niveau" }).first().click()
     const levelDialog = director.getByRole("dialog")
     await levelDialog.getByLabel("Nom du niveau").fill("Niveau C17")
     await levelDialog.getByRole("button", { name: "Enregistrer", exact: true }).click()
     await expect(levelDialog).toHaveCount(0)
-    await director.getByRole("link", { name: "Retour à la configuration initiale" }).click()
+    await director.getByRole("link", { name: "Retour à la configuration", exact: true }).click()
     await director.getByRole("link", { name: "Configurer les matières" }).click()
     await director.getByRole("button", { name: "Ajouter une matière" }).first().click()
     const subjectDialog = director.getByRole("dialog")
@@ -99,30 +107,32 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await subjectDialog.getByRole("checkbox").check()
     await subjectDialog.getByRole("button", { name: "Ajouter aux niveaux" }).click()
     await expect(subjectDialog).toHaveCount(0)
-    await director.getByRole("link", { name: "Retour à la configuration initiale" }).click()
+    await director.getByRole("link", { name: "Retour à la configuration", exact: true }).click()
     await director.getByRole("button", { name: "Continuer", exact: true }).click()
     await expect(director.getByRole("heading", { name: "Salles et frais" })).toBeVisible()
 
     await director.getByRole("link", { name: "Configurer les salles" }).click()
     await director.getByRole("button", { name: "Ajouter une salle" }).click()
     const roomDialog = director.getByRole("dialog", { name: "Ajouter une salle" })
-    await roomDialog.getByPlaceholder("Nom de la salle").fill("Salle C17")
+    // Audit T12 (C5) : champ désormais étiqueté « Nom de la salle » (plus d'indication de saisie).
+    await roomDialog.getByLabel("Nom de la salle", { exact: true }).fill("Salle C17")
     await roomDialog.getByRole("button", { name: "Ajouter", exact: true }).click()
     await expect(roomDialog).toHaveCount(0)
-    await director.getByRole("link", { name: "Retour à la configuration initiale" }).click()
+    await director.getByRole("link", { name: "Retour à la configuration", exact: true }).click()
     await director.getByRole("link", { name: "Configurer les frais" }).click()
-    await director.getByRole("combobox", { name: "Année scolaire" }).click()
-    await director.getByRole("option", { name: new RegExp(`${year}-${year + 1}`) }).click()
-    await expect(director.getByRole("heading", { name: "Configuration des frais" })).toBeVisible()
-    await director.getByLabel("Montant total annuel").fill("120000")
-    await director.getByLabel("Date seuil").fill(new Date().toISOString().slice(0, 10))
-    await director.getByLabel("Cumul attendu").fill("120000")
-    await director.getByRole("button", { name: "Enregistrer le plan" }).click()
-    await expect(director.getByText("Plan de frais enregistré", { exact: true })).toBeVisible()
-    await director.getByRole("link", { name: "Retour à la configuration initiale" }).click()
+    // Audit T12 (C5) : page de frais de l'assistant refaite (année active fixe, niveau choisi par bouton,
+    // montant d'inscription obligatoire, échéancier facultatif).
+    await expect(director.getByText(`Année ${year}-${year + 1}`, { exact: true })).toBeVisible()
+    await director.getByRole("button", { name: "Niveau C17", exact: true }).click()
+    await director.getByLabel("Montant annuel de scolarité (FCFA)").fill("120000")
+    await director.getByLabel("Montant minimum à verser à l’inscription (FCFA)").fill("25000")
+    await director.getByRole("button", { name: "Enregistrer les frais" }).click()
+    await expect(director.getByText("Frais enregistrés", { exact: true })).toBeVisible()
+    await director.getByRole("link", { name: "Retour à la configuration", exact: true }).click()
     await director.getByRole("button", { name: "Continuer", exact: true }).click()
-    await expect(director.getByRole("heading", { name: "Profils à préparer" })).toBeVisible()
-    await director.getByRole("link", { name: "Importer les profils et contrats" }).click()
+    await expect(director.getByRole("heading", { name: "Profils à préparer (Facultatif)" })).toBeVisible()
+    // Audit T12 (C5) : action renommée « Importer les professeurs ».
+    await director.getByRole("link", { name: "Importer les professeurs" }).click()
     const professorFile = await workbook(
       ["Matricule", "Nom*", "Prénom*", "Type*", "Email", "Taux horaire FCFA"],
       [[`T-C17-${suffix}`, "Professeur", "C17", "vacataire", `c17-${suffix}@example.ci`, 5000]],
@@ -132,7 +142,7 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await expect(director.getByRole("button", { name: "Importer →" })).toBeEnabled()
     await director.getByRole("button", { name: "Importer →" }).click()
     await expect(director.getByText(/1 enregistrements importés/).first()).toBeVisible()
-    await director.getByRole("link", { name: "Retour à la configuration initiale" }).click()
+    await director.getByRole("link", { name: "Retour à la configuration", exact: true }).click()
     await expect(director.getByText("Profils disponibles", { exact: true })).toBeVisible()
     await director.getByRole("button", { name: "Continuer sans import" }).click()
     await expect(director.getByRole("button", { name: "Accéder au tableau de bord" })).toBeEnabled()
@@ -149,6 +159,7 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await navigateMenu(director, "Vie scolaire", "Inscriptions")
     await director.getByRole("link", { name: "Nouvelle inscription" }).click()
     await director.getByLabel("Prénom *", { exact: true }).fill("Élève")
+    await fillEnrollmentIdentity(director)
     await director.getByLabel("Nom *", { exact: true }).fill("C17")
     const matricule = `E-C17-${suffix}`
     await director.getByLabel("Matricule (facultatif)").fill(matricule)
@@ -169,6 +180,8 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
 
     await director.goto(`/teachers/${teacher.id}`)
     await director.getByRole("tab", { name: "Infos", exact: true }).click()
+    // Audit T12 (C5) : l'onglet Infos s'ouvre en lecture ; « Modifier » passe en édition (10/11).
+    await director.getByRole("tabpanel").getByRole("button", { name: "Modifier", exact: true }).click()
     await director.getByRole("button", { name: "Ajouter un bloc" }).click()
     await director.getByRole("combobox", { name: "Matière du bloc 1" }).click()
     await director.getByRole("option", { name: "Mathématiques C17", exact: true }).click()
@@ -224,6 +237,7 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await navigateMenu(director, "Vie scolaire", "Inscriptions")
     await director.getByRole("link", { name: "Nouvelle inscription" }).click()
     await director.getByLabel("Prénom *", { exact: true }).fill("Sans frais")
+    await fillEnrollmentIdentity(director)
     await director.getByLabel("Nom *", { exact: true }).fill("C17")
     await director.getByLabel("Matricule (facultatif)").fill(`E-C17-NOPLAN-${suffix}`)
     await expect(director.getByText(`Année scolaire active ${year}-${year + 1}`)).toBeVisible()
@@ -238,12 +252,13 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await director.getByRole("button", { name: "Créer et continuer" }).click()
     await director.getByRole("button", { name: "Terminer le dossier" }).click()
     await expect(director).toHaveURL(/\/enrollments$/)
-    await director.getByRole("row").filter({ hasText: classWithoutPlan }).getByRole("link", { name: "Caisse" }).click()
+    await openRowAction(director, director.getByRole("row").filter({ hasText: classWithoutPlan }), "Caisse")
     const paymentPath = new URL(director.url()).pathname
     await expect(director.getByText(new RegExp(`Les frais du niveau ${noPlanLevel}`))).toBeVisible()
     await director.getByRole("link", { name: "Configurer les frais" }).click()
     await expect(director.getByRole("combobox", { name: "Niveau", exact: true })).toContainText(noPlanLevel)
-    await director.getByLabel("Montant total annuel", { exact: true }).fill("120000")
+    await director.getByLabel("Montant total de scolarité annuel", { exact: true }).fill("120000")
+    await director.getByLabel("Montant à verser à l’inscription", { exact: true }).fill("25000")
     await director.getByLabel("Date seuil", { exact: true }).fill(new Date().toISOString().slice(0, 10))
     await director.getByLabel("Cumul attendu", { exact: true }).fill("120000")
     const savedPlan = director.waitForResponse((response) => response.url().includes("/tuition-plans/levels/") && response.request().method() === "PUT")

@@ -1375,7 +1375,8 @@ export default function SchedulePage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-[520px]">
+        {/* Audit F-T12-16 : sur téléphone, la fenêtre dépassait l'écran sans défiler (bouton d'envoi inatteignable). */}
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]">
           <DialogHeader>
             <DialogTitle>{editingSchedule ? "Modifier un créneau" : "Ajouter un créneau"}</DialogTitle>
             <DialogDescription>Renseignez les informations nécessaires pour placer ce cours dans la semaine sélectionnée.</DialogDescription>

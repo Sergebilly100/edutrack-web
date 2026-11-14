@@ -31,7 +31,8 @@ describe("détail d'une remise", () => {
   it("affiche le décompte, la progression, le responsable archivé et l'historique vide", async () => {
     renderDialog("overrides")
     expect(await screen.findByText("Solde à payer")).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "Remise sur frais" })).toBeInTheDocument()
+    // Audit T12 (C5) : depuis le 08/11, les pastilles de statut font partie du titre de la fenêtre.
+    expect(screen.getByRole("heading", { name: /^Remise sur frais/ })).toBeInTheDocument()
     expect(screen.getByText("Fanta Bamba · 3ème A · M-69")).toBeInTheDocument()
     expect(screen.getByText(/150.000 FCFA encaissés sur 250.000 FCFA \(60 %\)/)).toBeInTheDocument()
     expect(screen.getByText("Ancien utilisateur (archivé)")).toBeInTheDocument()
@@ -72,7 +73,7 @@ describe("échéancier négocié et lien vers la remise", () => {
   it("titre dédié, lignes d'échéances et statuts calculés", async () => {
     renderDialog("schedules")
     expect(await screen.findByText("Arrangement convenu")).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "Échéancier négocié" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: /^Échéancier négocié/ })).toBeInTheDocument()
     expect(screen.getAllByText("Payée").length).toBeGreaterThan(0)
     expect(screen.getAllByText(/En retard · \d+ jours/).length).toBeGreaterThan(0)
     expect(screen.queryAllByRole("button", { name: "Réinitialiser" }).length).toBe(0)
@@ -87,9 +88,9 @@ describe("échéancier négocié et lien vers la remise", () => {
     expect(await screen.findByText("Solde à payer")).toBeInTheDocument()
     expect(mocks.list).toHaveBeenCalledWith(expect.objectContaining({ kind: "overrides", studentId: "s1", status: "active" }))
     fireEvent.click(screen.getAllByRole("button", { name: "Fermer" }).at(-1)!)
-    await waitFor(() => expect(screen.queryByRole("heading", { name: "Remise sur frais" })).toBeNull())
+    await waitFor(() => expect(screen.queryByRole("heading", { name: /^Remise sur frais/ })).toBeNull())
     await waitFor(() => expect(link).toHaveFocus())
-    expect(screen.getByRole("heading", { name: "Échéancier négocié" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: /^Échéancier négocié/ })).toBeInTheDocument()
   })
   it("sans remise active : ni pastille ni lien", async () => {
     mocks.detail.mockResolvedValue({ agreement: schedule({ active_discount_amount: 0 }), events: [] })

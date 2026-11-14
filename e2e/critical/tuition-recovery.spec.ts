@@ -1,5 +1,5 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test"
-import { returningUser } from "../ui-helpers"
+import { completeFirstLogin, returningUser } from "../ui-helpers"
 
 const api = () => process.env.E2E_API_URL!
 async function checked(response: APIResponse) {
@@ -50,7 +50,7 @@ async function prepare(page: Page, canEdit: boolean) {
   const loggedIn = page.waitForResponse((result) => result.url().includes("/auth/login/") && result.request().method() === "POST")
   await page.getByRole("button", { name: "Se connecter" }).click()
   expect((await loggedIn).status()).toBe(200)
-  await expect(page).not.toHaveURL(/\/login$/)
+  await completeFirstLogin(page, password, `${password}B2`)
   return { enrollment, year, level }
 }
 
@@ -60,11 +60,14 @@ test("C12 : caisse avec tuition.edit seul, configuration persistée puis même p
   await page.goto(paymentPath)
   await expect(page.getByText(new RegExp(`Les frais du niveau ${level.name}`))).toBeVisible()
   await page.getByRole("link", { name: "Configurer les frais" }).click()
-  await expect(page.getByRole("tab", { name: "Finance", exact: true })).toHaveAttribute("aria-selected", "true")
+  // Audit T12 (C5) : onglet renommé « Scolarité & finances » (suivi éventuellement de sa pastille).
+  await expect(page.getByRole("tab", { name: /^Scolarité & finances/ })).toHaveAttribute("aria-selected", "true")
   await expect(page.getByRole("combobox", { name: "Année scolaire", exact: true })).toContainText(year.label)
   await expect(page.getByRole("combobox", { name: "Niveau", exact: true })).toContainText(level.name)
-  await expect(page.getByLabel("Montant total annuel", { exact: true })).toHaveValue("")
-  await page.getByLabel("Montant total annuel", { exact: true }).fill("120000")
+  // Audit T12 (C5) : libellé « Montant total de scolarité annuel » ; montant d'inscription désormais demandé.
+  await expect(page.getByLabel("Montant total de scolarité annuel", { exact: true })).toHaveValue("")
+  await page.getByLabel("Montant total de scolarité annuel", { exact: true }).fill("120000")
+  await page.getByLabel("Montant à verser à l’inscription", { exact: true }).fill("25000")
   await page.getByLabel("Date seuil", { exact: true }).fill(new Date().toISOString().slice(0, 10))
   await page.getByLabel("Cumul attendu", { exact: true }).fill("120000")
   const saved = page.waitForResponse((result) => result.url().includes("/tuition-plans/levels/") && result.request().method() === "PUT")

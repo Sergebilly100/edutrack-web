@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { returningUser } from "../ui-helpers"
+import { enrollmentEntry, fillEnrollmentIdentity, openRowAction, returningUser } from "../ui-helpers"
 
 async function login(page: Page) {
   await returningUser(page)
@@ -29,6 +29,7 @@ for (const device of [{ name: "Android", width: 360, height: 800, mobile: true }
       await page.goto("/enrollments")
       await page.getByRole("link", { name: "Nouvelle inscription" }).click()
       await page.getByLabel("Prénom *", { exact: true }).fill("Aya")
+      await fillEnrollmentIdentity(page)
       await page.getByLabel("Nom *", { exact: true }).fill(lastName)
       await page.getByLabel("Matricule (facultatif)").fill(matricule)
       await page.getByLabel("Nom du parent", { exact: true }).fill("Parent recette")
@@ -51,19 +52,21 @@ for (const device of [{ name: "Android", width: 360, height: 800, mobile: true }
       await expect(page).toHaveURL(/\/enrollments$/)
       const beforePayment = await page.request.get(`${api}/students`, { headers, params: { search: matricule } })
       expect((await beforePayment.json()).pagination.total).toBe(0)
-      await page.getByRole("row", { name: new RegExp(lastName) }).getByRole("link", { name: "Caisse" }).click()
+      await openRowAction(page, enrollmentEntry(page, new RegExp(lastName, "i")), "Caisse")
       await page.getByLabel("Montant reçu *").fill("10000")
       await page.getByLabel("Référence du reçu de caisse *").fill(`RC-${matricule}`)
       await page.getByRole("button", { name: /Enregistrer 10/ }).click()
       await expect(page).toHaveURL(/\/enrollments$/)
       await page.goto("/students")
+      // Audit T12 (C5) : nom au format « NOM Prénom » (nom en majuscules).
+      const displayName = `${lastName.toLocaleUpperCase("fr")} Aya`
       const rosterEntry = device.mobile
-        ? page.getByRole("button", { name: new RegExp(lastName) })
-        : page.getByRole("table").getByText(`${lastName} Aya`, { exact: true })
+        ? page.getByRole("button", { name: new RegExp(lastName, "i") })
+        : page.getByRole("table").getByText(displayName, { exact: true })
       await rosterEntry.click()
       await expect(page).toHaveURL(new RegExp(`/students/${studentId}\\?returnTo=`))
       await expect(page.getByRole("heading", { name: "Profil détaillé élève" })).toBeVisible()
-      await expect(page.getByRole("heading", { name: `${lastName} Aya`, exact: true })).toBeVisible()
+      await expect(page.getByRole("heading", { name: displayName, exact: true })).toBeVisible()
       await expect(page.getByText("Élève introuvable.")).toHaveCount(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     })

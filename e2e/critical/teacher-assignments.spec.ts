@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
-import { navigateMenu, returningUser } from '../ui-helpers';
+import { enrollmentEntry, fillEnrollmentIdentity, navigateMenu, openRowAction, returningUser } from '../ui-helpers';
 
 const apiRequire = createRequire(new URL('../../../edutrack-api/package.json', import.meta.url));
 const ExcelJS: typeof import('../../../edutrack-api/node_modules/exceljs') = apiRequire('exceljs');
@@ -36,6 +36,12 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await expect(page.getByRole('link', { name: 'Ouvrir l’onglet Classes' })).toHaveAttribute('href', '/academic/classes');
       await page.getByRole('button', { name: 'Ajouter un prof', exact: true }).click();
       const dialog = page.getByRole('dialog');
+      // Audit T12 (C5) : formulaire en deux étapes (identité puis affectations) depuis le 07/11.
+      await dialog.getByLabel('Prénom', { exact: true }).fill('Rappel');
+      await dialog.getByLabel('Nom', { exact: true }).fill(`PP ${device.name}`);
+      await dialog.getByLabel('Email', { exact: true }).fill(`rappel-${Date.now()}@example.ci`);
+      await dialog.getByLabel('Taux horaire', { exact: true }).fill('5000');
+      await dialog.getByRole('button', { name: 'Suivant : affectations pédagogiques' }).click();
       await dialog.getByRole('button', { name: 'Ajouter un bloc' }).click();
       await expect(dialog.getByText(/Rappel : classes sans professeur principal/)).toHaveCount(0);
       await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -72,6 +78,7 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await navigateMenu(page, 'Vie scolaire', 'Inscriptions');
       await page.getByRole('link', { name: 'Nouvelle inscription' }).click();
       await page.getByLabel('Prénom *', { exact: true }).fill('Aya C10');
+      await fillEnrollmentIdentity(page);
       await page.getByLabel('Nom *', { exact: true }).fill(suffix);
       await page.getByLabel('Matricule (facultatif)').fill(`E-${suffix}`);
       await expect(page.getByText(/Année scolaire active QA \d{4}/)).toBeVisible();
@@ -85,7 +92,7 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await page.getByRole('button', { name: 'Retour à l’inscription', exact: true }).click();
       await page.getByRole('button', { name: 'Créer et continuer' }).click();
       await page.getByRole('button', { name: 'Terminer le dossier' }).click();
-      await page.getByRole('row', { name: new RegExp(suffix) }).getByRole('link', { name: 'Caisse' }).click();
+      await openRowAction(page, enrollmentEntry(page, new RegExp(suffix, 'i')), 'Caisse');
       await page.getByLabel('Montant reçu *').fill('25000');
       await page.getByLabel('Référence du reçu de caisse *').fill(`RC-${suffix}`);
       await page.getByRole('button', { name: /Enregistrer 25/ }).click();
@@ -105,6 +112,8 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await expect(page.getByRole('link', { name: 'Ouvrir l’onglet Classes' })).toHaveAttribute('href', '/academic/classes');
       await page.goto(`/teachers/${teacher.id}`);
       await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      // Audit T12 (C5) : l'onglet Infos s'ouvre en lecture ; « Modifier » passe en édition (10/11).
+      await page.getByRole('tabpanel').getByRole('button', { name: 'Modifier', exact: true }).click();
       await page.getByRole('button', { name: 'Ajouter un bloc' }).click();
       await page.getByRole('combobox', { name: 'Matière du bloc 1' }).click();
       await page.getByRole('option', { name: 'Mathematiques', exact: true }).click();
@@ -120,6 +129,7 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       const savedTeacher = await result.json(); expect(savedTeacher.teaching_assignments).toHaveLength(3);
       expect(savedTeacher.teaching_assignments.some((item: { subjectName: string; className: string }) => item.subjectName.startsWith('Chimie') && item.className === className)).toBe(false);
       await page.reload(); await page.getByRole('tab', { name: 'Infos', exact: true }).click();
+      await page.getByRole('tabpanel').getByRole('button', { name: 'Modifier', exact: true }).click();
       await expect(page.getByRole('combobox', { name: /Matière du bloc/ }).filter({ hasText: chemistryName })).toHaveCount(1);
       await expect(page.getByRole('combobox', { name: /Matière du bloc/ }).filter({ hasText: 'Mathematiques' })).toHaveCount(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -127,13 +137,23 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await page.goto('/schedule');
       await page.getByRole('button', { name: "Importer l'EDT" }).click();
       await expect(page.getByLabel('Du lundi', { exact: true })).toBeVisible();
-      const edt = await file(['Nom professeur*','Classe*','Matière*','Jour*','Créneau*','Salle'], [[`Aya ${suffix}`, className, 'Mathematiques', 'Lundi', '08:00 - 09:00', 'Salle A1']]);
+      // Audit T12 (C5) : salle propre au test ; « Salle A1 » le lundi 8 h est déjà prise par l'import de
+      // schedule-import-weeks (conflits détectés par chevauchement depuis F-T7-04).
+      const roomName = `Salle C10 ${suffix}`;
+      const room = await page.request.post(`${api()}/rooms`, { headers, data: { name: roomName } });
+      expect(room.ok(), await room.text()).toBeTruthy();
+      const edt = await file(['Nom professeur*','Classe*','Matière*','Jour*','Créneau*','Salle'], [[`Aya ${suffix}`, className, 'Mathematiques', 'Lundi', '08:00 - 09:00', roomName]]);
       await page.locator('input[type="file"]').setInputFiles(edt);
       const start = new Date(); start.setUTCDate(start.getUTCDate() + ((8-start.getUTCDay())%7 || 7) + (device.mobile ? 7 : 14));
       const end = new Date(start); end.setUTCDate(start.getUTCDate()+6);
       await page.getByLabel('Du lundi').fill(start.toISOString().slice(0,10));
       await page.getByLabel('Au dimanche').fill(end.toISOString().slice(0,10));
       await page.getByRole('button', { name: 'Suivant →' }).click();
+      // Audit T12 (C5) : la semaine peut déjà être couverte par l'EDT importé par une spec précédente ;
+      // l'application demande alors de confirmer le remplacement.
+      await expect(page.getByText(/lignes valides/)).toBeVisible();
+      const replace = page.getByRole('checkbox', { name: /Je confirme vouloir remplacer/ });
+      if (await replace.isVisible()) await replace.check();
       await expect(page.getByRole('button', { name: 'Importer →' })).toBeEnabled();
       const written = page.waitForResponse((r) => r.url().endsWith('/import/schedule/confirm') && r.request().method() === 'POST');
       await page.getByRole('button', { name: 'Importer →' }).click();
