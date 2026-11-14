@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "size": "size-limit && node scripts/check-initial-bundle.mjs",
+    "size": "size-limit && node scripts/check-initial-bundle.mjs && node scripts/check-precache.mjs",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "e2e:debug": "playwright test --debug",

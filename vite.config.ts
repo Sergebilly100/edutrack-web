@@ -3,6 +3,7 @@ import { defineConfig, loadEnv } from "vite"
 import react from "@vitejs/plugin-react"
 import { VitePWA } from "vite-plugin-pwa"
 import { visualizer } from "rollup-plugin-visualizer"
+import { precacheGlobIgnores } from "./src/pwa-precache.ts"
 
 const isAnalyze = process.env.ANALYZE === "true"
 
@@ -73,6 +74,9 @@ export default defineConfig(({ mode }) => {
         // The app bundle can exceed Workbox's default 2 MiB precache limit in CI builds.
         // Keep precaching enabled by raising the threshold.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Audit F-T5-08 : écrans lourds de la direction et du super-admin chargés à la demande
+        // (contrôle : node scripts/check-precache.mjs, lancé par `npm run size`).
+        globIgnores: precacheGlobIgnores(),
         // Après un nouveau package, l'ancien Service Worker pouvait continuer à servir
         // un index.html périmé référençant des assets disparus → app à moitié bootée,
         // login qui "tourne sans fin". Ces trois options garantissent qu'un nouveau
