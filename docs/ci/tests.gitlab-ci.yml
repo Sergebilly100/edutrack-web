@@ -1,0 +1,69 @@
+# ============================================================================
+# MODÈLE PROPOSÉ (audit T12, C9) - NON BRANCHÉ.
+# À intégrer par l'équipe qui gère la CI dans `.gitlab-ci.yml` (étape `test`),
+# après relecture. Détails : edutrack-api/docs/ci/README.md.
+# ============================================================================
+
+.web-test: &web-test
+  stage: test
+  image: node:23.9.0-alpine
+  tags: [docker]
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - npm ci --cache .npm --prefer-offline   # .npmrc : legacy-peer-deps (audit F-T12-06)
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "development"
+    - if: $CI_COMMIT_BRANCH == "staging"
+    - if: $CI_COMMIT_BRANCH == "master"
+
+web-typecheck-lint:
+  <<: *web-test
+  script:
+    - npm run typecheck
+    - npm run lint
+
+web-unit:
+  <<: *web-test
+  script:
+    - npx vitest run --coverage --coverage.reportOnFailure
+  artifacts:
+    when: always
+    paths: [coverage/]
+    expire_in: 7 days
+
+web-build:
+  <<: *web-test
+  script:
+    - npm run build
+    - npm run size        # budget du bundle initial (audit T11, C1)
+
+# Parcours critiques dans un vrai navigateur contre la vraie API (33 parcours).
+# Nécessite le dépôt API à côté (../edutrack-api), PostgreSQL et Redis.
+web-e2e-critical:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.59.1-noble   # à aligner sur la version de @playwright/test
+  tags: [docker]
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+    - name: redis:7-alpine
+      alias: redis
+  variables:
+    POSTGRES_DB: edutrack_ci
+    POSTGRES_USER: edutrack
+    POSTGRES_PASSWORD: edutrack_ci_only
+    DATABASE_URL_TEST: postgres://edutrack:edutrack_ci_only@postgres:5432/edutrack_ci
+    REDIS_URL: redis://redis:6379/9
+  script:
+    - echo "Cloner ou récupérer edutrack-api dans ../edutrack-api, puis npm ci des deux côtés (voir README)."
+    - npx playwright test -c playwright.qa.config.ts --project=critical-real
+  artifacts:
+    when: on_failure
+    paths: [test-results/]
+    expire_in: 7 days
+  when: manual          # à rendre automatique une fois la récupération de l'API réglée
+  allow_failure: false
