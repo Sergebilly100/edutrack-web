@@ -1230,7 +1230,7 @@ export default function SalariesPage() {
                           </Button>
                         ) : null}
                         <OfflineGuard>
-                          <Button type="button" size="sm" variant="outline" onClick={() => void openDetailsDialog(row)}>
+                          <Button type="button"  className="mr-2" size="sm" variant="outline" onClick={() => void openDetailsDialog(row)}>
                             Détails
                           </Button>
                         </OfflineGuard>

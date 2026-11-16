@@ -22,6 +22,7 @@ import { getStudentTuitionSchedule, grantTuitionOverride, listAgreementsRegister
 import { AGREEMENT_STATUS_LABELS } from "../agreement-detail.helpers"
 import { AgreementActionDialog, Metric } from "./AgreementActionDialog"
 import { AgreementDetailDialog } from "./AgreementDetailDialog"
+import { OverridesSummary } from "./OverridesSummary"
 import { StudentSearch } from "./StudentSearch"
 
 type AgreementKind = "overrides" | "schedules"
@@ -182,6 +183,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
           </Button>
         ) : null}
       </div>
+      {kind === "overrides" ? <OverridesSummary schoolYearId={schoolYearId} /> : null}
       <div className="grid gap-3 rounded-lg border bg-muted/20 p-4 md:grid-cols-2">
         <div className="relative">
           <Input

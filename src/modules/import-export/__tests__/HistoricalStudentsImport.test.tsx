@@ -116,16 +116,19 @@ describe('historical student import', () => {
   it.each([false, true])('keeps the normal import page on timetable outside onboarding (completed=%s)', async (completed) => {
     mocks.access.mockResolvedValue({ initialConfiguration: !completed, canImportProfiles: !completed })
     mount(<ImportPage />)
-    await screen.findByRole('tab', { name: /Emploi du temps/ })
+    // Un seul type possible : pas de sélecteur d'onglet, la page se présente comme l'import de l'EDT.
+    expect(await screen.findByRole('button', { name: /Télécharger le modèle/ })).toBeInTheDocument()
+    expect(screen.getAllByText('Import de l’emploi du temps').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Profils élèves historiques' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: /Élèves|Professeurs/ })).not.toBeInTheDocument()
     if (!completed) expect(screen.getByRole('link', { name: 'Préparer les profils à l’étape 4' })).toBeInTheDocument()
   })
   it('rejects an old onboarding link after finalization', async () => {
     mocks.access.mockResolvedValue({ initialConfiguration: false, canImportProfiles: false })
     mocks.school.mockResolvedValue({ id: 'school-id', onboarding_completed: true })
     mount(<ImportPage />, configurationLink('/import?type=students', 'school-id', 4))
-    await screen.findByRole('tab', { name: /Emploi du temps/ })
+    expect(await screen.findByRole('button', { name: /Télécharger le modèle/ })).toBeInTheDocument()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Profils élèves historiques' })).not.toBeInTheDocument()
   })
   it('reports a server error and never confirms after mapping failure', async () => {

@@ -8,6 +8,7 @@ vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPe
 vi.mock("../finance.api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../finance.api")>()),
   listAgreementsRegister: listMock,
+  getOverridesSummary: vi.fn().mockResolvedValue({ beneficiaries: 0, discountCount: 0, customTotalCount: 0, totalDiscounts: 0, lateCount: 0, lateAmount: 0, totalPaid: 0, remainingDue: 0 }),
 }))
 vi.mock("../components/StudentSearch", () => ({ StudentSearch: () => null }))
 vi.mock("../components/AgreementDetailDialog", () => ({ AgreementDetailDialog: () => null }))

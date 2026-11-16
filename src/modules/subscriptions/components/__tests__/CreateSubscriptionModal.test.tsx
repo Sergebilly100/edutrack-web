@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import CreateSubscriptionModal from "../CreateSubscriptionModal"
@@ -42,18 +42,18 @@ const renderModal = (queryClient = createQueryClient()) => {
 describe("CreateSubscriptionModal", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    listClassesMock.mockResolvedValue([{ id: "class-1", name: "6e A", students_count: 1 }])
+    listClassesMock.mockResolvedValue([{ id: "class-1", name: "6e A", students_count: 1 }, { id: "class-2", name: "4e B", students_count: 1 }])
     listStudentsMock.mockResolvedValue({ data: [], pagination: { page: 1, limit: 25, total: 0, totalPages: 0 } })
     listParentsMock.mockResolvedValue({
       data: [
         {
           phone: "2250700000001", full_name: "Awa Kouassi", email: null, subscription: null,
-          students: [{ id: "student-1", full_name: "Yao Kouassi", class_name: "6e A", matricule: "M-001" }, { id: "student-2", full_name: "Mia Kouassi", class_name: "4e B", matricule: null }],
+          students: [{ id: "student-1", full_name: "Yao Kouassi", class_id: "class-2", class_name: "4e B", matricule: "M-001" }, { id: "student-2", full_name: "Mia Kouassi", class_id: "class-1", class_name: "6e A", matricule: null }],
         },
         {
           phone: "2250700000002", full_name: "Koné Ibrahim", email: null,
           subscription: { id: "sub-1", parent_id: "parent-2", status: "active", ends_at: "2026-12-31" },
-          students: [{ id: "student-3", full_name: "Fatou Koné", class_name: "6e A", matricule: "M-003" }],
+          students: [{ id: "student-3", full_name: "Fatou Koné", class_id: "class-1", class_name: "6e A", matricule: "M-003" }],
         },
       ],
       pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
@@ -66,26 +66,52 @@ describe("CreateSubscriptionModal", () => {
     fireEvent.change(screen.getByLabelText("Rechercher un parent lié à un élève"), { target: { value: "Awa" } })
     const parent = await screen.findByRole("button", { name: /Awa Kouassi/ }, { timeout: 2000 })
     expect(listParentsMock).toHaveBeenLastCalledWith(expect.objectContaining({ search: "Awa" }))
-    expect(parent).toHaveTextContent("Yao Kouassi (6e A · M-001)")
-    expect(parent).toHaveTextContent("Mia Kouassi (4e B)")
+    // Chaque enfant a sa propre ligne (nom · classe · matricule) : plus de texte collé qui déborde sur le badge.
+    expect(within(parent).getByText("Yao Kouassi · 4e B · M-001")).toHaveClass("block")
+    expect(within(parent).getByText("Mia Kouassi · 6e A")).toHaveClass("block")
+    expect(parent).toHaveClass("whitespace-normal")
     expect(screen.getAllByRole("button", { name: /Awa Kouassi/ })).toHaveLength(1)
     fireEvent.click(parent)
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }))
 
+    // Élèves du parent déjà rattachés : récapitulatif sans liste de classe, aucune requête d'élèves inutile.
+    expect(await screen.findByText("Élèves rattachés (2)")).toBeInTheDocument()
+    expect(screen.getByText("Yao Kouassi")).toBeInTheDocument()
+    expect(screen.queryByText("Classe (vous pouvez changer à tout moment)")).not.toBeInTheDocument()
+    expect(listStudentsMock).not.toHaveBeenCalled()
+
+    // « Ajouter un autre élève » ouvre la liste sur la classe du premier élève du parent (4e B), pas sur la première classe.
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un autre élève" }))
     expect(await screen.findByText("Classe (vous pouvez changer à tout moment)")).toBeInTheDocument()
+    expect(screen.getByRole("combobox")).toHaveTextContent("4e B")
+    await waitFor(() => expect(listStudentsMock).toHaveBeenCalledWith(expect.objectContaining({ class_id: "class-2" })))
+
+    // Retirer tous les élèves rouvre automatiquement la liste.
+    fireEvent.click(screen.getByRole("button", { name: "Retirer Yao Kouassi" }))
+    fireEvent.click(screen.getByRole("button", { name: "Retirer Mia Kouassi" }))
+    expect(screen.queryByText(/Élèves rattachés/)).not.toBeInTheDocument()
+    expect(screen.getByText("Classe (vous pouvez changer à tout moment)")).toBeInTheDocument()
   })
 
   it("un parent déjà abonné affiche l’indicateur et un lien, sans pouvoir être sélectionné (pas de doublon)", async () => {
     const onViewExisting = vi.fn()
+    const onOpenChange = vi.fn()
     render(<QueryClientProvider client={createQueryClient()}>
-      <CreateSubscriptionModal open onOpenChange={vi.fn()} smsUnitPriceFcfa={500} onSubmit={vi.fn()} onViewExisting={onViewExisting} />
+      <CreateSubscriptionModal open onOpenChange={onOpenChange} smsUnitPriceFcfa={500} onSubmit={vi.fn()} onViewExisting={onViewExisting} />
     </QueryClientProvider>)
 
     fireEvent.change(screen.getByLabelText("Rechercher un parent lié à un élève"), { target: { value: "kone" } })
     expect(await screen.findByText("Abonnement actif", {}, { timeout: 2000 })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Koné Ibrahim/ })).toBeDisabled()
+    // Le badge suit directement le nom du parent ; l'action « Voir l'abonnement » reste à droite, hors du bouton de sélection.
+    const parentButton = screen.getByRole("button", { name: /Koné Ibrahim/ })
+    const badge = screen.getByText("Abonnement actif")
+    expect(parentButton).toContainElement(badge)
+    expect(badge.previousElementSibling).toHaveTextContent("Koné Ibrahim")
+    expect(parentButton).not.toContainElement(screen.getByRole("button", { name: "Voir l’abonnement" }))
     fireEvent.click(screen.getByRole("button", { name: "Voir l’abonnement" }))
-    expect(onViewExisting).toHaveBeenCalledWith("2250700000002")
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(onViewExisting).toHaveBeenCalledWith(expect.objectContaining({ phone: "2250700000002", subscription: expect.objectContaining({ parent_id: "parent-2" }) }))
   })
 
   it("plafonne la durée aux mois restants de l’année scolaire", async () => {
@@ -128,4 +154,23 @@ describe("CreateSubscriptionModal", () => {
     expect(screen.getByText("Minimum 2 caractères requis.")).toBeInTheDocument()
     expect(screen.getByText("Format requis: 225 + 10 chiffres.")).toBeInTheDocument()
   })
+
+  it("réinitialise l'assistant après avoir consulté le dossier d'un parent déjà abonné", async () => {
+    const queryClient = createQueryClient()
+    const ui = (open: boolean) => (
+      <QueryClientProvider client={queryClient}>
+        <CreateSubscriptionModal open={open} onOpenChange={vi.fn()} smsUnitPriceFcfa={500} onSubmit={vi.fn()} onViewExisting={vi.fn()} />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(ui(true))
+    const search = screen.getByLabelText("Rechercher un parent lié à un élève")
+    fireEvent.change(search, { target: { value: "kone" } })
+    fireEvent.click(await screen.findByRole("button", { name: "Voir l’abonnement" }, { timeout: 2000 }))
+
+    rerender(ui(false))
+    rerender(ui(true))
+    expect(screen.getByLabelText("Rechercher un parent lié à un élève")).toHaveValue("")
+    expect(screen.getByText("Étape 1 / 3")).toBeInTheDocument()
+  })
+
 })

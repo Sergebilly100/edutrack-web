@@ -462,8 +462,8 @@ export const importTourSteps: Step[] = [
   },
   {
     target: "[data-tour='import-wizard-tab']",
-    title: "Étape 1 - Choisir le type",
-    content: "Le type disponible dépend du contexte : profils professeurs pendant l’initialisation, emploi du temps sur la page ordinaire.",
+    title: "Étape 1 - Type d’import",
+    content: "Le type d’import dépend du contexte : profils professeurs pendant l’initialisation, emploi du temps sur la page ordinaire. Quand un seul type est possible, il n’y a rien à choisir.",
     placement: "top",
   },
   {

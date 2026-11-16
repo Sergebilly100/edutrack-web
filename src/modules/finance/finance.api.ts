@@ -565,6 +565,32 @@ export async function listAgreementsRegister(input: AgreementRegisterFilter): Pr
   return { entries: (Array.isArray(payload.entries) ? payload.entries : []).map(parseAgreementEntry), pagination: { page: asNumber(pagination.page, 1), limit: asNumber(pagination.limit, input.limit ?? 20), total: asNumber(pagination.total), totalPages: asNumber(pagination.totalPages, 1) } }
 }
 
+export type OverridesSummary = {
+  beneficiaries: number
+  discountCount: number
+  customTotalCount: number
+  totalDiscounts: number
+  lateCount: number
+  lateAmount: number
+  totalPaid: number
+  remainingDue: number
+}
+
+export async function getOverridesSummary(schoolYearId: string): Promise<OverridesSummary> {
+  const response = await apiClient.get("/finance/agreements/overrides-summary", { params: { school_year_id: schoolYearId } })
+  const payload = record(response.data)
+  return {
+    beneficiaries: asNumber(payload.beneficiaries),
+    discountCount: asNumber(payload.discountCount),
+    customTotalCount: asNumber(payload.customTotalCount),
+    totalDiscounts: asNumber(payload.totalDiscounts),
+    lateCount: asNumber(payload.lateCount),
+    lateAmount: asNumber(payload.lateAmount),
+    totalPaid: asNumber(payload.totalPaid),
+    remainingDue: asNumber(payload.remainingDue),
+  }
+}
+
 export async function getAgreementDetail(kind: "overrides" | "schedules", agreementId: string): Promise<AgreementDetail> {
   const response = await apiClient.get(`/finance/agreements/${kind}/${agreementId}`); const payload = record(response.data); const agreement = record(payload.agreement)
   return { agreement: { ...parseAgreementEntry(agreement), reason: asString(agreement.reason), withdrawal_reason: asNullableString(agreement.withdrawal_reason), schedule_steps: parseTuitionScheduleSteps(agreement.schedule_steps) }, events: (Array.isArray(payload.events) ? payload.events : []).map((event) => { const row = record(event); return { id: asString(row.id), action: asString(row.action), actor_role: asString(row.actor_role), actor_name: asNullableString(row.actor_name), created_at: asString(row.created_at), payload_before: isRecord(row.payload_before) ? row.payload_before : null, payload_after: record(row.payload_after) } }) }

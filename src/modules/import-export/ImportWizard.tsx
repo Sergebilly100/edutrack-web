@@ -64,23 +64,33 @@ const touchFeedbackClass = "active:scale-95 transition-transform duration-100"
 
 const buildTabConfig = (
   labels: StudentLabels,
-): Record<ImportType, { label: string; icon: LucideIcon; description: string }> => ({
+): Record<ImportType, { label: string; title: string; icon: LucideIcon; description: string }> => ({
   students: {
     label: labels.plural,
+    title: `Import des ${labels.pluralLower}`,
     icon: GraduationCap,
     description: `Importer les ${labels.pluralLower} avec identité et contacts parent`,
   },
   teachers: {
     label: "Professeurs",
+    title: "Import des professeurs",
     icon: UserSquare,
     description: "Importer les profils et contrats des enseignants",
   },
   schedule: {
     label: "Emploi du temps",
+    title: "Import de l’emploi du temps",
     icon: CalendarDays,
     description: "Importer les créneaux, classes, salles et matières",
   },
 })
+
+/** À vérifier avant d'importer un emploi du temps — règles de validateSchedule (API). */
+const SCHEDULE_IMPORT_CHECKLIST = [
+  "Les professeurs, les classes et les matières existent déjà dans IvoirEdu, et chaque professeur est affecté à ses matières dans ses classes.",
+  "Une ligne = un cours : professeur, classe, matière, jour (lundi à samedi), créneau et salle. La salle est créée si elle n’existe pas encore.",
+  "Créneau : début et fin au format HH:MM, par exemple 07:15 - 08:05. Toute minute valide est acceptée.",
+] as const
 
 const importTypeValues: ImportType[] = ["students", "teachers", "schedule"]
 
@@ -186,6 +196,64 @@ function ImportStepper({ step }: { step: WizardStep }) {
   )
 }
 
+type ImportTypePanelProps = {
+  type: ImportType
+  label: string
+  isDownloadingTemplate: boolean
+  isFileLoading: boolean
+  dropZoneResetKey: number
+  maxTeacherFileSizeMb?: number
+  onTemplateDownload: (type: ImportType) => Promise<void>
+  onFileSelected: (file: File) => void
+}
+
+function ImportTypePanel({
+  type,
+  label,
+  isDownloadingTemplate,
+  isFileLoading,
+  dropZoneResetKey,
+  maxTeacherFileSizeMb,
+  onTemplateDownload,
+  onFileSelected,
+}: ImportTypePanelProps) {
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-4">
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="text-sm text-muted-foreground">
+            Téléchargez le modèle {label.toLowerCase()} conforme au format IvoirEdu, remplissez-le, puis importez votre fichier.
+          </p>
+          {type === "teachers" ? (
+            <p className="text-sm text-muted-foreground">
+              Profils et contrats uniquement. Après les inscriptions, définissez les affectations dans la fiche de chaque professeur. Le réimport conserve les affectations existantes.
+            </p>
+          ) : null}
+          {type === "schedule" ? (
+            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground" aria-label="À vérifier avant d’importer">
+              {SCHEDULE_IMPORT_CHECKLIST.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          ) : null}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-[48px]"
+          onClick={() => void onTemplateDownload(type)}
+          disabled={isDownloadingTemplate}
+          data-tour="import-wizard-file"
+        >
+          {isDownloadingTemplate ? <Spinner size="sm" className="mr-2" /> : <Download className="mr-2 h-4 w-4" />}
+          Télécharger le modèle
+        </Button>
+      </div>
+
+      <DropZone key={`${type}-${dropZoneResetKey}`} onFileSelected={onFileSelected} isLoading={isFileLoading} maxSizeMb={type === "teachers" ? maxTeacherFileSizeMb : undefined} />
+    </>
+  )
+}
+
 type ImportTypeTabsProps = {
   importType: ImportType
   availableTypes: ImportType[]
@@ -211,6 +279,24 @@ function ImportTypeTabs({
 }: ImportTypeTabsProps) {
   const studentLabels = useStudentLabels()
   const tabConfig = useMemo(() => buildTabConfig(studentLabels), [studentLabels])
+  const renderPanel = (type: ImportType) => (
+    <ImportTypePanel
+      type={type}
+      label={tabConfig[type].label}
+      isDownloadingTemplate={isDownloadingTemplate}
+      isFileLoading={isFileLoading}
+      dropZoneResetKey={dropZoneResetKey}
+      maxTeacherFileSizeMb={maxTeacherFileSizeMb}
+      onTemplateDownload={onTemplateDownload}
+      onFileSelected={onFileSelected}
+    />
+  )
+
+  // Un seul type disponible (cas courant : emploi du temps) : pas d'onglet à choisir, juste le contenu.
+  if (availableTypes.length === 1) {
+    return <div className="space-y-4" data-tour="import-wizard-tab">{renderPanel(availableTypes[0])}</div>
+  }
+
   return (
     <Tabs
       value={importType}
@@ -251,27 +337,7 @@ function ImportTypeTabs({
 
       {availableTypes.map((type) => (
         <TabsContent key={type} value={type} className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-            <p className="text-sm text-muted-foreground">
-              Téléchargez le modèle {tabConfig[type].label.toLowerCase()} conforme au format IvoirEdu puis importez votre fichier. <br /> 
-              {type === "teachers" ? <span>Profils et contrats uniquement. Après les inscriptions, définissez les affectations dans la fiche de chaque professeur. Le réimport conserve les affectations existantes.</span> : null}
-              {type === "schedule" ? <span className="text-xs font-bold">NB : Les professeurs et les classes de votre fichier doivent être ajoutés au préalable dans le système. Créneau : début et fin au format HH:MM, par exemple 07:15 - 08:05. Toute minute valide est acceptée.</span> : ""}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="min-h-[48px]"
-              onClick={() => void onTemplateDownload(type)}
-              disabled={isDownloadingTemplate}
-               data-tour="import-wizard-file"
-            >
-              {isDownloadingTemplate ? <Spinner size="sm" className="mr-2" /> : <Download className="mr-2 h-4 w-4" />}
-              Télécharger le modèle
-            </Button>
-          </div>
-
-          <DropZone key={`${type}-${dropZoneResetKey}`} onFileSelected={onFileSelected} isLoading={isFileLoading} maxSizeMb={type === "teachers" ? maxTeacherFileSizeMb : undefined} />
+          {renderPanel(type)}
         </TabsContent>
       ))}
     </Tabs>
@@ -840,8 +906,10 @@ export default function ImportWizard({
 
       <Card className="w-full">
         <CardHeader className="space-y-4">
-          <CardTitle>Assistant d'import Excel</CardTitle>
-          <CardDescription>Upload → Validation → Confirmation</CardDescription>
+          <CardTitle>{availableTypes.length === 1 ? tabConfig[availableTypes[0]].title : "Assistant d'import Excel"}</CardTitle>
+          <CardDescription>
+            {availableTypes.length === 1 ? tabConfig[availableTypes[0]].description : "Upload → Validation → Confirmation"}
+          </CardDescription>
           <ImportStepper step={step} />
         </CardHeader>
 

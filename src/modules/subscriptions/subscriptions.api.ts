@@ -553,7 +553,7 @@ export type EnrolledParent = {
   phone: string
   full_name: string
   email: string | null
-  students: Array<{ id: string; full_name: string; class_name: string; matricule: string | null }>
+  students: Array<{ id: string; full_name: string; class_id: string; class_name: string; matricule: string | null }>
   subscription: { id: string; parent_id: string | null; status: SubscriptionStatus; ends_at: string | null } | null
 }
 

@@ -24,7 +24,7 @@ import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { businessToday, daysUntil, formatAcademicDate } from "@/shared/lib/academic-calendar"
 import { usePermissions } from "@/shared/hooks/usePermissions"
-import { formatFcfa, formatFcfaBalance, formatMillionsFcfa } from "@/shared/utils/formatting"
+import { formatCompactFcfa, formatFcfa, formatFcfaBalance } from "@/shared/utils/formatting"
 import { formatPaymentMoment, formatReceiptNumber } from "@/shared/utils/receipt"
 import { AgingStudentsDialog } from "./AgingStudentsDialog"
 import {
@@ -119,7 +119,7 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
 
   return (
     <div className="space-y-6">
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.75fr)]">
+      <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.75fr)]">
         <Card className="rounded-lg shadow-sm" data-tour="finance-summary">
           <CardHeader className="border-b-0 px-3 pb-0 pt-3 sm:px-3 sm:pt-3">
             <CardTitle className="text-lg">Synthèse des encaissements</CardTitle>
@@ -289,7 +289,7 @@ function FinancialVisuals({
                       tick={{ fontSize: 11 }}
                     />
                     <YAxis
-                      tickFormatter={(value) => formatMillionsFcfa(Number(value))}
+                      tickFormatter={(value) => formatCompactFcfa(Number(value))}
                       tickLine={false}
                       axisLine={false}
                       width={82}
@@ -451,11 +451,14 @@ function UpcomingInstallments({
             })}
           </div>
         ) : (
-          <p className="pt-2 text-sm text-muted-foreground">
-            {scheduleComplete
-              ? "Aucune autre échéance enregistrée."
-              : "Aucune échéance exploitable pour les dossiers incomplets."}
-          </p>
+          <div className="flex items-center gap-3 rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
+            <CalendarDays className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <p>
+              {scheduleComplete
+                ? "Aucune autre échéance enregistrée."
+                : "Aucune échéance exploitable pour les dossiers incomplets."}
+            </p>
+          </div>
         )}
       </CardContent>
     </Card>

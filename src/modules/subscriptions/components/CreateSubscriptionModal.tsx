@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { addMonthsIso, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { SchoolYearEndWarning } from "./SchoolYearEndWarning"
 import { useQuery } from "@tanstack/react-query"
-import { CheckCircle2, Copy, Lock, Search, TriangleAlert, UserCheck, UserPlus } from "lucide-react"
+import { CheckCircle2, Copy, Lock, Search, TriangleAlert, UserCheck, UserPlus, X } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -71,8 +71,8 @@ type CreateSubscriptionModalProps = {
   schoolYearLabel?: string
   /** Fin de l'année scolaire active : un abonnement qui la dépasse est signalé (décision du 16/11). */
   schoolYearEndDate?: string
-  /** Ouvre la liste des abonnements filtrée sur ce téléphone (parent déjà abonné). */
-  onViewExisting?: (phone: string) => void
+  /** Ouvre le dossier d'abonnement d'un parent déjà abonné (indépendant des filtres de la liste). */
+  onViewExisting?: (parent: EnrolledParent) => void
   open: boolean
   onOpenChange: (open: boolean) => void
   smsUnitPriceFcfa: number | null
@@ -124,6 +124,8 @@ export default function CreateSubscriptionModal({
   const [studentSearch, setStudentSearch] = useState("")
   const [studentPage, setStudentPage] = useState(1)
   const [selectedStudentMap, setSelectedStudentMap] = useState<Record<string, StudentOption>>({})
+  // Élèves déjà rattachés via le parent choisi : on n'affiche pas la liste de classe tant qu'on ne la demande pas.
+  const [studentPickerOpen, setStudentPickerOpen] = useState(true)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [success, setSuccess] = useState<CreateSubscriptionSuccess | null>(null)
   const [parentMode, setParentMode] = useState<"existing" | "new">("existing")
@@ -169,6 +171,8 @@ export default function CreateSubscriptionModal({
     placeholderData: (previous) => previous,
   })
 
+  const showStudentPicker = studentPickerOpen || form.student_ids.length === 0
+
   const classStudentsQuery = useQuery({
     queryKey: ["subscriptions", "students", "modal", selectedClassId, studentPage, studentSearch],
     queryFn: () =>
@@ -178,7 +182,7 @@ export default function CreateSubscriptionModal({
         limit: 25,
         search: studentSearch.trim() || undefined,
       }),
-    enabled: open && step === 2 && selectedClassId.length > 0,
+    enabled: open && step === 2 && showStudentPicker && selectedClassId.length > 0,
   })
 
   useEffect(() => {
@@ -222,6 +226,7 @@ export default function CreateSubscriptionModal({
     setStudentSearch("")
     setStudentPage(1)
     setSelectedStudentMap({})
+    setStudentPickerOpen(true)
     setParentMode("existing")
     setParentSearch("")
     setSelectedParent(null)
@@ -286,15 +291,15 @@ export default function CreateSubscriptionModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+        <DialogHeader className="px-6 pb-4 pr-12 pt-6">
           <DialogTitle>Nouvel abonnement parent</DialogTitle>
           <DialogDescription>
             {`Créez une souscription parent et rattachez les ${studentLabels.pluralLower} en 3 étapes.`}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Étape {success ? 3 : step} / 3</span>
@@ -329,6 +334,7 @@ export default function CreateSubscriptionModal({
                       onClick={() => {
                         setParentMode("new")
                         setSelectedParent(null)
+                        setStudentPickerOpen(true)
                         setForm((current) => ({ ...current, student_ids: [] }))
                         setSelectedStudentMap({})
                         setParentFormTouched({ fullName: false, phone: false, email: false })
@@ -370,41 +376,56 @@ export default function CreateSubscriptionModal({
                           const selected = selectedParent?.phone === parent.phone
                           const existing = parent.subscription
                           return (
-                            <div key={parent.phone} className={cn("flex flex-wrap items-center gap-2 px-3 py-2", selected && "bg-primary/10")}>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                disabled={Boolean(existing)}
-                                aria-pressed={selected}
-                                className="h-auto min-h-[56px] min-w-0 flex-1 justify-start rounded-md px-2 py-2 text-left"
-                                onClick={() => {
-                                  setSelectedParent({ full_name: parent.full_name, phone: parent.phone, email: parent.email })
-                                  setForm((current) => ({ ...current, student_ids: parent.students.map((student) => student.id) }))
-                                  setSelectedStudentMap(Object.fromEntries(parent.students.map((student) => [
-                                    student.id,
-                                    { id: student.id, fullName: student.full_name, className: student.class_name, registrationNumber: student.matricule },
-                                  ])))
-                                }}
-                              >
-                                <span className="min-w-0">
-                                  <span className="block truncate font-medium">{parent.full_name}</span>
-                                  <span className="block text-xs text-muted-foreground">
-                                    {parent.phone} · {parent.students.map((student) => `${student.full_name} (${student.class_name}${student.matricule ? ` · ${student.matricule}` : ""})`).join(", ")}
+                            <div key={parent.phone} className={cn("space-y-2 p-3", selected && "bg-primary/10")}>
+                              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  disabled={Boolean(existing)}
+                                  aria-pressed={selected}
+                                  className="h-auto min-h-[48px] min-w-0 flex-1 justify-start whitespace-normal rounded-md px-2 py-2 text-left"
+                                  onClick={() => {
+                                    setSelectedParent({ full_name: parent.full_name, phone: parent.phone, email: parent.email })
+                                    setSelectedClassId(parent.students[0]?.class_id ?? "")
+                                    setStudentPage(1)
+                                    setStudentSearch("")
+                                    setStudentPickerOpen(false)
+                                    setForm((current) => ({ ...current, student_ids: parent.students.map((student) => student.id) }))
+                                    setSelectedStudentMap(Object.fromEntries(parent.students.map((student) => [
+                                      student.id,
+                                      { id: student.id, fullName: student.full_name, className: student.class_name, registrationNumber: student.matricule },
+                                    ])))
+                                  }}
+                                >
+                                  <span className="min-w-0 space-y-1">
+                                    <span className="flex flex-wrap items-center gap-2">
+                                      <span className="break-words font-medium">{parent.full_name}</span>
+                                      {existing ? (
+                                        <Badge variant="outline" className={existing.status === "active" ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-800"}>
+                                          {existing.status === "active" ? "Abonnement actif" : "Déjà souscrit"}
+                                        </Badge>
+                                      ) : null}
+                                    </span>
+                                    <span className="block text-xs font-normal text-muted-foreground">{parent.phone}</span>
+                                    <span className="block space-y-0.5 text-xs font-normal text-muted-foreground">
+                                      {parent.students.map((student) => (
+                                        <span key={student.id} className="block break-words">
+                                          {student.full_name} · {student.class_name}{student.matricule ? ` · ${student.matricule}` : ""}
+                                        </span>
+                                      ))}
+                                    </span>
                                   </span>
-                                </span>
-                              </Button>
-                              {existing ? (
-                                <div className="flex items-center gap-2">
-                                  <Badge variant="outline" className={existing.status === "active" ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-800"}>
-                                    {existing.status === "active" ? "Abonnement actif" : "Déjà souscrit"}
-                                  </Badge>
-                                  {onViewExisting ? (
-                                    <Button type="button" size="sm" variant="outline" className="min-h-10" onClick={() => onViewExisting(parent.phone)}>
-                                      Voir l’abonnement
-                                    </Button>
-                                  ) : null}
-                                </div>
-                              ) : null}
+                                </Button>
+                                {existing && onViewExisting ? (
+                                  <Button type="button" size="sm" variant="outline" className="min-h-[48px] shrink-0" onClick={() => {
+                                    onViewExisting(parent)
+                                    // Fermeture via handleOpenChange : réinitialise l'assistant (parent, élèves, étape).
+                                    handleOpenChange(false)
+                                  }}>
+                                    Voir l’abonnement
+                                  </Button>
+                                ) : null}
+                              </div>
                             </div>
                           )
                         })}
@@ -475,114 +496,36 @@ export default function CreateSubscriptionModal({
                     </Alert>
                   ) : null}
 
-                  <div className="space-y-2">
-                    <Label>Classe (vous pouvez changer à tout moment)</Label>
-                    <Select
-                      value={selectedClassId}
-                      onValueChange={(value) => {
-                        setSelectedClassId(value)
-                        setStudentPage(1)
-                        setStudentSearch("")
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Choisir une classe" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(classesQuery.data ?? []).map((classItem) => (
-                          <SelectItem key={classItem.id} value={classItem.id}>
-                            {classItem.name} ({classItem.students_count})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>{`${studentLabels.plural} à rattacher`}</Label>
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                        className="pl-9"
-                        value={studentSearch}
-                        onChange={(event) => {
-                          setStudentPage(1)
-                          setStudentSearch(event.target.value)
-                        }}
-                        placeholder="Rechercher dans la classe"
-                        disabled={!selectedClassId}
-                      />
-                    </div>
-                    <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border p-3">
-                      {!selectedClassId ? (
-                        <p className="text-sm text-muted-foreground">{`Sélectionnez une classe pour afficher ses ${studentLabels.pluralLower}.`}</p>
-                      ) : null}
-                      {visibleStudents.map((student) => {
-                        const checked = form.student_ids.includes(student.id)
-                        return (
-                          <label
-                            key={student.id}
-                            className="flex cursor-pointer items-center gap-3 rounded-md border border-border/70 p-2 transition hover:bg-muted/50"
-                          >
-                            <Checkbox
-                              checked={checked}
-                              onCheckedChange={(value) => handleStudentToggle(student, value === true)}
-                            />
-                            <span className="flex-1 text-sm">
-                              <span className="font-medium">{student.fullName}</span>
-                              <span className="ml-2 text-muted-foreground">
-                                · {student.className} · Matricule: {student.registrationNumber ?? "-"}
-                              </span>
-                            </span>
-                          </label>
-                        )
-                      })}
-                      {classStudentsQuery.isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
-                    </div>
-                    {selectedClassId && studentTotal > 0 ? (
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <p className="text-xs text-muted-foreground">
-                          Affichant {studentPageStart}-{studentPageEnd} sur {studentTotal} {studentLabels.pluralLower}
-                        </p>
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setStudentPage((prev) => Math.max(1, prev - 1))}
-                            disabled={classStudentsQuery.isFetching || studentPage <= 1}
-                          >
-                            Précédent
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setStudentPage((prev) => Math.min(studentTotalPages, prev + 1))}
-                            disabled={classStudentsQuery.isFetching || studentPage >= studentTotalPages}
-                          >
-                            Suivant
-                          </Button>
-                        </div>
-                      </div>
-                    ) : null}
-                    {!studentsValid ? <p className="text-xs text-red-600">{`Sélectionnez au moins un ${studentLabels.singularLower}.`}</p> : null}
-                  </div>
-
                   {form.student_ids.length > 0 ? (
-                    <div className="space-y-2 rounded-lg border border-border p-3">
-                      <p className="text-sm font-medium">{`${studentLabels.plural} sélectionnés (${form.student_ids.length})`}</p>
-                      <div className="flex flex-wrap gap-2">
+                    <div className="space-y-3 rounded-lg border border-border p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-medium">{`${studentLabels.plural} rattachés (${form.student_ids.length})`}</p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="min-h-[48px]"
+                          onClick={() => setStudentPickerOpen((current) => !current)}
+                        >
+                          {showStudentPicker ? "Masquer la liste de classe" : `Ajouter un autre ${studentLabels.singularLower}`}
+                        </Button>
+                      </div>
+                      <ul className="space-y-2">
                         {form.student_ids.map((studentId) => {
                           const student = selectedStudentMap[studentId]
+                          const name = student?.fullName ?? `${studentLabels.singular} sélectionné`
                           return (
-                            <Badge key={studentId} variant="secondary" className="gap-2">
-                              {student?.fullName ?? `${studentLabels.singular} sélectionné`}
+                            <li key={studentId} className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2">
+                              <span className="min-w-0 text-sm">
+                                <span className="block break-words font-medium">{name}</span>
+                                {student?.className ? <span className="block text-xs text-muted-foreground">{student.className}{student.registrationNumber ? ` · ${student.registrationNumber}` : ""}</span> : null}
+                              </span>
                               <Button
                                 type="button"
                                 variant="ghost"
-                                size="sm"
-                                className="h-5 px-1 text-xs"
+                                size="icon"
+                                className="h-12 w-12 shrink-0"
+                                aria-label={`Retirer ${name}`}
                                 onClick={() =>
                                   handleStudentToggle(
                                     student ?? { id: studentId, fullName: studentLabels.singular, className: "", registrationNumber: null },
@@ -590,20 +533,121 @@ export default function CreateSubscriptionModal({
                                   )
                                 }
                               >
-                                ×
+                                <X className="h-4 w-4" />
                               </Button>
-                            </Badge>
+                            </li>
                           )
                         })}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {showStudentPicker ? (
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Classe (vous pouvez changer à tout moment)</Label>
+                        <Select
+                          value={selectedClassId}
+                          onValueChange={(value) => {
+                            setSelectedClassId(value)
+                            setStudentPage(1)
+                            setStudentSearch("")
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Choisir une classe" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(classesQuery.data ?? []).map((classItem) => (
+                              <SelectItem key={classItem.id} value={classItem.id}>
+                                {classItem.name} ({classItem.students_count})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label>{`${studentLabels.plural} à rattacher`}</Label>
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                          <Input
+                            className="pl-9"
+                            value={studentSearch}
+                            onChange={(event) => {
+                              setStudentPage(1)
+                              setStudentSearch(event.target.value)
+                            }}
+                            placeholder="Rechercher dans la classe"
+                            disabled={!selectedClassId}
+                          />
+                        </div>
+                        <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border p-3">
+                          {!selectedClassId ? (
+                            <p className="text-sm text-muted-foreground">{`Sélectionnez une classe pour afficher ses ${studentLabels.pluralLower}.`}</p>
+                          ) : null}
+                          {visibleStudents.map((student) => {
+                            const checked = form.student_ids.includes(student.id)
+                            return (
+                              <label
+                                key={student.id}
+                                className="flex cursor-pointer items-center gap-3 rounded-md border border-border/70 p-2 transition hover:bg-muted/50"
+                              >
+                                <Checkbox
+                                  checked={checked}
+                                  onCheckedChange={(value) => handleStudentToggle(student, value === true)}
+                                />
+                                <span className="flex-1 text-sm">
+                                  <span className="font-medium">{student.fullName}</span>
+                                  <span className="ml-2 text-muted-foreground">
+                                    · {student.className} · Matricule: {student.registrationNumber ?? "-"}
+                                  </span>
+                                </span>
+                              </label>
+                            )
+                          })}
+                          {classStudentsQuery.isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
+                        </div>
+                        {selectedClassId && studentTotal > 0 ? (
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-xs text-muted-foreground">
+                              Affichant {studentPageStart}-{studentPageEnd} sur {studentTotal} {studentLabels.pluralLower}
+                            </p>
+                            <div className="flex gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setStudentPage((prev) => Math.max(1, prev - 1))}
+                                disabled={classStudentsQuery.isFetching || studentPage <= 1}
+                              >
+                                Précédent
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setStudentPage((prev) => Math.min(studentTotalPages, prev + 1))}
+                                disabled={classStudentsQuery.isFetching || studentPage >= studentTotalPages}
+                              >
+                                Suivant
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null}
+                        {!studentsValid ? <p className="text-xs text-red-600">{`Sélectionnez au moins un ${studentLabels.singularLower}.`}</p> : null}
                       </div>
                     </div>
                   ) : null}
 
+
                   <div className="space-y-2 ">
                     <div className="grid gap-4 md:grid-cols-2">
-                      <div>
-                        <Label>Durée</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="subscription-duration">Durée (mois)</Label>
                         <Input
+                          id="subscription-duration"
+                          className="min-h-[48px]"
                           type="number"
                           min={1}
                           max={maxDuration}
@@ -622,9 +666,9 @@ export default function CreateSubscriptionModal({
                             : "Saisissez le nombre de mois (1 à 12)."}
                         </p>
                       </div>
-                      <div>
-                        <Label >Tarif Total</Label>
-                        <div className="p-3 text-sm">
+                      <div className="space-y-2">
+                        <Label>Tarif total</Label>
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
                           {form.student_ids.length} × {formatFcfa(smsUnitPriceFcfa ?? 0)} × {form.duration_months} mois ={" "}
                           <span className="font-semibold">{formatFcfa(computedTotal)}</span>
                         </div>
@@ -692,35 +736,6 @@ export default function CreateSubscriptionModal({
                 </section>
               ) : null}
 
-              <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    if (step === 1) {
-                      handleOpenChange(false)
-                      return
-                    }
-                    setStep((prev) => prev - 1)
-                  }}
-                >
-                  {step === 1 ? "Annuler" : "Retour"}
-                </Button>
-
-                {step < 3 ? (
-                  <Button
-                    type="button"
-                    onClick={() => setStep((prev) => prev + 1)}
-                    disabled={(step === 1 && !canGoStep2) || (step === 2 && !canGoStep3)}
-                  >
-                    Continuer
-                  </Button>
-                ) : (
-                  <Button type="button" onClick={handleSubmit} disabled={isSubmitting || !canGoStep3}>
-                    {isSubmitting ? "Création..." : "Créer l'abonnement"}
-                  </Button>
-                )}
-              </DialogFooter>
             </>
           ) : (
             <section className="space-y-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-900 dark:border-green-900/40 dark:bg-green-950/30 dark:text-green-200">
@@ -754,6 +769,39 @@ export default function CreateSubscriptionModal({
             </section>
           )}
         </div>
+        {!success ? (
+            <DialogFooter className="flex-col-reverse gap-2 border-t bg-background px-6 py-4 sm:flex-row sm:justify-between sm:space-x-0">
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[48px]"
+                onClick={() => {
+                  if (step === 1) {
+                    handleOpenChange(false)
+                    return
+                  }
+                  setStep((prev) => prev - 1)
+                }}
+              >
+                {step === 1 ? "Annuler" : "Retour"}
+              </Button>
+
+              {step < 3 ? (
+                <Button
+                  type="button"
+                  className="min-h-[48px]"
+                  onClick={() => setStep((prev) => prev + 1)}
+                  disabled={(step === 1 && !canGoStep2) || (step === 2 && !canGoStep3)}
+                >
+                  Continuer
+                </Button>
+              ) : (
+                <Button type="button" className="min-h-[48px]" onClick={handleSubmit} disabled={isSubmitting || !canGoStep3}>
+                  {isSubmitting ? "Création..." : "Créer l'abonnement"}
+                </Button>
+              )}
+            </DialogFooter>
+        ) : null}
       </DialogContent>
     </Dialog>
   )

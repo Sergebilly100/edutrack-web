@@ -637,7 +637,19 @@ export default function SubscriptionsPage() {
         maxDurationMonths={availability?.canSubscribe ? availability.remainingMonths : undefined}
         schoolYearLabel={availability?.canSubscribe ? availability.schoolYearLabel : undefined}
         schoolYearEndDate={availability?.canSubscribe ? availability.schoolYearEndDate : undefined}
-        onViewExisting={(phone) => { setStatus("all"); setSearch(phone); setCreateOpen(false) }}
+        onViewExisting={(parent) => {
+          setCreateOpen(false)
+          const parentId = parent.subscription?.parent_id
+          if (parentId) {
+            // Le dossier se charge par parent : il s'ouvre même si le mois ou le créateur filtrés dans la liste l'excluent.
+            setDetailsTarget({
+              parent_id: parentId, full_name: parent.full_name, phone: parent.phone, email: parent.email,
+              access_sent_at: null, created_by: null, created_by_name: null, latest_subscription: null, students: [],
+            })
+            return
+          }
+          setStatus("all"); setCreatedBy("all"); setSearch(parent.phone)
+        }}
         open={createOpen}
         onOpenChange={setCreateOpen}
         smsUnitPriceFcfa={featureQuery.data?.sms_unit_price_fcfa ?? 0}

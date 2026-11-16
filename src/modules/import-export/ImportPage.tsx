@@ -95,6 +95,8 @@ export default function ImportPage() {
 
   const selectedImportType = allowedImportTypes.includes(activeImportType) ? activeImportType : allowedImportTypes[0]
   const isHistoricalStudentsImport = initialProfileContext && selectedImportType === "students"
+  // Contexte ordinaire : seul l'emploi du temps est importable, la page n'a pas à se présenter comme un import générique.
+  const isScheduleOnlyImport = allowedImportTypes.length === 1 && allowedImportTypes[0] === "schedule"
   const checkingAccess = accessQuery.isLoading
 
   // History filter state
@@ -163,7 +165,7 @@ export default function ImportPage() {
         <PageHeader
           tourId="import-header"
           className="!mt-0"
-          title="Import de données"
+          title={isScheduleOnlyImport ? "Import de l’emploi du temps" : "Import de données"}
           hideAide={Boolean(guidedReturn)}
           subtitle={
             <>

@@ -206,10 +206,22 @@ describe("ImportWizard - step 1 (upload)", () => {
   })
 
   it("restricts tabs to allowedImportTypes", () => {
-    renderWizard({ allowedImportTypes: ["students"], selectedImportType: "students" })
+    renderWizard({ allowedImportTypes: ["students", "teachers"], selectedImportType: "students" })
+    expect(screen.getAllByRole("tab")).toHaveLength(2)
     expect(screen.getByText("Élèves")).toBeInTheDocument()
-    expect(screen.queryByText("Professeurs")).not.toBeInTheDocument()
+    expect(screen.getByText("Professeurs")).toBeInTheDocument()
     expect(screen.queryByText("Emploi du temps")).not.toBeInTheDocument()
+  })
+
+  it("shows no type selector when a single import type is allowed", () => {
+    renderWizard({ allowedImportTypes: ["schedule"], selectedImportType: "schedule" })
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+    expect(screen.queryByText("Assistant d'import Excel")).not.toBeInTheDocument()
+    expect(screen.getByText("Import de l’emploi du temps")).toBeInTheDocument()
+    expect(screen.getByText("Importer les créneaux, classes, salles et matières")).toBeInTheDocument()
+    expect(screen.getByRole("list", { name: "À vérifier avant d’importer" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Télécharger le modèle/ })).toBeInTheDocument()
+    expect(screen.queryByText("Professeurs")).not.toBeInTheDocument()
   })
 
   it("shows mode selection only for students and teachers", () => {
