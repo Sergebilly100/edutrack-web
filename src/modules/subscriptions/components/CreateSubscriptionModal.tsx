@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
+import { addMonthsIso, todayInBusinessTimezone } from "@/shared/lib/business-date"
+import { SchoolYearEndWarning } from "./SchoolYearEndWarning"
 import { useQuery } from "@tanstack/react-query"
 import { CheckCircle2, Copy, Lock, Search, TriangleAlert, UserCheck, UserPlus } from "lucide-react"
 
@@ -67,6 +69,8 @@ type CreateSubscriptionModalProps = {
   /** Mois restants de l'année scolaire active (plafond de durée). */
   maxDurationMonths?: number
   schoolYearLabel?: string
+  /** Fin de l'année scolaire active : un abonnement qui la dépasse est signalé (décision du 16/11). */
+  schoolYearEndDate?: string
   /** Ouvre la liste des abonnements filtrée sur ce téléphone (parent déjà abonné). */
   onViewExisting?: (phone: string) => void
   open: boolean
@@ -78,6 +82,9 @@ type CreateSubscriptionModalProps = {
 }
 
 const PHONE_REGEX = /^225\d{10}$/
+
+const formatIsoDate = (isoDate: string) =>
+  new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00.000Z`))
 
 const formatFcfa = (value: number) =>
   `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} FCFA`
@@ -101,6 +108,7 @@ const emptyForm = {
 export default function CreateSubscriptionModal({
   maxDurationMonths,
   schoolYearLabel,
+  schoolYearEndDate,
   onViewExisting,
   open,
   onOpenChange,
@@ -144,6 +152,8 @@ export default function CreateSubscriptionModal({
     }
     return smsUnitPriceFcfa * form.student_ids.length * form.duration_months
   }, [form.duration_months, form.student_ids.length, smsUnitPriceFcfa])
+  // Même calcul que l'API : début aujourd'hui, fin à la même date N mois plus tard.
+  const projectedEndsAt = addMonthsIso(todayInBusinessTimezone(), form.duration_months)
 
   const classesQuery = useQuery({
     queryKey: ["subscriptions", "classes", "modal"],
@@ -619,6 +629,12 @@ export default function CreateSubscriptionModal({
                           <span className="font-semibold">{formatFcfa(computedTotal)}</span>
                         </div>
                       </div>
+                      <SchoolYearEndWarning
+                        className="sm:col-span-2"
+                        endsAt={projectedEndsAt}
+                        schoolYearEndDate={schoolYearEndDate}
+                        schoolYearLabel={schoolYearLabel}
+                      />
                     </div>
                   </div>
 
@@ -660,10 +676,12 @@ export default function CreateSubscriptionModal({
                     <Separator />
                     <p>Parent: {selectedParent?.full_name ?? form.full_name ?? "-"}</p>
                     <p>{`${studentLabels.plural}: ${form.student_ids.length}`}</p>
-                    <p>Durée: {form.duration_months} mois</p>
+                    <p>Durée: {form.duration_months} mois (jusqu’au {formatIsoDate(projectedEndsAt)})</p>
                     <p>Méthode: {paymentMethodLabels[form.payment_method]}</p>
                     <p className="font-semibold">Total: {formatFcfa(computedTotal)}</p>
                   </div>
+
+                  <SchoolYearEndWarning endsAt={projectedEndsAt} schoolYearEndDate={schoolYearEndDate} schoolYearLabel={schoolYearLabel} />
 
                   {submitError ? (
                     <Alert variant="destructive">

@@ -636,6 +636,7 @@ export default function SubscriptionsPage() {
       <CreateSubscriptionModal
         maxDurationMonths={availability?.canSubscribe ? availability.remainingMonths : undefined}
         schoolYearLabel={availability?.canSubscribe ? availability.schoolYearLabel : undefined}
+        schoolYearEndDate={availability?.canSubscribe ? availability.schoolYearEndDate : undefined}
         onViewExisting={(phone) => { setStatus("all"); setSearch(phone); setCreateOpen(false) }}
         open={createOpen}
         onOpenChange={setCreateOpen}
@@ -645,6 +646,8 @@ export default function SubscriptionsPage() {
 
       <RenewSubscriptionModal
         maxDurationMonths={availability?.canSubscribe ? availability.remainingMonths : undefined}
+        schoolYearEndDate={availability?.canSubscribe ? availability.schoolYearEndDate : undefined}
+        schoolYearLabel={availability?.canSubscribe ? availability.schoolYearLabel : undefined}
         open={Boolean(renewTarget)}
         onOpenChange={(open) => {
           if (!open) {

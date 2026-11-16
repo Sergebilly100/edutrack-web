@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { addDaysIso, addMonthsIso, todayInBusinessTimezone } from "@/shared/lib/business-date"
+import { SchoolYearEndWarning } from "./SchoolYearEndWarning"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type PaymentMethod = "cash" | "momo_mtn" | "momo_orange"
@@ -36,6 +37,9 @@ type RenewSubscriptionPayload = {
 type RenewSubscriptionModalProps = {
   /** Mois restants de l'année scolaire active (plafond de durée) ; indéfini tant que non chargé. */
   maxDurationMonths?: number
+  /** Fin de l'année scolaire active : un renouvellement qui la dépasse est signalé (décision du 16/11). */
+  schoolYearEndDate?: string
+  schoolYearLabel?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   parentFullName: string
@@ -65,6 +69,8 @@ const computeNextEndsAt = (currentEndsAt: string, months: number) => {
 
 export default function RenewSubscriptionModal({
   maxDurationMonths,
+  schoolYearEndDate,
+  schoolYearLabel,
   open,
   onOpenChange,
   parentFullName,
@@ -168,6 +174,7 @@ export default function RenewSubscriptionModal({
             <p>Montant total : <span className="font-semibold">{formatFcfa(amount)}</span></p>
             <p>Nouvel abonnement jusqu'au <span className="font-semibold">{formatDateFr(nextEndsAt)}</span></p>
           </div>
+          <SchoolYearEndWarning endsAt={nextEndsAt} schoolYearEndDate={schoolYearEndDate} schoolYearLabel={schoolYearLabel} />
 
           {submitError ? (
             <Alert variant="destructive">

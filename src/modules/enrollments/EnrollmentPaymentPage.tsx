@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { SchoolYearEndWarning } from "@/modules/subscriptions/components/SchoolYearEndWarning"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, CheckCircle2, Loader2, ReceiptText } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
@@ -111,6 +112,13 @@ export default function EnrollmentPaymentPage() {
                       <span className="text-muted-foreground">Alertes Parents ({summary.parentAlerts.durationMonths} mois)</span>
                       <span className="font-medium tabular-nums">{formatFcfa(summary.parentAlerts.amountFcfa)}</span>
                     </div>
+                  ) : null}
+                  {summary.parentAlerts.required ? (
+                    <SchoolYearEndWarning
+                      endsAt={summary.parentAlerts.endsAt}
+                      schoolYearEndDate={summary.parentAlerts.schoolYearEndDate}
+                      schoolYearLabel={summary.enrollment.schoolYearLabel}
+                    />
                   ) : null}
                   <div className="flex items-center justify-between gap-4 border-t pt-3 font-semibold">
                     <span>Total minimum</span><span className="tabular-nums">{formatFcfa(summary.minimumToConfirm)}</span>

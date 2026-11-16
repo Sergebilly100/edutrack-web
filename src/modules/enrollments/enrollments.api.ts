@@ -365,6 +365,9 @@ export type EnrollmentPaymentSummary = {
     amountFcfa: number
     showOnSchoolReceipt: boolean
     parentContactMissing: boolean
+    /** Fin prévue de l'abonnement imposé et fin de l'année de l'inscription (décision du 16/11). */
+    endsAt?: string | null
+    schoolYearEndDate?: string | null
     parentName: string | null
     parentPhone: string | null
   }
