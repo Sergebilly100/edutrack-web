@@ -161,7 +161,7 @@ function setAuth(role: "director" | "staff", permissions: PermissionKey[] = []) 
 const VALIDATIONS_PRIORITY = "Validations en attente"
 
 describe("DashboardPage", () => {
-  it("affiche tous les cours du jour puis revient aux six premiers", async () => {
+  it("affiche tous les cours du jour puis revient aux six plus récents", async () => {
     getTodayAttendanceMock.mockResolvedValue({
       date: "2026-05-12",
       courses: Array.from({ length: 7 }, (_, index) => ({
@@ -176,15 +176,17 @@ describe("DashboardPage", () => {
     })
     renderWithQueryClient(<DashboardPage />)
 
+    // Du plus récent au plus ancien : les six derniers cours (Professeur 7 → 2), le plus ancien est replié.
     expect(await screen.findByRole("button", { name: "Afficher tout" })).toBeInTheDocument()
-    expect(screen.queryByText("Professeur 7")).not.toBeInTheDocument()
+    expect(screen.getByText("Professeur 7")).toBeInTheDocument()
+    expect(screen.queryByText("Professeur 1")).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: "Afficher tout" }))
-    expect(await screen.findByText("Professeur 7")).toBeInTheDocument()
+    expect(await screen.findByText("Professeur 1")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Afficher moins" })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: "Afficher moins" }))
-    expect(screen.queryByText("Professeur 7")).not.toBeInTheDocument()
+    expect(screen.queryByText("Professeur 1")).not.toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Afficher tout" })).toBeInTheDocument()
   })
 
@@ -494,26 +496,21 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("option", { name: /trimestre 2.*à venir/i })).toHaveAttribute("aria-disabled", "true")
   })
 
-  it("trie les présences par absent, à pointer puis présent", async () => {
+  it("trie les présences professeurs du cours le plus récent au plus ancien", async () => {
     getTodayAttendanceMock.mockResolvedValue({
       date: "2026-05-12",
       courses: [
-        { id: "present", startTime: "07:00:00", endTime: "08:00:00", teacherName: "Présent", subject: "Maths", className: "6A", status: "present" },
+        { id: "present", startTime: "09:00:00", endTime: "10:00:00", teacherName: "Présent", subject: "Maths", className: "6A", status: "present" },
         { id: "pending", startTime: "08:00:00", endTime: "09:00:00", teacherName: "À pointer", subject: "Maths", className: "6A", status: null },
-        { id: "absent", startTime: "09:00:00", endTime: "10:00:00", teacherName: "Absent", subject: "Maths", className: "6A", status: "absent" },
+        { id: "absent", startTime: "07:00:00", endTime: "08:00:00", teacherName: "Absent", subject: "Maths", className: "6A", status: "absent" },
       ],
     })
     renderWithQueryClient(<DashboardPage />)
 
     const rows = await screen.findAllByRole("row")
     const attendanceRows = rows.filter((row) => /Présent|À pointer|Absent/.test(row.textContent ?? ""))
-    expect(attendanceRows.map((row) => row.textContent)).toEqual(expect.arrayContaining([
-      expect.stringContaining("Absent"),
-      expect.stringContaining("À pointer"),
-      expect.stringContaining("Présent"),
-    ]))
-    expect(attendanceRows.findIndex((row) => row.textContent?.includes("Absent"))).toBeLessThan(attendanceRows.findIndex((row) => row.textContent?.includes("À pointer")))
-    expect(attendanceRows.findIndex((row) => row.textContent?.includes("À pointer"))).toBeLessThan(attendanceRows.findIndex((row) => row.textContent?.includes("Présent")))
+    // 09:00 (Présent) → 08:00 (À pointer) → 07:00 (Absent) : l'heure prime sur le statut.
+    expect(attendanceRows.map((row) => /Absent|À pointer|Présent/.exec(row.textContent ?? "")?.[0])).toEqual(["Présent", "À pointer", "Absent"])
     expect(screen.queryByRole("button", { name: "Contacter" })).not.toBeInTheDocument()
   })
 

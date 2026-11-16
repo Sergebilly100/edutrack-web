@@ -397,10 +397,8 @@ function RiskGroup({ title, total, rows }: { title: string; total: number; rows:
 
 function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date: string }) {
   const [showAll, setShowAll] = useState(false)
-  const sortedCourses = useMemo(() => {
-    const rank = (course: DashboardCourseItem) => course.status === "absent" ? 0 : course.status === "present" || course.status === "late" || course.status === "excused" ? 2 : 1
-    return [...courses].sort((a, b) => rank(a) - rank(b) || a.startTime.localeCompare(b.startTime))
-  }, [courses])
+  // Du cours le plus récent au plus ancien (comme la liste de l'onglet Présences).
+  const sortedCourses = useMemo(() => [...courses].sort((a, b) => b.startTime.localeCompare(a.startTime)), [courses])
   const visibleCourses = showAll ? sortedCourses : sortedCourses.slice(0, 6)
   const status = (course: DashboardCourseItem) => {
     if (course.status === "present" || course.status === "late" || course.status === "excused") return { label: course.status === "late" ? "Retard" : "Présent", className: "border-green-200 bg-green-50 text-green-700" }
