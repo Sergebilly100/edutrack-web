@@ -23,6 +23,7 @@ vi.mock("@/shared/hooks/usePermissions", () => ({
   usePermissions: () => ({ hasPermission: (permission: string) => hasPermissionMock(permission) }),
 }))
 
+import { formatMonthLabel, getCurrentMonth, getRecentMonthOptions } from "@/shared/utils/month"
 import RiskDetailsPage from "@/modules/dashboard/RiskDetailsPage"
 import { actionItemToNotification, DASHBOARD_ACTION_ROUTES } from "@/modules/dashboard/dashboard-action-notifications"
 
@@ -117,7 +118,35 @@ describe("RiskDetailsPage", () => {
     expect(await screen.findByRole("columnheader", { name: "Absences répétées" })).toBeInTheDocument()
     expect(screen.getByText("M. Yao")).toBeInTheDocument()
     expect(screen.getByText("3")).toBeInTheDocument()
-    expect(screen.getByLabelText("Mois")).toHaveAttribute("type", "month")
+    // Le filtre de période est une liste déroulante (plus un champ « month » natif).
+    expect(screen.getByRole("columnheader", { name: "Période" })).toBeInTheDocument()
+    expect(screen.getAllByText("30 derniers jours").length).toBeGreaterThan(0)
+    expect(screen.getByRole("combobox")).toHaveTextContent("30 derniers jours (par défaut)")
+  })
+
+  it("propose un retour au tableau de bord", async () => {
+    renderPage("/dashboard/risks?tab=teachers")
+    expect(await screen.findByRole("link", { name: /Retour au tableau de bord/ })).toHaveAttribute("href", "/dashboard")
+  })
+
+  it("place « Réinitialiser les filtres » à côté de la liste de période, seulement quand un filtre est actif", async () => {
+    renderPage("/dashboard/risks?tab=teachers")
+    expect(await screen.findByRole("link", { name: "M. Yao" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Réinitialiser les filtres" })).not.toBeInTheDocument()
+  })
+
+  it("filtre par mois via la liste déroulante, et la réinitialisation revient à la fenêtre glissante", async () => {
+    const targetMonth = getRecentMonthOptions(getCurrentMonth(), 12)[2]
+    renderPage(`/dashboard/risks?tab=teachers&month=${targetMonth}`)
+    expect(await screen.findByRole("link", { name: "M. Yao" })).toBeInTheDocument()
+    expect(listTeacherRisksMock).toHaveBeenLastCalledWith(expect.objectContaining({ month: targetMonth }))
+    expect(screen.getByRole("combobox")).toHaveTextContent(formatMonthLabel(targetMonth))
+
+    const reset = screen.getByRole("button", { name: "Réinitialiser les filtres" })
+    expect(reset.parentElement).toBe(screen.getByRole("combobox").closest("div.flex"))
+    fireEvent.click(reset)
+    await waitFor(() => expect(listTeacherRisksMock).toHaveBeenLastCalledWith(expect.objectContaining({ month: undefined })))
+    expect(screen.getByRole("combobox")).toHaveTextContent("30 derniers jours (par défaut)")
   })
 
   it("ouvre les risques enseignants depuis l’action sur la même fenêtre glissante", async () => {
@@ -133,7 +162,7 @@ describe("RiskDetailsPage", () => {
 
     expect(await screen.findByRole("columnheader", { name: "Absences répétées" })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "Professeurs" })).toHaveAttribute("aria-selected", "true")
-    expect(screen.getByLabelText("Mois")).toHaveValue("")
+    expect(screen.getByRole("combobox")).toHaveTextContent("30 derniers jours (par défaut)")
     expect(listTeacherRisksMock).toHaveBeenCalledWith({ month: undefined, atRisk: true, page: 1, limit: 10 })
     expect(screen.getByRole("link", { name: "M. Yao" })).toHaveAttribute("href", expect.stringContaining("/teachers/teacher-1"))
   })

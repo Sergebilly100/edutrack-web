@@ -1032,8 +1032,8 @@ export const listStudentRisks = async (params: StudentRiskListParams): Promise<{
   return { students: (Array.isArray(payload.students) ? payload.students : []).map(parseStudentRisk), pagination: parseRiskPagination(payload.pagination) }
 }
 
-export const listTeacherRisks = async (params: TeacherRiskListParams): Promise<{ teachers: TeacherRiskItem[]; pagination: RiskPagination }> => {
+export const listTeacherRisks = async (params: TeacherRiskListParams): Promise<{ teachers: TeacherRiskItem[]; absencePeriodDays: number; pagination: RiskPagination }> => {
   const response = await api.get("/risk/teachers", { params })
   const payload = isRecord(response.data) ? response.data : {}
-  return { teachers: (Array.isArray(payload.teachers) ? payload.teachers : []).map(parseTeacherRisk), pagination: parseRiskPagination(payload.pagination) }
+  return { teachers: (Array.isArray(payload.teachers) ? payload.teachers : []).map(parseTeacherRisk), absencePeriodDays: typeof payload.absencePeriodDays === "number" ? payload.absencePeriodDays : 30, pagination: parseRiskPagination(payload.pagination) }
 }
