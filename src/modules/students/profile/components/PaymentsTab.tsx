@@ -15,6 +15,7 @@ import {
   computeInstallments, formatShortDate, paymentMethodLabel, percent, todayIso, type InstallmentStatus,
 } from "@/modules/students/profile/profile.helpers"
 import { useYearPayments } from "@/modules/students/profile/profile.queries"
+import { ChangeHistory } from "@/modules/finance/components/ChangeHistory"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
@@ -126,6 +127,12 @@ export function PaymentsTab({ studentId, classId, schoolYearId, schoolYearLabel,
           </dl>
           <p className="mt-4 text-sm text-muted-foreground">{ratio} % de la scolarité payée</p>
           <Progress value={ratio} className="mt-1 h-2.5" aria-label={`Scolarité payée à ${ratio} %`} />
+          {/* Remises et échéanciers négociés : qui les a décidés et quand (décision du 16/11). */}
+          <ChangeHistory
+            className="mt-4"
+            subject={{ subject: "student", studentId, schoolYearId }}
+            label={`Ajustements des frais · ${schoolYearLabel}`}
+          />
         </SectionCard>
 
         {canViewTuition ? (

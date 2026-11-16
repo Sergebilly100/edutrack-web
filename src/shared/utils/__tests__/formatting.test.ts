@@ -29,7 +29,7 @@ describe('formatFcfa', () => {
 
 describe('formatFcfaBalance', () => {
   it('labels a negative balance as an advance', () => {
-    expect(stripNbsp(formatFcfaBalance(-120000))).toBe('Avance de 120 000 FCFA')
+    expect(stripNbsp(formatFcfaBalance(-120000))).toBe('Trop-perçu de 120 000 FCFA')
   })
 
   it('formats non-negative balances as amounts due', () => {

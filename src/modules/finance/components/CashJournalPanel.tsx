@@ -146,10 +146,12 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
       </DropdownMenu>
     </div>
 
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-tour="finance-journal-filters">
-      {preset === "custom" ? <div className="grid grid-cols-2 gap-2">
-        <div className="space-y-1"><Label htmlFor="journal-from">Du</Label><Input id="journal-from" type="date" className="min-h-12" value={from} max={to || undefined} aria-invalid={Boolean(rangeError)} aria-describedby={rangeError || dateMessage ? "journal-date-message" : undefined} onChange={(event) => changeDate("from", event.target.value)} /></div>
-        <div className="space-y-1"><Label htmlFor="journal-to">Au</Label><Input id="journal-to" type="date" className="min-h-12" value={to} min={from || undefined} aria-invalid={Boolean(rangeError)} aria-describedby={rangeError || dateMessage ? "journal-date-message" : undefined} onChange={(event) => changeDate("to", event.target.value)} /></div>
+    {/* Retour Serge (14/11) : « Du » et « Au » posés au-dessus des champs décalaient les dates
+        sous les autres filtres, dont l'intitulé est dans le champ. Intitulés en ligne, sur deux colonnes. */}
+    <div className={cn("grid gap-3 sm:grid-cols-2", preset === "custom" ? "xl:grid-cols-5" : "xl:grid-cols-4")} data-tour="finance-journal-filters">
+      {preset === "custom" ? <div className="grid gap-2 min-[420px]:grid-cols-2 sm:col-span-2">
+        <div className="flex items-center gap-2"><Label htmlFor="journal-from" className="w-6 shrink-0 text-sm text-muted-foreground">Du</Label><Input id="journal-from" type="date" className="min-h-12 min-w-0 flex-1" value={from} max={to || undefined} aria-invalid={Boolean(rangeError)} aria-describedby={rangeError || dateMessage ? "journal-date-message" : undefined} onChange={(event) => changeDate("from", event.target.value)} /></div>
+        <div className="flex items-center gap-2"><Label htmlFor="journal-to" className="w-6 shrink-0 text-sm text-muted-foreground">Au</Label><Input id="journal-to" type="date" className="min-h-12 min-w-0 flex-1" value={to} min={from || undefined} aria-invalid={Boolean(rangeError)} aria-describedby={rangeError || dateMessage ? "journal-date-message" : undefined} onChange={(event) => changeDate("to", event.target.value)} /></div>
       </div> : <div className="flex min-h-12 items-center rounded-md border bg-background px-3 text-sm" aria-label="Plage de dates">{isoToFr(from)} – {isoToFr(to)}</div>}
       <Select value={classId} onValueChange={(value) => setParam({ classe: value === "all" ? "" : value })}>
         <SelectTrigger className="min-h-12" aria-label="Classe"><SelectValue>Classe : {className ?? "Toutes les classes"}</SelectValue></SelectTrigger>

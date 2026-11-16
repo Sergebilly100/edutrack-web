@@ -20,6 +20,7 @@ import { formatFcfa } from "@/shared/utils/formatting"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { addDaysIso } from "@/shared/lib/business-date"
 import { isCivilDate } from "@/shared/lib/date-validation"
+import { ChangeHistory } from "./ChangeHistory"
 import { getStudentTuitionSchedule, getTuitionOverrideWithdrawalPreview, grantTuitionOverride, listTuitionPlans, resetStudentTuitionSchedule, saveStudentTuitionSchedule, upsertTuitionPlan, withdrawTuitionOverride, type TuitionPlan, type TuitionScheduleStep } from "../finance.api"
 import type { TuitionRecovery } from "../tuition-recovery"
 import { StudentSearch } from "./StudentSearch"
@@ -272,6 +273,12 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-5 p-3">
+          {!recovery && !simplifiedForOnboarding && levelId && schoolYearId ? (
+            <ChangeHistory
+              subject={{ subject: "tuition_plan", levelId, schoolYearId }}
+              label={`Frais de ${levels.find((level) => level.id === levelId)?.name ?? "ce niveau"}`}
+            />
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="tuition-level">Niveau</Label>

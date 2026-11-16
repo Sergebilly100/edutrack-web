@@ -78,7 +78,10 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
 
   const alreadyCheckedIn =
     attendance?.status === "present" || attendance?.status === "late"
-  const courseClosed = Boolean(attendance?.checked_out_at)
+  // Retour terrain : une fin de cours envoyée (ou en file hors ligne) clôt la carte
+  // sans attendre que le serveur renvoie `checked_out_at`.
+  const locallyClosed = useRollCallStore((s) => s.isClosed(slot.id, courseDateKey))
+  const courseClosed = Boolean(attendance?.checked_out_at) || locallyClosed
   const rollCallCompleted = Boolean(attendance?.student_rollcall_done) // Indique que le prof a validé le pointage (bouton "Terminer le cours" affiché) - même si le cours n'est pas officiellement "terminé" côté API (checked_out_at non rempli) parce qu'on est dans le flow ready_to_finish_without_rollcall par exemple
 
   const flowState = useRollCallStore((s) => s.getFlowState(slot.id, courseDateKey)) // "rollcall_pending", "checkin_qr_done", "ready_to_finish_without_rollcall", "ready_to_finish"
@@ -121,7 +124,7 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
     (rollCallPending || checkinQrDone || readyToFinishWithoutRollCall) &&
     now >= absenceNotificationsAt &&
     finishWindowOpen &&
-    !attendance?.checked_out_at
+    !courseClosed
 
   // Après un refresh, le store Zustand est vide mais room_scan_end_at indique
   // que le scan a été validé - on s'appuie dessus pour garder le bouton.
@@ -129,7 +132,7 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
 
   const canFinishCourse =
     finishWindowOpen &&
-    !attendance?.checked_out_at &&
+    !courseClosed &&
     (
       readyToFinish ||
       (

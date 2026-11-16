@@ -6,8 +6,8 @@ const { recordMock, statusMock, toastMock } = vi.hoisted(() => ({ recordMock: vi
 vi.mock("../finance.api", async (importOriginal) => ({ ...(await importOriginal<typeof import("../finance.api")>()), recordPayment: recordMock, getFinancialStatus: statusMock }))
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: toastMock }) }))
 vi.mock("../components/StudentSearch", () => ({
-  StudentSearch: ({ onChange }: { onChange: (student: unknown) => void }) => <>
-    <button type="button" onClick={() => onChange({ id: "student-1", firstName: "Awa", lastName: "Koné", className: "6ème A", matricule: "MAT-1" })}>Choisir Awa Koné</button>
+  StudentSearch: ({ onChange, onSelected }: { onChange: (student: unknown) => void; onSelected?: (student: unknown) => void }) => <>
+    <button type="button" onClick={() => { const student = { id: "student-1", firstName: "Awa", lastName: "Koné", className: "6ème A", matricule: "MAT-1" }; onChange(student); onSelected?.(student) }}>Choisir Awa Koné</button>
     <button type="button" onClick={() => onChange({ id: "student-blocked", firstName: "Aya", lastName: "Yao", className: "5ème A", matricule: "MAT-2", blockedReEnrollment: true, paymentSchoolYearId: "year-previous", paymentSchoolYearLabel: "2025-2026" })}>Choisir Aya Yao</button>
   </>,
 }))
@@ -50,5 +50,19 @@ describe("QuickPaymentEntry", () => {
       studentId: "student-blocked", schoolYearId: "year-previous", amount: 50000,
     })))
     await waitFor(() => expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ title: "Dette soldée, réinscription débloquée" })))
+  })
+
+  it("retour Serge (14/11) : le choix de l'élève passe au montant, une ligne incomplète renvoie au champ fautif", async () => {
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><QuickPaymentEntry schoolYearId="year-1" schoolYearLabel="2026-2027" /></QueryClientProvider>)
+    fireEvent.click(screen.getAllByRole("button", { name: "Choisir Awa Koné" })[0]!)
+    const amount = screen.getByLabelText("Montant ligne 1")
+    await waitFor(() => expect(amount).toHaveFocus())
+
+    fireEvent.change(amount, { target: { value: "" } })
+    amount.blur()
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }))
+    expect((await screen.findAllByText("Sélectionnez un élève et saisissez un montant positif.")).length).toBeGreaterThan(0)
+    await waitFor(() => expect(amount).toHaveFocus())
+    expect(recordMock).not.toHaveBeenCalled()
   })
 })

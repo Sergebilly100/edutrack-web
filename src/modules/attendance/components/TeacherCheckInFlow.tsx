@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 
 import QRScanner from "@/modules/attendance/QRScanner"
-import { teacherScheduleApi, type ScheduleSlot } from "@/modules/attendance/attendance.api"
+import { teacherScheduleApi, type ScheduleSlot, type TeacherAttendance } from "@/modules/attendance/attendance.api"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -32,7 +32,7 @@ import {
 } from "@/shared/hooks/useOfflineMutation"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
 import { useStudentLabels, type StudentLabels } from "@/shared/hooks/useStudentLabel"
-import { useRollCallStore } from "@/shared/store/rollCall.store"
+import { useRollCallStore, type FlowState } from "@/shared/store/rollCall.store"
 import { OFFLINE_QUEUE_KEYS } from "@/shared/store/offline-processors"
 import { syncOfflineQueue } from "@/shared/store/offline.store"
 import { getRoomByToken } from "@/shared/utils/indexedDB"
@@ -45,6 +45,8 @@ interface TeacherCheckInFlowProps {
   slot: ScheduleSlot
   /** Ouvre directement à l'étape d'appel (étape 3) pour corriger un pointage. */
   editRollCall?: boolean
+  /** Pointage serveur du créneau : reprend au bon endroit sans état local (autre appareil, cache vidé). */
+  attendance?: TeacherAttendance
 }
 
 // "excused" : absence justifiée par la vie scolaire, non modifiable par le prof (audit F-T7-02).
@@ -107,7 +109,34 @@ export const shouldMarkCheckinQrDoneOnSheetClose = ({
   isReadyToFinish: boolean
 }) => step === 3 && !isRollCallPending && !isReadyToFinish
 
-export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall = false }: TeacherCheckInFlowProps) {
+/**
+ * Étape d'ouverture du flow. Retour terrain : sans état local (store vidé, autre
+ * appareil, fin de cours déjà effacée), « Terminer le cours » rouvrait l'étape 1
+ * et se comportait comme un check-in. L'état serveur fait foi en dernier recours.
+ */
+export const resolveInitialStep = ({
+  editRollCall,
+  flowState,
+  attendance,
+}: {
+  editRollCall: boolean
+  flowState: FlowState | null
+  attendance?: Pick<TeacherAttendance, "status" | "student_rollcall_done" | "checked_out_at">
+}): 1 | 2 | 3 | 4 => {
+  if (editRollCall) return 3
+  if (flowState === "ready_to_finish" || flowState === "ready_to_finish_without_rollcall") return 4
+  if (flowState === "rollcall_pending" || flowState === "checkin_qr_done") return 3
+  const checkedIn = attendance?.status === "present" || attendance?.status === "late"
+  if (checkedIn && !attendance?.checked_out_at) return attendance?.student_rollcall_done ? 4 : 3
+  return 1
+}
+
+const isCheckoutAlreadyRecorded = (error: unknown): boolean => {
+  const candidate = error as { code?: unknown; response?: { data?: { code?: unknown } } } | null
+  return candidate?.code === "CHECKOUT_ALREADY_RECORDED" || candidate?.response?.data?.code === "CHECKOUT_ALREADY_RECORDED"
+}
+
+export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall = false, attendance }: TeacherCheckInFlowProps) {
   const studentLabels = useStudentLabels()
   const motivationalByStep = useMemo(() => buildMotivationalByStep(studentLabels), [studentLabels])
   const attendanceDate = slot.date ?? ""
@@ -119,20 +148,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
   const isReadyToFinish = flowState === "ready_to_finish"
   const isReadyToFinishWithoutRollCall = flowState === "ready_to_finish_without_rollcall"
 
-  /**
-   * Étape de départ selon l'état du flow :
-   * - rollcall_pending  → directement à l'étape 3 (appel)
-   * - checkin_qr_done   → reprend à l'étape 3 (même comportement que pending)
-   * - null (nouveau)    → étape 1
-   */
-  const initialStep: 1 | 2 | 3 | 4 =
-    editRollCall
-      ? 3
-      : isReadyToFinish || isReadyToFinishWithoutRollCall
-        ? 4
-        : isRollCallPending || isCheckinQrDone
-          ? 3
-          : 1
+  const initialStep = resolveInitialStep({ editRollCall, flowState, attendance })
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(initialStep)
 
@@ -147,7 +163,8 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
   const [manualQrCode, setManualQrCode] = useState("")
   const [qrWarning, setQrWarning] = useState<string | null>(null)
   const [qrValidated, setQrValidated] = useState(false)
-  const [endQrScanned, setEndQrScanned] = useState(false)
+  // Scan de fin déjà enregistré côté serveur : inutile de le redemander.
+  const [endQrScanned, setEndQrScanned] = useState(() => Boolean(attendance?.room_scan_end_at))
   const [studentStatuses, setStudentStatuses] = useState<Map<string, StudentRollCallStatus>>(
     new Map()
   )
@@ -167,15 +184,14 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
       setStudentStatuses(new Map())
       setShowRollCallPrompt(false)
       setCheckInScheduled(false)
-      setEndQrScanned(false)
-      const currentFlow = rollCallStore.getFlowState(slot.id, attendanceDate)
-      if (currentFlow === "ready_to_finish" || currentFlow === "ready_to_finish_without_rollcall") {
-        setStep(4)
-      } else {
-        setStep(currentFlow === "rollcall_pending" || currentFlow === "checkin_qr_done" ? 3 : 1)
-      }
+      setEndQrScanned(Boolean(attendance?.room_scan_end_at))
+      setStep(resolveInitialStep({
+        editRollCall: false,
+        flowState: rollCallStore.getFlowState(slot.id, attendanceDate),
+        attendance,
+      }))
     }
-  }, [open, slot.id, attendanceDate, rollCallStore])
+  }, [open, slot.id, attendanceDate, rollCallStore, attendance])
 
   const checkInMutation = useOfflineMutation(teacherScheduleApi.checkIn, {
     queueKey: OFFLINE_QUEUE_KEYS.attendanceCheckin,
@@ -668,6 +684,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
       // pourrait passer à côté de la fenêtre de validation use_real_hours).
       const eventTimestamp = new Date().toISOString()
       let queued = false
+      let alreadyClosed = false
       const result = await finishCourseMutation
         .mutateAsync({
           schedule_id: slot.id,
@@ -680,15 +697,28 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
             queued = true
             return null
           }
+          // Double appui ou fin déjà rejouée : le cours est clos, ce n'est pas une erreur.
+          if (isCheckoutAlreadyRecorded(error)) {
+            alreadyClosed = true
+            return null
+          }
           throw error
         })
 
-      rollCallStore.markDone(slot.id, attendanceDate)
+      rollCallStore.markClosed(slot.id, attendanceDate)
+      // La carte se met à jour tout de suite, sans attendre le rechargement.
+      queryClient.setQueryData<TeacherAttendance[]>(["teacher-attendance", attendanceDate], (entries) =>
+        entries?.map((entry) =>
+          entry.schedule_id === slot.id && !entry.checked_out_at ? { ...entry, checked_out_at: eventTimestamp } : entry
+        )
+      )
       toast({
-        title: queued ? "Fin de cours en attente" : "Cours terminé",
+        title: queued ? "Fin de cours en attente" : alreadyClosed ? "Cours déjà terminé" : "Cours terminé",
         description: queued
           ? "La clôture sera synchronisée automatiquement."
-          : `${result?.actual_minutes ?? 0} min enregistrées.`,
+          : alreadyClosed
+            ? "La fin de ce cours était déjà enregistrée."
+            : `${result?.actual_minutes ?? 0} min enregistrées.`,
       })
       // Même logique que handleSubmitStudents : si on est revenu en ligne
       // pendant le workflow, on vide la queue tout de suite plutôt que
@@ -712,7 +742,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
   // ── Render ────────────────────────────────────────────────────────────────
 
   const stepIndex = useMemo(() => [1, 2, 3] as const, [])
-  const isResuming = isRollCallPending || isCheckinQrDone || isReadyToFinish || isReadyToFinishWithoutRollCall
+  const isResuming = isRollCallPending || isCheckinQrDone || isReadyToFinish || isReadyToFinishWithoutRollCall || step === 4
   const rollCallDeadlineLabel = useMemo(() => {
     const endTime = new Date()
     const [hours, minutes] = slot.end_time.split(":")
@@ -742,7 +772,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
                 ? `Pointage des ${studentLabels.pluralLower}`
                 : isReadyToFinishWithoutRollCall
                   ? "Terminer sans pointage"
-                : isReadyToFinish
+                : isReadyToFinish || step === 4
                   ? "Terminer le cours"
                 : isCheckinQrDone
                   ? "Poursuivre le pointage"

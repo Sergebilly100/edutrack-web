@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { listSchoolYears } from "@/modules/academic/academic.api"
 import { FinancialAlertRules } from "@/modules/finance/components/FinancialAlertRules"
 import { FinanceSettings } from "@/modules/finance/components/FinanceSettings"
+import { ChangeHistory } from "@/modules/finance/components/ChangeHistory"
 import { TuitionConfiguration } from "@/modules/finance/components/TuitionConfiguration"
 import { planResolvesRecovery, readTuitionRecovery } from "@/modules/finance/tuition-recovery"
 import type { TuitionPlan } from "@/modules/finance/finance.api"
@@ -178,6 +179,7 @@ export default function SettingsPage() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["settings", "sms-feature"] })
       await queryClient.invalidateQueries({ queryKey: ["subscriptions", "feature-settings"] })
+      await queryClient.invalidateQueries({ queryKey: ["finance", "change-history"] })
       toast({ title: "Service Alertes Parents sauvegardé" })
     },
     onError: (error) => {
@@ -354,6 +356,7 @@ export default function SettingsPage() {
                 </div>
                 <Badge variant="default">Activé</Badge>
               </div>
+              <ChangeHistory subject={{ subject: "parent_alerts" }} label="Service Alertes Parents" />
 
               {smsFeatureQuery.data?.is_enabled ? (
                 <Form {...smsPriceForm}>

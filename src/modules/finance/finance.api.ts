@@ -6,6 +6,13 @@ export type PaymentMethod = "mobile_money" | "cash" | "bank_transfer"
 export type PaymentStatus = "confirmed" | "cancelled"
 export type PaymentProvider = "orange_money" | "mtn_momo" | "moov_money" | "wave"
 
+export const PAYMENT_PROVIDER_LABELS: Record<PaymentProvider, string> = {
+  orange_money: "Orange Money",
+  mtn_momo: "MTN MoMo",
+  moov_money: "Moov Money",
+  wave: "Wave",
+}
+
 export type FinancialStatus = {
   studentId: string
   schoolYearId: string
@@ -925,4 +932,36 @@ export async function fetchAgingStudents(params: { schoolYearId: string; bucket:
     params: { school_year_id: params.schoolYearId, bucket: params.bucket, page: params.page, limit: params.limit, search: params.search || undefined, class_id: params.classId || undefined },
   })
   return response.data
+}
+
+// ── Historique par élément (« qui » et « quand », décision de Serge du 16/11) ──
+
+export type ChangeHistorySubject =
+  | { subject: "tuition_plan"; levelId: string; schoolYearId: string }
+  | { subject: "payment_provider"; provider: string }
+  | { subject: "parent_alerts" }
+  | { subject: "student"; studentId: string; schoolYearId?: string }
+
+export type ChangeHistoryEvent = {
+  id: string
+  action: string
+  actorName: string | null
+  actorRole: string | null
+  createdAt: string
+  before: Record<string, unknown> | null
+  after: Record<string, unknown>
+}
+
+export const changeHistoryQueryKey = (subject: ChangeHistorySubject) => ["finance", "change-history", subject] as const
+
+export async function fetchChangeHistory(subject: ChangeHistorySubject): Promise<ChangeHistoryEvent[]> {
+  const params = subject.subject === "tuition_plan"
+    ? { subject: subject.subject, level_id: subject.levelId, school_year_id: subject.schoolYearId }
+    : subject.subject === "payment_provider"
+      ? { subject: subject.subject, provider: subject.provider }
+      : subject.subject === "student"
+        ? { subject: subject.subject, student_id: subject.studentId, ...(subject.schoolYearId ? { school_year_id: subject.schoolYearId } : {}) }
+        : { subject: subject.subject }
+  const response = await apiClient.get<{ events: ChangeHistoryEvent[] }>("/finance/change-history", { params })
+  return response.data.events
 }

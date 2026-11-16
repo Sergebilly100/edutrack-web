@@ -1,8 +1,9 @@
 export const formatFcfa = (value: number): string =>
   `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} FCFA`
 
+/** Solde annuel : négatif seulement si l'encaissé dépasse le total dû (retour Serge du 14/11 : plus d'« Avance de »). */
 export const formatFcfaBalance = (value: number): string =>
-  value < 0 ? `Avance de ${formatFcfa(Math.abs(value))}` : formatFcfa(value)
+  value < 0 ? `Trop-perçu de ${formatFcfa(Math.abs(value))}` : formatFcfa(value)
 
 export const formatMillionsFcfa = (value: number): string =>
   `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value / 1_000_000)} M FCFA`

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
 import {
@@ -27,6 +28,7 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { endOfYearTourSteps } from "@/shared/lib/tour-steps"
 import { StudentsIcon } from "@/shared/components/icons"
 import { usePermissions } from "@/shared/hooks/usePermissions"
+import { cn } from "@/lib/utils"
 
 const DECISIONS_KEY = ["class-decisions", "list"] as const
 const NONE_LEVEL = "none"
@@ -74,16 +76,28 @@ function DecisionControls({
     ) : <span className="text-sm text-muted-foreground">À valider</span>
   }
 
+  const studentName = formatPersonName({ lastName: decision.studentLastName, firstName: decision.studentFirstName })
+  // Retour Serge (14/11) : le niveau suivant suit la décision (exclusion : aucun ; redoublement :
+  // niveau actuel ; admission : niveau déjà choisi, sinon à choisir), comme la décision automatique.
+  const chooseDecision = (value: ClassDecisionValue) => onChange({
+    finalDecision: value,
+    nextLevelId: value === "expelled"
+      ? null
+      : value === "repeat"
+        ? decision.currentLevelId
+        : draft.nextLevelId === decision.currentLevelId ? null : draft.nextLevelId,
+  })
+
   return (
     <div className="grid gap-2 sm:grid-cols-[minmax(150px,1fr)_minmax(150px,1fr)_auto]">
-      <Select value={draft.finalDecision} onValueChange={(value: ClassDecisionValue) => onChange({ ...draft, finalDecision: value })}>
-        <SelectTrigger className="min-h-12"><SelectValue placeholder="Décision finale" /></SelectTrigger>
+      <Select value={draft.finalDecision} onValueChange={chooseDecision}>
+        <SelectTrigger className="min-h-12" aria-label={`Décision finale de ${studentName}`}><SelectValue placeholder="Décision finale" /></SelectTrigger>
         <SelectContent>
           {Object.entries(decisionLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
         </SelectContent>
       </Select>
-      <Select value={draft.nextLevelId ?? NONE_LEVEL} onValueChange={(value) => onChange({ ...draft, nextLevelId: value === NONE_LEVEL ? null : value })}>
-        <SelectTrigger className="min-h-12"><SelectValue placeholder="Niveau suivant" /></SelectTrigger>
+      <Select value={draft.nextLevelId ?? NONE_LEVEL} disabled={draft.finalDecision === "expelled"} onValueChange={(value) => onChange({ ...draft, nextLevelId: value === NONE_LEVEL ? null : value })}>
+        <SelectTrigger className="min-h-12" aria-label={`Niveau suivant de ${studentName}`}><SelectValue placeholder="Niveau suivant" /></SelectTrigger>
         <SelectContent>
           <SelectItem value={NONE_LEVEL}>Aucun niveau suivant</SelectItem>
           {levels.map((level) => <SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>)}
@@ -94,6 +108,16 @@ function DecisionControls({
         {isPending ? "Validation…" : decision.finalDecision ? "Mettre à jour" : "Valider"}
       </Button>
     </div>
+  )
+}
+
+function DecisionStatus({ decision }: { decision: ClassDecision }) {
+  return decision.finalDecision ? (
+    <Badge variant="outline" className="shrink-0 border-green-200 bg-green-50 text-green-700">
+      Validée · {decisionLabels[decision.finalDecision]}
+    </Badge>
+  ) : (
+    <Badge variant="outline" className="shrink-0 border-amber-200 bg-amber-50 text-amber-800">À valider</Badge>
   )
 }
 
@@ -152,6 +176,7 @@ export default function ClassDecisionsPage() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [levelFilter, setLevelFilter] = useState(ALL_FILTER)
   const [classFilter, setClassFilter] = useState(ALL_FILTER)
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "validated">("all")
   const [bulkDraft, setBulkDraft] = useState<BulkDecisionDraft>(defaultBulkDecisionDraft)
   const [bulkPreview, setBulkPreview] = useState<BulkClassDecisionsPreview | null>(null)
   const [isConfigDialogOpen, setConfigDialogOpen] = useState(false)
@@ -232,6 +257,13 @@ export default function ClassDecisionsPage() {
     nextLevelId: decision.nextLevelId,
   }
   const classes = (query.data?.classes ?? []).filter((schoolClass) => levelFilter === ALL_FILTER || schoolClass.levelId === levelFilter)
+  // Retour Serge (14/11) : avancement visible et filtre « à valider » pour finir la campagne.
+  const allDecisions = query.data?.decisions ?? []
+  const validatedCount = allDecisions.filter((decision) => decision.finalDecision !== null).length
+  const missingAverageCount = allDecisions.filter((decision) => decision.finalDecision === null && (decision.generalAverage === null || decision.generalAverage === undefined)).length
+  const visibleDecisions = allDecisions.filter((decision) => statusFilter === "all"
+    || (statusFilter === "validated" ? decision.finalDecision !== null : decision.finalDecision === null))
+  const progress = allDecisions.length === 0 ? 0 : Math.round((validatedCount / allDecisions.length) * 100)
   useEffect(() => {
     if (classFilter !== ALL_FILTER && !classes.some((schoolClass) => schoolClass.id === classFilter)) {
       setClassFilter(ALL_FILTER)
@@ -273,6 +305,11 @@ export default function ClassDecisionsPage() {
       cell: ({ row }) => row.original.suggestedDecision
         ? <Badge variant="outline">{decisionLabels[row.original.suggestedDecision]}</Badge>
         : <span className="text-sm text-muted-foreground">Saisie manuelle</span>,
+    },
+    {
+      id: "status",
+      header: "Statut",
+      cell: ({ row }) => <DecisionStatus decision={row.original} />,
     },
     { id: "decision", header: "Décision finale", cell: ({ row }) => controls(row.original) },
   ]
@@ -383,6 +420,30 @@ export default function ClassDecisionsPage() {
               </Select>
             </div>
           </div>
+          {query.data && allDecisions.length > 0 ? (
+            <section aria-label="Avancement des décisions" className="space-y-3 rounded-lg border bg-card p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm font-medium">
+                  <span className="text-2xl font-semibold tabular-nums">{validatedCount}</span>
+                  <span className="text-muted-foreground"> / {allDecisions.length} décisions validées</span>
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {allDecisions.length - validatedCount} à valider
+                  {missingAverageCount > 0 ? ` · dont ${missingAverageCount} sans moyenne générale` : ""}
+                </p>
+              </div>
+              <Progress value={progress} aria-label={`Décisions validées : ${progress} %`} className="h-2" />
+              <div role="group" aria-label="Afficher" className="flex flex-wrap gap-2">
+                {([["all", "Tous"], ["pending", "À valider"], ["validated", "Validées"]] as const).map(([value, label]) => (
+                  <Button key={value} type="button" variant="outline" aria-pressed={statusFilter === value}
+                    className={cn("min-h-10 rounded-full", statusFilter === value && "border-primary bg-primary/10 text-primary")}
+                    onClick={() => setStatusFilter(value)}>
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </section>
+          ) : null}
           {canValidate ? (
             <div className="flex flex-wrap items-center gap-3">
               <Button
@@ -599,7 +660,7 @@ export default function ClassDecisionsPage() {
           <div data-tour="end-year-table">
           <DataTable
             columns={columns}
-            data={query.data?.decisions ?? []}
+            data={visibleDecisions}
             isLoading={query.isLoading}
             searchKey="student"
             searchPlaceholder="Rechercher un élève…"
@@ -613,9 +674,12 @@ export default function ClassDecisionsPage() {
             mobileCard={(decision) => (
               <div className="space-y-4 rounded-lg border bg-card p-4">
                 <div>
-                  <p className="font-medium">
-                    {formatPersonName({ lastName: decision.studentLastName, firstName: decision.studentFirstName })}
-                  </p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium">
+                      {formatPersonName({ lastName: decision.studentLastName, firstName: decision.studentFirstName })}
+                    </p>
+                    <DecisionStatus decision={decision} />
+                  </div>
                   <p className="text-sm text-muted-foreground">
                     {decision.className}, {decision.currentLevelName}
                   </p>

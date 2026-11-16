@@ -207,18 +207,23 @@ export default function ParentDashboardPage() {
     return `du ${formatShortDate(start.toISOString().slice(0, 10))} au ${formatShortDate(end.toISOString().slice(0, 10))}`
   }, [today])
 
-  // nombre de jours avant expiration de l'abonnement
-  const daysRemaining = subscriptionQuery.data?.subscription?.days_remaining ?? 999
+  const subscription = subscriptionQuery.data?.subscription ?? null
   const subscriptionOffer = subscriptionQuery.data?.offer
 
-  // Afficher une alerte si l'abonnement expire dans moins de 15 jours
+  // Revue du 14/11 : un abonnement échu n'est pas « bientôt expiré », il est expiré.
+  // Un abonnement annulé (remboursé) n'appelle pas de rappel.
   const subscriptionAlert =
-    daysRemaining <= 15
+    subscription?.status === "expired"
       ? {
-          type: daysRemaining <= 7 ? "error" : "warning",
-          message: `rendez vous à l'administration de l'école pour le renouvellement.`,
+          title: "Abonnement expiré",
+          message: "Vous ne recevez plus les alertes d'absence. Rendez-vous à l'administration de l'école pour le renouveler.",
         }
-      : null
+      : subscription?.status === "active" && subscription.days_remaining <= 15
+        ? {
+            title: "Abonnement bientôt expiré",
+            message: "Rendez-vous à l'administration de l'école pour le renouveler à son échéance.",
+          }
+        : null
 
   if (studentsQuery.isLoading) {
     return <Skeleton className="h-28 w-full rounded-xl" />
@@ -507,7 +512,7 @@ export default function ParentDashboardPage() {
               <Bell className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">Abonnement bientôt expiré</p>
+              <p className="text-sm font-semibold">{subscriptionAlert.title}</p>
               <p className="mt-1 text-xs leading-snug sm:text-sm">{subscriptionAlert.message}</p>
             </div>
             <Button

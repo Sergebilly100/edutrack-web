@@ -18,6 +18,8 @@ type StudentSearchProps = {
   disabled?: boolean
   placeholder?: string
   compact?: boolean
+  /** Élève choisi (ou Entrée sur un élève déjà choisi) : la saisie passe au champ suivant. */
+  onSelected?: (student: StudentItem) => void
 }
 
 const studentLabel = (student: StudentItem): string =>
@@ -32,6 +34,7 @@ export function StudentSearch({
   disabled,
   placeholder = "Nom ou matricule",
   compact = false,
+  onSelected,
 }: StudentSearchProps) {
   const listId = useId()
   const wrapperRef = useRef<HTMLDivElement>(null)
@@ -58,6 +61,7 @@ export function StudentSearch({
     setQuery(studentLabel(student))
     setOpen(false)
     setActiveIndex(0)
+    onSelected?.(student)
   }
 
   return (
@@ -95,6 +99,9 @@ export function StudentSearch({
           } else if (event.key === "Enter" && open && students[activeIndex]) {
             event.preventDefault()
             choose(students[activeIndex])
+          } else if (event.key === "Enter" && value) {
+            event.preventDefault()
+            onSelected?.(value)
           } else if (event.key === "Escape") {
             setOpen(false)
           }
@@ -107,6 +114,9 @@ export function StudentSearch({
           size="icon"
           className={cn("absolute right-0 top-1/2 -translate-y-1/2", compact ? "h-10 w-10" : "h-12 w-12")}
           aria-label="Effacer l’élève sélectionné"
+          // Hors de l'ordre de tabulation : Tab va directement de l'élève au montant
+          // (modifier le texte du champ efface aussi l'élève choisi).
+          tabIndex={-1}
           onClick={() => {
             onChange(null)
             setQuery("")

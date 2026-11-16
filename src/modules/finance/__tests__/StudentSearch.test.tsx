@@ -26,4 +26,20 @@ describe("StudentSearch financial dossiers", () => {
     expect(await screen.findByText("Réinscription bloquée · dette 2025-2026")).toBeInTheDocument()
     expect(mocks.listCashierCandidates).toHaveBeenCalledWith({ schoolYearId: "year-current", search: "Koné Aya", limit: 8, isActive: true })
   })
+
+  it("retour Serge (14/11) : signale le choix pour passer au montant, et Entrée sur un élève déjà choisi aussi", async () => {
+    const student = { id: "student-current", firstName: "Jean", lastName: "Recette", matricule: "NEW-001", classId: "class-current", className: "6ème A" }
+    mocks.listFinancialProfiles.mockResolvedValue({ data: [student] })
+    const onSelected = vi.fn()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { rerender } = render(<QueryClientProvider client={client}><StudentSearch schoolYearId="year-current" value={null} onChange={vi.fn()} onSelected={onSelected} /></QueryClientProvider>)
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Jean" } })
+    fireEvent.click(await screen.findByRole("option", { name: /RECETTE Jean/ }))
+    expect(onSelected).toHaveBeenCalledWith(student)
+
+    rerender(<QueryClientProvider client={client}><StudentSearch schoolYearId="year-current" value={student} onChange={vi.fn()} onSelected={onSelected} /></QueryClientProvider>)
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" })
+    expect(onSelected).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole("button", { name: "Effacer l’élève sélectionné" })).toHaveAttribute("tabindex", "-1")
+  })
 })

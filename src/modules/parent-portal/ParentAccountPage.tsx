@@ -26,6 +26,14 @@ const subscriptionStatusLabel = {
   cancelled: "Annulé",
 }
 
+/** « Actif jusqu'au 12 déc. », « Expiré le 12 déc. », « Annulé ». */
+const subscriptionPeriodLabel = (status: keyof typeof subscriptionStatusLabel, endsAt: string) =>
+  status === "active"
+    ? `Actif jusqu'au ${formatShortDate(endsAt)}`
+    : status === "expired"
+      ? `Expiré le ${formatShortDate(endsAt)}`
+      : subscriptionStatusLabel[status]
+
 export default function ParentAccountPage() {
   const { toast } = useToast()
   const parentUser = useParentAuthStore((state) => state.user)
@@ -100,37 +108,55 @@ export default function ParentAccountPage() {
               <AlertDescription>Impossible de charger l'abonnement.</AlertDescription>
             </Alert>
           ) : null}
-          {!subscriptionQuery.isError && subscriptionQuery.data?.subscription && (
-            <div
-              className={cn(
-                "rounded-lg border p-3",
-                subscriptionQuery.data.subscription.days_remaining <= 7
-                  ? "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/30"
-                  : subscriptionQuery.data.subscription.days_remaining <= 30
-                    ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
-                  : "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
-              )}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground" data-tour="parent-account-subscription">Abonnement</p>
-                  <p className="mt-1 text-sm font-semibold">
-                    {subscriptionStatusLabel[subscriptionQuery.data.subscription.status]} jusqu'au {formatShortDate(subscriptionQuery.data.subscription.ends_at)}
+          {!subscriptionQuery.isError && subscriptionQuery.data?.subscription ? (() => {
+            const subscription = subscriptionQuery.data.subscription
+            const children = subscriptionQuery.data.children ?? []
+            const isActive = subscription.status === "active"
+            const tone = !isActive || subscription.days_remaining <= 7
+              ? "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/30"
+              : subscription.days_remaining <= 30
+                ? "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30"
+                : "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
+            return (
+              <div className={cn("rounded-lg border p-3", tone)}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-muted-foreground" data-tour="parent-account-subscription">Abonnement</p>
+                    <p className="mt-1 text-sm font-semibold">
+                      {subscriptionPeriodLabel(subscription.status, subscription.ends_at)}
+                    </p>
+                  </div>
+                  <CreditCard className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </div>
+                {isActive ? (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {subscription.days_remaining} jour(s) restant(s) - {formatFcfa(subscription.monthly_amount_fcfa)} FCFA / mois
+                    {subscription.student_count > 1 ? ` pour ${subscription.student_count} enfants` : ""}
                   </p>
-                </div>
-                <CreditCard className="h-4 w-4 shrink-0 text-muted-foreground" />
+                ) : null}
+                {children.length > 1 ? (
+                  <ul className="mt-3 space-y-1 text-xs" aria-label="Abonnement par enfant">
+                    {children.map((child) => (
+                      <li key={child.student_id} className="flex items-center justify-between gap-3">
+                        <span className="min-w-0 truncate font-medium">{child.student_name}</span>
+                        <span className="shrink-0 text-muted-foreground">{subscriptionPeriodLabel(child.status, child.ends_at)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {!isActive || subscription.days_remaining <= 30 ? (
+                  <div className="mt-3 flex items-start gap-2 rounded-md bg-background/70 p-2 text-xs">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <p>
+                      {isActive
+                        ? "Rendez-vous à l'administration de l'école pour le renouveler à son échéance."
+                        : "Vous ne recevez plus les alertes d'absence. Rendez-vous à l'administration de l'école pour renouveler l'abonnement."}
+                    </p>
+                  </div>
+                ) : null}
               </div>
-              <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
-                <p>{subscriptionQuery.data.subscription.days_remaining} jour(s) restant(s) - {formatFcfa(subscriptionQuery.data.subscription.monthly_amount_fcfa)} FCFA / mois</p>
-              </div>
-              {subscriptionQuery.data.subscription.days_remaining <= 30 ? (
-                <div className="mt-3 flex items-start gap-2 rounded-md bg-background/70 p-2 text-xs">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <p>rendez vous à l'administration de l'école pour renouveler votre abonnement.</p>
-                </div>
-              ) : null}
-            </div>
-          )}
+            )
+          })() : null}
           {!subscriptionQuery.isError && subscriptionQuery.data?.subscription === null && subscriptionQuery.data.offer.available && subscriptionQuery.data.offer.unit_price_fcfa ? (
             <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
               <p className="font-semibold">Alertes d&apos;absence en temps réel</p>

@@ -15,6 +15,8 @@ import { decideConductGrade, fetchConductDecisionStudents, fetchConductOverview,
 
 import { PageHeader } from "@/shared/components/PageHeader"
 
+const formatNote = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
+
 export default function ConductDecisionWorkspace() {
   const role = useAuthStore((state) => state.user?.role)
   const [params, setParams] = useSearchParams()
@@ -24,6 +26,7 @@ export default function ConductDecisionWorkspace() {
   const periodId = params.get("gradingPeriodId") ?? ""
   const [studentId, setStudentId] = useState("")
   const [note, setNote] = useState("")
+  const [justSaved, setJustSaved] = useState(false)
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const workspaceQuery = useQuery({
@@ -53,8 +56,10 @@ export default function ConductDecisionWorkspace() {
         queryClient.invalidateQueries({ queryKey: ["conduct-overview", studentId, periodId] }),
         queryClient.invalidateQueries({ queryKey: ["conduct", "decision-workspace"] }),
         queryClient.invalidateQueries({ queryKey: ["conduct", "teacher-actions"] }),
+        queryClient.invalidateQueries({ queryKey: ["conduct", "decision-students", classId, periodId] }),
       ])
       setNote("")
+      setJustSaved(true)
       toast({ title: "Note de conduite arrêtée" })
     },
     onError: (error) => toast({ title: "Décision impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
@@ -73,6 +78,13 @@ export default function ConductDecisionWorkspace() {
   const parsedNote = Number(note.replace(",", "."))
   const canSave = Boolean(workspaceQuery.isSuccess && !workspaceQuery.isFetching && currentScope?.reviewOpen && !currentScope.isClosed && studentId && note !== "" && Number.isFinite(parsedNote) && parsedNote >= 0 && parsedNote <= 20)
   const overview = overviewQuery.data
+  // Raccourci : moyenne des avis reçus, arrondie au demi-point comme la saisie.
+  const submittedNotes = (overview?.teacherInputs ?? []).filter((input) => input.isSubmitted && typeof input.note === "number").map((input) => input.note as number)
+  const inputsAverage = submittedNotes.length ? Math.round((submittedNotes.reduce((sum, value) => sum + value, 0) / submittedNotes.length) * 2) / 2 : null
+  const roster = rosterQuery.data?.students ?? []
+  const currentIndex = roster.findIndex((student) => student.id === studentId)
+  const nextPendingStudent = [...roster.slice(currentIndex + 1), ...roster.slice(0, Math.max(0, currentIndex))]
+    .find((student) => typeof student.finalNote !== "number" && student.id !== studentId)
 
   return <div className="min-w-0 space-y-4">
     <PageHeader title="Conduite" subtitle="Décisions des classes qui vous sont confiées." />
@@ -91,7 +103,82 @@ export default function ConductDecisionWorkspace() {
         {rosterQuery.isLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des élèves…</p> : null}
         {rosterQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les élèves confirmés.</AlertDescription></Alert> : null}
         {rosterQuery.isSuccess && rosterQuery.data.students.length === 0 ? <EmptyState title="Aucun élève confirmé" description="Aucune décision à prendre pour cette classe." /> : null}
-        {rosterQuery.data?.students.length ? <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"><div className="max-h-[28rem] overflow-y-auto rounded-lg border bg-card" aria-label="Élèves de la classe">{rosterQuery.data.students.map((student) => <Button key={student.id} type="button" variant={studentId === student.id ? "secondary" : "ghost"} className="min-h-12 w-full justify-start rounded-none border-b text-left last:border-b-0" onClick={() => { setStudentId(student.id); setNote("") }}>{student.fullName}</Button>)}</div><section aria-label="Dossier de conduite" className="min-w-0 space-y-4 rounded-lg border bg-card p-4">{!studentId ? <p className="text-sm text-muted-foreground">Choisissez un élève pour consulter les avis et arrêter sa note.</p> : overviewQuery.isLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement du dossier…</p> : overviewQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger ce dossier.</AlertDescription></Alert> : overview ? <><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{overview.student.fullName}</h2><Badge variant="outline">{overview.finalGrade ? `${overview.finalGrade.note}/20 arrêtée` : "À décider"}</Badge></div><p className="text-sm text-muted-foreground">{overview.inputSummary.submittedCount}/{overview.inputSummary.expectedCount} avis de professeurs reçus. Les avis manquants ne bloquent pas la décision.</p>{overview.teacherInputs.length ? <ul className="divide-y rounded-lg border">{overview.teacherInputs.map((input) => <li key={input.teacherId} className="p-3 text-sm"><strong>{input.teacherName}</strong> : {input.isSubmitted ? `${input.note}/20` : "Avis manquant"}{input.observation ? <p className="mt-1 text-muted-foreground">{input.observation}</p> : null}</li>)}</ul> : <EmptyState title="Aucun avis reçu" description="Vous pouvez arrêter la note finale." />}{overview.spontaneousEvaluations.length ? <ul className="space-y-1 text-sm">{overview.spontaneousEvaluations.map((item) => <li key={item.id}>{item.comment ?? item.label}</li>)}</ul> : null}<div className="flex flex-wrap items-end gap-3"><div className="space-y-2"><Label htmlFor="conduct-final-note">Note finale / 20</Label><Input id="conduct-final-note" type="number" min={0} max={20} step={0.5} className="w-28 mt-5" value={note} onChange={(event) => setNote(event.target.value)} disabled={currentScope.isClosed || !currentScope.reviewOpen} /></div><Button type="button" className="min-h-10" onClick={() => saveMutation.mutate()} disabled={!canSave || saveMutation.isPending}>{saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Arrêter la note</Button></div></> : null}</section></div> : null}
+        {rosterQuery.data?.students.length ? (
+          <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+            {/* Retour Serge (14/11) : la liste dit qui est déjà décidé, sans ouvrir chaque dossier. */}
+            <div className="max-h-[28rem] overflow-y-auto rounded-lg border bg-card" aria-label="Élèves de la classe">
+              {rosterQuery.data.students.map((student) => {
+                const statusId = `conduct-student-status-${student.id}`
+                const decided = typeof student.finalNote === "number"
+                return (
+                  <Button
+                    key={student.id}
+                    type="button"
+                    variant={studentId === student.id ? "secondary" : "ghost"}
+                    aria-label={student.fullName}
+                    aria-describedby={statusId}
+                    aria-current={studentId === student.id ? "true" : undefined}
+                    className="min-h-12 w-full justify-between gap-3 rounded-none border-b text-left last:border-b-0"
+                    onClick={() => { setStudentId(student.id); setNote(""); setJustSaved(false) }}
+                  >
+                    <span className="min-w-0 truncate">{student.fullName}</span>
+                    <span id={statusId} className={decided ? "shrink-0 text-xs font-medium tabular-nums text-emerald-700 dark:text-emerald-400" : "shrink-0 text-xs text-muted-foreground"}>
+                      {decided ? `${formatNote(student.finalNote as number)}/20` : "À décider"}
+                    </span>
+                  </Button>
+                )
+              })}
+            </div>
+            <section aria-label="Dossier de conduite" className="min-w-0 space-y-4 rounded-lg border bg-card p-4">
+              {!studentId ? (
+                <p className="text-sm text-muted-foreground">Choisissez un élève pour consulter les avis et arrêter sa note.</p>
+              ) : overviewQuery.isLoading ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement du dossier…</p>
+              ) : overviewQuery.isError ? (
+                <Alert variant="destructive"><AlertDescription>Impossible de charger ce dossier.</AlertDescription></Alert>
+              ) : overview ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-semibold">{overview.student.fullName}</h2>
+                    <Badge variant="outline">{overview.finalGrade ? `${overview.finalGrade.note}/20 arrêtée` : "À décider"}</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">{overview.inputSummary.submittedCount}/{overview.inputSummary.expectedCount} avis de professeurs reçus. Les avis manquants ne bloquent pas la décision.</p>
+                  {overview.teacherInputs.length ? (
+                    <ul className="divide-y rounded-lg border">
+                      {overview.teacherInputs.map((input) => (
+                        <li key={input.teacherId} className="p-3 text-sm">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <strong className="min-w-0 truncate">{input.teacherName}</strong>
+                            <span className={input.isSubmitted ? "shrink-0 tabular-nums" : "shrink-0 text-muted-foreground"}>{input.isSubmitted ? `${input.note}/20` : "Avis manquant"}</span>
+                          </div>
+                          {input.observation ? <p className="mt-1 text-muted-foreground">{input.observation}</p> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <EmptyState title="Aucun avis reçu" description="Vous pouvez arrêter la note finale." />}
+                  {overview.spontaneousEvaluations.length ? <ul className="space-y-1 text-sm">{overview.spontaneousEvaluations.map((item) => <li key={item.id}>{item.comment ?? item.label}</li>)}</ul> : null}
+                  <div className="space-y-2 border-t pt-4">
+                    <Label htmlFor="conduct-final-note">Note finale / 20</Label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Input id="conduct-final-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-12 w-28" value={note} onChange={(event) => { setNote(event.target.value); setJustSaved(false) }} disabled={currentScope.isClosed || !currentScope.reviewOpen} />
+                      <Button type="button" className="min-h-12" onClick={() => saveMutation.mutate()} disabled={!canSave || saveMutation.isPending}>{saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Arrêter la note</Button>
+                      {inputsAverage !== null && !currentScope.isClosed && currentScope.reviewOpen ? (
+                        <Button type="button" variant="ghost" className="min-h-12" onClick={() => { setNote(String(inputsAverage)); setJustSaved(false) }}>
+                          Reprendre la moyenne des avis ({formatNote(inputsAverage)}/20)
+                        </Button>
+                      ) : null}
+                    </div>
+                    {justSaved && nextPendingStudent ? (
+                      <Button type="button" variant="outline" className="min-h-12" onClick={() => { setStudentId(nextPendingStudent.id); setNote(""); setJustSaved(false) }}>
+                        Élève suivant à décider : {nextPendingStudent.fullName}
+                      </Button>
+                    ) : null}
+                  </div>
+                </>
+              ) : null}
+            </section>
+          </div>
+        ) : null}
       </>}
     </> : null}
   </div>

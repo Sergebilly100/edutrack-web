@@ -29,7 +29,8 @@ import { formatPaymentMoment, formatReceiptNumber } from "@/shared/utils/receipt
 import { AgingStudentsDialog } from "./AgingStudentsDialog"
 import {
   calculateFinancialBalances,
-  calculateToDateBalance,
+  overdueToDateAmount,
+  toDateRecoveryRate,
   PAYMENT_METHOD_COLORS,
   recoveryProgressValue,
   recoveryRatePercent,
@@ -110,8 +111,9 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
     expectedToDate,
     collected: totalPaid,
     annualTotalDue,
+    remainingToCollect: school?.remaining_to_collect,
   })
-  const dateRate = recoveryRatePercent(expectedToDate, totalPaid)
+  const dateRate = toDateRecoveryRate(expectedToDate, balances.overdueToDate)
   const annualRate = recoveryRatePercent(annualTotalDue, totalPaid)
   const levels = summaryQuery.data?.levels ?? []
 
@@ -140,14 +142,23 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
               </div>
               <div className="space-y-2">
                 <AmountLine label="Attendu à date" value={formatFcfa(expectedToDate)} />
-                <AmountLine label="Encaissé" value={formatFcfa(totalPaid)} signe="-" />
+                <AmountLine
+                  label={balances.advancePaid > 0 ? "Encaissé sur ces échéances" : "Encaissé"}
+                  value={formatFcfa(balances.collectedOnDue)}
+                  signe="-"
+                />
                 <AmountLine
                   label="Impayé à date"
-                  value={formatFcfaBalance(balances.overdueToDate)}
+                  value={formatFcfa(balances.overdueToDate)}
                   emphasis
-                  emphasisColor="text-red-700"
+                  emphasisColor={balances.overdueToDate > 0 ? "text-red-700" : undefined}
                   signe="="
                 />
+                {balances.advancePaid > 0 ? (
+                  <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
+                    Versements anticipés sur les échéances à venir : {formatFcfa(balances.advancePaid)}, comptés dans l’encaissé de l’année.
+                  </p>
+                ) : null}
               </div>
             </section>
 
@@ -175,7 +186,7 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
                   signe="="
                 />
                 <p className="pt-1 text-xs leading-relaxed text-muted-foreground">
-                  Dont impayé à date {formatFcfaBalance(balances.overdueToDate)} + à venir{" "}
+                  Dont impayé à date {formatFcfa(balances.overdueToDate)} + à venir{" "}
                   {formatFcfaBalance(balances.upcomingDue)}
                 </p>
               </div>
@@ -605,8 +616,8 @@ function LevelRecovery({
   const [openLevelId, setOpenLevelId] = useState<string | null>(null)
   const rankedLevels = useMemo(
     () => [...levels].sort((a, b) => {
-      const balanceA = calculateToDateBalance(a.total_expected_to_date, a.total_paid)
-      const balanceB = calculateToDateBalance(b.total_expected_to_date, b.total_paid)
+      const balanceA = overdueToDateAmount(a.total_expected_to_date, a.total_paid, a.remaining_to_collect)
+      const balanceB = overdueToDateAmount(b.total_expected_to_date, b.total_paid, b.remaining_to_collect)
       return b.students_late_count - a.students_late_count || balanceB - balanceA
     }),
     [levels],
@@ -636,8 +647,8 @@ function LevelRecovery({
       <CardContent className="space-y-2">
         {rankedLevels.map((level) => {
           const isOpen = openLevelId === level.level_id
-          const rate = recoveryRatePercent(level.total_expected_to_date, level.total_paid)
-          const balance = calculateToDateBalance(level.total_expected_to_date, level.total_paid)
+          const balance = overdueToDateAmount(level.total_expected_to_date, level.total_paid, level.remaining_to_collect)
+          const rate = toDateRecoveryRate(level.total_expected_to_date, balance)
           const tone = recoveryToneClasses[recoveryTone(rate)]
           const levelClasses = classes.filter((item) => item.level_id === level.level_id)
 
@@ -670,7 +681,7 @@ function LevelRecovery({
                   </span>
                   <span className="flex items-center justify-between gap-3 sm:justify-end">
                     <Badge variant="outline" className={tone.badge}>
-                      {formatFcfaBalance(balance)} impayés à date
+                      {formatFcfa(balance)} impayés à date
                     </Badge>
                     {isOpen
                       ? <ChevronDown className="h-5 w-5 text-muted-foreground" />
@@ -697,8 +708,8 @@ function LevelClasses({ classes }: { classes: ClassFinancialSummaryRow[] }) {
     <div className="space-y-2 border-t bg-muted/20 p-3">
       {classes.map((item) => {
         const isOpen = openClassId === item.class_id
-        const rate = recoveryRatePercent(item.total_expected_to_date, item.total_paid)
-        const balance = calculateToDateBalance(item.total_expected_to_date, item.total_paid)
+        const balance = overdueToDateAmount(item.total_expected_to_date, item.total_paid, item.remaining_to_collect)
+        const rate = toDateRecoveryRate(item.total_expected_to_date, balance)
         const tone = recoveryToneClasses[recoveryTone(rate)]
 
         return (
@@ -714,7 +725,7 @@ function LevelClasses({ classes }: { classes: ClassFinancialSummaryRow[] }) {
                 <span className="min-w-0 truncate font-medium">{item.class_name}</span>
                 <span className="text-xs font-medium">{rate} % à date</span>
                 <span className={`text-xs font-medium tabular-nums ${tone.text}`}>
-                  · {formatFcfaBalance(balance)} impayés
+                  · {formatFcfa(balance)} impayés
                 </span>
               </span>
               {isOpen
@@ -765,7 +776,7 @@ function ClassStudentsDrillDown({ classId }: { classId: string }) {
         </TableHeader>
         <TableBody>
           {(studentsQuery.data ?? []).map((student: ClassStudentStatusRow) => {
-            const overdue = Number(student.total_expected_to_date) - Number(student.total_paid)
+            const overdue = overdueToDateAmount(student.total_expected_to_date, student.total_paid)
             return (
               <TableRow key={student.student_id}>
                 <TableCell>
@@ -784,7 +795,7 @@ function ClassStudentsDrillDown({ classId }: { classId: string }) {
                       : `Retard${student.days_late !== null ? ` · ${student.days_late} jour(s)` : ""}`}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right font-medium tabular-nums">{formatFcfaBalance(overdue)}</TableCell>
+                <TableCell className="text-right font-medium tabular-nums">{formatFcfa(overdue)}</TableCell>
               </TableRow>
             )
           })}

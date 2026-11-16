@@ -47,8 +47,21 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
   const { toast } = useToast()
   const [method, setMethod] = useState<PaymentMethod>("cash")
   const [rows, setRows] = useState<EntryRow[]>(() => [{ ...newRow(), student: initialStudent }])
-  const inputRefs = useRef(new Map<string, HTMLInputElement>())
+  // Tableau (bureau) et cartes (téléphone) sont rendus tous les deux : on focalise
+  // le champ visible. Retour Serge (14/11) : passer d'un champ à l'autre sans souris.
+  const fieldRefs = useRef(new Map<string, HTMLInputElement>())
   const pendingRowIds = useRef(new Set<string>())
+  const fieldRef = (rowId: string, field: "student" | "amount", layout: "table" | "card") => (element: HTMLInputElement | null) => {
+    const key = `${rowId}:${field}:${layout}`
+    if (element) fieldRefs.current.set(key, element)
+    else fieldRefs.current.delete(key)
+  }
+  const focusField = (rowId: string, field: "student" | "amount") => requestAnimationFrame(() => {
+    const candidates = (["table", "card"] as const).map((layout) => fieldRefs.current.get(`${rowId}:${field}:${layout}`))
+    const visible = candidates.find((element) => element && element.offsetParent !== null) ?? candidates.find(Boolean)
+    visible?.focus()
+    if (field === "amount") visible?.select()
+  })
 
   const savedRows = rows.filter((row) => row.status === "saved")
   const savedTotal = useMemo(
@@ -81,7 +94,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
     }
   }
 
-  const focusRow = (id: string) => requestAnimationFrame(() => inputRefs.current.get(id)?.focus())
+  const focusRow = (id: string) => focusField(id, "student")
 
   const addRowAfter = (id?: string) => {
     const created = newRow()
@@ -98,6 +111,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
     const amount = Number(row.amount)
     if (!row.student || !Number.isFinite(amount) || amount <= 0) {
       updateRow(row.id, { status: "error", error: "Sélectionnez un élève et saisissez un montant positif." })
+      focusField(row.id, row.student ? "amount" : "student")
       return
     }
     if (row.student.blockedReEnrollment) {
@@ -107,6 +121,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
       }
       if (row.debtRemainingDue <= 0 || amount > row.debtRemainingDue) {
         updateRow(row.id, { status: "error", error: `Le montant doit être au plus égal au solde de ${formatFcfa(row.debtRemainingDue)}.` })
+        focusField(row.id, "amount")
         return
       }
     }
@@ -140,6 +155,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
         status: "error",
         error: error instanceof Error ? error.message : "Le paiement n’a pas pu être enregistré.",
       })
+      focusField(row.id, "amount")
     } finally {
       pendingRowIds.current.delete(row.id)
     }
@@ -218,19 +234,19 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
                     compact
                     value={row.student}
                     disabled={row.status === "saving" || row.status === "saved"}
-                    inputRef={(element) => {
-                      if (element) inputRefs.current.set(row.id, element)
-                      else inputRefs.current.delete(row.id)
-                    }}
+                    inputRef={fieldRef(row.id, "student", "table")}
                     onChange={(student) => { void selectStudent(row.id, student) }}
+                    onSelected={() => focusField(row.id, "amount")}
                   />
                   {row.student?.blockedReEnrollment ? <p className="mt-1 text-xs text-amber-700">Dette {row.student.paymentSchoolYearLabel ?? "antérieure"} · {row.debtLoading ? "Vérification du solde…" : row.debtRemainingDue === undefined ? "Solde indisponible" : `Reste à régler : ${formatFcfa(row.debtRemainingDue)}`}</p> : null}
                   {row.error ? <p className="mt-1 text-xs text-red-600">{row.error}</p> : null}
                 </TableCell>
                 <TableCell>
                   <Input
+                    ref={fieldRef(row.id, "amount", "table")}
                     aria-label={`Montant ligne ${index + 1}`}
                     inputMode="numeric"
+                    enterKeyHint="done"
                     className="h-10 tabular-nums"
                     placeholder="Ex. 25 000"
                     value={row.amount}
@@ -267,11 +283,11 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
         {rows.map((row, index) => (
           <div key={row.id} className="space-y-3 rounded-lg border bg-card p-4 shadow-sm">
             <div className="flex items-center justify-between"><span className="text-sm font-medium">Paiement {index + 1}</span>{rowStatus(row)}</div>
-            <StudentSearch schoolYearId={schoolYearId} includeBlockedReEnrollments value={row.student} disabled={row.status === "saving" || row.status === "saved"} onChange={(student) => { void selectStudent(row.id, student) }} />
+            <StudentSearch schoolYearId={schoolYearId} includeBlockedReEnrollments value={row.student} disabled={row.status === "saving" || row.status === "saved"} inputRef={fieldRef(row.id, "student", "card")} onChange={(student) => { void selectStudent(row.id, student) }} onSelected={() => focusField(row.id, "amount")} />
             {row.student?.blockedReEnrollment ? <p className="text-xs text-amber-700">Dette {row.student.paymentSchoolYearLabel ?? "antérieure"} · {row.debtLoading ? "Vérification du solde…" : row.debtRemainingDue === undefined ? "Solde indisponible" : `Reste à régler : ${formatFcfa(row.debtRemainingDue)}`}</p> : null}
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label htmlFor={`amount-${row.id}`}>Montant</Label><Input id={`amount-${row.id}`} inputMode="numeric" value={row.amount} disabled={row.status === "saving" || row.status === "saved"} onChange={(event) => updateRow(row.id, { amount: event.target.value.replace(/\D/g, ""), status: "draft", error: undefined })} /></div>
-              <div className="space-y-1.5"><Label htmlFor={`reference-${row.id}`}>Référence</Label><Input id={`reference-${row.id}`} value={row.reference} disabled={row.status === "saving" || row.status === "saved"} onChange={(event) => updateRow(row.id, { reference: event.target.value, status: "draft" })} /></div>
+              <div className="space-y-1.5"><Label htmlFor={`amount-${row.id}`}>Montant</Label><Input ref={fieldRef(row.id, "amount", "card")} id={`amount-${row.id}`} inputMode="numeric" enterKeyHint="done" value={row.amount} disabled={row.status === "saving" || row.status === "saved"} onChange={(event) => updateRow(row.id, { amount: event.target.value.replace(/\D/g, ""), status: "draft", error: undefined })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveRow(row) } }} /></div>
+              <div className="space-y-1.5"><Label htmlFor={`reference-${row.id}`}>Référence</Label><Input id={`reference-${row.id}`} enterKeyHint="done" value={row.reference} disabled={row.status === "saving" || row.status === "saved"} onChange={(event) => updateRow(row.id, { reference: event.target.value, status: "draft" })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveRow(row) } }} /></div>
             </div>
             {row.error ? <p className="text-sm text-red-600">{row.error}</p> : null}
             {row.status === "saved" ? <div className="flex min-h-12 items-center gap-2 text-sm font-medium text-green-700"><CheckCircle2 className="h-4 w-4" />Paiement enregistré</div> : <Button type="button" className="min-h-12 w-full" disabled={row.status === "saving"} onClick={() => void saveRow(row)}>{row.status === "saving" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Enregistrer et continuer</Button>}

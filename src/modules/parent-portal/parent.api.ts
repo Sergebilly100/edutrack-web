@@ -100,8 +100,18 @@ export type ParentSubscriptionStatus = {
   auto_renew_alert: boolean
 }
 
+/** Statut par enfant : une ligne d'abonnement par enfant (revue Alertes Parents, 14/11). */
+export type ParentChildSubscription = {
+  student_id: string
+  student_name: string
+  status: "active" | "expired" | "cancelled"
+  ends_at: string
+  days_remaining: number
+}
+
 export type ParentSubscriptionStatusResponse = {
   subscription: ParentSubscriptionStatus | null
+  children?: ParentChildSubscription[]
   offer: {
     available: boolean
     unit_price_fcfa: number | null

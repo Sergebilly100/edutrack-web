@@ -18,7 +18,8 @@ import { dashboardStatsQuery, financialSummaryQuery } from "@/modules/dashboard/
 import type { fetchFinancialSummary } from "@/modules/finance/finance.api"
 import {
   calculateAnnualRemainingBalance,
-  calculateToDateBalance,
+  overdueToDateAmount,
+  toDateRecoveryRate,
   parseFinancialAmount,
   recoveryProgressValue,
   recoveryRatePercent,
@@ -488,14 +489,15 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
   const expectedToDate = parseFinancialAmount(summary?.total_expected_to_date)
   const collected = parseFinancialAmount(summary?.total_paid)
   const annualTotalDue = parseFinancialAmount(summary?.annual_total_due)
+  // Même base que la vue financière : impayé par élève fourni par l'API, jamais négatif.
   const overdueToDate = expectedToDate !== null && collected !== null
-    ? calculateToDateBalance(expectedToDate, collected)
+    ? overdueToDateAmount(expectedToDate, collected, parseFinancialAmount(summary?.remaining_to_collect))
     : null
   const annualRemaining = annualTotalDue !== null && collected !== null
     ? calculateAnnualRemainingBalance(annualTotalDue, collected)
     : null
-  const dateRate = expectedToDate !== null && collected !== null
-    ? recoveryRatePercent(expectedToDate, collected)
+  const dateRate = expectedToDate !== null && overdueToDate !== null
+    ? toDateRecoveryRate(expectedToDate, overdueToDate)
     : null
 
   return (
@@ -516,7 +518,7 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
           <div className="space-y-4">
             <div className="grid grid-cols-1 divide-y rounded-lg border bg-muted/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <Metric label="Recouvrement à date" value={dateRate === null ? "Indisponible" : formatRate(dateRate)} />
-              <Metric label="Impayé à date" value={overdueToDate === null ? "Indisponible" : formatFcfaBalance(overdueToDate)} />
+              <Metric label="Impayé à date" value={overdueToDate === null ? "Indisponible" : formatFcfa(overdueToDate)} />
               <Metric label="Solde annuel restant" value={annualRemaining === null ? "Indisponible" : formatFcfaBalance(annualRemaining)} />
             </div>
             {annualRemaining === null ? (
@@ -539,11 +541,11 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
                     {levels.slice(0, 4).map((level) => {
                       const levelExpected = parseFinancialAmount(level.total_expected_to_date)
                       const levelCollected = parseFinancialAmount(level.total_paid)
-                      const rate = levelExpected !== null && levelCollected !== null
-                        ? recoveryRatePercent(levelExpected, levelCollected)
-                        : null
                       const levelOverdue = levelExpected !== null && levelCollected !== null
-                        ? calculateToDateBalance(levelExpected, levelCollected)
+                        ? overdueToDateAmount(levelExpected, levelCollected, parseFinancialAmount(level.remaining_to_collect))
+                        : null
+                      const rate = levelExpected !== null && levelOverdue !== null
+                        ? toDateRecoveryRate(levelExpected, levelOverdue)
                         : null
                       const overdueClassName = rate === null
                         ? "text-muted-foreground"
@@ -566,7 +568,7 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
                             </div>
                           </TableCell>
                           <TableCell className={`text-right font-medium tabular-nums ${overdueClassName}`}>
-                            {levelOverdue === null ? "Indisponible" : formatFcfaBalance(levelOverdue)}
+                            {levelOverdue === null ? "Indisponible" : formatFcfa(levelOverdue)}
                           </TableCell>
                           <TableCell className="text-right">
                             <Badge

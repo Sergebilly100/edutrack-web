@@ -328,6 +328,7 @@ export default function TeacherSchedulePage() {
           open={Boolean(activeSlot)}
           slot={activeSlot}
           editRollCall={editingRollCall}
+          attendance={attendanceBySchedule.get(activeSlot.id)}
           onClose={() => { setActiveSlot(null); setEditingRollCall(false) }}
         />
       ) : null}

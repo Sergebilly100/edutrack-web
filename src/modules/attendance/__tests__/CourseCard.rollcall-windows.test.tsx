@@ -6,15 +6,18 @@ import CourseCard from "@/modules/attendance/components/CourseCard"
 import type { ScheduleSlot, TeacherAttendance } from "@/modules/attendance/attendance.api"
 
 let flowState: string | null = null
+let locallyClosed = false
 const markReadyToFinishWithoutRollCall = vi.fn()
 
 vi.mock("@/shared/store/rollCall.store", () => ({
   useRollCallStore: (selector: (state: {
     getFlowState: () => string | null
+    isClosed: () => boolean
     markReadyToFinishWithoutRollCall: typeof markReadyToFinishWithoutRollCall
   }) => unknown) =>
     selector({
       getFlowState: () => flowState,
+      isClosed: () => locallyClosed,
       markReadyToFinishWithoutRollCall,
     }),
 }))
@@ -63,6 +66,7 @@ describe("CourseCard rollcall windows", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     flowState = "rollcall_pending"
+    locallyClosed = false
     markReadyToFinishWithoutRollCall.mockClear()
   })
 
@@ -186,5 +190,16 @@ describe("CourseCard rollcall windows", () => {
     expect(screen.queryByRole("button", { name: "Note spontanée" })).not.toBeInTheDocument()
     rerender(<MemoryRouter><CourseCard slot={{ ...slot, date: undefined }} onStartCourse={vi.fn()} onAddSpontaneousGrade={vi.fn()} /></MemoryRouter>)
     expect(screen.queryByRole("button", { name: "Note spontanée" })).not.toBeInTheDocument()
+  })
+
+  it("retour terrain : n'affiche plus « Terminer le cours » une fois le cours clôturé localement", () => {
+    vi.setSystemTime(new Date("2026-06-09T08:59:00"))
+    flowState = null
+    renderCard({ student_rollcall_done: true, checked_out_at: null })
+    expect(screen.getByTestId("teacher-finish-course-schedule-1")).toBeInTheDocument()
+
+    locallyClosed = true
+    renderCard({ student_rollcall_done: true, checked_out_at: null })
+    expect(screen.getAllByTestId(/teacher-finish-course-schedule-1/)).toHaveLength(1)
   })
 })

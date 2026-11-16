@@ -472,7 +472,7 @@ export const fetchConductDecisionContext = () => api.get<{
 }>("/conduct/decision-classes").then(response => response.data)
 
 export const fetchConductDecisionStudents = (classId: string, gradingPeriodId: string) =>
-  api.get<{ students: Array<{ id: string; fullName: string }> }>("/conduct/decision-students", {
+  api.get<{ students: Array<{ id: string; fullName: string; finalNote?: number | null }> }>("/conduct/decision-students", {
     params: { class_id: classId, grading_period_id: gradingPeriodId },
   }).then(response => response.data)
 

@@ -21,6 +21,11 @@
  *                         CourseCard → bouton "Terminer le cours sans pointage"
  *
  *   absent (clé inexistante ou supprimée) → workflow non commencé ou terminé
+ *
+ * `closed` mémorise à part les cours clôturés depuis cet appareil (fin de cours
+ * envoyée ou mise en file hors ligne) : tant que le serveur n'a pas renvoyé
+ * `checked_out_at`, la carte ne doit plus proposer « Terminer le cours »
+ * (retour terrain : le bouton restait actif et rouvrait un check-in).
  */
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
@@ -32,6 +37,8 @@ export type FlowState =
   | "ready_to_finish_without_rollcall"
 
 type FlowKey = string // `${scheduleId}:${date}`
+
+const CLOSED_RETENTION_MS = 2 * 24 * 60 * 60 * 1000
 
 /**
  * Contexte du scan de début mémorisé localement pour ce créneau.
@@ -54,6 +61,8 @@ interface RollCallStore {
   flows: Record<FlowKey, FlowState>
   /** Contexte du scan début par créneau (utilisé pour valider le scan fin offline) */
   startScans: Record<FlowKey, StartScanContext>
+  /** Cours clôturés depuis cet appareil (horodatage), purgés après deux jours. */
+  closed: Record<FlowKey, number>
 
   /** Étapes 1+2 faites, prof a explicitement choisi "appel plus tard" */
   markRollCallPending: (scheduleId: string, date: string) => void
@@ -70,6 +79,9 @@ interface RollCallStore {
   /** Appel soumis ou workflow complet → nettoyer */
   markDone: (scheduleId: string, date: string) => void
 
+  /** Fin de cours envoyée ou mise en file : nettoie le flow et mémorise la clôture. */
+  markClosed: (scheduleId: string, date: string) => void
+
   /** Enregistre le contexte du scan début (token + roomId). null pour skipQr. */
   setStartScanContext: (
     scheduleId: string,
@@ -84,6 +96,7 @@ interface RollCallStore {
   isRollCallPending: (scheduleId: string, date: string) => boolean
   isCheckinQrDone: (scheduleId: string, date: string) => boolean
   hasActiveFlow: (scheduleId: string, date: string) => boolean
+  isClosed: (scheduleId: string, date: string) => boolean
 }
 
 export const useRollCallStore = create<RollCallStore>()(
@@ -91,6 +104,7 @@ export const useRollCallStore = create<RollCallStore>()(
     (set, get) => ({
       flows: {},
       startScans: {},
+      closed: {},
 
       markRollCallPending: (scheduleId, date) =>
         set((s) => ({
@@ -125,6 +139,21 @@ export const useRollCallStore = create<RollCallStore>()(
           return { flows: nextFlows, startScans: nextScans }
         }),
 
+      markClosed: (scheduleId, date) =>
+        set((s) => {
+          const flowKey = `${scheduleId}:${date}`
+          const now = Date.now()
+          const nextFlows = { ...s.flows }
+          const nextScans = { ...s.startScans }
+          delete nextFlows[flowKey]
+          delete nextScans[flowKey]
+          const nextClosed = Object.fromEntries(
+            Object.entries(s.closed ?? {}).filter(([, at]) => now - at < CLOSED_RETENTION_MS)
+          )
+          nextClosed[flowKey] = now
+          return { flows: nextFlows, startScans: nextScans, closed: nextClosed }
+        }),
+
       setStartScanContext: (scheduleId, date, context) =>
         set((s) => ({
           startScans: { ...s.startScans, [`${scheduleId}:${date}`]: context },
@@ -144,6 +173,9 @@ export const useRollCallStore = create<RollCallStore>()(
 
       hasActiveFlow: (scheduleId, date) =>
         get().flows[`${scheduleId}:${date}`] != null,
+
+      isClosed: (scheduleId, date) =>
+        get().closed?.[`${scheduleId}:${date}`] != null,
     }),
     {
       // v3 ajoute `startScans` pour la validation offline du QR de fin.

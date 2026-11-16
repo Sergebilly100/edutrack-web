@@ -60,21 +60,50 @@ export const recoveryTone = (rate: number): RecoveryTone => {
   return "danger"
 }
 
+/**
+ * Impayé à date d'un périmètre (école, niveau, classe). Retour Serge (14/11) : le calcul
+ * « attendu − encaissé » laissait les élèves en avance masquer les impayés des autres et
+ * affichait « Avance de … » sous « Impayé à date ». L'API fournit `remaining_to_collect`
+ * (somme par élève, jamais négative) ; à défaut, le solde net est borné à zéro.
+ */
+export const overdueToDateAmount = (
+  expectedToDate: FinancialAmount,
+  collected: FinancialAmount,
+  remainingToCollect?: FinancialAmount | null,
+): number => roundMoney(Math.max(0, remainingToCollect !== undefined && remainingToCollect !== null
+  ? amount(remainingToCollect)
+  : calculateToDateBalance(expectedToDate, collected)))
+
+/** Taux à date sur la même base que l'impayé : part de l'attendu effectivement réglée. */
+export const toDateRecoveryRate = (expectedToDate: FinancialAmount, overdueToDate: number): number => {
+  const expected = amount(expectedToDate)
+  if (expected <= 0) return 100
+  return Math.round(((expected - overdueToDate) / expected) * 100)
+}
+
 export const calculateFinancialBalances = (input: {
   expectedToDate: FinancialAmount
   collected: FinancialAmount
   annualTotalDue: FinancialAmount
+  remainingToCollect?: FinancialAmount | null
 }): {
   overdueToDate: number
+  /** Versements anticipés : encaissé au-delà des échéances échues (élèves en avance). */
+  advancePaid: number
+  /** Encaissé imputé aux échéances échues : attendu − encaissé sur échéances = impayé. */
+  collectedOnDue: number
   annualRemaining: number
   upcomingDue: number
 } => {
   const collected = amount(input.collected)
-  const overdueToDate = calculateToDateBalance(input.expectedToDate, collected)
+  const overdueToDate = overdueToDateAmount(input.expectedToDate, collected, input.remainingToCollect)
+  const advancePaid = roundMoney(Math.max(0, overdueToDate - calculateToDateBalance(input.expectedToDate, collected)))
   const annualRemaining = calculateAnnualRemainingBalance(input.annualTotalDue, collected)
 
   return {
     overdueToDate,
+    advancePaid,
+    collectedOnDue: roundMoney(collected - advancePaid),
     annualRemaining,
     upcomingDue: roundMoney(annualRemaining - overdueToDate),
   }

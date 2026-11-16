@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { PageHeader } from "@/shared/components/PageHeader"
 import {
   type ConductReviewAction,
   fetchTeacherConductScope,
@@ -24,12 +25,11 @@ const CONDUCT_MAX = 20
 export default function ConductPage({ openScopes }: { openScopes: ConductReviewAction[] }) {
   return (
     <div className="space-y-4">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Conduite</h1>
-        <p className="text-sm text-muted-foreground">
-          Les professeurs donnent leur avis pendant la revue. Le responsable configuré arrête la note finale.
-        </p>
-      </header>
+      {/* Même en-tête que les autres pages (retour Serge du 14/11 sur la cohérence visuelle). */}
+      <PageHeader
+        title="Conduite"
+        subtitle="Les professeurs donnent leur avis pendant la revue. Le responsable configuré arrête la note finale."
+      />
 
       <TeacherConductSection openScopes={openScopes} />
     </div>
@@ -184,8 +184,8 @@ function TeacherConductSection({ openScopes }: { openScopes: ConductReviewAction
                   <p className="text-sm text-muted-foreground">Sélectionnez tous les élèves, puis appliquez la même note.</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-[120px_1fr_auto] sm:items-end">
-                  <div className="space-y-1"><Label htmlFor="bulk-conduct-note">Note / 20</Label><Input id="bulk-conduct-note" type="number" min={0} max={20} step={0.5} value={bulkNote} onChange={(event) => setBulkNote(event.target.value)} /></div>
-                  <div className="space-y-1"><Label htmlFor="bulk-conduct-observation">Observation commune</Label><Input id="bulk-conduct-observation" placeholder="Optionnel" value={bulkObservation} onChange={(event) => setBulkObservation(event.target.value)} /></div>
+                  <div className="space-y-1"><Label htmlFor="bulk-conduct-note">Note / 20</Label><Input id="bulk-conduct-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-12" value={bulkNote} onChange={(event) => setBulkNote(event.target.value)} /></div>
+                  <div className="space-y-1"><Label htmlFor="bulk-conduct-observation">Observation commune</Label><Input id="bulk-conduct-observation" placeholder="Optionnel" className="min-h-12" value={bulkObservation} onChange={(event) => setBulkObservation(event.target.value)} /></div>
                   <Button type="button" className="min-h-12" disabled={!bulkValid || bulkMutation.isPending} onClick={() => bulkMutation.mutate()}>{bulkMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{bulkMutation.isPending ? "Enregistrement…" : "Appliquer à la sélection"}</Button>
                 </div>
               </div>
@@ -244,15 +244,17 @@ function ConductInputRow({
   const valid = note !== "" && Number.isFinite(parsed) && parsed >= 0 && parsed <= CONDUCT_MAX
 
   return (
-    <div className="grid items-end gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_100px_1fr_auto]">
+    <div className="grid items-center gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_100px_1fr_auto]">
       <div className="flex min-h-12 items-center gap-2">
         <Checkbox aria-label={`Sélectionner ${fullName}`} checked={selected} disabled={readOnly} onCheckedChange={(checked) => onSelectedChange(checked === true)} />
         <div className="flex min-w-0 flex-col justify-center"><p className="font-medium">{fullName}</p>{existingInput ? <p className="text-xs text-muted-foreground">Déjà saisie : {existingInput.note}/20{existingInput.observation ? ` · ${existingInput.observation}` : ""}</p> : null}</div>
       </div>
-      <div className="space-y-1">
-        <Label className="sr-only">Note</Label>
+      <div>
         <Input
+          aria-label={`Note de conduite de ${fullName} sur ${CONDUCT_MAX}`}
+          className="min-h-12"
           type="number"
+          inputMode="decimal"
           min={0}
           max={CONDUCT_MAX}
           step={0.5}
@@ -262,9 +264,10 @@ function ConductInputRow({
           onChange={(event) => setNote(event.target.value)}
         />
       </div>
-      <div className="space-y-1">
-        <Label className="sr-only">Observation</Label>
+      <div>
         <Input
+          aria-label={`Observation pour ${fullName}`}
+          className="min-h-12"
           placeholder="Observation (optionnel)"
           value={observation}
           disabled={readOnly}

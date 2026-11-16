@@ -14,16 +14,11 @@ import { useToast } from "@/components/ui/use-toast"
 import { formatFcfa } from "@/shared/utils/formatting"
 import {
   listProviderSettings,
+  PAYMENT_PROVIDER_LABELS as providerLabels,
   saveProviderSetting,
   type PaymentProvider,
 } from "../finance.api"
-
-const providerLabels: Record<PaymentProvider, string> = {
-  orange_money: "Orange Money",
-  mtn_momo: "MTN MoMo",
-  moov_money: "Moov Money",
-  wave: "Wave",
-}
+import { ChangeHistory } from "./ChangeHistory"
 
 export function FinanceSettings({ canManageProviders }: { canManageProviders: boolean }) {
   const queryClient = useQueryClient()
@@ -56,7 +51,10 @@ export function FinanceSettings({ canManageProviders }: { canManageProviders: bo
       await saveProviderSetting({ provider, merchantNumber: merchantNumber.trim(), apiCredentials })
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["finance", "provider-settings"] })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["finance", "provider-settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["finance", "change-history"] }),
+      ])
       toast({ title: "Coordonnées enregistrées", description: "Le numéro peut être affiché dans les consignes de versement manuel." })
     },
     onError: (error) => {
@@ -78,6 +76,8 @@ export function FinanceSettings({ canManageProviders }: { canManageProviders: bo
               <div className="space-y-2"><Label htmlFor="merchant-number">Numéro marchand ou de versement</Label><Input id="merchant-number" className="min-h-12" value={merchantNumber} onChange={(event) => setMerchantNumber(event.target.value)} placeholder="Ex. 07 00 00 00 00" /></div>
             </div>
             <div className="space-y-2"><Label htmlFor="api-credentials">Identifiants API (JSON, conservés côté serveur)</Label><Textarea id="api-credentials" className="min-h-28 font-mono text-sm" value={credentials} onChange={(event) => { setCredentials(event.target.value); setCredentialsError(null) }} aria-invalid={Boolean(credentialsError)} /><p className="text-xs text-muted-foreground">Laissez {} tant qu’aucune intégration fournisseur n’est activée. Les identifiants existants ne sont jamais renvoyés par l’API.</p>{credentialsError ? <p className="text-sm text-red-600">{credentialsError}</p> : null}</div> */}
+            {/* Numéro affiché aux parents : tout changement doit rester visible (décision du 16/11). */}
+            <ChangeHistory subject={{ subject: "payment_provider", provider }} label={`Canal ${providerLabels[provider]}`} />
             <div className="flex flex-wrap items-center justify-between gap-3"><Badge variant="outline">Canal parent inactif</Badge><Button type="button" className="min-h-12" disabled={!merchantNumber.trim() || providerMutation.isPending} onClick={() => providerMutation.mutate()}>{providerMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}Enregistrer</Button></div>
           </CardContent>
         </Card>

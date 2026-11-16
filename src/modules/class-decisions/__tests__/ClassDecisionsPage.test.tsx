@@ -120,4 +120,24 @@ describe("ClassDecisionsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Valider définitivement" }))
     await waitFor(() => expect(bulkValidateMock).toHaveBeenCalledTimes(1))
   })
+
+  it("retour Serge (14/11) : affiche l'avancement et filtre les décisions à valider", async () => {
+    listMock.mockResolvedValue({
+      schoolYear: { id: "year-1", label: "09/2026 - 06/2027", endDate: "2027-06-30", endOfYearReviewStartDate: "2027-05-31" },
+      decisions: [
+        { ...decision, currentLevelId: "level-6" },
+        { ...decision, studentId: "student-2", studentFirstName: "Koffi", studentLastName: "Yao", finalDecision: null, generalAverage: null, validatedAt: null, currentLevelId: "level-6" },
+      ],
+      levels: [{ id: "level-1", name: "5ème", orderIndex: 2 }],
+      classes: [{ id: "class-1", name: "6ème A", levelId: "level-1" }],
+    })
+    renderPage()
+    const progress = await screen.findByRole("region", { name: "Avancement des décisions" })
+    expect(progress).toHaveTextContent("1 / 2 décisions validées")
+    expect(progress).toHaveTextContent("1 à valider · dont 1 sans moyenne générale")
+
+    fireEvent.click(screen.getByRole("button", { name: "À valider" }))
+    await waitFor(() => expect(screen.queryAllByText("KONÉ Aminata")).toHaveLength(0))
+    expect(screen.getAllByText("YAO Koffi").length).toBeGreaterThan(0)
+  })
 })
