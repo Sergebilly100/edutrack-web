@@ -74,6 +74,12 @@ function SpontaneousPointsRow({ evaluation }: { evaluation: ParentGradeEvaluatio
         <p className="mt-0.5 text-xs text-muted-foreground">
           {formatEvaluationDate(evaluation.date)} · Note spontanée
         </p>
+        {evaluation.reason ? (
+          <p className="mt-1 break-words text-sm">
+            <span className="text-muted-foreground">Motif : </span>
+            {evaluation.reason}
+          </p>
+        ) : null}
       </div>
       <p className={cn("shrink-0 whitespace-nowrap text-right text-base font-semibold tabular-nums", statusToneText[points.tone])}>
         {points.text}

@@ -83,3 +83,8 @@ export const describePointsAdjustment = (points: number): PointsAdjustmentDispla
 }
 
 export const sumPoints = (points: number[]): number => points.reduce((total, value) => total + value, 0)
+
+const averageFormatter = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Moyenne sur 20 à la française (virgule), identique sur toutes les pages parent : « 10,74 ». */
+export const formatAverageFr = (value: number): string => averageFormatter.format(value)

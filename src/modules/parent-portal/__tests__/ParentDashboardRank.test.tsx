@@ -32,8 +32,8 @@ it("affiche le rang du dernier bulletin dans le résumé parent", async () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<MemoryRouter><QueryClientProvider client={queryClient}><ParentDashboardPage /></QueryClientProvider></MemoryRouter>)
 
-  const summary = await screen.findByText("Moyenne 16.00/20 · rang 2ème / 30")
-  expect(summary).toHaveAttribute("aria-label", "Moyenne 16.00 sur 20, rang 2ème sur 30")
+  const summary = await screen.findByText("Moyenne 16,00/20 · rang 2ème / 30")
+  expect(summary).toHaveAttribute("aria-label", "Moyenne 16,00 sur 20, rang 2ème sur 30")
   expect(screen.getByRole("link", { name: /Frais et paiements/ })).toHaveAttribute(
     "href",
     "/parent/payments?student=student-1",

@@ -54,7 +54,7 @@ it("reconsulte les bulletins publiés à l'ouverture même si le cache récent �
   })
   const view = renderReportCardsPage(queryClient)
   try {
-    expect(await screen.findByText("16.40/20")).toBeInTheDocument()
+    expect(await screen.findByText("16,40/20")).toBeInTheDocument()
     expect(screen.getByText("Rang 1er / 2")).toHaveAttribute("aria-label", "Rang : 1er sur 2")
     expect(api.cards).toHaveBeenCalledWith("aya", "recent")
     expect(screen.queryByText("Aucun bulletin publié")).not.toBeInTheDocument()
@@ -81,20 +81,20 @@ it("filtre par année, isole le cache et reprend l'année récente au changement
   const view = renderReportCardsPage(queryClient)
   try {
     await choose("Enfant", "RECETTE Aya · QA")
-    expect(await screen.findByText("17.00/20")).toBeInTheDocument()
+    expect(await screen.findByText("17,00/20")).toBeInTheDocument()
     await choose("Année scolaire", "2025-2026")
-    expect(await screen.findByText("13.00/20")).toBeInTheDocument()
-    expect(screen.queryByText("17.00/20")).not.toBeInTheDocument()
+    expect(await screen.findByText("13,00/20")).toBeInTheDocument()
+    expect(screen.queryByText("17,00/20")).not.toBeInTheDocument()
     expect(queryClient.getQueryData(["parent", "report-cards", "aya", "recent"])).toBeDefined()
     expect(queryClient.getQueryData(["parent", "report-cards", "aya", "old"])).toBeDefined()
 
     await choose("Enfant", "RECETTE Yao · QB")
-    expect(await screen.findByText("11.00/20")).toBeInTheDocument()
+    expect(await screen.findByText("11,00/20")).toBeInTheDocument()
     expect(api.cards).toHaveBeenCalledWith("yao", "old")
-    expect(screen.queryByText("13.00/20")).not.toBeInTheDocument()
+    expect(screen.queryByText("13,00/20")).not.toBeInTheDocument()
 
     await choose("Enfant", "RECETTE Aya · QA")
-    expect(await screen.findByText("17.00/20")).toBeInTheDocument()
+    expect(await screen.findByText("17,00/20")).toBeInTheDocument()
     expect(screen.getByRole("combobox", { name: "Année scolaire" })).toHaveTextContent("2026-2027")
   } finally {
     view.unmount()
@@ -156,7 +156,7 @@ it("sélectionne l’enfant indiqué par le lien depuis Notes", async () => {
   const queryClient = client()
   const view = renderReportCardsPage(queryClient, "/parent/report-cards?student=yao")
   try {
-    expect(await screen.findByText("12.00/20")).toBeInTheDocument()
+    expect(await screen.findByText("12,00/20")).toBeInTheDocument()
     expect(api.cards).toHaveBeenCalledWith("yao", "recent")
     expect(screen.getByRole("combobox", { name: "Enfant" })).toHaveTextContent("RECETTE Yao · QB")
   } finally {

@@ -23,6 +23,7 @@ import {
 } from "./parent.api"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
+import { formatAverageFr } from "./parent.utils"
 
 export default function ParentReportCardsPage() {
   const { toast } = useToast()
@@ -186,7 +187,7 @@ export default function ParentReportCardsPage() {
                 <Card key={card.id} className="shadow-sm">
                   <CardHeader className="pb-2">
                     <CardDescription>{card.periodLabel} · {card.schoolYearLabel}</CardDescription>
-                    <CardTitle className="text-2xl font-bold">{card.generalAverage.toFixed(2)}/20</CardTitle>
+                    <CardTitle className="text-2xl font-bold">{formatAverageFr(card.generalAverage)}/20</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <Badge variant="outline" aria-label={`Rang : ${formatStudentRank(card.rank, card.rankTied) ?? "non renseigné"} sur ${card.classHeadcount}`}>Rang {formatStudentRankWithHeadcount(card.rank, card.classHeadcount, card.rankTied) ?? "-"}</Badge>

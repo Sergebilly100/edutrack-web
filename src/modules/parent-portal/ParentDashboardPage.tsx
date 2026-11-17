@@ -35,7 +35,7 @@ import {
   getParentSubscriptionStatus,
   listParentStudents,
 } from "@/modules/parent-portal/parent.api"
-import { clampPercentage, currentIsoWeek, formatDateFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
+import { clampPercentage, currentIsoWeek, formatAverageFr, formatDateFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { monthKeyInBusinessTimezone, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
@@ -374,8 +374,8 @@ export default function ParentDashboardPage() {
                 <span className="block text-sm font-semibold text-blue-900 dark:text-blue-100">
                   Bulletin du {overviewQuery.data.latestPublishedReportCard.periodLabel} disponible
                 </span>
-                <span className="block truncate text-xs text-blue-800/80 dark:text-blue-200/80" aria-label={`Moyenne ${overviewQuery.data.latestPublishedReportCard.generalAverage.toFixed(2)} sur 20, rang ${formatStudentRank(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "non renseigné"} sur ${overviewQuery.data.latestPublishedReportCard.classHeadcount}`}>
-                  Moyenne {overviewQuery.data.latestPublishedReportCard.generalAverage.toFixed(2)}/20 · rang{" "}
+                <span className="block truncate text-xs text-blue-800/80 dark:text-blue-200/80" aria-label={`Moyenne ${formatAverageFr(overviewQuery.data.latestPublishedReportCard.generalAverage)} sur 20, rang ${formatStudentRank(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "non renseigné"} sur ${overviewQuery.data.latestPublishedReportCard.classHeadcount}`}>
+                  Moyenne {formatAverageFr(overviewQuery.data.latestPublishedReportCard.generalAverage)}/20 · rang{" "}
                   {formatStudentRankWithHeadcount(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.classHeadcount, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "-"}
                 </span>
               </span>

@@ -252,6 +252,8 @@ export type ParentGradeEvaluation = {
   coefficient: number
   score: number
   maxScore: number
+  /** Justificatif du professeur : fourni uniquement pour une note spontanée. */
+  reason?: string
 }
 
 export type ParentGradeSubject = {
@@ -290,6 +292,7 @@ const ParentGradesResponseSchema = z.object({
       coefficient: z.number(),
       score: z.number(),
       maxScore: z.number(),
+      reason: z.string().optional(),
     })),
   })),
   conductGrade: z.number().nullable(),

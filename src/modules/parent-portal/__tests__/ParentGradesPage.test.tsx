@@ -51,6 +51,7 @@ const gradeResponse = (periodId: string, withSubject = true, inRevision = false)
         coefficient: 1,
         score: -1,
         maxScore: 20,
+        reason: "Bavardages répétés",
       },
       {
         id: "evaluation-bonus",
@@ -126,9 +127,11 @@ describe("ParentGradesPage", () => {
       // Note spontanée : des points en plus (vert) ou en moins (rouge), sans barème ni coefficient.
       const malus = screen.getByTestId("parent-points-evaluation-spontaneous")
       expect(malus).toHaveTextContent("Points retirés")
+      expect(malus).toHaveTextContent("Motif : Bavardages répétés")
       expect(within(malus).getByText("\u22121 pt")).toHaveClass("text-red-600")
       const bonus = screen.getByTestId("parent-points-evaluation-bonus")
       expect(bonus).toHaveTextContent("Points ajoutés")
+      expect(bonus).not.toHaveTextContent("Motif")
       expect(within(bonus).getByText("+2 pts")).toHaveClass("text-emerald-600")
       for (const row of [malus, bonus]) {
         expect(row).not.toHaveTextContent("/ 20")

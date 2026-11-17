@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { clampPercentage, describePointsAdjustment, sumPoints } from "../parent.utils"
+import { clampPercentage, describePointsAdjustment, formatAverageFr, sumPoints } from "../parent.utils"
 
 it("borne défensivement le taux d'absence affiché", () => {
   expect(clampPercentage(-12)).toBe(0)
@@ -22,4 +22,10 @@ it("cumule les points sans bruit de virgule flottante", () => {
   expect(describePointsAdjustment(sumPoints([0.1, 0.2])).text).toBe("+0,3 pt")
   expect(describePointsAdjustment(sumPoints([2, -2])).tone).toBe("neutral")
   expect(sumPoints([])).toBe(0)
+})
+
+it("formate les moyennes à la française, avec deux décimales", () => {
+  expect(formatAverageFr(10.74)).toBe("10,74")
+  expect(formatAverageFr(16)).toBe("16,00")
+  expect(formatAverageFr(9.5)).toBe("9,50")
 })
