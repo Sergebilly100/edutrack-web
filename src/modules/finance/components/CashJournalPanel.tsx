@@ -4,7 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Loader2, ReceiptText } from "lu
 import { Link, useSearchParams } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -99,6 +99,8 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
   const status: StatusChoice = canSeeCancelled && (params.get("statut") === "confirmed" || params.get("statut") === "cancelled") ? (params.get("statut") as StatusChoice) : "all"
   const [currentPage, setCurrentPage] = useState(1)
   const [isExcelRunning, setIsExcelRunning] = useState(false)
+  // Visa du chef de l'établissement sur le PDF : désactivé par défaut (document optionnel).
+  const [includeChiefBox, setIncludeChiefBox] = useState(false)
 
   const choosePreset = (next: PeriodPreset) => {
     if (next === "custom") { const base = presetRange("month"); setParam({ periode: "custom", du: from || base.from, au: to || base.to }) }
@@ -142,7 +144,10 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button variant="outline" className="min-h-10" data-tour="finance-journal-export" disabled={exporting || !canExport} title={canExport ? undefined : "L’export de données est désactivé pour cet établissement."}>{exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Exporter<ChevronDown aria-hidden="true" className="ml-2 h-4 w-4" /></Button></DropdownMenuTrigger>
-        <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => void downloadExcel()}>Excel</DropdownMenuItem><DropdownMenuItem onSelect={() => void pdf.launch(() => exportCashJournalPdf(filter))}>PDF</DropdownMenuItem></DropdownMenuContent>
+        <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => void downloadExcel()}>Excel</DropdownMenuItem><DropdownMenuItem onSelect={() => void pdf.launch(() => exportCashJournalPdf(filter, { includeChiefBox }))}>PDF</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuCheckboxItem checked={includeChiefBox} onCheckedChange={(checked) => setIncludeChiefBox(checked === true)} onSelect={(event) => event.preventDefault()}>Ajouter le visa du chef de l’établissement (PDF)</DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
       </DropdownMenu>
     </div>
 

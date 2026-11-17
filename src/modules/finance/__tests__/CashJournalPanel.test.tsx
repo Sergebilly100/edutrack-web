@@ -118,7 +118,19 @@ describe("CashJournalPanel", () => {
     await waitFor(() => expect(mocks.exportCashJournalExcel).toHaveBeenCalledWith(expect.objectContaining({ schoolYearId: "year", status: "cancelled" })))
     fireEvent.keyDown(screen.getByRole("button", { name: /Exporter/ }), { key: "Enter" })
     fireEvent.click(await screen.findByRole("menuitem", { name: "PDF" }))
-    await waitFor(() => expect(mocks.exportCashJournalPdf).toHaveBeenCalled())
+    await waitFor(() => expect(mocks.exportCashJournalPdf).toHaveBeenCalledWith(expect.objectContaining({ schoolYearId: "year" }), { includeChiefBox: false }))
+  })
+
+  it("offers the chief's visa option for the PDF, off by default, and forwards it when ticked", async () => {
+    renderPanel()
+    await screen.findByRole("table")
+    fireEvent.keyDown(screen.getByRole("button", { name: /Exporter/ }), { key: "Enter" })
+    const option = await screen.findByRole("menuitemcheckbox", { name: /Ajouter le visa du chef de l’établissement/ })
+    expect(option).toHaveAttribute("aria-checked", "false")
+    fireEvent.click(option)
+    // La case reste cochée et le menu reste ouvert : on lance ensuite le PDF.
+    fireEvent.click(await screen.findByRole("menuitem", { name: "PDF" }))
+    await waitFor(() => expect(mocks.exportCashJournalPdf).toHaveBeenLastCalledWith(expect.anything(), { includeChiefBox: true }))
   })
 
   it("disables exports when the school forbids data export", async () => {

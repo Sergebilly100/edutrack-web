@@ -338,8 +338,9 @@ export async function recalculateFinancialCache(schoolYearId: string): Promise<{
   return { schoolYearId: asString(result.schoolYearId), studentCount: asNumber(result.studentCount) }
 }
 
-export async function exportCashJournalPdf(filter: CashJournalFilter): Promise<{ jobId: string }> {
-  const response = await apiClient.get("/payments/cash-journal/export", { params: { ...journalParams(filter), format: "pdf" } })
+/** `includeChiefBox` : option d'export « Ajouter le visa du chef de l'établissement » (désactivée par défaut). */
+export async function exportCashJournalPdf(filter: CashJournalFilter, options: { includeChiefBox?: boolean } = {}): Promise<{ jobId: string }> {
+  const response = await apiClient.get("/payments/cash-journal/export", { params: { ...journalParams(filter), format: "pdf", include_chief_box: options.includeChiefBox === true ? "true" : "false" } })
   return { jobId: String(response.data.jobId) }
 }
 
