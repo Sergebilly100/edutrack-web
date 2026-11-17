@@ -73,7 +73,9 @@ export default function TeacherAveragesPage() {
       const reason = subject.reasons[0]
       const canOpen = subject.calculationStarted
       return <article key={subject.subjectId} data-tour={index === 0 ? "averages-subject" : undefined} className="space-y-3 rounded-lg border bg-card p-4 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="font-semibold">{subject.subjectName}</h2><Badge variant="outline">{completed ? "Validée" : subject.calculationStarted ? "En calcul" : subject.evaluationCount === 0 ? "Sans évaluation" : subject.missingGrades > 0 ? "Saisie incomplète" : "Prête à calculer"}</Badge></div>
+        <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="font-semibold">{subject.subjectName}</h2>
+        <Badge variant={completed ? "success" : "outline"}>{completed ? "Validée" : subject.calculationStarted ? "En calcul" : subject.evaluationCount === 0 ? "Sans évaluation" : subject.missingGrades > 0 ? "Saisie incomplète" : "Prête à calculer"}</Badge>
+        </div>
         <p className="text-sm text-muted-foreground">{subject.evaluationCount} évaluation{subject.evaluationCount > 1 ? "s" : ""} prévue{subject.evaluationCount > 1 ? "s" : ""} · {subject.enteredGrades}/{subject.expectedGrades} notes saisies · {subject.missingGrades} manquante{subject.missingGrades > 1 ? "s" : ""}</p>
         {subject.calculationStarted ? <p className="text-sm">Moyennes disponibles dans le détail du calcul.</p> : null}
         {subject.correctionStatus ? <p className="text-sm">Réclamation : {subject.correctionStatus === "approved" ? "correction ouverte" : subject.correctionStatus === "corrected" ? "matière revalidée" : "en traitement"}</p> : null}
