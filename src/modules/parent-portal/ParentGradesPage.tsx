@@ -1,7 +1,7 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarDays, ChevronDown, GraduationCap, X } from "lucide-react"
+import { CalendarDays, ChevronDown, GraduationCap, TrendingDown, TrendingUp, X, type LucideIcon } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -13,8 +13,11 @@ import { EmptyState } from "@/shared/components/EmptyState"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Link } from "react-router-dom"
+import { cn } from "@/lib/utils"
+import { statusToneIconBg, statusToneText, type StatusTone } from "@/shared/utils/status-tone"
 import { getParentGrades, listParentReportCards, listParentStudents } from "./parent.api"
 import type { ParentGradeEvaluation } from "./parent.api"
+import { describePointsAdjustment, sumPoints } from "./parent.utils"
 
 const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
 
@@ -31,9 +34,102 @@ const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
 const formatEvaluationDate = (date: string | null): string =>
   date ? dateFormatter.format(new Date(`${date}T00:00:00.000Z`)) : "Date non renseignée"
 
-const formatScore = (evaluation: ParentGradeEvaluation): string => {
-  const sign = evaluation.type === "spontaneous" && evaluation.score > 0 ? "+" : ""
-  return `${sign}${formatNumber.format(evaluation.score)} / ${formatNumber.format(evaluation.maxScore)}`
+const formatScore = (evaluation: ParentGradeEvaluation): string =>
+  `${formatNumber.format(evaluation.score)} / ${formatNumber.format(evaluation.maxScore)}`
+
+const pointsIcon: Record<StatusTone, LucideIcon | null> = {
+  success: TrendingUp,
+  danger: TrendingDown,
+  warning: null,
+  info: null,
+  neutral: null,
+}
+
+const plural = (count: number, singular: string, pluralForm = `${singular}s`) =>
+  `${count} ${count > 1 ? pluralForm : singular}`
+
+/** Sous-titre d'une matière : combien d'évaluations et de notes spontanées, et l'état de la moyenne. */
+const describeSubjectContent = (evaluations: ParentGradeEvaluation[], average: number | null): string => {
+  const spontaneousCount = evaluations.filter((evaluation) => evaluation.type === "spontaneous").length
+  const scheduledCount = evaluations.length - spontaneousCount
+  const parts: string[] = []
+  if (scheduledCount > 0) parts.push(plural(scheduledCount, "évaluation"))
+  if (spontaneousCount > 0) parts.push(plural(spontaneousCount, "note spontanée", "notes spontanées"))
+  if (parts.length === 0) parts.push("Aucune évaluation")
+  parts.push(average === null ? "moyenne à valider" : "moyenne validée")
+  return parts.join(" · ")
+}
+
+/** Ligne d'une note spontanée : points gagnés (vert) ou perdus (rouge), sans barème ni coefficient. */
+function SpontaneousPointsRow({ evaluation }: { evaluation: ParentGradeEvaluation }) {
+  const points = describePointsAdjustment(evaluation.score)
+  const Icon = pointsIcon[points.tone]
+  return (
+    <li className="flex min-w-0 items-center gap-3 py-3" data-testid={`parent-points-${evaluation.id}`}>
+      <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full", statusToneIconBg[points.tone], statusToneText[points.tone])}>
+        {Icon ? <Icon className="h-4 w-4" aria-hidden="true" /> : null}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">{points.title}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {formatEvaluationDate(evaluation.date)} · Note spontanée
+        </p>
+      </div>
+      <p className={cn("shrink-0 whitespace-nowrap text-right text-base font-semibold tabular-nums", statusToneText[points.tone])}>
+        {points.text}
+      </p>
+    </li>
+  )
+}
+
+function SubjectEvaluations({ evaluations }: { evaluations: ParentGradeEvaluation[] }) {
+  const scheduled = evaluations.filter((evaluation) => evaluation.type !== "spontaneous")
+  const spontaneous = evaluations.filter((evaluation) => evaluation.type === "spontaneous")
+
+  if (evaluations.length === 0) {
+    return <p className="border-t py-3 text-sm text-muted-foreground">Aucune évaluation détaillée disponible.</p>
+  }
+
+  const total = describePointsAdjustment(sumPoints(spontaneous.map((evaluation) => evaluation.score)))
+
+  return (
+    <div className="border-t">
+      {scheduled.length > 0 ? (
+        <ul className="divide-y">
+          {scheduled.map((evaluation) => (
+            <li key={evaluation.id} className="flex min-w-0 items-start justify-between gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-sm font-medium">{evaluation.label}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {formatEvaluationDate(evaluation.date)} · Évaluation · Coefficient {formatNumber.format(evaluation.coefficient)}
+                </p>
+              </div>
+              <p className="shrink-0 pt-0.5 text-right text-sm font-semibold tabular-nums">
+                {formatScore(evaluation)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {spontaneous.length > 0 ? (
+        <section aria-label="Points ajoutés ou retirés par le professeur" className={cn(scheduled.length > 0 && "border-t")}>
+          <div className="flex items-start justify-between gap-3 pt-3">
+            <p className="min-w-0 text-xs text-muted-foreground">
+              Points donnés ou retirés par le professeur pendant les cours. Ils sont appliqués à la moyenne de la matière.
+            </p>
+            {spontaneous.length > 1 ? (
+              <p className={cn("shrink-0 whitespace-nowrap text-right text-xs font-semibold", statusToneText[total.tone])}>
+                Total : {total.text}
+              </p>
+            ) : null}
+          </div>
+          <ul className="divide-y">
+            {spontaneous.map((evaluation) => <SpontaneousPointsRow key={evaluation.id} evaluation={evaluation} />)}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  )
 }
 
 export default function ParentGradesPage() {
@@ -327,7 +423,7 @@ export default function ParentGradesPage() {
                               {subject.name}
                             </span>
                             <span className="mt-1 block text-xs text-muted-foreground">
-                              {subject.evaluations.length} évaluation{subject.evaluations.length > 1 ? "s" : ""} disponible{subject.evaluations.length > 1 ? "s" : ""} · {subject.average === null ? "moyenne à valider" : "moyenne validée"}
+                              {describeSubjectContent(subject.evaluations, subject.average)}
                             </span>
                           </span>
                           <span className="flex shrink-0 items-center gap-2">
@@ -351,27 +447,7 @@ export default function ParentGradesPage() {
                     </CardHeader>
                     <CollapsibleContent>
                       <CardContent className="px-4 pb-2">
-                        {subject.evaluations.length === 0 ? (
-                          <p className="border-t py-3 text-sm text-muted-foreground">
-                            Aucune évaluation détaillée disponible.
-                          </p>
-                        ) : (
-                          <ul className="divide-y border-t">
-                            {subject.evaluations.map((evaluation) => (
-                              <li key={evaluation.id} className="flex min-w-0 items-start justify-between gap-3 py-3">
-                                <div className="min-w-0 flex-1">
-                                  <p className="break-words text-sm font-medium">{evaluation.label}</p>
-                                  <p className="mt-1 text-xs text-muted-foreground">
-                                    {formatEvaluationDate(evaluation.date)} · {evaluation.type === "spontaneous" ? "Note spontanée" : "Évaluation"} · Coefficient {formatNumber.format(evaluation.coefficient)}
-                                  </p>
-                                </div>
-                                <p className="shrink-0 pt-0.5 text-right text-sm font-semibold tabular-nums">
-                                  {formatScore(evaluation)}
-                                </p>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                        <SubjectEvaluations evaluations={subject.evaluations} />
                       </CardContent>
                     </CollapsibleContent>
                   </Card>

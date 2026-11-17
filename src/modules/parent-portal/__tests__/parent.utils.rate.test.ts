@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { clampPercentage } from "../parent.utils"
+import { clampPercentage, describePointsAdjustment, sumPoints } from "../parent.utils"
 
 it("borne défensivement le taux d'absence affiché", () => {
   expect(clampPercentage(-12)).toBe(0)
@@ -7,4 +7,19 @@ it("borne défensivement le taux d'absence affiché", () => {
   expect(clampPercentage(140)).toBe(100)
   expect(clampPercentage(Number.NaN)).toBe(0)
   expect(clampPercentage(undefined)).toBe(0)
+})
+
+it("décrit une note spontanée en points ajoutés ou retirés, sans barème", () => {
+  expect(describePointsAdjustment(2)).toEqual({ tone: "success", title: "Points ajoutés", text: "+2 pts" })
+  expect(describePointsAdjustment(1)).toEqual({ tone: "success", title: "Points ajoutés", text: "+1 pt" })
+  expect(describePointsAdjustment(-1)).toEqual({ tone: "danger", title: "Points retirés", text: "−1 pt" })
+  expect(describePointsAdjustment(-0.5)).toEqual({ tone: "danger", title: "Points retirés", text: "−0,5 pt" })
+  expect(describePointsAdjustment(0)).toEqual({ tone: "neutral", title: "Aucun changement", text: "0 pt" })
+})
+
+it("cumule les points sans bruit de virgule flottante", () => {
+  expect(sumPoints([0.1, 0.2])).toBeCloseTo(0.3)
+  expect(describePointsAdjustment(sumPoints([0.1, 0.2])).text).toBe("+0,3 pt")
+  expect(describePointsAdjustment(sumPoints([2, -2])).tone).toBe("neutral")
+  expect(sumPoints([])).toBe(0)
 })

@@ -59,3 +59,27 @@ export const formatFcfa = (value: number): string =>
   `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} FCFA`
 
 export const weekDaysFr = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+
+const pointsFormatter = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 })
+
+export type PointsAdjustmentDisplay = {
+  tone: "success" | "danger" | "neutral"
+  title: string
+  /** Valeur lisible sans barème ni coefficient : « +2 pts », « −1 pt ». */
+  text: string
+}
+
+/**
+ * Affichage d'une note spontanée : des points donnés ou retirés pendant un cours.
+ * Elle n'a ni barème ni coefficient : elle s'ajoute à la moyenne de la matière ou en est retirée.
+ */
+export const describePointsAdjustment = (points: number): PointsAdjustmentDisplay => {
+  const rounded = Math.round(points * 1000) / 1000
+  const amount = pointsFormatter.format(Math.abs(rounded))
+  const unit = Math.abs(rounded) >= 2 ? "pts" : "pt"
+  if (rounded > 0) return { tone: "success", title: "Points ajoutés", text: `+${amount} ${unit}` }
+  if (rounded < 0) return { tone: "danger", title: "Points retirés", text: `−${amount} ${unit}` }
+  return { tone: "neutral", title: "Aucun changement", text: "0 pt" }
+}
+
+export const sumPoints = (points: number[]): number => points.reduce((total, value) => total + value, 0)

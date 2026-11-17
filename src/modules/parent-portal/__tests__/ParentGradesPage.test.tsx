@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -50,6 +50,15 @@ const gradeResponse = (periodId: string, withSubject = true, inRevision = false)
         type: "spontaneous",
         coefficient: 1,
         score: -1,
+        maxScore: 20,
+      },
+      {
+        id: "evaluation-bonus",
+        label: "Note spontanée +2",
+        date: "2026-10-18",
+        type: "spontaneous",
+        coefficient: 1,
+        score: 2,
         maxScore: 20,
       },
     ],
@@ -109,13 +118,24 @@ describe("ParentGradesPage", () => {
       expect(subjectCard).toHaveClass("group-data-[state=open]/subject:border-primary")
       fireEvent.click(subjectTrigger)
       expect(subjectTrigger).toHaveAttribute("aria-expanded", "true")
-      expect(await screen.findByText("Note spontanée -1")).toBeInTheDocument()
-      expect(screen.getByText("Composition écrite avec un libellé volontairement long")).toBeInTheDocument()
+      expect(await screen.findByText("Composition écrite avec un libellé volontairement long")).toBeInTheDocument()
       expect(screen.getByText("8,5 / 10")).toBeInTheDocument()
-      expect(screen.getByText("-1 / 20")).toBeInTheDocument()
       expect(screen.getByText((_, element) =>
         element?.tagName === "P" && (element.textContent?.includes("Coefficient 2") ?? false)
       )).toBeInTheDocument()
+      // Note spontanée : des points en plus (vert) ou en moins (rouge), sans barème ni coefficient.
+      const malus = screen.getByTestId("parent-points-evaluation-spontaneous")
+      expect(malus).toHaveTextContent("Points retirés")
+      expect(within(malus).getByText("\u22121 pt")).toHaveClass("text-red-600")
+      const bonus = screen.getByTestId("parent-points-evaluation-bonus")
+      expect(bonus).toHaveTextContent("Points ajoutés")
+      expect(within(bonus).getByText("+2 pts")).toHaveClass("text-emerald-600")
+      for (const row of [malus, bonus]) {
+        expect(row).not.toHaveTextContent("/ 20")
+        expect(row).not.toHaveTextContent("Coefficient")
+      }
+      expect(screen.getByText("Total : +1 pt")).toBeInTheDocument()
+      expect(screen.getByText("1 évaluation · 2 notes spontanées · moyenne validée")).toBeInTheDocument()
       expect(screen.queryByText("Appréciation privée")).not.toBeInTheDocument()
       expect(screen.queryByText("Commentaire réservé à l’équipe")).not.toBeInTheDocument()
       expect(screen.queryByText("Rang 2")).not.toBeInTheDocument()

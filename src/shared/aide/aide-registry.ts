@@ -6,7 +6,7 @@ import { enrollmentDocumentsAide, enrollmentNewAide, enrollmentPaymentAide, enro
 import { financeAgreementsAide, financeDashboardAide, financeEntryAide, financeHistoryAide, financeHistoryDetailAide, financeJournalAide, financeRecoveryAide } from "@/modules/finance/finance.aide"
 import { settingsAide } from "@/modules/settings/settings.aide"
 import { teacherAppAide, teacherCalculationAide, teacherDashboardAide, teacherNotesAide } from "@/modules/attendance/teacher-space.aide"
-import { parentAbsencesAide, parentAccountAide, parentDashboardAide, parentFirstLoginAide, parentGradesAide, parentNotificationsAide, parentPaymentsAide, parentReportCardsAide, parentScheduleAide } from "@/modules/parent-portal/parent-portal.aide"
+import { parentAbsencesAide, parentAccountAide, parentDashboardAide, parentFirstLoginAide, parentGradesAide, parentPaymentsAide, parentReportCardsAide, parentScheduleAide } from "@/modules/parent-portal/parent-portal.aide"
 import { directorDashboardAide, riskDetailsAide } from "@/modules/dashboard/director-pages.aide"
 import { importAide } from "@/modules/import-export/import.aide"
 import { subscriptionRevenueAide, subscriptionsAide } from "@/modules/subscriptions/subscriptions.aide"
@@ -66,7 +66,6 @@ export const AIDE_PAGES: AidePage[] = [
   parentGradesAide,
   parentReportCardsAide,
   parentPaymentsAide,
-  parentNotificationsAide,
   parentAccountAide,
   parentFirstLoginAide,
   directorDashboardAide,

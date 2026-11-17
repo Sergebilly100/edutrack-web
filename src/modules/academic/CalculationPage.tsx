@@ -1,5 +1,6 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { AideButton } from "@/shared/aide/AideButton"
+import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherCalculationTourSteps } from "@/shared/lib/tour-steps"
@@ -210,7 +211,10 @@ export default function CalculationPage() {
                 Retour aux moyennes
               </Link>
             </Button>
-            <AideButton compact />
+            <div className="flex shrink-0 items-center gap-2">
+              <AideButton compact />
+              <TeacherNotificationBell />
+            </div>
           </div>
           <div>
             <div>

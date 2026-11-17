@@ -1,11 +1,12 @@
 import { useEffect } from "react"
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
-import { Bell, CalendarDays, CalendarX2, Info, GraduationCap, Home, LogOut, Moon, Sun, UserCircle2 } from "lucide-react"
+import { CalendarDays, CalendarX2, GraduationCap, Home, LogOut, Moon, Sun, UserCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { logout as logoutRequest } from "@/modules/auth/auth.api"
-import { fetchParentSchoolInfo, listParentNotifications } from "@/modules/parent-portal/parent.api"
+import { fetchParentSchoolInfo } from "@/modules/parent-portal/parent.api"
+import ParentNotificationsPanel from "@/modules/parent-portal/ParentNotificationsPanel"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { useTheme } from "@/shared/hooks/useTheme"
 import { AideButton } from "@/shared/aide/AideButton"
@@ -31,13 +32,6 @@ export default function ParentPortalLayout() {
     queryKey: ["parent", "school-info"],
     queryFn: fetchParentSchoolInfo,
     enabled: Boolean(user),
-  })
-  const notificationsQuery = useQuery({
-    queryKey: ["parent", "notifications"],
-    queryFn: listParentNotifications,
-    enabled: Boolean(user) && !user?.mustChangePassword,
-    staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
   })
   const tour = useTourGuide("parent-portal", true)
 
@@ -83,13 +77,8 @@ export default function ParentPortalLayout() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button asChild type="button" variant="outline" size="icon" className="relative h-10 w-10 rounded-lg" aria-label="Voir les notifications" data-tour="parent-bell">
-                <NavLink to="/parent/notifications">
-                  <Bell className="h-4 w-4" />
-                  {(notificationsQuery.data?.unreadCount ?? 0) > 0 ? <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">{notificationsQuery.data?.unreadCount}</span> : null}
-                </NavLink>
-              </Button>
               <AideButton />
+              {user.mustChangePassword ? null : <span data-tour="parent-bell"><ParentNotificationsPanel /></span>}
               <Button
                 type="button"
                 variant="outline"

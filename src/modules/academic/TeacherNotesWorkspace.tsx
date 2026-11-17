@@ -3,6 +3,7 @@ import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherNotesTourSteps } from "@/shared/lib/tour-steps"
 import { AideButton } from "@/shared/aide/AideButton"
+import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
 import { useQuery } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -92,7 +93,10 @@ export default function TeacherNotesWorkspace() {
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         Espace d’enseignement
       </p>
-      <AideButton />
+      <div className="flex shrink-0 items-center gap-2">
+        <AideButton />
+        <TeacherNotificationBell />
+      </div>
     </div>
     <Tabs value={tab} onValueChange={(value) => {
       setReviewNotice(null)

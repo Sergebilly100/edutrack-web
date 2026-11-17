@@ -54,7 +54,6 @@ const ParentSchedulePage = lazy(() => import("@/modules/parent-portal/ParentSche
 const ParentAbsenceHistoryPage = lazy(() => import("@/modules/parent-portal/ParentAbsenceHistoryPage"))
 const ParentAccountPage = lazy(() => import("@/modules/parent-portal/ParentAccountPage"))
 const ParentPaymentsPage = lazy(() => import("@/modules/parent-portal/ParentPaymentsPage"))
-const ParentNotificationsPage = lazy(() => import("@/modules/parent-portal/ParentNotificationsPage"))
 const StudentDetailPage = lazy(() => import("@/modules/students/StudentDetailPage"))
 const StudentHistoryDirectoryPage = lazy(() => import("@/modules/students/StudentHistoryDirectoryPage"))
 
@@ -782,7 +781,8 @@ export default function App() {
           <Route path="absences" element={<ParentAbsenceHistoryPage />} />
           <Route path="schedule" element={<ParentSchedulePage />} />
           <Route path="payments" element={<ParentPaymentsPage />} />
-          <Route path="notifications" element={<ParentNotificationsPage />} />
+          {/* Les notifications s'ouvrent désormais depuis la cloche (fenêtre) : l'ancien lien est redirigé. */}
+          <Route path="notifications" element={<Navigate to="/parent/dashboard" replace />} />
           <Route path="report-cards" element={<ParentReportCardsPage />} />
           <Route path="account" element={<ParentAccountPage />} />
         </Route>

@@ -19,6 +19,7 @@ import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { AideButton } from "@/shared/aide/AideButton"
+import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
 import { teacherAppTourSteps } from "@/shared/lib/tour-steps"
 import { CalendarIcon } from "@/shared/components/icons"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
@@ -239,7 +240,10 @@ export default function TeacherSchedulePage() {
             <p className="text-xs font-semibold uppercase text-muted-foreground">Aujourd'hui et semaine</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight">Mon planning</h1>
           </div>
-          <AideButton compact className="-mr-1 -mt-1" />
+          <div className="-mr-1 -mt-1 flex shrink-0 items-center gap-2">
+            <AideButton compact />
+            <TeacherNotificationBell />
+          </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="font-medium">Semaine du {formatDateRange(weekStart, weekEnd)}</span>

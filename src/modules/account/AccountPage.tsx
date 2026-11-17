@@ -26,6 +26,7 @@ import { updateMyProfile } from "@/modules/auth/auth.api"
 import { changePassword } from "@/modules/settings/settings.api"
 import { OfflineGuard, OfflineIndicator } from "@/shared/components"
 import { AideButton } from "@/shared/aide/AideButton"
+import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 const profileSchema = z.object({
@@ -159,7 +160,10 @@ export default function AccountPage() {
             <h1 className="text-2xl font-semibold tracking-tight">Mon compte</h1>
             <p className="text-sm text-muted-foreground">{isTeacher ? "Vos coordonnées et vos accès personnels." : "Gérez votre profil et vos accès personnels."}</p>
           </div>
-          <AideButton compact />
+          <div className="flex shrink-0 items-center gap-2">
+            <AideButton compact />
+            <TeacherNotificationBell />
+          </div>
         </header>
 
         <Card className="min-w-0 overflow-hidden border border-border shadow-sm">

@@ -21,6 +21,8 @@ vi.mock("../parent-auth.store", () => ({
 vi.mock("@/modules/parent-portal/parent.api", () => ({
   fetchParentSchoolInfo: vi.fn().mockResolvedValue({ name: "École" }),
   listParentNotifications: vi.fn().mockResolvedValue({ notifications: [], unreadCount: 0 }),
+  markParentNotificationRead: vi.fn(),
+  markAllParentNotificationsRead: vi.fn(),
 }))
 vi.mock("@/shared/hooks/useTheme", () => ({
   useTheme: () => ({ resolvedTheme: "light", setTheme: vi.fn() }),
@@ -66,6 +68,9 @@ it("garde cinq entrées parent et rend Notes actif sans entrée Paiements", () =
     expect(screen.getByRole("link", { name: "Compte" })).toHaveAttribute("href", "/parent/account")
     expect(screen.queryByRole("link", { name: "Paiements" })).not.toBeInTheDocument()
     expect(screen.getByText("Page notes")).toBeInTheDocument()
+    // La cloche est un bouton (fenêtre), plus un lien vers une page : elle reste accessible sur toutes les pages.
+    expect(screen.getByRole("button", { name: "Voir les notifications" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /notifications/i })).not.toBeInTheDocument()
   } finally {
     view.unmount()
     queryClient.clear()

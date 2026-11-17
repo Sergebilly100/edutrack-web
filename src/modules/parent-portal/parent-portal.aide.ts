@@ -48,8 +48,18 @@ export const parentDashboardAide: AidePage = {
         "Vous arrivez sur la page correspondante.",
       ],
     },
+    {
+      id: "lire-notifications",
+      titre: "Comment lire mes notifications ?",
+      etapes: [
+        "Touchez la cloche en haut de l'écran, à côté de « Aide ».",
+        "Une fenêtre s'ouvre : les nouvelles sont marquées « Nouveau ».",
+        "Touchez une relance pour voir les frais de l'enfant, ou « Tout lire » pour tout marquer comme lu.",
+      ],
+    },
   ],
   bonASavoir: [
+    "Le badge rouge sur la cloche donne le nombre de notifications non lues.",
     "Un taux d'absence du mois au-dessus de 20 % s'affiche en rouge.",
     "Un bandeau « Abonnement bientôt expiré » apparaît quand il reste peu de jours : voir « Compte ».",
     "Sans abonnement, vous ne recevez pas les alertes d'absence en temps réel, mais vous pouvez toujours consulter les pages.",
@@ -137,6 +147,15 @@ export const parentGradesAide: AidePage = {
       ],
     },
     {
+      id: "points-ajoutes-retires",
+      titre: "Que signifient les points ajoutés ou retirés ?",
+      etapes: [
+        "Ouvrez une matière.",
+        "Repérez les lignes « Points ajoutés » (en vert) ou « Points retirés » (en rouge).",
+        "Donnés par le professeur en cours, ils s'ajoutent à la moyenne de la matière ou en sont retirés.",
+      ],
+    },
+    {
       id: "ouvrir-bulletin",
       titre: "Comment ouvrir le bulletin ?",
       etapes: [
@@ -214,32 +233,6 @@ export const parentPaymentsAide: AidePage = {
   bonASavoir: [
     "Cette page ne permet pas de payer : les versements se font à la caisse de l'école.",
     "Seuls les paiements confirmés ont un reçu. Les paiements annulés restent visibles.",
-  ],
-}
-
-export const parentNotificationsAide: AidePage = {
-  id: "parent-notifications",
-  espace: ESPACE,
-  titre: "Notifications",
-  chemins: ["/parent/notifications"],
-  roles: ["parent"],
-  visite: "parent-portal",
-  resume:
-    "Cette page rassemble les relances et informations de l'école qui concernent vos enfants, par exemple un rappel de scolarité.",
-  taches: [
-    {
-      id: "lire-notifications",
-      titre: "Comment lire mes notifications ?",
-      etapes: [
-        "Touchez la cloche en haut de l'écran.",
-        "Les nouvelles sont marquées « Nouveau ».",
-        "Touchez « Tout marquer comme lu » pour les effacer.",
-      ],
-    },
-  ],
-  bonASavoir: [
-    "Le badge rouge sur la cloche donne le nombre de notifications non lues.",
-    "Une relance de paiement dépend des règles réglées par l'école.",
   ],
 }
 

@@ -926,7 +926,7 @@ export const parentPortalTourSteps: AideStep[] = [
   {
     target: "[data-tour='parent-bell']",
     title: "Les notifications",
-    content: "Les relances et informations de l'école apparaissent ici. Un badge rouge indique le nombre de nouveautés.",
+    content: "Touchez la cloche pour lire les relances et informations de l'école dans une fenêtre. Un badge rouge indique le nombre de nouveautés ; « Tout lire » les marque comme lues.",
     placement: "bottom",
     skipBeacon: true,
   },
@@ -1024,12 +1024,6 @@ export const parentPortalTourSteps: AideStep[] = [
     target: "[data-tour='parent-payments-history']",
     title: "Historique des paiements",
     content: "Les versements reconnus par l'école, chacun avec son statut. Les paiements annulés restent visibles. « Télécharger le reçu » enregistre le reçu d'un paiement confirmé.",
-    placement: "top",
-  },
-  {
-    target: "[data-tour='parent-notifications-list']",
-    title: "Vos notifications",
-    content: "Les rappels de scolarité et informations de l'école, les plus récentes en premier. Les nouvelles sont marquées « Nouveau » ; « Tout marquer comme lu » les efface.",
     placement: "top",
   },
   {
