@@ -114,8 +114,8 @@ export function ReportCardsTab({ studentId, schoolYearId, className, canViewResu
                 <ToneBadge tone="success">Publié</ToneBadge>
               </header>
               <dl className="mt-3 flex gap-8">
-                <div><dt className="text-sm text-muted-foreground">Moyenne</dt><dd className="text-2xl font-semibold tabular-nums">{formatAverage(card.generalAverage)}/20</dd></div>
-                <div><dt className="text-sm text-muted-foreground">Rang</dt><dd className="text-2xl font-semibold tabular-nums" aria-label={`Rang : ${formatStudentRank(card.rank, card.rankTied) ?? "non renseigné"} sur ${card.classHeadcount}`}>{rank ?? "—"}</dd></div>
+                <div><dt className="text-sm text-muted-foreground">Moyenne</dt><dd className="text-xl font-semibold tabular-nums">{formatAverage(card.generalAverage)}/20</dd></div>
+                <div><dt className="text-sm text-muted-foreground">Rang</dt><dd className="text-xl font-semibold tabular-nums" aria-label={`Rang : ${formatStudentRank(card.rank, card.rankTied) ?? "non renseigné"} sur ${card.classHeadcount}`}>{rank ?? "—"}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button type="button" className="min-h-11" onClick={() => setSelectedCardId(card.id)}><FileText className="mr-2 h-4 w-4" />Consulter</Button>

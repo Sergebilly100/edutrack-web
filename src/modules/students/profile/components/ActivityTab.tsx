@@ -80,7 +80,7 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
         actions={
           <div role="group" aria-label="Filtrer le fil d’activité" className="flex flex-wrap gap-2">
             {FILTERS.map((option) => (
-              <Button key={option.value} type="button" size="sm" className="min-h-11 rounded-full" variant={filter === option.value ? "default" : "outline"} aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>
+              <Button key={option.value} type="button" size="sm" className="min-h-11 rounded-2xl" variant={filter === option.value ? "default" : "outline"} aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>
                 {option.label}
               </Button>
             ))}
