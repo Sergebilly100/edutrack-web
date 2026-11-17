@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type UIEvent } from "react"
 import { Link } from "react-router-dom"
 import { ChevronDown, PlayCircle } from "lucide-react"
 
@@ -12,6 +12,8 @@ import type { AidePage, AideTask, AideViewer } from "./aide.types"
 import { isTaskAvailable, taskMatchesQuery } from "./aide-registry"
 
 const SEARCH_THRESHOLD = 6
+/** Délai sans défilement après lequel le survol des lignes redevient actif. */
+const SCROLL_IDLE_MS = 150
 
 type AidePanelProps = {
   open: boolean
@@ -29,7 +31,7 @@ function TaskItem({ task }: { task: AideTask }) {
   return (
     <Collapsible className="rounded-lg border border-border">
       <CollapsibleTrigger asChild>
-        <Button type="button" variant="ghost" className="min-h-12 w-full justify-between whitespace-normal px-3 text-left font-medium [&[data-state=open]>svg]:rotate-180">
+        <Button type="button" variant="ghost" className="min-h-12 w-full justify-between whitespace-normal px-3 text-left font-medium hover:translate-y-0 [&[data-state=open]>svg]:rotate-180">
           <span>{task.titre}</span>
           <ChevronDown aria-hidden="true" className="transition-transform motion-reduce:transition-none" />
         </Button>
@@ -47,6 +49,7 @@ function TaskItem({ task }: { task: AideTask }) {
 
 export function AidePanel({ open, onOpenChange, entry, viewer, tourId, hideBadges, onHideBadgesChange, onStartTour }: AidePanelProps) {
   const [query, setQuery] = useState("")
+  const scrollTimer = useRef<number>()
   const tasks = entry?.taches ?? []
   const showSearch = tasks.length > SEARCH_THRESHOLD
 
@@ -54,9 +57,27 @@ export function AidePanel({ open, onOpenChange, entry, viewer, tourId, hideBadge
   const available = filtered.filter((task) => isTaskAvailable(task, viewer))
   const restricted = filtered.filter((task) => !isTaskAvailable(task, viewer))
 
+  useEffect(() => () => window.clearTimeout(scrollTimer.current), [])
+
+  // Pendant le défilement, les lignes passent sous le curseur et s'allument l'une après l'autre (clignotement).
+  // On suspend donc le survol tant que le panneau défile ; il revient dès que le défilement s'arrête.
+  const handleScroll = (event: UIEvent<HTMLElement>) => {
+    const panel = event.currentTarget
+    panel.dataset.scrolling = "true"
+    window.clearTimeout(scrollTimer.current)
+    scrollTimer.current = window.setTimeout(() => {
+      delete panel.dataset.scrolling
+    }, SCROLL_IDLE_MS)
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" data-aide-panel className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-md">
+      <SheetContent
+        side="right"
+        data-aide-panel
+        onScroll={handleScroll}
+        className="flex w-full flex-col gap-0 overflow-y-auto overscroll-contain will-change-scroll p-0 sm:max-w-md [&[data-scrolling=true]_*]:pointer-events-none"
+      >
         <SheetHeader className="border-b border-border p-4 pr-12 text-left">
           <SheetTitle>{entry ? `Aide : ${entry.titre}` : "Aide de la page"}</SheetTitle>
           <SheetDescription>Trouvez ici à quoi sert cette page et comment faire.</SheetDescription>
