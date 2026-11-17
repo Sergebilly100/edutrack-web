@@ -16,6 +16,7 @@ export type { SalaryStatus } from "@/shared/utils/salary-helpers"
 export interface SalaryRowTeacher {
   id: string
   name: string
+  matricule?: string | null
   type: "vacataire" | "permanent"
 }
 
@@ -126,6 +127,7 @@ export function SalaryRow({
           </Avatar>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{teacher.name}</p>
+            {teacher.matricule ? <p className="truncate text-xs text-muted-foreground">{teacher.matricule}</p> : null}
             <Badge variant="outline" className={cn("mt-1 text-[11px] font-medium", teacherTypeMeta[teacher.type].className)}>
               {teacherTypeMeta[teacher.type].label}
             </Badge>

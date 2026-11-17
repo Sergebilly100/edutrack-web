@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
+import { withMatricule } from "@/shared/utils/person-name"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -80,7 +81,7 @@ export function MarkPaidDialog({ open, onOpenChange, row, details, isLoading, is
       size="md"
       title="Marquer comme payé"
       initialsOf={row?.teacherName}
-      subtitle={row ? `${row.teacherName} · Vacataire · ${monthLabel}` : undefined}
+      subtitle={row ? `${withMatricule(row.teacherName, row.teacherMatricule)} · Vacataire · ${monthLabel}` : undefined}
       footer={
         <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

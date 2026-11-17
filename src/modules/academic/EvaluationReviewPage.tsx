@@ -249,8 +249,9 @@ export default function EvaluationReviewPage() {
           const entered = evaluation.enteredCount ?? evaluation.notes.filter((note) => note.score !== null).length
           const expected = evaluation.expectedCount ?? evaluation.notes.length
           const status = evaluationStatus(evaluation, result.policy ?? { graceDays: 7, lateDays: 14 }, todayInAbidjan())
-          const group = sort === "teacher" ? evaluation.teacher.name : sort === "class" ? evaluation.class.name : null
-          const previousGroup = index > 0 ? (sort === "teacher" ? result.items[index - 1]?.teacher.name : result.items[index - 1]?.class.name) : null
+          const group = sort === "teacher" ? evaluation.teacher.id : sort === "class" ? evaluation.class.name : null
+          const groupLabel = sort === "teacher" ? `${evaluation.teacher.name}${evaluation.teacher.matricule ? ` (${evaluation.teacher.matricule})` : ""}` : group
+          const previousGroup = index > 0 ? (sort === "teacher" ? result.items[index - 1]?.teacher.id : result.items[index - 1]?.class.name) : null
           const lastReminder = evaluation.lastReminderAt ? new Date(evaluation.lastReminderAt) : null
           const remindedRecently = lastReminder !== null && renderedAt - lastReminder.getTime() < 24 * 60 * 60 * 1000
           const badgeClass = status.state === "complete" ? "border-green-200 bg-green-50 text-green-700" :
@@ -258,13 +259,13 @@ export default function EvaluationReviewPage() {
             status.state === "expected" ? "border-amber-200 bg-amber-50 text-amber-700" :
             "border-slate-200 bg-slate-50 text-slate-700"
           return <div key={evaluation.id} className="space-y-3">
-            {group && group !== previousGroup ? <h3 className="pt-2 text-base font-semibold">{group}</h3> : null}
+            {group && group !== previousGroup ? <h3 className="pt-2 text-base font-semibold">{groupLabel}</h3> : null}
             <article className="rounded-lg border bg-card p-4 shadow-sm transition-[background-color,border-color,box-shadow] duration-150 hover:border-blue-300 hover:bg-blue-50/40 hover:shadow-md focus-within:border-blue-400 focus-within:shadow-sm dark:hover:bg-blue-950/20 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <Button variant="ghost" className="h-auto min-h-12 min-w-0 flex-1 justify-between gap-3 whitespace-normal px-2 text-left hover:bg-blue-100/70 focus-visible:bg-blue-100/70 dark:hover:bg-blue-900/30 dark:focus-visible:bg-blue-900/30" aria-expanded={open}
               aria-controls={`notes-${evaluation.id}`} onClick={() => setOpenId(open ? null : evaluation.id)}>
               <span className="min-w-0"><span className="block font-semibold">{evaluation.label?.trim() || `${evaluation.subject.name} — ${evaluation.class.name}`}</span>
-                <span className="block text-sm font-normal text-muted-foreground">{evaluation.class.name} · {evaluation.teacher.name} · {displayDate(evaluation.date)} · Coefficient {evaluation.coefficient}</span></span>
+                <span className="block text-sm font-normal text-muted-foreground">{evaluation.class.name} · {evaluation.teacher.name}{evaluation.teacher.matricule ? ` (${evaluation.teacher.matricule})` : ""} · {displayDate(evaluation.date)} · Coefficient {evaluation.coefficient}</span></span>
               <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
                 <span className="hidden md:inline">{open ? "Masquer les notes" : "Voir les notes"}</span>
                 {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -285,7 +286,7 @@ export default function EvaluationReviewPage() {
             {open ? <div id={`notes-${evaluation.id}`} className="mt-4 border-t pt-3">
               {evaluation.notes.length === 0 ? <EmptyState title="Aucun élève dans cette classe" description="Aucun élève rattaché à cette classe pour l’année sélectionnée." classNameRendu="py-6" /> :
                 <div className="divide-y">{evaluation.notes.map((note) => <div key={note.studentId} className="grid gap-1 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
-                  <div className="min-w-0"><span className="font-medium">{note.studentName}</span>{note.comment ? <p className="mt-1 text-muted-foreground">{note.comment}</p> : null}</div>
+                  <div className="min-w-0"><span className="font-medium">{note.studentName}</span>{note.studentMatricule ? <span className="block text-xs text-muted-foreground">{note.studentMatricule}</span> : null}{note.comment ? <p className="mt-1 text-muted-foreground">{note.comment}</p> : null}</div>
                   <span className="tabular-nums sm:text-right">{note.score === null ? "Note manquante" : `${note.score} / ${note.maxScore}`}</span>
                 </div>)}</div>}
             </div> : null}
@@ -325,7 +326,7 @@ export default function EvaluationReviewPage() {
             <h4 className="text-sm font-medium">{subjectItem.name}</h4>
             <div className="mt-1 divide-y">{subjectItem.notes.map((note) => <div key={note.evaluationId} className="grid gap-1 py-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-5">
               <span className={`font-semibold tabular-nums ${Math.abs(note.adjustment) > 1 ? "text-green-500" : "text-red-500"}`}>{displayAdjustment(note.adjustment)} point{Math.abs(note.adjustment) > 1 ? "s" : ""}</span>
-              <div><span>{displayDate(note.date)} · {note.teacher.name}</span><span className="text-muted-foreground"> · {note.className}</span>
+              <div><span>{displayDate(note.date)} · {note.teacher.name}{note.teacher.matricule ? ` (${note.teacher.matricule})` : ""}</span><span className="text-muted-foreground"> · {note.className}</span>
               {note.comment ? <p className="mt-1 text-muted-foreground">Motif : {note.comment}</p> : null}</div>
             </div>)}</div>
           </div>)}</div> : null}
@@ -349,7 +350,7 @@ export default function EvaluationReviewPage() {
         variant={recent ? "destructive" : "default"}
         onConfirm={() => remindMutation.mutate({ evaluationId: remindTarget.id, force: recent })}>
         <dl className="space-y-2 text-sm">
-          <div><dt className="font-medium">Destinataire</dt><dd>{remindTarget.teacher.name}</dd></div>
+          <div><dt className="font-medium">Destinataire</dt><dd>{remindTarget.teacher.name}{remindTarget.teacher.matricule ? ` (${remindTarget.teacher.matricule})` : ""}</dd></div>
           <div><dt className="font-medium">Évaluation en attente</dt><dd>{remindTarget.label?.trim() || remindTarget.subject.name} · {remindTarget.class.name} · {pending} note{pending > 1 ? "s" : ""} manquante{pending > 1 ? "s" : ""}</dd></div>
           <div><dt className="font-medium">Canal</dt><dd>Notification dans l’application</dd></div>
           <div><dt className="font-medium">Aperçu du message</dt><dd className="rounded-lg border bg-muted/60 p-3">{reminderMessage(remindTarget.label, remindTarget.subject.name, remindTarget.class.name)}</dd></div>
@@ -384,7 +385,7 @@ export default function EvaluationReviewPage() {
         onConfirm={() => batchMutation.mutate({ evaluationIds: selectedItems.map((item) => item.id), force: recentCount > 0 })}>
         <dl className="space-y-2 text-sm">
           <div><dt className="font-medium">Destinataires ({teachers.size})</dt>
-            <dd><ul className="max-h-40 list-disc overflow-y-auto pl-4">{[...byTeacher.values()].map((items) => <li key={items[0].teacher.id}>{items[0].teacher.name} · {[...new Set(items.map((item) => item.class.name))].join(", ")}</li>)}</ul></dd></div>
+            <dd><ul className="max-h-40 list-disc overflow-y-auto pl-4">{[...byTeacher.values()].map((items) => <li key={items[0].teacher.id}>{items[0].teacher.name}{items[0].teacher.matricule ? ` (${items[0].teacher.matricule})` : ""} · {[...new Set(items.map((item) => item.class.name))].join(", ")}</li>)}</ul></dd></div>
           <div><dt className="font-medium">Canal</dt><dd>Notification dans l’application</dd></div>
           {sample ? <div><dt className="font-medium">Aperçu du message (un seul message par professeur)</dt><dd className="rounded-lg border bg-muted/60 p-3">{messageFor(sample)}</dd></div> : null}
         </dl>

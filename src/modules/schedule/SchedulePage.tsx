@@ -109,6 +109,7 @@ import {
   type SlotFormState,
   type ViewMode,
 } from "./schedule.helpers"
+import { withMatricule } from "@/shared/utils/person-name"
 
 // ─── Logique de regroupement vue liste ────────────────────────────────────────
 
@@ -859,7 +860,7 @@ export default function SchedulePage() {
             <SelectContent>
               <SelectItem value="all">Tous les professeurs</SelectItem>
               {(data?.catalog.teachers ?? []).map((t) => (
-                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+                <SelectItem key={t.id} value={t.id}>{withMatricule(t.name, t.matricule)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -996,7 +997,7 @@ export default function SchedulePage() {
                                     className="h-auto w-full justify-start whitespace-normal rounded-md border bg-muted/30 p-2 text-left text-xs break-words shadow-sm hover:bg-muted/60 hover:shadow-md"
                                   >
                                     <div className="flex w-full flex-col items-start">
-                                      <p className="font-semibold leading-tight">{item.teacher.name}</p>
+                                      <p className="font-semibold leading-tight">{withMatricule(item.teacher.name, item.teacher.matricule)}</p>
                                       <p className="text-muted-foreground">{item.class.name}</p>
                                       <p className="text-muted-foreground">{item.subjectDisplay || item.subject}</p>
                                       <p className="mt-0.5 text-[10px] text-muted-foreground">
@@ -1053,7 +1054,7 @@ export default function SchedulePage() {
                       <div className="flex w-full flex-col items-start">
                         <p className="text-xs font-semibold">{item.timeSlot.label}</p>
                         <p className="text-sm font-medium">{item.subjectDisplay || item.subject}</p>
-                        <p className="text-xs text-muted-foreground">{item.teacher.name} · {item.class.name}</p>
+                        <p className="text-xs text-muted-foreground">{withMatricule(item.teacher.name, item.teacher.matricule)} · {item.class.name}</p>
                         {blockedTeachers.has(item.teacher.id) ? (
                           <Badge variant="destructive" className="mt-1">Prof bloqué</Badge>
                         ) : null}
@@ -1101,7 +1102,7 @@ export default function SchedulePage() {
               </div>
               <div className="rounded-lg border bg-muted/20 p-3">
                 <p className="text-xs font-medium text-muted-foreground">Professeur</p>
-                <p className="mt-1 font-semibold">{selectedSchedule.teacher.name}</p>
+                <p className="mt-1 font-semibold">{withMatricule(selectedSchedule.teacher.name, selectedSchedule.teacher.matricule)}</p>
               </div>
               <div className="rounded-lg border bg-muted/20 p-3">
                 <p className="text-xs font-medium text-muted-foreground">Classe et salle</p>
@@ -1467,7 +1468,7 @@ export default function SchedulePage() {
                 <SelectContent>
                   {(data?.catalog.teachers ?? []).map((t) => (
                     <SelectItem key={t.id} value={t.id} disabled={isTeacherBlocked(t.id)}>
-                      {t.name}{isTeacherBlocked(t.id) ? " (bloqué)" : ""}
+                      {withMatricule(t.name, t.matricule)}{isTeacherBlocked(t.id) ? " (bloqué)" : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>

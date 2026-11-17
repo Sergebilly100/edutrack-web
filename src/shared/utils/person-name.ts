@@ -52,3 +52,9 @@ export const formatPersonName = (
 /** Initiales pour un avatar : première lettre du nom puis du premier prénom, en majuscules (« KA » pour KONÉ Aya). */
 export const formatInitials = (person: { lastName?: string | null; firstName?: string | null }): string =>
   `${collapse(person.lastName).charAt(0)}${collapse(person.firstName).charAt(0)}`.toLocaleUpperCase("fr-FR")
+
+/** « KONÉ Aya (MAT-001) » : distingue deux homonymes ; sans matricule, le nom seul. */
+export const withMatricule = (name: string, matricule: string | null | undefined): string => {
+  const trimmed = matricule?.trim()
+  return trimmed ? `${name} (${trimmed})` : name
+}

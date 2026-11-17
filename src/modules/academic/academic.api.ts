@@ -498,6 +498,7 @@ export type ConductOverviewResponse = {
     id: string | null
     teacherId: string
     teacherName: string
+    teacherMatricule: string | null
     subjectLabel: string | null
     note: number | null
     observation: string | null
@@ -597,7 +598,7 @@ export type CompletionSubject = {
   status: "in_progress" | "completed"
   completedAt: string | null
   calculationStarted: boolean
-  teacher: { id: string; name: string } | null
+  teacher: { id: string; name: string; matricule: string | null } | null
 }
 
 export const fetchClassCompletion = (classId: string, gradingPeriodId: string) =>
@@ -612,6 +613,7 @@ export const fetchClassCompletion = (classId: string, gradingPeriodId: string) =
 export type ReportCardSummary = {
   id: string
   studentName: string
+  studentMatricule: string | null
   generalAverage: number
   rank: number
   /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
@@ -667,6 +669,7 @@ export type ReportCardClaim = {
   class_id: string
   student_id: string | null
   student_name: string | null
+  student_matricule: string | null
   subject_id: string
   grading_period_id: string
   school_year_id: string

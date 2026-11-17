@@ -341,7 +341,7 @@ export default function StudentAbsencePanel() {
                           </div>
                           <div className="min-w-0">
                             <h3 className="truncate text-base font-semibold">{row.studentName}</h3>
-                            <p className="text-xs text-muted-foreground">{row.className}</p>
+                            <p className="text-xs text-muted-foreground">{[row.studentMatricule, row.className].filter(Boolean).join(" · ")}</p>
                           </div>
                         </div>
                         <Badge variant="outline" role="status" aria-label={`${row.absenceCount} absences`} className="gap-1 border-red-200 bg-red-50 text-red-700">
@@ -425,7 +425,7 @@ export default function StudentAbsencePanel() {
                           <TableCell>
                             <div className="space-y-1">
                               <p className="font-medium">{row.studentName}</p>
-                              <p className="text-xs text-muted-foreground">{row.className}</p>
+                              <p className="text-xs text-muted-foreground">{[row.studentMatricule, row.className].filter(Boolean).join(" · ")}</p>
                             </div>
                           </TableCell>
                           <TableCell>

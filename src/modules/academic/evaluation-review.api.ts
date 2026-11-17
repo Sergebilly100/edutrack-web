@@ -28,11 +28,11 @@ export type ReviewEvaluation = {
   type: "scheduled" | "spontaneous"
   coefficient: number
   subject: { id: string; name: string }
-  teacher: { id: string; name: string }
+  teacher: { id: string; name: string; matricule: string | null }
   class: { id: string; name: string }
   level: { id: string; name: string }
   period: { id: string; name: string }
-  notes: Array<{ studentId: string; studentName: string; score: number | null; maxScore: number | null; comment: string | null }>
+  notes: Array<{ studentId: string; studentName: string; studentMatricule: string | null; score: number | null; maxScore: number | null; comment: string | null }>
   expectedCount: number
   enteredCount: number
   lastReminderAt: string | null
@@ -58,7 +58,7 @@ export type SpontaneousReviewResult = {
         evaluationId: string
         date: string | null
         adjustment: number
-        teacher: { id: string; name: string }
+        teacher: { id: string; name: string; matricule: string | null }
         className: string
         comment: string | null
       }>

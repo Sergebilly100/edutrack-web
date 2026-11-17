@@ -15,6 +15,7 @@ export type SalaryStatus = "pending" | "paid" | "disputed" | "nothing_to_pay"
 export type SalarySummaryItem = {
   teacherId: string
   teacherName: string
+  teacherMatricule: string | null
   teacherType: "vacataire" | "permanent"
   hoursPlanned: number
   hoursDone: number
@@ -70,6 +71,7 @@ export type SalaryTeacherDetails = {
   teacher: {
     id: string
     name: string
+    matricule: string | null
     type: "vacataire" | "permanent"
     hourlyRate: number | null
     monthlySalary: number | null
@@ -132,6 +134,7 @@ export type SalaryPaymentHistoryResponse = {
   teacher: {
     id: string
     name: string
+    matricule: string | null
     type: "vacataire" | "permanent"
   }
   items: SalaryPaymentHistoryItem[]
@@ -181,6 +184,7 @@ const parseSalaryItem = (value: unknown): SalarySummaryItem => {
   return {
     teacherId: asString(row.teacherId),
     teacherName: asString(row.teacherName, "Professeur"),
+    teacherMatricule: asNullableString(row.teacherMatricule),
     teacherType: asString(row.teacherType) === "permanent" ? "permanent" : "vacataire",
     hoursPlanned: asNumber(row.hoursPlanned, 0),
     hoursDone: asNumber(row.hoursDone, 0),
@@ -280,6 +284,7 @@ export const getTeacherSalaryDetails = async (
     teacher: {
       id: asString(teacher.id, teacherId),
       name: asString(teacher.name, "Professeur"),
+      matricule: asNullableString(teacher.matricule),
       type: asString(teacher.type) === "permanent" ? "permanent" : "vacataire",
       hourlyRate: teacher.hourlyRate === null ? null : asNumber(teacher.hourlyRate, 0),
       monthlySalary: teacher.monthlySalary === null ? null : asNumber(teacher.monthlySalary, 0),
@@ -418,6 +423,7 @@ export const getTeacherPaymentHistory = async (
     teacher: {
       id: asString(teacher.id, teacherId),
       name: asString(teacher.name, "Professeur"),
+      matricule: asNullableString(teacher.matricule),
       type: asString(teacher.type) === "permanent" ? "permanent" : "vacataire",
     },
     items: itemsRaw.map((entry) => {

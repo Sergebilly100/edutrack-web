@@ -137,7 +137,7 @@ export function SalaryDetailsDialog({ open, onOpenChange, row, details, isLoadin
       size="xl"
       title={row?.teacherName ?? "Détails salaire professeur"}
       initialsOf={row?.teacherName}
-      subtitle={row ? `${isPermanent ? "Permanent" : "Vacataire"} · ${monthLabel} · ${formatSalaryDescriptor(row, details)}` : "Détails salaire professeur"}
+      subtitle={row ? `${row.teacherMatricule ? `${row.teacherMatricule} · ` : ""}${isPermanent ? "Permanent" : "Vacataire"} · ${monthLabel} · ${formatSalaryDescriptor(row, details)}` : "Détails salaire professeur"}
       badges={row ? <StatusPill tone={getSalaryStatusTone(row, details)}>{toDisplayedStatus(row, details)}</StatusPill> : null}
       footer={
         <>

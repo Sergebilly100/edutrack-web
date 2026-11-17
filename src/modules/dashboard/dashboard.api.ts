@@ -61,6 +61,7 @@ const hasDateOverlap = (startA: Date, endA: Date, startB: Date, endB: Date): boo
 export type DashboardCourseItem = {
   id: string
   teacherName: string
+  teacherMatricule: string | null
   subject: string
   className: string
   roomName: string
@@ -130,6 +131,7 @@ export type DashboardSalaryStatus = "pending" | "paid" | "disputed" | "nothing_t
 export type DashboardSalarySummaryItem = {
   teacherId: string
   teacherName: string
+  teacherMatricule: string | null
   teacherType: "vacataire" | "permanent"
   hoursPlanned: number
   hoursDone: number
@@ -148,6 +150,7 @@ export type DashboardSalarySummary = {
 export type DashboardTeacherComplianceItem = {
   teacherId: string
   teacherName: string
+  teacherMatricule: string | null
   totalScheduled: number
   hasScheduledLessons: boolean
   totalCheckins: number
@@ -163,6 +166,7 @@ export type DashboardTeacherComplianceItem = {
 export type DashboardSuspiciousAttendanceItem = {
   attendanceId: string
   teacherName: string
+  teacherMatricule: string | null
   courseName: string
   date: string
   checkedInAt: string | null
@@ -173,6 +177,7 @@ export type DashboardSuspiciousAttendanceItem = {
 export type DashboardRiskTeacher = {
   teacherId: string
   teacherName: string
+  teacherMatricule: string | null
   absenceCount: number
   attendanceRate: number
 }
@@ -383,6 +388,7 @@ const normalizeCourse = (item: unknown, index: number): DashboardCourseItem => {
     id,
     teacherName:
       asString(row.teacher_name) || asString(row.teacherName) || asString(row.teacher) || "Professeur",
+    teacherMatricule: asNullableString(row.teacher_matricule ?? row.teacherMatricule),
     subject: asString(row.subject, "Cours"),
     className:
       asString(klass.name) || asString(row.className) || asString(row.class_name, "Classe"),
@@ -531,6 +537,7 @@ const normalizeSalaryItem = (item: unknown): DashboardSalarySummaryItem => {
   return {
     teacherId: asString(row.teacherId ?? row.teacher_id),
     teacherName: asString(row.teacherName ?? row.teacher_name, "Professeur"),
+    teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
     teacherType,
     hoursPlanned: asNumber(row.hoursPlanned ?? row.hours_planned, 0),
     hoursDone: asNumber(row.hoursDone ?? row.hours_done, 0),
@@ -650,6 +657,7 @@ export const getTeacherCompliance = async (
     return {
       teacherId: asString(row.teacherId ?? row.teacher_id),
       teacherName: asString(row.teacherName ?? row.teacher_name),
+      teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
       totalScheduled: asNumber(row.totalScheduled ?? row.total_scheduled),
       hasScheduledLessons: typeof (row.hasScheduledLessons ?? row.has_scheduled_lessons) === "boolean"
         ? (row.hasScheduledLessons ?? row.has_scheduled_lessons) === true
@@ -676,6 +684,7 @@ export const getSuspiciousAttendances = async (month: string): Promise<Dashboard
     return {
       attendanceId: asString(row.attendanceId ?? row.attendance_id),
       teacherName: asString(row.teacherName ?? row.teacher_name),
+      teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
       courseName: asString(row.courseName ?? row.course_name),
       date: asString(row.date),
       checkedInAt: asNullableString(row.checkedInAt ?? row.checked_in_at),
@@ -719,6 +728,7 @@ export const getTopRiskTeachers = async (_month: string): Promise<DashboardRiskT
     .map((row) => ({
       teacherId: asString(row.teacher_id),
       teacherName: asString(row.teacher_name),
+      teacherMatricule: asNullableString(row.teacher_matricule),
       absenceCount: asNumber(row.absence_count),
       attendanceRate: asNumber(row.attendance_rate),
     }))
@@ -985,12 +995,12 @@ export type StudentRiskCategory = "absences" | "grades" | "payments"
 export type RiskPagination = { page: number; limit: number; total: number; totalPages: number }
 
 export type StudentRiskItem = {
-  studentId: string; studentName: string; schoolLevelId: string | null; schoolLevelName: string | null; classId: string | null; className: string | null
+  studentId: string; studentName: string; studentMatricule: string | null; schoolLevelId: string | null; schoolLevelName: string | null; classId: string | null; className: string | null
   absencesSignal: boolean; gradesSignal: boolean; paymentSignal: boolean; riskScore: number; level: RiskLevel; computedAt: string
 }
 
 export type TeacherRiskItem = {
-  teacherId: string; teacherName: string; absenceCount: number; latenessCount: number; attendanceRate: number; absencesSignal: boolean; latenessSignal: boolean; riskScore: number; level: RiskLevel
+  teacherId: string; teacherName: string; teacherMatricule: string | null; absenceCount: number; latenessCount: number; attendanceRate: number; absencesSignal: boolean; latenessSignal: boolean; riskScore: number; level: RiskLevel
 }
 
 type RiskListParams = { page: number; limit: number }
@@ -1008,7 +1018,7 @@ const parseRiskLevel = (value: unknown): RiskLevel => value === "none" || value 
 const parseStudentRisk = (value: unknown): StudentRiskItem => {
   const row = isRecord(value) ? value : {}
   return {
-    studentId: asString(row.studentId ?? row.student_id), studentName: asString(row.studentName ?? row.student_name),
+    studentId: asString(row.studentId ?? row.student_id), studentName: asString(row.studentName ?? row.student_name), studentMatricule: asNullableString(row.studentMatricule ?? row.student_matricule),
     schoolLevelId: asNullableString(row.schoolLevelId ?? row.school_level_id), schoolLevelName: asNullableString(row.schoolLevelName ?? row.school_level_name),
     classId: asNullableString(row.classId ?? row.class_id), className: asNullableString(row.className ?? row.class_name),
     absencesSignal: asBoolean(row.absencesSignal ?? row.absences_signal), gradesSignal: asBoolean(row.gradesSignal ?? row.grades_signal), paymentSignal: asBoolean(row.paymentSignal ?? row.payment_signal),
@@ -1019,7 +1029,7 @@ const parseStudentRisk = (value: unknown): StudentRiskItem => {
 const parseTeacherRisk = (value: unknown): TeacherRiskItem => {
   const row = isRecord(value) ? value : {}
   return {
-    teacherId: asString(row.teacherId ?? row.teacher_id), teacherName: asString(row.teacherName ?? row.teacher_name),
+    teacherId: asString(row.teacherId ?? row.teacher_id), teacherName: asString(row.teacherName ?? row.teacher_name), teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
     absenceCount: asNumber(row.absenceCount ?? row.absence_count, 0), attendanceRate: asNumber(row.attendanceRate ?? row.attendance_rate, 0),
     latenessCount: asNumber(row.latenessCount ?? row.lateness_count, 0), latenessSignal: asBoolean(row.latenessSignal ?? row.lateness_signal),
     absencesSignal: asBoolean(row.absencesSignal ?? row.absences_signal), riskScore: asNumber(row.riskScore ?? row.risk_score, 0), level: parseRiskLevel(row.level),

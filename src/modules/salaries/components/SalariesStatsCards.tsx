@@ -151,8 +151,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
             </TooltipTrigger>
             <TooltipContent>
               <p className="text-xs max-w-xs">
-                Basé sur les heures non effectuées et non justifiées uniquement.
-                Les absences justifiées sont exclues du calcul.
+                Basé sur les heures prévues non effectuées par les profs vacataires.
               </p>
             </TooltipContent>
           </Tooltip>

@@ -15,6 +15,7 @@ export type PendingValidationItem = {
   attendanceId: string
   teacherId: string
   teacherName: string
+  teacherMatricule: string | null
   courseName: string
   className: string
   date: string
@@ -66,6 +67,7 @@ const normalizeItem = (value: unknown): PendingValidationItem => {
     attendanceId: asString(row.attendanceId ?? row.attendance_id),
     teacherId: asString(row.teacherId ?? row.teacher_id),
     teacherName: asString(row.teacherName ?? row.teacher_name, "Enseignant"),
+    teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
     courseName: asString(row.courseName ?? row.course_name, "Cours"),
     className: asString(row.className ?? row.class_name, "Classe"),
     date: asString(row.date),
@@ -197,6 +199,7 @@ export type MissingEndScanSession = {
 export type MissingEndScanTeacher = {
   teacherId: string
   teacherName: string
+  teacherMatricule: string | null
   hourlyRate: number | null
   missingEndScanCount: number
   warningCount: number
@@ -240,6 +243,7 @@ const normalizeMissingEndScanTeacher = (value: unknown): MissingEndScanTeacher =
   return {
     teacherId: asString(row.teacherId ?? row.teacher_id),
     teacherName: asString(row.teacherName ?? row.teacher_name, "Enseignant"),
+    teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
     hourlyRate: asNullableNumber(row.hourlyRate ?? row.hourly_rate),
     missingEndScanCount: asNumber(row.missingEndScanCount ?? row.missing_end_scan_count),
     warningCount: asNumber(row.warningCount ?? row.warning_count),
@@ -312,6 +316,7 @@ export type ValidationHistoryItem = {
   attendanceId: string
   teacherId: string
   teacherName: string
+  teacherMatricule: string | null
   courseName: string
   className: string
   date: string
@@ -347,6 +352,7 @@ const normalizeHistoryItem = (value: unknown): ValidationHistoryItem => {
     attendanceId: asString(row.attendanceId ?? row.attendance_id),
     teacherId: asString(row.teacherId ?? row.teacher_id),
     teacherName: asString(row.teacherName ?? row.teacher_name, "Enseignant"),
+    teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
     courseName: asString(row.courseName ?? row.course_name, "Cours"),
     className: asString(row.className ?? row.class_name, "Classe"),
     date: asString(row.date),

@@ -351,7 +351,7 @@ export default function ReportCardsPage() {
                         {completionSubjects.map((subject) => (
                           <TableRow key={subject.subjectId}>
                             <TableCell className="font-medium">{subject.subjectName}</TableCell>
-                            <TableCell>{subject.teacher?.name ?? <span className="text-muted-foreground">Non identifié</span>}</TableCell>
+                            <TableCell>{subject.teacher ? <div><p>{subject.teacher.name}</p>{subject.teacher.matricule ? <p className="text-xs text-muted-foreground">{subject.teacher.matricule}</p> : null}</div> : <span className="text-muted-foreground">Non identifié</span>}</TableCell>
                             <TableCell>
                               <Badge variant="outline" className={subject.status === "completed" ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-800"}>
                                 {subject.status === "completed" ? "Moyennes validées" : subject.calculationStarted ? "Moyennes calculées, révisables" : "Saisie en cours"}
@@ -438,7 +438,7 @@ export default function ReportCardsPage() {
                         <TableCell aria-label={`Rang : ${formatStudentRank(card.rank, card.rankTied) ?? "non renseigné"}`}>
                           {formatStudentRank(card.rank, card.rankTied) ?? "-"}
                         </TableCell>
-                        <TableCell className="font-medium">{card.studentName}</TableCell>
+                        <TableCell className="font-medium"><p>{card.studentName}</p>{card.studentMatricule ? <p className="text-xs font-normal text-muted-foreground">{card.studentMatricule}</p> : null}</TableCell>
                         <TableCell>{card.generalAverage.toFixed(2)}/20</TableCell>
                         <TableCell>
                           {card.status === "published" ? (

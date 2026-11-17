@@ -3,6 +3,7 @@ import type { CSSProperties, KeyboardEvent } from "react"
 import { cn } from "@/lib/utils"
 import type { ScheduleRow } from "@/modules/schedule/schedule.api"
 import { WarningIcon } from "@/shared/components/icons"
+import { withMatricule } from "@/shared/utils/person-name"
 
 interface SlotCardProps {
   slot: ScheduleRow
@@ -58,7 +59,7 @@ export default function SlotCard({
         isBlockedTeacher && "ring-1 ring-red-300",
         className
       )}
-      aria-label={`${slot.timeSlot.startTime} à ${slot.timeSlot.endTime}, ${slot.subject} ${slot.class.name} ${slot.teacher.name}`}
+      aria-label={`${slot.timeSlot.startTime} à ${slot.timeSlot.endTime}, ${slot.subject} ${slot.class.name} ${withMatricule(slot.teacher.name, slot.teacher.matricule)}`}
       title={`${slot.timeSlot.startTime} – ${slot.timeSlot.endTime}`}
     >
       {isBlockedTeacher ? (
@@ -71,7 +72,7 @@ export default function SlotCard({
 
       {showClass ? <p className="truncate opacity-75">{slot.class.name}</p> : null}
 
-      {showTeacher ? <p className="truncate opacity-60">{slot.teacher.name}</p> : null}
+      {showTeacher ? <p className="truncate opacity-60">{withMatricule(slot.teacher.name, slot.teacher.matricule)}</p> : null}
     </div>
   )
 }

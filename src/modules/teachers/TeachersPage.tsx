@@ -74,6 +74,7 @@ import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { isStaffRole, useAuthStore } from "@/shared/store/auth.store"
 import { teachersTourSteps } from "@/shared/lib/tour-steps"
+import { withMatricule } from "@/shared/utils/person-name"
 
 const THIRTY_DAYS_MS = 1000 * 60 * 60 * 24 * 30
 
@@ -337,7 +338,7 @@ export function TeacherRankingPanel({
                     {teacher.rank}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{teacher.teacherName}</p>
+                    <p className="truncate text-sm font-semibold">{withMatricule(teacher.teacherName, teacher.teacherMatricule)}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {teacher.subjects.length > 0 ? teacher.subjects.join(", ") : "Matière non renseignée"}
                     </p>

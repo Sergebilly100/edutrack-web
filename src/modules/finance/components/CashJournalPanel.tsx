@@ -138,7 +138,7 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
   return <section className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div role="group" aria-label="Raccourcis de période" className="flex flex-wrap gap-2" data-tour="finance-journal-period">
-        {PERIOD_PRESETS.map((item) => <Button key={item.value} type="button" variant="outline" aria-pressed={preset === item.value} onClick={() => choosePreset(item.value)} className={cn("min-h-10 rounded-full", preset === item.value && "border-primary bg-primary/10 text-primary")}>{item.label}</Button>)}
+        {PERIOD_PRESETS.map((item) => <Button key={item.value} type="button" variant="outline" aria-pressed={preset === item.value} onClick={() => choosePreset(item.value)} className={cn("min-h-10 rounded-2xl", preset === item.value && "border-primary bg-primary/10 text-primary")}>{item.label}</Button>)}
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button variant="outline" className="min-h-10" data-tour="finance-journal-export" disabled={exporting || !canExport} title={canExport ? undefined : "L’export de données est désactivé pour cet établissement."}>{exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Exporter<ChevronDown aria-hidden="true" className="ml-2 h-4 w-4" /></Button></DropdownMenuTrigger>

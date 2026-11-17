@@ -14,6 +14,7 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { decideConductGrade, fetchConductDecisionStudents, fetchConductOverview, fetchConductDecisionWorkspace } from "./academic.api"
 
 import { PageHeader } from "@/shared/components/PageHeader"
+import { withMatricule } from "@/shared/utils/person-name"
 
 const formatNote = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
 
@@ -148,7 +149,7 @@ export default function ConductDecisionWorkspace() {
                       {overview.teacherInputs.map((input) => (
                         <li key={input.teacherId} className="p-3 text-sm">
                           <div className="flex items-baseline justify-between gap-3">
-                            <strong className="min-w-0 truncate">{input.teacherName}</strong>
+                            <strong className="min-w-0 truncate">{withMatricule(input.teacherName, input.teacherMatricule)}</strong>
                             <span className={input.isSubmitted ? "shrink-0 tabular-nums" : "shrink-0 text-muted-foreground"}>{input.isSubmitted ? `${input.note}/20` : "Avis manquant"}</span>
                           </div>
                           {input.observation ? <p className="mt-1 text-muted-foreground">{input.observation}</p> : null}

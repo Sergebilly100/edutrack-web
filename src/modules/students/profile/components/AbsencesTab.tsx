@@ -13,6 +13,7 @@ import { formatMonthTitle, formatShortDate, formatSlotRange, monthKey } from "@/
 import type { StudentAbsenceRecord } from "@/modules/students/students.api"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { withMatricule } from "@/shared/utils/person-name"
 
 const ALL = "all"
 const PAGE_SIZE = 8
@@ -185,7 +186,7 @@ export function AbsencesTab({ rows, isLoading, isError, onRetry, canExcuse, onEx
                       <TableRow key={row.id}>
                         <TableCell className="whitespace-nowrap font-medium">{formatShortDate(row.date)}</TableCell>
                         <TableCell>{row.subject}{formatSlotRange(row.startTime, row.endTime) ? ` · ${formatSlotRange(row.startTime, row.endTime)}` : ""}</TableCell>
-                        <TableCell className="text-muted-foreground">{row.teacherName}</TableCell>
+                        <TableCell className="text-muted-foreground">{withMatricule(row.teacherName, row.teacherMatricule)}</TableCell>
                         <TableCell><AbsenceStatusBadge status={row.status} /></TableCell>
                         <TableCell>{row.excuseReason || "—"}</TableCell>
                         {canExcuse ? (

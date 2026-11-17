@@ -179,7 +179,7 @@ export default function StudentAbsenceDetail({
           <SheetHeader>
             <SheetTitle>Absences de {student?.studentName ?? "-"}</SheetTitle>
             <SheetDescription>
-              Classe {student?.className ?? "-"} • {student?.absenceCount ?? 0} absences sur la période
+              {student?.studentMatricule ? `${student.studentMatricule} • ` : ""}Classe {student?.className ?? "-"} • {student?.absenceCount ?? 0} absences sur la période
             </SheetDescription>
           </SheetHeader>
 

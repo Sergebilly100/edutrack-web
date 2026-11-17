@@ -285,10 +285,10 @@ export default function ClassDecisionsPage() {
   const columns: ColumnDef<ClassDecision>[] = [
     {
       id: "student",
-      accessorFn: (row) => `${formatPersonName({ lastName: row.studentLastName, firstName: row.studentFirstName })}`,
+      accessorFn: (row) => `${formatPersonName({ lastName: row.studentLastName, firstName: row.studentFirstName })} ${row.studentMatricule ?? ""}`.trim(),
       header: "Élève",
       cell: ({ row }) => (
-        <div><p className="font-medium">{formatPersonName({ lastName: row.original.studentLastName, firstName: row.original.studentFirstName })}</p><p className="text-xs text-muted-foreground">{row.original.studentMatricule ?? "Sans matricule"}</p></div>
+        <div><p className="font-medium">{formatPersonName({ lastName: row.original.studentLastName, firstName: row.original.studentFirstName })}</p>{row.original.studentMatricule ? <p className="text-xs text-muted-foreground">{row.original.studentMatricule}</p> : null}</div>
       ),
     },
     { accessorKey: "className", header: "Classe" },
@@ -316,9 +316,9 @@ export default function ClassDecisionsPage() {
   const previewColumns: ColumnDef<NonNullable<typeof bulkPreview>["items"][number]>[] = [
     {
       id: "student",
-      accessorFn: (row) => `${formatPersonName({ lastName: row.studentLastName, firstName: row.studentFirstName })}`,
+      accessorFn: (row) => `${formatPersonName({ lastName: row.studentLastName, firstName: row.studentFirstName })} ${row.studentMatricule ?? ""}`.trim(),
       header: "Élève",
-      cell: ({ row }) => <div><p className="font-medium">{formatPersonName({ lastName: row.original.studentLastName, firstName: row.original.studentFirstName })}</p><p className="text-xs text-muted-foreground">{row.original.className}</p></div>,
+      cell: ({ row }) => <div><p className="font-medium">{formatPersonName({ lastName: row.original.studentLastName, firstName: row.original.studentFirstName })}</p><p className="text-xs text-muted-foreground">{[row.original.studentMatricule, row.original.className].filter(Boolean).join(" · ")}</p></div>,
     },
     {
       accessorKey: "generalAverage",
@@ -436,7 +436,7 @@ export default function ClassDecisionsPage() {
               <div role="group" aria-label="Afficher" className="flex flex-wrap gap-2">
                 {([["all", "Tous"], ["pending", "À valider"], ["validated", "Validées"]] as const).map(([value, label]) => (
                   <Button key={value} type="button" variant="outline" aria-pressed={statusFilter === value}
-                    className={cn("min-h-10 rounded-full", statusFilter === value && "border-primary bg-primary/10 text-primary")}
+                    className={cn("min-h-10 rounded-2xl", statusFilter === value && "border-primary bg-primary/10 text-primary")}
                     onClick={() => setStatusFilter(value)}>
                     {label}
                   </Button>
@@ -475,7 +475,7 @@ export default function ClassDecisionsPage() {
                   ) : null}
                 </DialogTitle>
                 <DialogDescription>
-                  Les règles seront appliquées aux élèves du niveau sélectionné
+                  Les règles seront appliquées aux élèves du niveau sélectionné (basé sur la moyenne générale)
                   {classFilter !== ALL_FILTER ? " et de la classe filtrée" : ""}
                   .
                 </DialogDescription>
@@ -606,6 +606,9 @@ export default function ClassDecisionsPage() {
                         <p className="font-medium">
                           {formatPersonName({ lastName: item.studentLastName, firstName: item.studentFirstName })}
                         </p>
+                        <p className="text-xs text-muted-foreground">
+                          {[item.studentMatricule, item.className].filter(Boolean).join(" · ")}
+                        </p>
                         <p className="text-sm text-muted-foreground">
                           Moyenne : {formatGeneralAverage(item.generalAverage)}
                         </p>
@@ -680,6 +683,9 @@ export default function ClassDecisionsPage() {
                     </p>
                     <DecisionStatus decision={decision} />
                   </div>
+                  {decision.studentMatricule ? (
+                    <p className="text-xs text-muted-foreground">{decision.studentMatricule}</p>
+                  ) : null}
                   <p className="text-sm text-muted-foreground">
                     {decision.className}, {decision.currentLevelName}
                   </p>

@@ -83,6 +83,7 @@ export function SalariesTab({ salarySummaryQuery }: SalariesTabProps) {
                         teacher={{
                           id: row.teacherId,
                           name: row.teacherName,
+                          matricule: row.teacherMatricule,
                           type: row.teacherType,
                         }}
                         periodSummary={{

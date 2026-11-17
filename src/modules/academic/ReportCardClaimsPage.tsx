@@ -29,6 +29,7 @@ import {
   listReportCardClaims, listReportCardClaimStudents, listReportCardVersions, listReportCardAcademicAudit, listSchoolYears, listSubjects,
   type ReportCardClaim, type ReportCardClaimStatus,
 } from "./academic.api"
+import { withMatricule } from "@/shared/utils/person-name"
 
 const LABELS: Record<ReportCardClaimStatus, string> = {
   open: "Ouverte",
@@ -56,7 +57,7 @@ function ClaimDetail({ claim, periodLabel, canDecide, canCorrectPublished, onDec
   const canApprove = canDecide && (claim.phase !== "published" || canCorrectPublished)
   return <div className="space-y-5 text-sm">
     <div className="space-y-2">
-      <p><span className="font-medium">Cible :</span> {claim.student_name || "Toute la classe"} · {claim.class_name}</p>
+      <p><span className="font-medium">Cible :</span> {claim.student_name ? withMatricule(claim.student_name, claim.student_matricule) : "Toute la classe"} · {claim.class_name}</p>
       <p><span className="font-medium">Matière :</span> {claim.subject_name}</p>
       <p><span className="font-medium">Période :</span> {periodLabel}</p>
       <p><span className="font-medium">Date :</span> {new Date(claim.created_at).toLocaleDateString("fr-FR")}</p>
@@ -141,7 +142,7 @@ export default function ReportCardClaimsPage() {
   const filterClass = classesQuery.data?.find((item) => item.id === classId)
   const visibleSubjects = subjectsQuery.data?.filter((item) => !filterClass || item.levelId === filterClass.level.id) ?? []
   const searchTerm = studentSearch.trim().toLocaleLowerCase("fr")
-  const searchedClaims = (claimsQuery.data ?? []).filter((claim) => !searchTerm || claim.student_name?.toLocaleLowerCase("fr").includes(searchTerm))
+  const searchedClaims = (claimsQuery.data ?? []).filter((claim) => !searchTerm || `${claim.student_name ?? ""} ${claim.student_matricule ?? ""}`.toLocaleLowerCase("fr").includes(searchTerm))
   const visibleClaims = searchedClaims.filter((claim) => !status || claim.status === status)
   const periodLabel = (id: string) => periodsQuery.data?.find((period) => period.id === id)?.label ?? "Période indisponible"
   const createErrors = {
@@ -223,7 +224,7 @@ export default function ReportCardClaimsPage() {
             <TableHead>Cible</TableHead><TableHead>Matière</TableHead><TableHead>Période</TableHead><TableHead>Motif</TableHead><TableHead>Statut</TableHead><TableHead>Date</TableHead>
           </TableRow></TableHeader><TableBody>{visibleClaims.map((claim) => <TableRow key={claim.id} className="cursor-pointer focus-within:bg-muted/50" onClick={() => setSelectedClaim(claim)}>
             <TableCell><Button variant="link" className="h-auto min-h-12 justify-start p-0 text-left font-medium" onClick={(event) => { event.stopPropagation(); setSelectedClaim(claim) }} aria-label={`Voir la réclamation de ${claim.student_name || "toute la classe"}`}>
-              <span>{claim.student_name || "Toute la classe"}<span className="block text-xs font-normal text-muted-foreground">{claim.class_name}</span></span>
+              <span>{claim.student_name || "Toute la classe"}<span className="block text-xs font-normal text-muted-foreground">{[claim.student_matricule, claim.class_name].filter(Boolean).join(" · ")}</span></span>
             </Button></TableCell>
             <TableCell>{claim.subject_name}</TableCell><TableCell>{periodLabel(claim.grading_period_id)}</TableCell>
             <TableCell className="max-w-48 truncate" title={claim.reason}>{claim.reason}</TableCell>

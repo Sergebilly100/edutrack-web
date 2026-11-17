@@ -60,6 +60,7 @@ import { useSchoolYearMonths } from "@/shared/hooks/useSchoolYearMonths"
 import { SalarySummaryCards } from "@/modules/salaries/components/SalarySummaryCards"
 import { SalariesStatsCards } from "@/modules/salaries/components/SalariesStatsCards"
 import { SalaryExportSection } from "@/modules/salaries/components/SalaryExportSection"
+import { withMatricule } from "@/shared/utils/person-name"
 import { ContextualHelp, EmptyState, OfflineGuard, OfflineIndicator, SalaryRow, emptyStateIcons } from "@/shared/components"
 import { HEADER_CONTROL_HEIGHT, HeaderAction, PageHeader } from "@/shared/components/PageHeader"
 import { formatDateTimeFr } from "@/shared/utils/formatting"
@@ -461,11 +462,12 @@ export default function SalariesPage() {
   const filteredAndSortedItems = useMemo(() => {
     let filtered = items
 
-    // Filtre par recherche (nom du professeur)
+    // Filtre par recherche (nom ou matricule du professeur)
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase()
       filtered = filtered.filter((item) =>
-        item.teacherName.toLowerCase().includes(query)
+        item.teacherName.toLowerCase().includes(query) ||
+        (item.teacherMatricule ?? "").toLowerCase().includes(query)
       )
     }
 
@@ -626,7 +628,7 @@ export default function SalariesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runCompute est recréée à chaque rendu ; la garde par mois évite toute boucle
   }, [canComputeSalaries, isOnline, isSelectedMonthFuture, salarySummaryQuery.isSuccess, staleRecordsCount, selectedMonth])
   const teacherOptions = useMemo(
-    () => items.map((item) => ({ id: item.teacherId, label: item.teacherName })),
+    () => items.map((item) => ({ id: item.teacherId, label: withMatricule(item.teacherName, item.teacherMatricule) })),
     [items]
   )
 
@@ -1082,7 +1084,7 @@ export default function SalariesPage() {
                             <Checkbox
                               checked={bulkSelection.isSelected(row.salaryRecordId!)}
                               onCheckedChange={() => selectingVacataires(() => bulkSelection.toggleSelection(row.salaryRecordId!))}
-                              aria-label={`Sélectionner ${row.teacherName}`}
+                              aria-label={`Sélectionner ${withMatricule(row.teacherName, row.teacherMatricule)}`}
                             />
                           ) : null}
                         </TableCell>
@@ -1096,6 +1098,7 @@ export default function SalariesPage() {
                         teacher={{
                           id: row.teacherId,
                           name: row.teacherName,
+                          matricule: row.teacherMatricule,
                           type: row.teacherType,
                         }}
                         periodSummary={{
@@ -1196,12 +1199,12 @@ export default function SalariesPage() {
                             <Checkbox
                               checked={bulkPermanentSelection.isSelected(row.salaryRecordId!)}
                               onCheckedChange={() => selectingPermanents(() => bulkPermanentSelection.toggleSelection(row.salaryRecordId!))}
-                              aria-label={`Sélectionner ${row.teacherName}`}
+                              aria-label={`Sélectionner ${withMatricule(row.teacherName, row.teacherMatricule)}`}
                             />
                           ) : null}
                         </TableCell>
                       ) : null}
-                      <TableCell className="font-medium">{row.teacherName}</TableCell>
+                      <TableCell className="font-medium"><p>{row.teacherName}</p>{row.teacherMatricule ? <p className="text-xs font-normal text-muted-foreground">{row.teacherMatricule}</p> : null}</TableCell>
                       <TableCell className="font-normal">
                         {formatDecimalHours(row.hoursDone)} / {formatDecimalHours(row.hoursPlanned)}
                       </TableCell>
@@ -1306,7 +1309,7 @@ export default function SalariesPage() {
           <DialogHeader>
             <DialogTitle>Historique des paiements</DialogTitle>
             <DialogDescription>
-              {historyTeacherRow ? `${historyTeacherRow.teacherName}` : ""}
+              {historyTeacherRow ? withMatricule(historyTeacherRow.teacherName, historyTeacherRow.teacherMatricule) : ""}
             </DialogDescription>
           </DialogHeader>
 
@@ -1481,7 +1484,7 @@ export default function SalariesPage() {
             <DialogTitle>Marquer comme payé</DialogTitle>
             <DialogDescription>
               {selectedSalaryRow
-                ? `Confirmer le paiement de ${selectedSalaryRow.teacherName} pour ${formatMonthLabel(payTargetMonth)} (${formatFcfa(payDialogDetails?.summary.amountRemainingToPayNow ?? selectedSalaryRow.totalFcfa ?? 0)}).`
+                ? `Confirmer le paiement de ${withMatricule(selectedSalaryRow.teacherName, selectedSalaryRow.teacherMatricule)} pour ${formatMonthLabel(payTargetMonth)} (${formatFcfa(payDialogDetails?.summary.amountRemainingToPayNow ?? selectedSalaryRow.totalFcfa ?? 0)}).`
                 : "Confirmer le paiement de ce salaire."}
             </DialogDescription>
           </DialogHeader>

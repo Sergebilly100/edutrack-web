@@ -910,6 +910,7 @@ export const saveFinancialAlertRule = async (
 export type FinancialAlertLog = {
   id: string;
   student_name: string;
+  student_matricule: string | null;
   rule_type: string;
   channel: string;
   status: string;

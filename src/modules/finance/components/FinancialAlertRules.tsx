@@ -231,7 +231,7 @@ function AlertsLog() {
                   {(logsPage?.logs ?? []).map((log) => (
                     <TableRow key={log.id}>
                       <TableCell>{new Date(log.sent_at).toLocaleString("fr-FR")}</TableCell>
-                      <TableCell className="font-medium">{log.student_name}</TableCell>
+                      <TableCell className="font-medium">{log.student_name}{log.student_matricule ? <span className="block text-xs font-normal text-muted-foreground">{log.student_matricule}</span> : null}</TableCell>
                       <TableCell>{RULE_LABELS[log.rule_type] ?? log.rule_type}</TableCell>
                       <TableCell>{CHANNEL_LABELS[log.channel] ?? log.channel}</TableCell>
                       <TableCell>

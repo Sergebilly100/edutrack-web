@@ -33,6 +33,7 @@ import {
   useOfflineMutation,
 } from "@/shared/hooks/useOfflineMutation"
 import { getCurrentMonth, getRecentMonthOptions, formatMonthLabel } from "@/shared/utils/month"
+import { withMatricule } from "@/shared/utils/person-name"
 import {
   applyEndScanAction,
   approveValidation,
@@ -96,7 +97,7 @@ type CancelSanctionTarget = {
 
 type BulkWarnTarget =
   | { scope: "all" }
-  | { scope: "teacher"; teacherId: string; teacherName: string }
+  | { scope: "teacher"; teacherId: string; teacherName: string; teacherMatricule: string | null }
 
 const isEligibleSession = (session: MissingEndScanSession): boolean =>
   session.endScanAction === null || session.endScanActionCancelledAt !== null
@@ -196,7 +197,7 @@ export default function ValidationsPage() {
   const normalizedShortHoursSearch = normalizeTeacherSearch(shortHoursSearch.trim())
   const filteredShortHours = useMemo(
     () => groups.short_hours.filter((item) =>
-      normalizeTeacherSearch(item.teacherName).includes(normalizedShortHoursSearch)
+      normalizeTeacherSearch(withMatricule(item.teacherName, item.teacherMatricule)).includes(normalizedShortHoursSearch)
     ),
     [groups.short_hours, normalizedShortHoursSearch]
   )
@@ -610,7 +611,7 @@ export default function ValidationsPage() {
             <article key={item.attendanceId} className="rounded-xl border bg-card p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="truncate text-base font-semibold">{item.teacherName}</h3>
+                  <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
                   <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
                 </div>
                 <HistoryStatusBadge
@@ -676,7 +677,7 @@ export default function ValidationsPage() {
             <TableBody>
               {items.map((item) => (
                 <TableRow key={item.attendanceId}>
-                  <TableCell className="font-medium">{item.teacherName}</TableCell>
+                  <TableCell className="font-medium">{withMatricule(item.teacherName, item.teacherMatricule)}</TableCell>
                   <TableCell>{item.courseName} • {item.className}</TableCell>
                   <TableCell>{formatDate(item.date)}</TableCell>
                   <TableCell>{item.slotLabel ?? "-"}</TableCell>
@@ -750,7 +751,7 @@ export default function ValidationsPage() {
           <article key={item.attendanceId} className="rounded-xl border bg-card p-4 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="truncate text-base font-semibold">{item.teacherName}</h3>
+                <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
                 <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
               </div>
               <KindBadges kinds={item.kinds} />
@@ -808,7 +809,7 @@ export default function ValidationsPage() {
           <TableBody>
             {items.map((item) => (
               <TableRow key={item.attendanceId}>
-                <TableCell className="font-medium">{item.teacherName}</TableCell>
+                <TableCell className="font-medium">{withMatricule(item.teacherName, item.teacherMatricule)}</TableCell>
                 <TableCell>{item.courseName} • {item.className}</TableCell>
                 <TableCell><KindBadges kinds={safeKinds(item)} /></TableCell>
                 <TableCell>{formatDate(item.date)}</TableCell>
@@ -879,11 +880,11 @@ export default function ValidationsPage() {
                   <Checkbox
                     checked={bulkSelection.isSelected(item.attendanceId)}
                     onCheckedChange={() => bulkSelection.toggleSelection(item.attendanceId)}
-                    aria-label={`Sélectionner ${item.teacherName}`}
+                    aria-label={`Sélectionner ${withMatricule(item.teacherName, item.teacherMatricule)}`}
                     className="mt-0.5"
                   />
                   <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold">{item.teacherName}</h3>
+                    <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
                     <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
                   </div>
                 </div>
@@ -974,10 +975,10 @@ export default function ValidationsPage() {
                     <Checkbox
                       checked={bulkSelection.isSelected(item.attendanceId)}
                       onCheckedChange={() => bulkSelection.toggleSelection(item.attendanceId)}
-                      aria-label={`Sélectionner ${item.teacherName}`}
+                      aria-label={`Sélectionner ${withMatricule(item.teacherName, item.teacherMatricule)}`}
                     />
                   </TableCell>
-                  <TableCell className="font-medium">{item.teacherName}</TableCell>
+                  <TableCell className="font-medium">{withMatricule(item.teacherName, item.teacherMatricule)}</TableCell>
                   <TableCell>{item.courseName} • {item.className}</TableCell>
                   <TableCell><KindBadges kinds={safeKinds(item)} /></TableCell>
                   <TableCell>{formatDate(item.date)}</TableCell>
@@ -1199,7 +1200,7 @@ export default function ValidationsPage() {
                     ) : (
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     )}
-                    <span className="font-medium">{teacher.teacherName}</span>
+                    <span className="font-medium">{withMatricule(teacher.teacherName, teacher.teacherMatricule)}</span>
                     <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-900">
                       {isTodo ? countEligibleSessions(teacher) : filteredSessions.length} cours
                     </Badge>
@@ -1226,6 +1227,7 @@ export default function ValidationsPage() {
                           scope: "teacher",
                           teacherId: teacher.teacherId,
                           teacherName: teacher.teacherName,
+                          teacherMatricule: teacher.teacherMatricule,
                         })
                       }
                     >
@@ -1489,7 +1491,7 @@ export default function ValidationsPage() {
           <DialogHeader>
             <DialogTitle>Confirmer l'accord d'heures</DialogTitle>
             <DialogDescription>
-              Cette action sera enregistrée dans le calcul de salaire de {approveShortHoursTarget?.item.teacherName}.
+              Cette action sera enregistrée dans le calcul de salaire de {withMatricule(approveShortHoursTarget?.item.teacherName ?? "", approveShortHoursTarget?.item.teacherMatricule)}.
             </DialogDescription>
           </DialogHeader>
           {approveShortHoursTarget ? (
@@ -1545,7 +1547,7 @@ export default function ValidationsPage() {
       <Dialog open={approveTarget !== null} onOpenChange={(open) => !open && setApproveTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Valider la présence de {approveTarget?.teacherName}</DialogTitle>
+            <DialogTitle>Valider la présence de {withMatricule(approveTarget?.teacherName ?? "", approveTarget?.teacherMatricule)}</DialogTitle>
             <DialogDescription>
               Les heures planifiées seront comptabilisées dans le salaire après confirmation.
             </DialogDescription>
@@ -1594,7 +1596,7 @@ export default function ValidationsPage() {
       <Dialog open={rejectTarget !== null} onOpenChange={(open) => !open && setRejectTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Refuser la présence de {rejectTarget?.teacherName}</DialogTitle>
+            <DialogTitle>Refuser la présence de {withMatricule(rejectTarget?.teacherName ?? "", rejectTarget?.teacherMatricule)}</DialogTitle>
             <DialogDescription>Une notification sera envoyée au professeur avec ce motif.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -1654,7 +1656,7 @@ export default function ValidationsPage() {
                 : "Sanctionner le professeur"}
             </DialogTitle>
             <DialogDescription>
-              {endScanActionTarget?.teacher.teacherName} - {endScanActionTarget?.session.subject} du{" "}
+              {withMatricule(endScanActionTarget?.teacher.teacherName ?? "", endScanActionTarget?.teacher.teacherMatricule)} - {endScanActionTarget?.session.subject} du{" "}
               {endScanActionTarget ? formatDate(endScanActionTarget.session.date) : ""}
             </DialogDescription>
           </DialogHeader>
@@ -1832,7 +1834,7 @@ export default function ValidationsPage() {
           <DialogHeader>
             <DialogTitle>Annuler la sanction</DialogTitle>
             <DialogDescription>
-              {cancelSanctionTarget?.teacher.teacherName} - {cancelSanctionTarget?.session.subject} du{" "}
+              {withMatricule(cancelSanctionTarget?.teacher.teacherName ?? "", cancelSanctionTarget?.teacher.teacherMatricule)} - {cancelSanctionTarget?.session.subject} du{" "}
               {cancelSanctionTarget ? formatDate(cancelSanctionTarget.session.date) : ""}
             </DialogDescription>
           </DialogHeader>
@@ -1885,7 +1887,7 @@ export default function ValidationsPage() {
             <DialogTitle>
               {bulkWarnTarget?.scope === "all"
                 ? "Tolérer tous avec un avertissement"
-                : `Tolérer tous les cours de ${bulkWarnTarget?.scope === "teacher" ? bulkWarnTarget.teacherName : ""}`}
+                : `Tolérer tous les cours de ${bulkWarnTarget?.scope === "teacher" ? withMatricule(bulkWarnTarget.teacherName, bulkWarnTarget.teacherMatricule) : ""}`}
             </DialogTitle>
             <DialogDescription>
               {bulkWarnImpact.eligibleCount === 0
@@ -1917,7 +1919,7 @@ export default function ValidationsPage() {
                   <ul className="space-y-0.5">
                     {bulkWarnImpact.teachers.map((t) => (
                       <li key={t.teacherId} className="flex justify-between gap-2">
-                        <span className="truncate">{t.teacherName}</span>
+                        <span className="truncate">{withMatricule(t.teacherName, t.teacherMatricule)}</span>
                         <span className="text-muted-foreground shrink-0">
                           {countEligibleSessions(t)} cours
                         </span>

@@ -25,6 +25,7 @@ import {
   TodayStudentAbsenceList,
   type TodayStudentAbsenceItem,
 } from "@/modules/dashboard/DashboardPage"
+import { withMatricule } from "@/shared/utils/person-name"
 
 const QUERY_STALE_TIME = 3 * 60_000
 const TODAY_REFETCH_INTERVAL = 5 * 60_000
@@ -119,6 +120,7 @@ export function AttendanceTab({
       g.absences.map((abs) => ({
         studentId: abs.studentId,
         studentName: `${formatPersonName({ lastName: abs.studentLastName, firstName: abs.studentFirstName })}`,
+        studentMatricule: abs.studentMatricule,
         className: g.className,
         createdAt: abs.createdAt,
         smsStatus: abs.smsStatus,
@@ -132,6 +134,7 @@ export function AttendanceTab({
       .map((student) => ({
         studentId: String(student.student_id),
         studentName: String(student.student_name),
+        studentMatricule: student.student_matricule ? String(student.student_matricule) : null,
         className: String(student.class_name ?? ""),
         absenceCount: Number(student.absence_count ?? 0),
         absenceRate: Number(student.absence_rate ?? 0),
@@ -221,7 +224,7 @@ export function AttendanceTab({
                               </AvatarFallback>
                             </Avatar>
                             <div className="min-w-0 text-left">
-                              <p className="truncate text-sm font-medium">{teacher.teacherName}</p>
+                              <p className="truncate text-sm font-medium">{withMatricule(teacher.teacherName, teacher.teacherMatricule)}</p>
                               <p className="text-xs text-muted-foreground">
                                 {teacher.absenceCount} absence(s) • {Math.round(teacher.attendanceRate)}% présence
                               </p>
@@ -276,7 +279,7 @@ export function AttendanceTab({
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">
-                          {teacher.rank}. {teacher.teacherName}
+                          {teacher.rank}. {withMatricule(teacher.teacherName, teacher.teacherMatricule)}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {teacher.hasScheduledLessons
@@ -369,7 +372,7 @@ export function AttendanceTab({
                     >
                       <div className="flex w-full items-center justify-between">
                         <div className="min-w-0 text-left">
-                          <p className="truncate text-sm font-medium">{student.studentName}</p>
+                          <p className="truncate text-sm font-medium">{withMatricule(student.studentName, student.studentMatricule)}</p>
                           <p className="text-xs text-muted-foreground">
                             {student.className} • {student.absenceCount} absence(s) •{" "}
                             {(student.absenceRate ?? 0).toFixed(2)}%

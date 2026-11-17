@@ -31,6 +31,7 @@ import {
   type DashboardCourseItem,
   type DashboardHistoryPoint,
 } from "@/modules/dashboard/dashboard.api"
+import { withMatricule } from "@/shared/utils/person-name"
 
 type DashboardPriorityAction = {
   id: string
@@ -457,7 +458,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
                       <TableCell className="whitespace-nowrap font-medium">
                         {formatHours(course.startTime)} – {formatHours(course.endTime)}
                       </TableCell>
-                      <TableCell>{course.teacherName}</TableCell>
+                      <TableCell>{withMatricule(course.teacherName, course.teacherMatricule)}</TableCell>
                       <TableCell>{course.subject}</TableCell>
                       <TableCell>{course.className}</TableCell>
                       <TableCell>

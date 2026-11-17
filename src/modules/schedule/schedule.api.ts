@@ -22,6 +22,7 @@ export type TeacherCatalogItem = {
   id: string
   name: string
   username: string
+  matricule: string | null
   isBlocked?: boolean
   subjects: string[]
   teachingAssignments: Array<{ subjectId: string; subjectName: string; classId: string; className: string }>
@@ -71,6 +72,7 @@ export type ScheduleRow = {
     id: string
     name: string
     username: string
+    matricule: string | null
     isBlocked?: boolean
   }
   class: {
@@ -185,6 +187,7 @@ const ScheduleRowSchema = z.object({
     id: z.string(),
     name: z.string(),
     username: z.string(),
+    matricule: z.string().nullable().optional().default(null),
   }),
   class: z.object({
     id: z.string(),
@@ -221,6 +224,7 @@ const WeeklyScheduleResponseSchema = z.object({
       id: z.string(),
       name: z.string(),
       username: z.string(),
+      matricule: z.string().nullable().optional().default(null),
       is_blocked: z.boolean().optional(),
       isBlocked: z.boolean().optional(),
       subjects: z.array(z.string()).default([]),
@@ -390,6 +394,7 @@ export const fetchWeeklySchedule = async (date?: unknown): Promise<WeeklySchedul
         id: teacher.id,
         name: teacher.name,
         username: teacher.username,
+        matricule: teacher.matricule,
         isBlocked:
           typeof teacher.is_blocked === "boolean"
             ? teacher.is_blocked

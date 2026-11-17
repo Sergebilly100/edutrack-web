@@ -66,6 +66,7 @@ import {
   hasCourseStartedFor15Minutes,
   isPresentLikeCourse,
 } from "./dashboard.helpers"
+import { withMatricule } from "@/shared/utils/person-name"
 
 function DashboardSkeleton() {
   return (
@@ -140,7 +141,7 @@ export function TodayPresenceList({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{course.teacherName}</p>
+                <p className="truncate text-sm font-medium">{withMatricule(course.teacherName, course.teacherMatricule)}</p>
                 <p className="truncate text-sm text-muted-foreground">{course.subject} • {course.className}</p>
               </div>
               <Badge variant="outline" className={status.className}>
@@ -178,6 +179,7 @@ export function TodayPresenceList({
 export type TodayStudentAbsenceItem = {
   studentId: string
   studentName: string
+  studentMatricule: string | null
   className: string
   createdAt: string
   smsStatus: "queued" | "sent" | "failed" | "delivered" | null
@@ -237,7 +239,7 @@ export function TodayStudentAbsenceList({
         >
           <div className="flex w-full items-center justify-between gap-2 text-left">
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{item.studentName}</p>
+              <p className="truncate text-sm font-medium">{withMatricule(item.studentName, item.studentMatricule)}</p>
               <p className="truncate text-xs text-muted-foreground">
                 {item.className} • {new Date(item.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
               </p>
