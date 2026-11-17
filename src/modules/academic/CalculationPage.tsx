@@ -14,6 +14,15 @@ import {
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,56 +63,9 @@ import {
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator";
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 
-const MAX_GRADE = 20;
-
-const subjectAverage = (
-  evaluations: EvaluationWithGrades[],
-  studentId: string,
-): number | null => {
-  const values = evaluations
-    .filter((evaluation) => evaluation.type === "scheduled")
-    .flatMap((evaluation) => {
-      const grade = evaluation.grades.find(
-        (item) => item.studentId === studentId,
-      );
-      return grade
-        ? [
-            {
-              value: (grade.score / grade.maxScore) * MAX_GRADE,
-              coefficient: evaluation.coefficient,
-            },
-          ]
-        : [];
-    });
-  if (values.length === 0) return null;
-  const denominator = values.reduce(
-    (total, value) => total + value.coefficient,
-    0,
-  );
-  if (denominator <= 0) return null;
-  const baseAverage =
-    values.reduce(
-      (total, value) => total + value.value * value.coefficient,
-      0,
-    ) / denominator;
-  const adjustments = evaluations
-    .filter((evaluation) => evaluation.type === "spontaneous")
-    .reduce((total, evaluation) => {
-      const grade = evaluation.grades.find(
-        (item) => item.studentId === studentId,
-      );
-      return grade
-        ? total +
-            (evaluation.label.startsWith("Note spontanée -")
-              ? -grade.score
-              : grade.score)
-        : total;
-    }, 0);
-  return Math.max(0, Math.min(MAX_GRADE, baseAverage + adjustments));
-};
-
-const formatAverage = (average: number | null) =>
-  average === null ? "-" : average.toFixed(2).replace(".", ",");
+// Moyenne enregistrée par le serveur (arrondie au millième), affichée au centième comme le bulletin.
+const formatAverage = (average: number | null | undefined) =>
+  average === null || average === undefined ? "-" : average.toFixed(2).replace(".", ",");
 
 export default function CalculationPage() {
   const { toast } = useToast();
@@ -116,6 +78,7 @@ export default function CalculationPage() {
   const subjectId = searchParams.get("subjectId") ?? "";
   const [currentStep, setCurrentStep] = useState<2 | 3>(2);
   const [detailsStudentId, setDetailsStudentId] = useState<string | null>(null);
+  const [confirmValidation, setConfirmValidation] = useState(false);
 
   const contextQuery = useQuery({
     queryKey: ["academic", "teacher-context"],
@@ -153,6 +116,11 @@ export default function CalculationPage() {
     [scopeQuery.data?.evaluations, subjectId],
   );
   const students = studentsQuery.data?.data ?? [];
+  const averageByStudent = new Map(
+    (scopeQuery.data?.averages ?? [])
+      .filter((item) => item.subjectId === subjectId)
+      .map((item) => [item.studentId, item.average]),
+  );
   const detailsStudent =
     students.find((student) => student.id === detailsStudentId) ?? null;
 
@@ -171,6 +139,7 @@ export default function CalculationPage() {
     onSuccess: async () => {
       await invalidateAcademicReportScope(queryClient, classId, gradingPeriodId);
       setCurrentStep(3);
+      setConfirmValidation(false);
       toast({ title: "Moyennes validées et transmises à l’administration" });
     },
     onError: (error) =>
@@ -180,15 +149,6 @@ export default function CalculationPage() {
         variant: "destructive",
       }),
   });
-  const recalculateMutation = useMutation({
-    mutationFn: () => markSubjectCompleted({ classId, subjectId, gradingPeriodId, status: "in_progress" }),
-    onSuccess: async () => {
-      await invalidateAcademicReportScope(queryClient, classId, gradingPeriodId);
-      toast({ title: "Moyennes recalculées" });
-    },
-    onError: (error) => toast({ title: "Recalcul impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
-  });
-
   if (!classId || !gradingPeriodId || !subjectId)
     return (
       <EmptyState
@@ -369,7 +329,7 @@ export default function CalculationPage() {
                         {formatPersonName({ lastName: student.lastName, firstName: student.firstName })}
                       </TableCell>
                       <TableCell className="font-medium px-2 py-2" pNone="true">
-                        {formatAverage(subjectAverage(evaluations, student.id))}
+                        {formatAverage(averageByStudent.get(student.id))}
                       </TableCell>
                       <TableCell className="text-right px-2 py-2"  pNone="true">
                         <Button
@@ -406,13 +366,12 @@ export default function CalculationPage() {
             >
               Revenir aux notes par élève
             </Button>
-            {preparation.canRecalculate ? <Button type="button" variant="outline" className="min-h-12 w-full" disabled={recalculateMutation.isPending} onClick={() => recalculateMutation.mutate()}>{recalculateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Recalculer les moyennes</Button> : null}
             <Button
               type="button"
               className="min-h-6 w-full"
               data-tour="calc-validate"
               disabled={validateMutation.isPending || !preparation.canFinalize}
-              onClick={() => validateMutation.mutate()}
+              onClick={() => setConfirmValidation(true)}
             >
               {validateMutation.isPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -430,6 +389,25 @@ export default function CalculationPage() {
             </p>
           </div>
         ) : null}
+        <AlertDialog open={confirmValidation} onOpenChange={setConfirmValidation}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Valider définitivement les moyennes de {subject.name} ?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Les moyennes de {students.length} élève{students.length > 1 ? "s" : ""} seront transmises à l’administration.
+                Ensuite, plus aucune note de {subject.name} ne pourra être ajoutée, modifiée ou supprimée pour cette période,
+                sauf correction approuvée par la direction.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="min-h-12">Vérifier encore</AlertDialogCancel>
+              <Button type="button" className="min-h-12" disabled={validateMutation.isPending} onClick={() => validateMutation.mutate()}>
+                {validateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Valider définitivement
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         <StudentNotesDialog
           student={detailsStudent}
           evaluations={evaluations}
@@ -496,18 +474,21 @@ function StudentNotesDialog({
             Détail des évaluations retenues pour la moyenne.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-6">
+        <div className={spontaneous.length > 0 ? "grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-6" : "px-5 py-5 sm:px-6"}>
           <NotesList
             title="Évaluations"
             items={scheduled}
             empty="Aucune note d’évaluation."
           />
-          <NotesList
-            title="Notes spontanées"
-            items={spontaneous}
-            empty="Aucune note spontanée."
-            spontaneous
-          />
+          {/* Les notes spontanées n'apparaissent que si l'élève en a reçu. */}
+          {spontaneous.length > 0 ? (
+            <NotesList
+              title="Notes spontanées"
+              items={spontaneous}
+              empty="Aucune note spontanée."
+              spontaneous
+            />
+          ) : null}
         </div>
       </DialogContent>
     </Dialog>

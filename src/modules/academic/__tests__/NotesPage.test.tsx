@@ -174,8 +174,11 @@ describe("NotesPage", () => {
     renderAcademicPage()
 
     fireEvent.click(await screen.findByRole("button", { name: /Devoir 1/ }))
-    expect(screen.getByRole("spinbutton", { name: "Note de KONÉ Awa" })).toBeEnabled()
-    expect(screen.getByRole("button", { name: "Enregistrer" })).toBeEnabled()
+    const input = screen.getByRole("spinbutton", { name: "Note de KONÉ Awa" })
+    expect(input).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Aucune note à enregistrer" })).toBeDisabled()
+    fireEvent.change(input, { target: { value: "14" } })
+    expect(screen.getByRole("button", { name: "Enregistrer 1 note" })).toBeEnabled()
   })
 
   it("renvoie vers Moyennes sans mutation de calcul", async () => {

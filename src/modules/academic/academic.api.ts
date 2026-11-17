@@ -305,6 +305,8 @@ export type EvaluationsScope = {
   correctionStatuses?: Array<{ subjectId: string; status: string }>
   periodState: { isClosed: boolean; schoolYearStatus: "draft" | "active" | "closed" | null; classActive: boolean; notesEntryOpen: boolean; reviewOpen: boolean; reason: "PERIOD_CLOSED" | "SCHOOL_YEAR_CLOSED" | "CLASS_INACTIVE" | null }
   preparation: SubjectPreparation[]
+  /** Moyennes par matière enregistrées par le serveur (recalculées à chaque note). */
+  averages?: Array<{ studentId: string; subjectId: string; average: number }>
 }
 
 export type SubjectPreparation = {
@@ -437,6 +439,14 @@ export const createSpontaneousGrade = (payload: {
   comment: string
 }) => api.post("/evaluations/spontaneous", payload).then((response) => response.data)
 
+export const updateEvaluation = (
+  evaluationId: string,
+  payload: { label?: string; coefficient?: number; evaluationDate?: string }
+) => api.patch<{ evaluation: { id: string } }>(`/evaluations/${evaluationId}`, payload).then((r) => r.data)
+
+export const deleteEvaluation = (evaluationId: string) =>
+  api.delete<{ deleted: true; deletedGrades: number }>(`/evaluations/${evaluationId}`).then((r) => r.data)
+
 export const upsertEvaluationGrade = (
   evaluationId: string,
   payload: { studentId: string; score: number | null; maxScore: number; comment?: string | null }
@@ -557,6 +567,9 @@ export type ConductDecisionScope = ConductReviewAction & {
 export type ConductTeacherActions = {
   teacherOpenScopes: ConductReviewAction[]
   teacherActions: ConductReviewAction[]
+  /** Pour un professeur, l'API joint ses portées de décision (prof principal décideur). */
+  decisionScopes?: ConductDecisionScope[]
+  decisionActions?: ConductDecisionScope[]
 }
 export type ConductDecisionWorkspaceResponse = {
   decisionScopes: ConductDecisionScope[]

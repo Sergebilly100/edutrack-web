@@ -11,6 +11,7 @@ import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
 import { fetchConductTeacherActions } from "@/modules/academic/academic.api"
+import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
 import { useAutoSync } from "@/shared/hooks/useAutoSync"
 import { useRestoreSession } from "@/shared/hooks/useRestoreSession"
 import { queryCacheRestorePromise } from "@/shared/api/query-client"
@@ -315,8 +316,11 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
     refetchOnWindowFocus: "always",
     refetchInterval: user?.role === "teacher" ? 60_000 : false,
   })
-  const conductCount = (conductQuery.isFetchedAfterMount ? conductQuery.data?.teacherActions ?? [] : [])
-    .reduce((total, action) => total + action.pendingCount, 0)
+  // Avis à donner + notes finales à arrêter (prof principal décideur) : un seul onglet Conduite.
+  const conductCount = conductQuery.isFetchedAfterMount
+    ? (conductQuery.data?.teacherActions ?? []).reduce((total, action) => total + action.pendingCount, 0)
+      + getConductReminderCount({ decisionScopes: conductQuery.data?.decisionScopes ?? [], decisionActions: [] })
+    : 0
 
   const mobileItems = items.filter((item) =>
     item.href === "/dashboard" || item.href === "/attendance" || item.href === "/academic/notes" || item.href === "/account",
@@ -340,7 +344,7 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
               >
                 <Icon className="h-4 w-4" />
                 {item.label}
-                {item.href === "/academic/notes" && conductCount > 0 ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900" aria-label={`${conductCount} avis de conduite à renseigner`}>Conduite · {conductCount}</span> : null}
+                {item.href === "/academic/notes" && conductCount > 0 ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900" aria-label={`${conductCount} action(s) de conduite à faire`}>Conduite · {conductCount}</span> : null}
               </NavLink>
             )
           })}
@@ -366,7 +370,7 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
             >
               <Icon className="h-4 w-4" />
               <span className="max-w-full truncate">{item.label}</span>
-              {item.href === "/academic/notes" && conductCount > 0 ? <span className="absolute right-1 top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1 text-[10px] font-semibold text-amber-900" aria-label={`${conductCount} avis de conduite à renseigner`}>{conductCount}</span> : null}
+              {item.href === "/academic/notes" && conductCount > 0 ? <span className="absolute right-1 top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1 text-[10px] font-semibold text-amber-900" aria-label={`${conductCount} action(s) de conduite à faire`}>{conductCount}</span> : null}
             </NavLink>
           )
         })}
@@ -618,7 +622,7 @@ function ConductLegacyRoute({ decision = false }: { decision?: boolean }) {
   const location = useLocation()
   const params = new URLSearchParams(location.search)
   if (user?.role === "teacher") {
-    params.set("tab", decision ? "decisions" : "conduite")
+    params.set("tab", "conduite")
     return <Navigate to={`/academic/notes?${params.toString()}`} replace />
   }
   if (decision) return <Navigate to={`/academic/conduct${location.search}`} replace />

@@ -1,0 +1,382 @@
+import { useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { CalendarClock, Loader2, Pencil, Trash2 } from "lucide-react"
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useToast } from "@/components/ui/use-toast"
+import { EmptyState } from "@/shared/components/EmptyState"
+import { isCivilDate } from "@/shared/lib/date-validation"
+import { cn } from "@/lib/utils"
+import { formatPersonName } from "@/shared/utils/person-name"
+import type { StudentItem } from "@/modules/students/students.api"
+import { deleteEvaluation, updateEvaluation, upsertEvaluationGrade, type EvaluationWithGrades } from "../academic.api"
+import { invalidateAcademicReportScope } from "../academic-report-cache"
+import { gradeEntryCounts, isEvaluationEditable, isGradeEntryOpen, parseGrade } from "../grade-entry.logic"
+
+export const GRADE_MAX = 20
+
+const formatDate = (value: string | null) => value ? new Intl.DateTimeFormat("fr-FR").format(new Date(`${value}T00:00:00`)) : null
+const errorMessage = (error: unknown) => error instanceof Error ? error.message : undefined
+
+/** Contexte d'une évaluation, sans séparateur vide quand elle n'a pas de créneau EDT. */
+export function evaluationContextLabel(evaluation: EvaluationWithGrades): string {
+  return [
+    evaluation.subjectName ?? "Matière",
+    formatDate(evaluation.evaluationDate),
+    evaluation.startTime && evaluation.endTime ? `${evaluation.startTime}-${evaluation.endTime}` : null,
+    evaluation.roomName || null,
+    `coef. ${evaluation.coefficient}`,
+  ].filter(Boolean).join(" · ")
+}
+
+type Props = {
+  evaluation: EvaluationWithGrades | null
+  classId: string
+  gradingPeriodId: string
+  students: StudentItem[]
+  readOnly: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function EvaluationGradesDialog(props: Props) {
+  // Le contenu est remonté à chaque évaluation : les brouillons ne passent jamais d'une évaluation à l'autre.
+  return props.evaluation ? <GradesDialogBody key={props.evaluation.id} {...props} evaluation={props.evaluation} /> : null
+}
+
+function GradesDialogBody({ evaluation, classId, gradingPeriodId, students, readOnly, onOpenChange }: Props & { evaluation: EvaluationWithGrades }) {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+  const inputRefs = useRef(new Map<string, HTMLInputElement>())
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [missingOnly, setMissingOnly] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const editable = isEvaluationEditable(evaluation.evaluationDate)
+  const entryOpen = isGradeEntryOpen(evaluation.evaluationDate)
+  const inputsLocked = readOnly || !entryOpen
+  const savedScores = useMemo(() => new Map(evaluation.grades.map((grade) => [grade.studentId, String(grade.score)])), [evaluation.grades])
+  const counts = gradeEntryCounts(students.map((student) => student.id), savedScores, drafts)
+  const visibleStudents = missingOnly ? students.filter((student) => !savedScores.has(student.id)) : students
+  const invalidate = () => invalidateAcademicReportScope(queryClient, classId, gradingPeriodId)
+
+  const saveOne = (studentId: string, score: number | null) =>
+    upsertEvaluationGrade(evaluation.id, { studentId, score, maxScore: GRADE_MAX })
+
+  const rowMutation = useMutation({
+    mutationFn: (input: { studentId: string; score: number | null }) => saveOne(input.studentId, input.score),
+    onSuccess: async (_result, input) => {
+      // Le brouillon n'est retiré que s'il correspond encore à la note envoyée (saisie continue préservée).
+      setDrafts((current) => {
+        const draft = current[input.studentId]
+        if (draft === undefined || (input.score !== null && parseGrade(draft, GRADE_MAX) !== input.score)) return current
+        const next = { ...current }
+        delete next[input.studentId]
+        return next
+      })
+      await invalidate()
+      toast({ title: input.score === null ? "Note effacée" : "Note enregistrée", duration: 2000 })
+    },
+    onError: (error) => toast({ title: "Enregistrement impossible", description: errorMessage(error), variant: "destructive" }),
+  })
+
+  const bulkMutation = useMutation({
+    // Enregistrement l'un après l'autre : chaque note recalcule la moyenne de l'élève côté serveur.
+    mutationFn: async (entries: Array<{ studentId: string; score: number }>) => {
+      const saved: string[] = []
+      try {
+        for (const entry of entries) {
+          await saveOne(entry.studentId, entry.score)
+          saved.push(entry.studentId)
+        }
+      } finally {
+        setDrafts((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !saved.includes(id))))
+      }
+      return saved.length
+    },
+    onSuccess: async (count) => {
+      await invalidate()
+      toast({ title: `${count} note${count > 1 ? "s" : ""} enregistrée${count > 1 ? "s" : ""}` })
+    },
+    onError: async (error) => {
+      await invalidate()
+      toast({ title: "Enregistrement interrompu", description: `${errorMessage(error) ?? ""} Les notes non enregistrées restent affichées.`.trim(), variant: "destructive" })
+    },
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteEvaluation(evaluation.id),
+    onSuccess: async (result) => {
+      await invalidate()
+      setConfirmDelete(false)
+      onOpenChange(false)
+      toast({ title: "Évaluation supprimée", description: result.deletedGrades ? `${result.deletedGrades} note(s) supprimée(s), moyennes recalculées.` : undefined })
+    },
+    onError: (error) => toast({ title: "Suppression impossible", description: errorMessage(error), variant: "destructive" }),
+  })
+
+  const pendingEntries = Object.entries(drafts)
+    .map(([studentId, value]) => ({ studentId, score: parseGrade(value, GRADE_MAX) }))
+    .filter((entry): entry is { studentId: string; score: number } => entry.score !== null && String(entry.score) !== savedScores.get(entry.studentId))
+  const busy = rowMutation.isPending || bulkMutation.isPending
+
+  const requestClose = () => {
+    if (counts.dirty > 0 && !inputsLocked) setConfirmLeave(true)
+    else onOpenChange(false)
+  }
+
+  const focusNext = (studentId: string) => {
+    const index = visibleStudents.findIndex((student) => student.id === studentId)
+    const next = visibleStudents[index + 1]
+    if (next) inputRefs.current.get(next.id)?.focus()
+  }
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>, studentId: string) => {
+    if (event.key !== "Enter") return
+    event.preventDefault()
+    const draft = drafts[studentId]
+    const score = draft === undefined ? null : parseGrade(draft, GRADE_MAX)
+    if (score !== null && String(score) !== savedScores.get(studentId)) rowMutation.mutate({ studentId, score })
+    focusNext(studentId)
+  }
+
+  return <>
+    {/* Toute fermeture (croix, Échap, clic extérieur) passe par la garde des notes non enregistrées. */}
+    <Dialog open onOpenChange={(open) => { if (!open) requestClose() }}>
+    <DialogContent
+      className="grid max-h-[calc(95dvh-1rem)] w-[calc(100%-1rem)] max-w-4xl grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-0 overflow-hidden rounded-lg p-0 sm:w-full"
+      topNone="top-[54%]"
+    >
+      <DialogHeader className="border-b px-5 py-4 text-left sm:px-6">
+        <DialogTitle>Saisie des notes</DialogTitle>
+        <DialogDescription>
+          <span className="block font-medium text-foreground">{evaluation.label}</span>
+          {evaluationContextLabel(evaluation)}
+        </DialogDescription>
+        {!readOnly ? <div className="flex flex-wrap items-center gap-2 pt-2">
+          {editable ? <Button type="button" variant="outline" className="min-h-12" onClick={() => setEditOpen(true)}><Pencil className="mr-2 h-4 w-4" />Modifier l’évaluation</Button> : null}
+          <Button type="button" variant="outline" className="min-h-12 text-destructive" onClick={() => setConfirmDelete(true)}><Trash2 className="mr-2 h-4 w-4" />Supprimer</Button>
+          {!editable ? <p className="w-full text-xs text-muted-foreground">L’évaluation a eu lieu il y a plus de 24 h : elle ne se modifie plus, seule la suppression reste possible.</p> : null}
+        </div> : null}
+      </DialogHeader>
+
+      {!entryOpen && !readOnly ? (
+        <div className="flex items-start gap-3 border-b bg-muted/40 px-5 py-4 text-sm sm:px-6" role="status">
+          <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+          <p>La saisie des notes ouvre le jour de l’évaluation, le {formatDate(evaluation.evaluationDate)}.</p>
+        </div>
+      ) : null}
+      {/* Compteurs : même lecture que l'appel des élèves (vert saisi, ambre à saisir). */}
+      {entryOpen || readOnly ? <div className="space-y-3 border-b px-5 py-3 sm:px-6" aria-live="polite">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
+          <span className="h-2 w-2 rounded-full bg-green-500" />
+          {counts.graded} notée{counts.graded > 1 ? "s" : ""}
+        </span>
+        {counts.missing > 0 ? (
+          <span className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            {counts.missing} sans note
+          </span>
+        ) : (
+          <span className="flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
+            <span className="h-2 w-2 rounded-full bg-green-400" />
+            Toutes saisies
+          </span>
+        )}
+        {counts.dirty > 0 ? (
+          <span className="flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary">
+            <span className="h-2 w-2 rounded-full bg-primary" />
+            {counts.dirty} non enregistrée{counts.dirty > 1 ? "s" : ""}
+          </span>
+        ) : null}
+      </div>
+        {counts.missing > 0 && counts.graded > 0 ? (
+          <Tabs value={missingOnly ? "missing" : "all"} onValueChange={(value) => setMissingOnly(value === "missing")}>
+            <TabsList aria-label="Élèves affichés" className="grid h-auto w-full grid-cols-2">
+              <TabsTrigger value="all" className="min-h-12">Toute la classe ({counts.total})</TabsTrigger>
+              <TabsTrigger value="missing" className="min-h-12">Sans note ({counts.missing})</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        ) : null}
+      </div> : null}
+
+      <div className="min-h-0 overflow-y-auto px-2 py-2 sm:px-6 sm:py-4">
+        {students.length === 0 ? <EmptyState title="Aucun élève confirmé" description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." classNameRendu="py-0" /> : null}
+        {students.length > 0 && visibleStudents.length === 0 ? <EmptyState title="Toutes les notes sont saisies" description="Affichez « Toute la classe » pour revoir les notes." classNameRendu="py-0" icon="none" /> : null}
+        <div className="space-y-2">
+          {visibleStudents.map((student) => {
+            const fullName = formatPersonName({ lastName: student.lastName, firstName: student.firstName })
+            const saved = savedScores.get(student.id)
+            const value = drafts[student.id] ?? saved ?? ""
+            const dirty = drafts[student.id] !== undefined && drafts[student.id] !== (saved ?? "")
+            const invalid = value !== "" && parseGrade(value, GRADE_MAX) === null
+            const inputId = `grade-${student.id}`
+            return <div
+              key={student.id}
+              data-testid={`grade-row-${student.id}`}
+              data-state={dirty ? "dirty" : saved !== undefined ? "graded" : "missing"}
+              className={cn(
+                "flex min-h-[52px] flex-wrap items-center gap-2 rounded-xl border px-3 py-2 transition-colors duration-150 sm:flex-nowrap",
+                dirty ? "border-primary/40 bg-primary/5" : saved !== undefined ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50/60",
+              )}
+            >
+              <div className="min-w-0 flex-1">
+                <Label htmlFor={inputId} className={cn("block truncate text-sm font-medium", !dirty && (saved !== undefined ? "text-green-800" : "text-amber-800"))}>{fullName}</Label>
+                {student.matricule ? <span className="block text-xs text-muted-foreground">Matricule {student.matricule}</span> : null}
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  id={inputId}
+                  ref={(node) => { if (node) inputRefs.current.set(student.id, node); else inputRefs.current.delete(student.id) }}
+                  aria-label={`Note de ${fullName}`}
+                  aria-invalid={invalid}
+                  disabled={inputsLocked || bulkMutation.isPending}
+                  type="number"
+                  inputMode="decimal"
+                  enterKeyHint="next"
+                  min={0}
+                  max={GRADE_MAX}
+                  step={0.25}
+                  className="min-h-12 w-24 bg-background"
+                  value={value}
+                  onChange={(event) => {
+                    const next = event.target.value
+                    setDrafts((current) => {
+                      if (next === (saved ?? "")) {
+                        const rest = { ...current }
+                        delete rest[student.id]
+                        return rest
+                      }
+                      return { ...current, [student.id]: next }
+                    })
+                  }}
+                  onKeyDown={(event) => onKeyDown(event, student.id)}
+                />
+                <span className="text-sm text-muted-foreground">/ {GRADE_MAX}</span>
+                {saved !== undefined && !inputsLocked ? (
+                  <Button type="button" variant="ghost" className="min-h-12 px-3" disabled={busy} aria-label={`Effacer la note de ${fullName}`} onClick={() => rowMutation.mutate({ studentId: student.id, score: null })}>
+                    Effacer
+                  </Button>
+                ) : null}
+              </div>
+              {invalid ? <p className="w-full text-xs text-destructive">Note entre 0 et {GRADE_MAX}.</p> : null}
+            </div>
+          })}
+        </div>
+      </div>
+
+      {!inputsLocked ? (
+        <DialogFooter className="border-t bg-background px-5 py-3 sm:px-6">
+          <Button type="button" className="min-h-12 w-full sm:w-auto" disabled={pendingEntries.length === 0 || busy} onClick={() => bulkMutation.mutate(pendingEntries)}>
+            {bulkMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {pendingEntries.length > 0 ? `Enregistrer ${pendingEntries.length} note${pendingEntries.length > 1 ? "s" : ""}` : "Aucune note à enregistrer"}
+          </Button>
+        </DialogFooter>
+      ) : <div />}
+    </DialogContent>
+    </Dialog>
+
+    <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Quitter sans enregistrer ?</AlertDialogTitle>
+          <AlertDialogDescription>{counts.dirty} note{counts.dirty > 1 ? "s" : ""} modifiée{counts.dirty > 1 ? "s" : ""} ne {counts.dirty > 1 ? "sont" : "est"} pas encore enregistrée{counts.dirty > 1 ? "s" : ""}.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="min-h-12">Continuer la saisie</AlertDialogCancel>
+          <AlertDialogAction className="min-h-12" onClick={() => onOpenChange(false)}>Quitter sans enregistrer</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Supprimer « {evaluation.label} » ?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Cette évaluation ne sera plus prise en compte dans le calcul des moyennes.
+            {evaluation.grades.length > 0
+              ? ` Les ${evaluation.grades.length} note(s) déjà saisie(s) seront supprimées et les moyennes recalculées.`
+              : " Aucune note n’a été saisie."}
+            {" "}Cette action est définitive.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="min-h-12">Annuler</AlertDialogCancel>
+          <Button type="button" variant="destructive" className="min-h-12" disabled={deleteMutation.isPending} onClick={() => deleteMutation.mutate()}>
+            {deleteMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Supprimer l’évaluation
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    {editOpen ? <EditEvaluationDialog evaluation={evaluation} classId={classId} gradingPeriodId={gradingPeriodId} onClose={() => setEditOpen(false)} /> : null}
+  </>
+}
+
+function EditEvaluationDialog({ evaluation, classId, gradingPeriodId, onClose }: { evaluation: EvaluationWithGrades; classId: string; gradingPeriodId: string; onClose: () => void }) {
+  const { toast } = useToast()
+  const queryClient = useQueryClient()
+  const [label, setLabel] = useState(evaluation.label)
+  const [coefficient, setCoefficient] = useState(String(evaluation.coefficient))
+  const [evaluationDate, setEvaluationDate] = useState(evaluation.evaluationDate ?? "")
+  const parsedCoefficient = Number(coefficient.replace(",", "."))
+  const payload = {
+    ...(label.trim() !== evaluation.label ? { label: label.trim() } : {}),
+    ...(parsedCoefficient !== evaluation.coefficient ? { coefficient: parsedCoefficient } : {}),
+    ...(evaluationDate !== (evaluation.evaluationDate ?? "") ? { evaluationDate } : {}),
+  }
+  const valid = label.trim() !== "" && Number.isFinite(parsedCoefficient) && parsedCoefficient > 0 && isCivilDate(evaluationDate)
+  const changed = Object.keys(payload).length > 0
+  const mutation = useMutation({
+    mutationFn: () => updateEvaluation(evaluation.id, payload),
+    onSuccess: async () => {
+      await invalidateAcademicReportScope(queryClient, classId, gradingPeriodId)
+      toast({ title: "Évaluation modifiée", description: payload.coefficient !== undefined ? "Les moyennes ont été recalculées." : undefined })
+      onClose()
+    },
+    onError: (error) => toast({ title: "Modification impossible", description: errorMessage(error), variant: "destructive" }),
+  })
+  return <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+    <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-lg sm:w-full">
+      <DialogHeader>
+        <DialogTitle>Modifier l’évaluation</DialogTitle>
+        <DialogDescription>Les notes déjà saisies sont conservées.</DialogDescription>
+      </DialogHeader>
+      <div className="space-y-4">
+        <div className="space-y-2"><Label htmlFor="edit-evaluation-label">Libellé</Label><Input id="edit-evaluation-label" className="min-h-12" value={label} onChange={(event) => setLabel(event.target.value)} /></div>
+        <div className="space-y-2">
+          <Label htmlFor="edit-evaluation-coefficient">Coefficient de cette évaluation</Label>
+          <Input id="edit-evaluation-coefficient" className="min-h-12" type="number" inputMode="decimal" min={0.25} step={0.25} value={coefficient} onChange={(event) => setCoefficient(event.target.value)} />
+          {payload.coefficient !== undefined ? <p className="text-xs text-muted-foreground">Les moyennes des élèves déjà notés seront recalculées.</p> : null}
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="edit-evaluation-date">Date de l’évaluation</Label>
+          <Input id="edit-evaluation-date" className="min-h-12" type="date" value={evaluationDate} onChange={(event) => setEvaluationDate(event.target.value)} />
+          {payload.evaluationDate !== undefined && evaluation.startTime ? <p className="text-xs text-muted-foreground">Si la nouvelle date tombe un autre jour, le créneau de l’emploi du temps est retiré.</p> : null}
+        </div>
+      </div>
+      <DialogFooter>
+        <Button type="button" className="min-h-12" disabled={!valid || !changed || mutation.isPending} onClick={() => mutation.mutate()}>
+          {mutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Enregistrer les modifications
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
+}

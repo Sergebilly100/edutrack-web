@@ -10,8 +10,9 @@ vi.mock("@/modules/academic/academic.api", () => ({
 }))
 vi.mock("@/modules/academic/NotesPage", () => ({ default: () => <div>Évaluations disponibles</div> }))
 vi.mock("@/modules/academic/TeacherAveragesPage", () => ({ default: () => <div>Moyennes disponibles</div> }))
-vi.mock("@/modules/academic/ConductPage", () => ({ default: () => <div>Avis disponibles</div> }))
-vi.mock("@/modules/academic/ConductDecisionWorkspace", () => ({ default: () => <div>Décisions disponibles</div> }))
+vi.mock("@/modules/academic/ConductPage", () => ({
+  default: ({ decisionScopes = [] }: { decisionScopes?: unknown[] }) => <div>Avis disponibles{decisionScopes.length ? ` · ${decisionScopes.length} classe(s) à décider` : ""}</div>,
+}))
 
 import TeacherNotesWorkspace from "@/modules/academic/TeacherNotesWorkspace"
 
@@ -49,35 +50,42 @@ describe("TeacherNotesWorkspace", () => {
     expect(screen.queryByRole("tab", { name: /Conduite/ })).not.toBeInTheDocument()
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("tab=evaluations"))
     expect(screen.getByRole("tab", { name: "Évaluations" })).toHaveFocus()
-    expect(screen.queryByRole("tab", { name: "Décisions" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: /Décisions/ })).not.toBeInTheDocument()
   })
 
-  it("explique l’échec d’une URL Décisions et propose un réessai", async () => {
-    decisionWorkspace.mockRejectedValue(new Error("policy unavailable"))
+  it("redirige l’ancienne URL Décisions vers l’onglet Conduite", async () => {
+    decisionWorkspace.mockResolvedValue({ decisionScopes: [activeScope], decisionActions: [] })
     renderWorkspace("/academic/notes?tab=decisions")
-    expect(screen.getByText("Évaluations disponibles")).toBeInTheDocument()
-    expect(await screen.findByRole("button", { name: "Réessayer" })).toBeInTheDocument()
-    expect(screen.queryByText("Décisions disponibles")).not.toBeInTheDocument()
+    expect(await screen.findByText("Avis disponibles · 1 classe(s) à décider")).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("tab=conduite"))
   })
 
-  it("affiche Décisions après confirmation de la portée serveur", async () => {
+  it("réunit avis et décisions dans un seul onglet Conduite", async () => {
     decisionWorkspace.mockResolvedValue({ decisionScopes: [activeScope], decisionActions: [] })
     teacherActions.mockResolvedValue({ teacherOpenScopes: [{ ...teacherScope, pendingCount: 2 }], teacherActions: [{ ...teacherScope, pendingCount: 2 }] })
-    renderWorkspace("/academic/notes?tab=decisions")
-    expect(await screen.findByText("Décisions disponibles")).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "Décisions" })).toBeInTheDocument()
-    expect(await screen.findByRole("tab", { name: "Conduite 2" })).toBeInTheDocument()
+    renderWorkspace("/academic/notes?tab=conduite")
+    expect(await screen.findByText("Avis disponibles · 1 classe(s) à décider")).toBeInTheDocument()
+    // 2 avis à donner + 1 note finale à arrêter.
+    expect(await screen.findByRole("tab", { name: "Conduite 3" })).toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: /Décisions/ })).not.toBeInTheDocument()
   })
 
-  it("retire Décisions après le passage de la politique à Direction", async () => {
+  it("ouvre Conduite pour un prof principal qui n’a que des décisions", async () => {
+    decisionWorkspace.mockResolvedValue({ decisionScopes: [activeScope], decisionActions: [] })
+    renderWorkspace("/academic/notes?tab=conduite")
+    expect(await screen.findByText("Avis disponibles · 1 classe(s) à décider")).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Conduite 1" })).toBeInTheDocument()
+  })
+
+  it("garde les avis quand la politique passe à Direction", async () => {
     decisionWorkspace.mockResolvedValueOnce({ decisionScopes: [activeScope], decisionActions: [] })
       .mockResolvedValue({ decisionScopes: [], decisionActions: [] })
     teacherActions.mockResolvedValue({ teacherOpenScopes: [teacherScope], teacherActions: [] })
-    const { client } = renderWorkspace("/academic/notes?tab=decisions")
-    expect(await screen.findByText("Décisions disponibles")).toBeInTheDocument()
+    const { client } = renderWorkspace("/academic/notes?tab=conduite")
+    expect(await screen.findByText("Avis disponibles · 1 classe(s) à décider")).toBeInTheDocument()
     await client.invalidateQueries({ queryKey: ["conduct", "decision-workspace"] })
     expect(await screen.findByText("Avis disponibles")).toBeInTheDocument()
-    expect(screen.queryByRole("tab", { name: "Décisions" })).not.toBeInTheDocument()
+    expect(screen.getAllByRole("tab")).toHaveLength(3)
   })
 
   it("affiche Conduite sans badge lorsque tous les avis sont saisis", async () => {

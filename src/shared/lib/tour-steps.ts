@@ -1500,7 +1500,7 @@ export const teacherNotesTourSteps: AideStep[] = [
   {
     target: "[data-tour='notes-tabs']",
     title: "Les sections des notes",
-    content: "« Évaluations » sert à programmer vos devoirs et saisir les notes. « Moyennes » sert à calculer puis valider chaque matière. « Conduite » apparaît quand la direction ouvre la revue de conduite, et « Décisions » si vous décidez de la note finale. La visite présente la section ouverte : changez de section puis relancez-la.",
+    content: "« Évaluations » sert à programmer vos devoirs et saisir les notes. « Moyennes » sert à calculer puis valider chaque matière. « Conduite » apparaît quand la direction ouvre la revue de conduite : avis dans vos classes, note finale dans la classe dont vous êtes professeur principal. La visite présente la section ouverte : changez de section puis relancez-la.",
     placement: "bottom",
     skipBeacon: true,
   },

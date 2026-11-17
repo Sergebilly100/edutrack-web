@@ -32,10 +32,10 @@ describe("navigation professeur et conduite", () => {
       <TeacherNavigation variant="mobile" />
     </QueryClientProvider></MemoryRouter>)
 
-    expect(await screen.findAllByLabelText("12 avis de conduite à renseigner")).toHaveLength(2)
+    expect(await screen.findAllByLabelText("12 action(s) de conduite à faire")).toHaveLength(2)
     expect(screen.queryByRole("link", { name: /^Conduite$/ })).not.toBeInTheDocument()
     teacherActions.mockResolvedValue({ teacherOpenScopes: [], teacherActions: [] })
     await client.invalidateQueries({ queryKey: ["conduct", "teacher-actions"] })
-    await waitFor(() => expect(screen.queryByLabelText("12 avis de conduite à renseigner")).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByLabelText("12 action(s) de conduite à faire")).not.toBeInTheDocument())
   })
 })

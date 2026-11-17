@@ -13,7 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { PageHeader } from "@/shared/components/PageHeader"
+import { ConductDecisionPanel } from "./ConductDecisionWorkspace"
 import {
+  type ConductDecisionScope,
   type ConductReviewAction,
   fetchTeacherConductScope,
   submitBulkConductInputs,
@@ -22,40 +24,92 @@ import {
 
 const CONDUCT_MAX = 20
 
-export default function ConductPage({ openScopes }: { openScopes: ConductReviewAction[] }) {
+type ConductClassChoice = { classId: string; className: string; decides: boolean }
+
+/**
+ * Onglet Conduite du professeur (décision de Serge, nov. 2026) : un seul onglet.
+ * Selon la classe choisie, il donne son avis (classes enseignées) ou arrête la note finale
+ * (classes dont il est le professeur principal décideur).
+ */
+export default function ConductPage({ openScopes, decisionScopes = [] }: { openScopes: ConductReviewAction[]; decisionScopes?: ConductDecisionScope[] }) {
+  const [searchParams] = useSearchParams()
+  const [classId, setClassId] = useState(searchParams.get("classId") ?? "")
+  const [gradingPeriodId, setGradingPeriodId] = useState(searchParams.get("gradingPeriodId") ?? "")
+  const decisionClassIds = new Set(decisionScopes.map((scope) => scope.classId))
+  const choices: ConductClassChoice[] = [...new Map<string, ConductClassChoice>([
+    ...openScopes.filter((scope) => !decisionClassIds.has(scope.classId))
+      .map((scope) => [scope.classId, { classId: scope.classId, className: scope.className, decides: false }] as const),
+    ...decisionScopes.map((scope) => [scope.classId, { classId: scope.classId, className: scope.className, decides: true }] as const),
+  ]).values()]
+  const selected = choices.find((choice) => choice.classId === classId) ?? choices[0]
+  const periods = selected
+    ? (selected.decides ? decisionScopes : openScopes).filter((scope) => scope.classId === selected.classId)
+    : []
+  const selectedPeriod = periods.find((scope) => scope.gradingPeriodId === gradingPeriodId) ?? periods[0]
+  const decisionScope = selected?.decides ? decisionScopes.find((scope) => scope.classId === selected.classId && scope.gradingPeriodId === selectedPeriod?.gradingPeriodId) : undefined
+  const reviewScope = selected && !selected.decides ? openScopes.find((scope) => scope.classId === selected.classId && scope.gradingPeriodId === selectedPeriod?.gradingPeriodId) : undefined
+  const subtitle = decisionScopes.length > 0 && openScopes.length > 0
+    ? "Donnez votre avis dans vos classes ; arrêtez la note finale de la classe dont vous êtes professeur principal."
+    : decisionScopes.length > 0
+      ? "Arrêtez la note de conduite finale de la classe dont vous êtes professeur principal."
+      : "Donnez votre avis de conduite pour chaque élève de vos classes."
+
   return (
     <div className="space-y-4">
-      {/* Même en-tête que les autres pages (retour Serge du 14/11 sur la cohérence visuelle). */}
-      <PageHeader
-        title="Conduite"
-        subtitle="Les professeurs donnent leur avis pendant la revue. Le responsable configuré arrête la note finale."
-      />
-
-      <TeacherConductSection openScopes={openScopes} />
+      {/* L'aide est déjà proposée par l'en-tête de l'espace d'enseignement. */}
+      <PageHeader title="Conduite" subtitle={subtitle} hideAide />
+      {choices.length === 0 ? <EmptyState title="Fenêtre de revue terminée" description="Les avis de conduite ne sont plus modifiables pour cette période." /> : null}
+      {choices.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2" data-tour="conduct-filters">
+          <div className="space-y-2">
+            <Label>Classe</Label>
+            <Select value={selected?.classId ?? "none"} onValueChange={(value) => { setClassId(value === "none" ? "" : value); setGradingPeriodId("") }}>
+              <SelectTrigger className="min-h-12" aria-label="Classe"><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
+              <SelectContent>
+                {choices.map((choice) => (
+                  <SelectItem key={choice.classId} value={choice.classId}>{choice.className}{choice.decides ? " · note finale" : " · avis"}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Période</Label>
+            <Select value={selectedPeriod?.gradingPeriodId ?? "none"} onValueChange={(value) => setGradingPeriodId(value === "none" ? "" : value)}>
+              <SelectTrigger className="min-h-12" aria-label="Période"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
+              <SelectContent>
+                {periods.map((period) => (
+                  <SelectItem key={period.gradingPeriodId} value={period.gradingPeriodId}>{period.gradingPeriodLabel}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      ) : null}
+      {decisionScope ? (
+        <>
+          <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+            Vous êtes professeur principal de cette classe : vous ne donnez pas d’avis, vous arrêtez la note finale à partir des avis de vos collègues.
+          </p>
+          <ConductDecisionPanel key={`${decisionScope.classId}-${decisionScope.gradingPeriodId}`} scope={decisionScope} />
+        </>
+      ) : null}
+      {reviewScope ? <TeacherConductSection key={`${reviewScope.classId}-${reviewScope.gradingPeriodId}`} scope={reviewScope} /> : null}
     </div>
   )
 }
 
-function TeacherConductSection({ openScopes }: { openScopes: ConductReviewAction[] }) {
+function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const [searchParams] = useSearchParams()
-  const [classId, setClassId] = useState(searchParams.get("classId") ?? "")
-  const [gradingPeriodId, setGradingPeriodId] = useState(searchParams.get("gradingPeriodId") ?? "")
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([])
   const [bulkNote, setBulkNote] = useState("")
   const [bulkObservation, setBulkObservation] = useState("")
-
-  const classes = [...new Map(openScopes.map((scope) => [scope.classId, scope.className])).entries()]
-  const selectedClassId = classes.some(([id]) => id === classId) ? classId : (classes[0]?.[0] ?? "")
-  const periods = openScopes.filter((scope) => scope.classId === selectedClassId)
-  const selectedPeriod = periods.find((scope) => scope.gradingPeriodId === gradingPeriodId) ?? periods[0]
-  const selectedPeriodId = selectedPeriod?.gradingPeriodId ?? ""
-  useEffect(() => { setSelectedStudentIds([]) }, [selectedClassId, selectedPeriodId])
+  const selectedClassId = scope.classId
+  const selectedPeriodId = scope.gradingPeriodId
+  const selectedPeriod = scope
   const scopeQuery = useQuery({
     queryKey: ["conduct-input-scope", selectedClassId, selectedPeriodId],
     queryFn: () => fetchTeacherConductScope(selectedClassId, selectedPeriodId),
-    enabled: Boolean(selectedClassId) && Boolean(selectedPeriodId),
   })
 
   const submitMutation = useMutation({
@@ -121,41 +175,8 @@ function TeacherConductSection({ openScopes }: { openScopes: ConductReviewAction
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {openScopes.length === 0 ? <EmptyState title="Fenêtre de revue terminée" description="Les avis de conduite ne sont plus modifiables pour cette période." /> : null}
         {selectedPeriod ? <p className="text-sm text-muted-foreground">Revue ouverte jusqu’au {new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" }).format(new Date(`${selectedPeriod.endDate}T12:00:00Z`))}.</p> : null}
         {selectedPeriod && selectedPeriod.pendingCount === 0 ? <p className="text-sm text-muted-foreground">Aucun avis restant à renseigner. Les avis non verrouillés restent modifiables pendant la revue.</p> : null}
-        <div className="grid gap-4 sm:grid-cols-2" data-tour="conduct-filters">
-          <div className="space-y-2">
-            <Label>Classe</Label>
-            <Select value={selectedClassId || "none"} onValueChange={(value) => {
-              setClassId(value === "none" ? "" : value)
-              setGradingPeriodId("")
-              setSelectedStudentIds([])
-            }}>
-              <SelectTrigger className="min-h-12" aria-label="Classe"><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
-              <SelectContent>
-                {classes.map(([id, name]) => (
-                  <SelectItem key={id} value={id}>{name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
-            <Label>Période</Label>
-            <Select
-              value={selectedPeriodId || "none"}
-              onValueChange={(value) => setGradingPeriodId(value === "none" ? "" : value)}
-            >
-              <SelectTrigger className="min-h-12" aria-label="Période"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
-              <SelectContent>
-                {periods.map((period) => (
-                  <SelectItem key={period.gradingPeriodId} value={period.gradingPeriodId}>{period.gradingPeriodLabel}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
         {selectedClassId && selectedPeriodId ? scopeQuery.isLoading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Chargement des élèves…</p>
         ) : scopeQuery.isError ? (

@@ -161,7 +161,7 @@ export const teacherNotesAide: AidePage = {
   prerequis: [
     "La direction doit vous avoir attribué la classe et la matière : sinon la liste reste vide.",
     "Une période d'évaluation doit être ouverte pour la classe : voir Structure scolaire côté direction.",
-    "L'onglet « Conduite » n'apparaît que pendant la revue de conduite ; « Décisions » seulement si on vous confie la décision.",
+    "L'onglet « Conduite » n'apparaît que pendant la revue de conduite : avis dans vos classes, note finale dans la classe dont vous décidez.",
   ],
   taches: [
     {
@@ -179,10 +179,22 @@ export const teacherNotesAide: AidePage = {
       id: "saisir-notes",
       titre: "Comment saisir les notes d'une évaluation ?",
       etapes: [
-        "Touchez l'évaluation dans la liste.",
-        "Saisissez la note de chaque élève, puis cliquez sur « Enregistrer ».",
+        "Touchez l'évaluation : sa carte est verte si toutes les notes sont saisies, orange s'il en manque.",
+        "Saisissez les notes : ligne verte enregistrée, orange sans note, bleue modifiée mais non enregistrée.",
+        "Entrée enregistre la ligne et passe à l'élève suivant ; le bouton du bas enregistre tout.",
+        "Touchez l'onglet « Sans note » pour n'afficher que les élèves à noter.",
+        "La saisie ouvre le jour de l'évaluation : avant, la carte indique « À venir ».",
         "Utilisez « Effacer » pour retirer une note.",
-        "Le compteur de l'évaluation indique les notes déjà saisies.",
+      ],
+    },
+    {
+      id: "modifier-evaluation",
+      titre: "Comment corriger ou supprimer une évaluation ?",
+      etapes: [
+        "Touchez l'évaluation dans la liste.",
+        "« Modifier l’évaluation » change le libellé, le coefficient ou la date, jusqu'au lendemain de l'évaluation.",
+        "Ensuite, seule « Supprimer » reste possible : l'évaluation et ses notes ne comptent plus dans les moyennes.",
+        "Ces actions ne sont plus possibles après la validation des moyennes de la matière.",
       ],
     },
     {
@@ -192,7 +204,7 @@ export const teacherNotesAide: AidePage = {
         "Ouvrez l'onglet « Moyennes » et choisissez la classe et la période.",
         "Sur la matière, cliquez sur « Démarrer le calcul » quand toutes les notes sont saisies.",
         "Vérifiez les notes par élève, puis les moyennes sur 20.",
-        "Cliquez sur « Valider mes moyennes » : elles sont transmises à l'administration.",
+        "Cliquez sur « Valider mes moyennes », puis confirmez : elles sont transmises à l'administration.",
       ],
     },
     {
@@ -200,8 +212,9 @@ export const teacherNotesAide: AidePage = {
       titre: "Que faire s'il manque des notes ?",
       etapes: [
         "Lisez le message sur la carte de la matière : saisie à terminer ou évaluation à programmer.",
-        "Cliquez sur « Saisir les notes ».",
-        "Complétez les notes manquantes, puis revenez aux moyennes.",
+        "Cliquez sur « Saisir les notes » : chaque évaluation incomplète affiche son nombre d'élèves sans note.",
+        "Pour un élève absent, saisissez la note du rattrapage quand il a lieu, ou 0 s'il n'y en a pas.",
+        "Une évaluation créée par erreur bloque le calcul : supprimez-la depuis la saisie des notes.",
       ],
     },
     {
@@ -209,6 +222,7 @@ export const teacherNotesAide: AidePage = {
       titre: "Comment saisir les avis de conduite ?",
       etapes: [
         "Ouvrez l'onglet « Conduite » (visible quand la revue est ouverte).",
+        "Professeur principal décideur : choisissez votre classe (« note finale ») et arrêtez la note de chaque élève.",
         "Choisissez la classe et la période.",
         "Pour chaque élève, saisissez la note sur 20 et une observation facultative, puis « Enregistrer ».",
         "Pour gagner du temps, cochez des élèves et utilisez « Attribution en masse ».",
@@ -240,8 +254,8 @@ export const teacherCalculationAide: AidePage = {
       etapes: [
         "Vérifiez les « Notes par élève » : cliquez sur le détail d'un élève pour voir chaque note.",
         "Cliquez sur « Voir les moyennes par élève ».",
-        "Relisez les moyennes sur 20.",
-        "Cliquez sur « Valider mes moyennes ».",
+        "Relisez les moyennes sur 20 : elles se recalculent à chaque note enregistrée.",
+        "Cliquez sur « Valider mes moyennes », puis sur « Valider définitivement ».",
       ],
     },
     {
@@ -250,7 +264,7 @@ export const teacherCalculationAide: AidePage = {
       etapes: [
         "Cliquez sur « Retour aux moyennes » en haut de la page.",
         "Sur la matière, cliquez sur « Saisir les notes » et corrigez la note.",
-        "Revenez au calcul et cliquez sur « Recalculer les moyennes ».",
+        "Revenez au calcul : la moyenne tient déjà compte de la correction.",
         "Relisez les moyennes, puis validez.",
       ],
     },

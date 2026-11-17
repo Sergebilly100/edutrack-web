@@ -1,4 +1,3 @@
-import { formatPersonName } from "@/shared/utils/person-name"
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, CalendarPlus, Loader2 } from "lucide-react"
@@ -23,13 +22,13 @@ import {
   fetchEntryPeriod,
   fetchEvaluationsScope,
   fetchTeacherAcademicContext,
-  upsertEvaluationGrade,
   type EvaluationWithGrades,
 } from "./academic.api"
 import { invalidateAcademicReportScope } from "./academic-report-cache"
+import { EvaluationGradesDialog, evaluationContextLabel } from "./components/EvaluationGradesDialog"
+import { gradeEntryCounts, isGradeEntryOpen } from "./grade-entry.logic"
+import { cn } from "@/lib/utils"
 
-const GRADE_MAX = 20
-const formatEvaluationDate = (value: string | null) => value ? new Intl.DateTimeFormat("fr-FR").format(new Date(`${value}T00:00:00`)) : "-"
 const isForbidden = (error: unknown) => typeof error === "object" && error !== null && "status" in error && error.status === 403
 
 function NotesLoadError({ message, retryLabel, onRetry }: { message: string; retryLabel: string; onRetry: () => void }) {
@@ -500,54 +499,24 @@ export default function NotesPage() {
 }
 
 function EvaluationGradeEditor({ evaluation, students, readOnly, onOpen }: { evaluation: EvaluationWithGrades; students: StudentItem[]; readOnly: boolean; onOpen: () => void }) {
-  const completedCount = evaluation.grades.length
-  const totalCount = students.length
-  return <div className="rounded-lg border bg-background p-2 transition-colors hover:bg-muted/20">
-    <Button type="button" variant="ghost" className="min-h-6 w-full justify-between gap-3 px-0 text-left" onClick={onOpen}>
+  const graded = new Set(evaluation.grades.map((grade) => grade.studentId))
+  const counts = gradeEntryCounts(students.map((student) => student.id), new Map(evaluation.grades.map((grade) => [grade.studentId, String(grade.score)])), {})
+  const complete = counts.total > 0 && counts.missing === 0
+  return <div className={cn(
+    "rounded-xl border p-2 transition-colors",
+    readOnly ? "bg-background" : complete ? "border-green-200 bg-green-50" : graded.size > 0 ? "border-amber-200 bg-amber-50/60" : "bg-background",
+  )}>
+    <Button type="button" variant="ghost" className="min-h-12 w-full justify-between gap-3 px-1 text-left hover:bg-transparent" onClick={onOpen}>
       <span className="min-w-0">
         <span className="block truncate font-semibold">{evaluation.label}</span>
-        <span className="mt-1 block text-xs text-muted-foreground">{evaluation.subjectName ?? "-"} · {formatEvaluationDate(evaluation.evaluationDate)} · {evaluation.startTime || ""}</span>
+        <span className="mt-1 block truncate text-xs text-muted-foreground">{evaluationContextLabel(evaluation)}</span>
       </span>
-      <span className="shrink-0 text-right">
-        <Badge variant={readOnly ? "success" : "secondary"}>{readOnly ? "Saisie clôturée" : `${completedCount}/${totalCount} notes`}</Badge>
-        <span className="mt-1 block text-xs text-muted-foreground">{readOnly ? "Consulter les notes" : "Saisir les notes"}</span>
+      <span className="shrink-0">
+        {readOnly ? <Badge variant="outline">Saisie clôturée</Badge>
+          : !isGradeEntryOpen(evaluation.evaluationDate) ? <Badge variant="outline">À venir</Badge>
+            : complete ? <Badge variant="success">{counts.graded}/{counts.total} notes</Badge>
+              : <Badge variant="warning">{counts.missing} sans note</Badge>}
       </span>
     </Button>
   </div>
-}
-
-function EvaluationGradesDialog({ evaluation, classId, gradingPeriodId, students, readOnly, onOpenChange }: { evaluation: EvaluationWithGrades | null; classId: string; gradingPeriodId: string; students: StudentItem[]; readOnly: boolean; onOpenChange: (open: boolean) => void }) {
-  const { toast } = useToast()
-  const queryClient = useQueryClient()
-  const gradeMutation = useMutation({
-    mutationFn: (input: { studentId: string; score: number | null }) => {
-      if (!evaluation) throw new Error("Évaluation introuvable")
-      return upsertEvaluationGrade(evaluation.id, { studentId: input.studentId, score: input.score, maxScore: GRADE_MAX })
-    },
-    onSuccess: async (_result, input) => {
-      if (evaluation) await invalidateAcademicReportScope(queryClient, classId, gradingPeriodId)
-      toast({ title: input.score === null ? "Note effacée" : "Note enregistrée" })
-    },
-    onError: (error) => toast({ title: "Enregistrement impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
-  })
-
-  return <Dialog open={Boolean(evaluation)} onOpenChange={onOpenChange}>
-    <DialogContent className="grid max-h-[calc(95dvh-1rem)] w-[calc(100%-1rem)] max-w-4xl grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-lg p-0 sm:w-full" topNone="top-[54%]">
-      <DialogHeader className="border-b px-5 py-5 text-left sm:px-6">
-        <DialogTitle>Saisie des notes</DialogTitle>
-        <DialogDescription>{evaluation ? `${evaluation.subjectName ?? "Matière"} · ${formatEvaluationDate(evaluation.evaluationDate)} · ${evaluation.startTime}-${evaluation.endTime} · ${evaluation.roomName} · coef. ${evaluation.coefficient}` : ""}</DialogDescription>
-      </DialogHeader>
-      <div className="min-h-0 overflow-y-auto py-1 sm:px-6 sm:py-5">
-        {evaluation && students.length === 0 ? <EmptyState title="Aucun élève confirmé" description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." classNameRendu="py-0" /> : null}
-        {evaluation && students.length > 0 ? <div className="divide-y rounded-lg border">{students.map((student) => <GradeRow key={`${evaluation.id}-${student.id}-${evaluation.grades.find((item) => item.studentId === student.id)?.score ?? "empty"}`} fullName={`${formatPersonName({ lastName: student.lastName, firstName: student.firstName })}`} initialScore={String(evaluation.grades.find((item) => item.studentId === student.id)?.score ?? "")} readOnly={readOnly} onSave={(score) => gradeMutation.mutateAsync({ studentId: student.id, score })} />)}</div> : null}
-      </div>
-    </DialogContent>
-  </Dialog>
-}
-
-function GradeRow({ fullName, initialScore, onSave, readOnly }: { fullName: string; initialScore: string; onSave: (score: number | null) => Promise<unknown>; readOnly: boolean }) {
-  const [score, setScore] = useState(initialScore)
-  const parsed = Number(score.replace(",", "."))
-  const valid = score !== "" && Number.isFinite(parsed) && parsed >= 0 && parsed <= GRADE_MAX
-  return <div className="flex flex-wrap items-center gap-1 p-3 sm:flex-nowrap sm:px-4"><p className="min-w-0 flex-1 font-medium">{fullName}</p><div className="flex w-full items-center gap-2 sm:w-auto"><div className="flex-1 sm:w-28"><Label className="sr-only" htmlFor={`grade-${fullName}`}>Note de {fullName}</Label><Input id={`grade-${fullName}`} aria-label={`Note de ${fullName}`} disabled={readOnly} type="number" min={0} max={GRADE_MAX} step={0.25} className="min-h-12" value={score} onChange={(event) => setScore(event.target.value)} /></div><span className="text-sm text-muted-foreground">/ {GRADE_MAX}</span><Button type="button" variant="outline" className="min-h-12" disabled={readOnly || !valid} onClick={() => void onSave(parsed)}>Enregistrer</Button>{initialScore !== "" ? <Button type="button" variant="ghost" className="min-h-12" disabled={readOnly} onClick={() => void onSave(null)}>Effacer</Button> : null}</div></div>
 }

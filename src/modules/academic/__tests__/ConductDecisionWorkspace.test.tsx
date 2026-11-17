@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
 
@@ -20,7 +20,8 @@ vi.mock("../academic.api", () => ({
       { id: "i1", teacherId: "t1", teacherName: "M. Bamba", subjectLabel: null, note: 14, observation: null, isSubmitted: true },
       { id: "i2", teacherId: "t2", teacherName: "Mme Diallo", subjectLabel: null, note: 15, observation: null, isSubmitted: true },
     ],
-    inputSummary: { submittedCount: 2, expectedCount: 2 },
+    // YAO Koffi : un professeur n'a pas encore donné son avis.
+    inputSummary: { submittedCount: studentId === "s2" ? 1 : 2, expectedCount: 2 },
     spontaneousEvaluations: [],
     finalGrade: null,
   }),
@@ -49,5 +50,27 @@ describe("ConductDecisionWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Arrêter la note" }))
     await waitFor(() => expect(mocks.decide).toHaveBeenCalledWith({ student_id: "s1", grading_period_id: "p", note: 14.5 }))
     expect(await screen.findByRole("button", { name: "Élève suivant à décider : YAO Koffi" })).toBeInTheDocument()
+  })
+
+  it("prévient que la décision verrouille les avis encore manquants", async () => {
+    mocks.decide.mockReset().mockResolvedValue({})
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/?classId=c&gradingPeriodId=p"]}><ConductDecisionWorkspace /></MemoryRouter>
+      </QueryClientProvider>,
+    )
+    fireEvent.click(await screen.findByRole("button", { name: "YAO Koffi" }))
+    fireEvent.change(await screen.findByLabelText("Note finale / 20"), { target: { value: "13" } })
+    fireEvent.click(screen.getByRole("button", { name: "Arrêter la note" }))
+
+    expect(await screen.findByRole("alertdialog", { name: "Arrêter la note sans tous les avis ?" })).toBeInTheDocument()
+    expect(mocks.decide).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Attendre les avis" }))
+    expect(mocks.decide).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: "Arrêter la note" }))
+    const confirm = await screen.findByRole("alertdialog", { name: "Arrêter la note sans tous les avis ?" })
+    fireEvent.click(within(confirm).getByRole("button", { name: "Arrêter la note" }))
+    await waitFor(() => expect(mocks.decide).toHaveBeenCalledWith({ student_id: "s2", grading_period_id: "p", note: 13 }))
   })
 })

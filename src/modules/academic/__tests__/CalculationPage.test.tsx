@@ -1,6 +1,6 @@
 import { type ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -10,9 +10,12 @@ const scopeInProgress = {
   completion: [{ subjectId: "s1", subjectName: "Mathématiques", subjectCoefficient: 4, status: "in_progress", completedAt: null, calculationStarted: true, teacher: null }],
   periodState: { isClosed: false, notesEntryOpen: true, reviewOpen: false, reason: null },
   preparation: [{ subjectId: "s1", subjectName: "Mathématiques", status: "in_progress", calculationStarted: true, correctionStatus: null, evaluationCount: 1, expectedGrades: 1, enteredGrades: 1, missingGrades: 0, reasons: [], canStartCalculation: false, canRecalculate: true, canFinalize: true }],
+  // Moyenne enregistrée par le serveur (ici différente de la note brute : l'écran ne recalcule plus).
+  averages: [{ studentId: "student-1", subjectId: "s1", average: 15.5 }],
 }
 const fetchScope = vi.fn()
 const fetchContext = vi.fn()
+const markSubjectCompleted = vi.fn()
 
 vi.mock("@/modules/academic/academic.api", async () => {
   const actual = await vi.importActual<typeof import("@/modules/academic/academic.api")>("@/modules/academic/academic.api")
@@ -20,6 +23,7 @@ vi.mock("@/modules/academic/academic.api", async () => {
     ...actual,
     fetchEvaluationsScope: (...args: unknown[]) => fetchScope(...args),
     fetchTeacherAcademicContext: (...args: unknown[]) => fetchContext(...args),
+    markSubjectCompleted: (...args: unknown[]) => markSubjectCompleted(...args),
   }
 })
 
@@ -59,8 +63,43 @@ describe("CalculationPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voir les moyennes par élève" }))
 
     expect(await screen.findByText("Moyenne / 20")).toBeInTheDocument()
-    expect(screen.getByText("16,00")).toBeInTheDocument()
+    expect(screen.getByText("15,50")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Valider mes moyennes de Mathématiques" })).toBeInTheDocument()
+    // Les moyennes sont recalculées à chaque note : plus de bouton de recalcul trompeur.
+    expect(screen.queryByRole("button", { name: "Recalculer les moyennes" })).not.toBeInTheDocument()
+  })
+
+  it("demande une confirmation avant la validation définitive", async () => {
+    markSubjectCompleted.mockResolvedValue({ completion: { status: "completed" } })
+    renderWithClient(<CalculationPage />)
+    await screen.findByText("Notes de Mathématiques")
+    fireEvent.click(screen.getByRole("button", { name: "Voir les moyennes par élève" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Valider mes moyennes de Mathématiques" }))
+
+    expect(await screen.findByRole("alertdialog", { name: "Valider définitivement les moyennes de Mathématiques ?" })).toBeInTheDocument()
+    expect(markSubjectCompleted).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Vérifier encore" }))
+    expect(markSubjectCompleted).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: "Valider mes moyennes de Mathématiques" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Valider définitivement" }))
+    await waitFor(() => expect(markSubjectCompleted).toHaveBeenCalledWith({ classId: "c1", subjectId: "s1", gradingPeriodId: "p1", status: "completed" }))
+  })
+
+  it("masque la section des notes spontanées quand l’élève n’en a pas", async () => {
+    renderWithClient(<CalculationPage />)
+    fireEvent.click(await screen.findByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
+    expect(await screen.findByText("Notes de KONÉ Awa")).toBeInTheDocument()
+    expect(screen.queryByText("Notes spontanées")).not.toBeInTheDocument()
+  })
+
+  it("affiche les notes spontanées quand l’élève en a reçu", async () => {
+    fetchScope.mockResolvedValue({ ...scopeInProgress, evaluations: [...scopeInProgress.evaluations,
+      { id: "sp1", label: "Note spontanée +1", type: "spontaneous", coefficient: 1, subjectId: "s1", subjectName: "Mathématiques", grades: [{ studentId: "student-1", score: 1, maxScore: 20, comment: "Participation" }] }] })
+    renderWithClient(<CalculationPage />)
+    fireEvent.click(await screen.findByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
+    expect(await screen.findByText("Notes spontanées")).toBeInTheDocument()
+    expect(screen.getByText("Justificatif : Participation")).toBeInTheDocument()
   })
 
   it("ouvre directement les moyennes validées et conserve le détail des notes", async () => {

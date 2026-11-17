@@ -134,5 +134,17 @@ describe("ConductPage professeur", () => {
     expect(await screen.findAllByRole("button", { name: "Enregistrer" })).toHaveLength(2)
   })
 
-
+  it("bascule sur la note finale pour la classe dont le prof est professeur principal", async () => {
+    const decisionScope = { ...openScope, classId: "c2", className: "5ème B", levelId: "l1", levelName: "5ème",
+      schoolYearId: "y1", schoolYearLabel: "2026-2027", schoolYearStatus: "active" as const, studentCount: 1, reviewOpen: true, isClosed: false, pendingCount: 1 }
+    renderWithClient(<ConductPage openScopes={[openScope]} decisionScopes={[decisionScope]} />)
+    // Une seule aide : celle de l'espace d'enseignement.
+    expect(screen.queryByRole("button", { name: /Aide/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("combobox", { name: "Classe" }))
+    expect(await screen.findByRole("option", { name: "6ème A · avis" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("option", { name: "5ème B · note finale" }))
+    expect(await screen.findByText(/Vous êtes professeur principal de cette classe/)).toBeInTheDocument()
+    await waitFor(() => expect(fetchDecisionStudents).toHaveBeenCalledWith("c2", "p1"))
+    expect(screen.queryByText("Attribution en masse")).not.toBeInTheDocument()
+  })
 })
