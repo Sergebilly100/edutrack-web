@@ -1,23 +1,24 @@
-import { formatPersonName } from "@/shared/utils/person-name"
 import { formatPaymentMoment, formatReceiptNumber } from "@/shared/utils/receipt"
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { AlertCircle, CheckCircle2, Download, Loader2, ReceiptText, Smartphone } from "lucide-react"
 
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { fetchParentSchoolConfig, listParentStudents } from "./parent.api"
+import { ParentStudentSelector } from "./ParentStudentSelector"
+import { computeOverdueAmount } from "./parent.utils"
 import {
   getParentFinancialStatus,
   getParentPaymentOptions,
   getParentAccountStatement,
   requestParentPaymentReceipt,
+  type FinancialStatus,
   type Payment,
   type PaymentProvider,
 } from "@/modules/finance/finance.api"
@@ -38,6 +39,43 @@ const methodLabels: Record<Payment["method"], string> = {
 }
 
 const formatDate = (value: string) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(value))
+
+/** Dit clairement au parent s'il doit régler quelque chose maintenant, combien, et que faire. */
+function FinancialStandingNotice({ status }: { status: FinancialStatus }) {
+  const overdue = computeOverdueAmount(status.cumulativeExpectedAtDate, status.confirmedPaid)
+
+  if (status.standing === "late") {
+    return (
+      <Alert variant="warning" data-testid="parent-payments-late-notice">
+        <AlertCircle className="h-4 w-4" aria-hidden="true" />
+        <div>
+          <AlertTitle>{overdue > 0 ? `${formatFcfa(overdue)} à régler maintenant` : "Un versement est en retard"}</AlertTitle>
+          <AlertDescription>
+            {overdue > 0
+              ? `Au ${formatDate(status.asOfDate)}, ${formatFcfa(status.cumulativeExpectedAtDate)} devaient avoir été versés selon le calendrier de l’école ; ${formatFcfa(status.confirmedPaid)} l’ont été. `
+              : ""}
+            {status.remainingDue > overdue ? `Le reste à payer sur toute l’année est de ${formatFcfa(status.remainingDue)}. ` : ""}
+            Pour régulariser, présentez-vous à la caisse de l’école : le versement apparaîtra ici une fois enregistré.
+          </AlertDescription>
+        </div>
+      </Alert>
+    )
+  }
+
+  return (
+    <Alert className="border-green-200 bg-green-50 text-green-900 dark:border-green-900/60 dark:bg-green-950/40 dark:text-green-100" data-testid="parent-payments-up-to-date-notice">
+      <CheckCircle2 className="h-4 w-4 !text-green-600" aria-hidden="true" />
+      <div>
+        <AlertTitle>Vous êtes à jour</AlertTitle>
+        <AlertDescription>
+          {status.remainingDue > 0
+            ? `Aucun versement n’est en retard à ce jour. Il reste ${formatFcfa(status.remainingDue)} à payer sur l’année, selon le calendrier de l’école.`
+            : "Les frais de l’année sont entièrement réglés."}
+        </AlertDescription>
+      </div>
+    </Alert>
+  )
+}
 
 export default function ParentPaymentsPage() {
   const studentsQuery = useQuery({ queryKey: ["parent", "students"], queryFn: listParentStudents })
@@ -75,8 +113,18 @@ export default function ParentPaymentsPage() {
       />
       <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div><h1 className="text-xl font-semibold tracking-tight">Frais et paiements</h1><p className="mt-1 text-sm text-muted-foreground">Consultez les versements reconnus par l’établissement et téléchargez vos reçus.</p></div>
-        {students.length > 1 ? <Select value={studentId} onValueChange={(nextStudentId) => { setSelectedStudentId(nextStudentId); const next = new URLSearchParams(window.location.search); next.set("student", nextStudentId); window.history.replaceState(null, "", `${window.location.pathname}?${next.toString()}`) }}><SelectTrigger className="min-h-6 w-full sm:w-64" aria-label="Enfant"><SelectValue /></SelectTrigger><SelectContent>{students.map((student) => <SelectItem key={student.id} value={student.id}>{formatPersonName({ lastName: student.last_name, firstName: student.first_name })}</SelectItem>)}</SelectContent></Select> : null}
       </div>
+
+      <ParentStudentSelector
+        students={students}
+        selectedStudentId={studentId}
+        onSelect={(nextStudentId) => {
+          setSelectedStudentId(nextStudentId)
+          const next = new URLSearchParams(window.location.search)
+          next.set("student", nextStudentId)
+          window.history.replaceState(null, "", `${window.location.pathname}?${next.toString()}`)
+        }}
+      />
 
       {studentsQuery.isError || schoolConfigQuery.isError ? <QueryErrorState message="Impossible de charger le dossier financier." onRetry={() => { void studentsQuery.refetch(); void schoolConfigQuery.refetch() }} /> : null}
       {studentsQuery.isLoading || schoolConfigQuery.isLoading || statusQuery.isLoading || paymentsQuery.isLoading ? <p role="status" className="text-sm text-muted-foreground">Chargement du dossier financier…</p> : null}
@@ -86,9 +134,11 @@ export default function ParentPaymentsPage() {
         <section className="grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3" aria-label="Situation financière" data-tour="parent-payments-status">
           <div className="bg-blue-500 p-4 text-blue-50"><p className="text-xs text-blue-100">Total des frais</p><p className="mt-1 text-2xl font-semibold tabular-nums">{formatFcfa(statusQuery.data.totalDue)}</p></div>
           <div className="bg-card p-4"><p className="text-xs text-muted-foreground">Déjà versé</p><p className="mt-1 text-2xl font-semibold tabular-nums">{formatFcfa(statusQuery.data.confirmedPaid)}</p></div>
-          <div className="bg-card p-4"><p className="text-xs text-muted-foreground">Reste à payer</p><p className="mt-1 text-2xl font-semibold tabular-nums">{formatFcfa(statusQuery.data.remainingDue)}</p><Badge variant="outline" className={statusQuery.data.standing === "late" ? "mt-2 border-amber-200 bg-amber-50 text-amber-700" : "mt-2 border-green-200 bg-green-50 text-green-700"}>{statusQuery.data.standing === "late" ? "Cumul en retard" : "Cumul à jour"}</Badge></div>
+          <div className="bg-card p-4"><p className="text-xs text-muted-foreground">Reste à payer</p><p className="mt-1 text-2xl font-semibold tabular-nums">{formatFcfa(statusQuery.data.remainingDue)}</p><Badge variant="outline" className={statusQuery.data.standing === "late" ? "mt-2 border-amber-200 bg-amber-50 text-amber-700" : "mt-2 border-green-200 bg-green-50 text-green-700"}>{statusQuery.data.standing === "late" ? "En retard" : "À jour"}</Badge></div>
         </section>
       ) : null}
+
+      {statusQuery.data ? <FinancialStandingNotice status={statusQuery.data} /> : null}
 
       {statusQuery.isError ? <QueryErrorState message="La situation financière n’est pas disponible. Contactez l’établissement si le problème persiste." onRetry={() => void statusQuery.refetch()} /> : null}
 

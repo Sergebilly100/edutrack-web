@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils"
 import { statusToneIconBg, statusToneText, type StatusTone } from "@/shared/utils/status-tone"
 import { getParentGrades, listParentReportCards, listParentStudents } from "./parent.api"
 import type { ParentGradeEvaluation } from "./parent.api"
+import { ParentStudentSelector } from "./ParentStudentSelector"
 import { describePointsAdjustment, sumPoints } from "./parent.utils"
 
 const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
@@ -258,35 +259,7 @@ export default function ParentGradesPage() {
         />
       ) : (
         <>
-          {students.length > 1 ? (
-            <div className="space-y-2" data-tour="parent-student-selector">
-              <Label htmlFor="parent-grades-student">Enfant</Label>
-              <Select value={selectedStudentId} onValueChange={selectStudent}>
-                <SelectTrigger id="parent-grades-student" className="min-h-10 w-full">
-                  <SelectValue placeholder="Choisir un enfant" />
-                </SelectTrigger>
-                <SelectContent>
-                  {students.map((student) => (
-                    <SelectItem key={student.id} value={student.id}>
-                      {formatPersonName({ lastName: student.last_name, firstName: student.first_name })} · {student.class_name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : selectedStudent ? (
-            <div className="flex min-h-10 items-center gap-3 rounded-lg border bg-card px-3 py-2">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-                {selectedStudent.last_name[0]}{selectedStudent.first_name[0]}
-              </span>
-              <span className="min-w-0">
-                <span className="block truncate font-medium">
-                  {formatPersonName({ lastName: selectedStudent.last_name, firstName: selectedStudent.first_name })}
-                </span>
-                <span className="block truncate text-sm text-muted-foreground">{selectedStudent.class_name}</span>
-              </span>
-            </div>
-          ) : null}
+          <ParentStudentSelector students={students} selectedStudentId={selectedStudentId} onSelect={selectStudent} />
 
           {periods.length > 1 ? (
             <div className="space-y-2" data-tour="parent-grades-period">

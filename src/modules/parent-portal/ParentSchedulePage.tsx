@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { getParentSchedule, listParentStudents } from "@/modules/parent-portal/parent.api"
+import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
 import { currentIsoWeek, shiftIsoWeek, weekDaysFr } from "@/modules/parent-portal/parent.utils"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
@@ -118,48 +119,11 @@ export default function ParentSchedulePage() {
         <h1 className="text-xl font-semibold">Emploi du temps</h1>
       </section>
 
-      <section data-tour="parent-student-selector">
-        {(studentsQuery.data?.length ?? 0) > 1 ? (
-          <div className="rounded-xl border bg-card p-2 shadow-card">
-            <p className="mb-2 text-sm text-muted-foreground">Enfant sélectionné</p>
-            <div className="flex gap-2 overflow-x-auto [-webkit-overflow-scrolling:touch] justify-center">
-              {(studentsQuery.data ?? []).map((student) => {
-                const active = selectedStudentId === student.id
-                return (
-                  <Button
-                    key={student.id}
-                    type="button"
-                    variant="ghost"
-                    className={cn(
-                      "h-auto min-w-[10rem] flex-shrink-0 justify-start gap-2.5 rounded-lg border px-3 py-2.5 text-left",
-                      active ? "border-primary bg-primary text-primary-foreground shadow-sm hover:bg-primary" : "border-transparent bg-muted/50"
-                    )}
-                    onClick={() => handleSelectStudent(student.id)}
-                  >
-                    <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold", active ? "bg-primary-foreground/15" : "bg-primary/10 text-primary")}>
-                      {student.last_name[0]} {student.first_name[0]}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold leading-tight">{formatPersonName({ lastName: student.last_name, firstName: student.first_name })}</span>
-                      <span className={cn("block text-xs", active ? "text-primary-foreground/80" : "text-muted-foreground")}>{student.class_name}</span>
-                    </span>
-                  </Button>
-                )
-              })}
-            </div>
-          </div>
-        ) : selectedStudent ? (
-          <div className="flex items-center gap-3 rounded-xl border bg-card p-2 shadow-card">
-            <div className="flex h-10 w-12 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
-              {selectedStudent.last_name[0]} {selectedStudent.first_name[0]}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-semibold">{formatPersonName({ lastName: selectedStudent.last_name, firstName: selectedStudent.first_name })}</p>
-              <p className="text-xs text-muted-foreground">{selectedStudent.class_name}</p>
-            </div>
-          </div>
-        ) : null}
-      </section>
+      <ParentStudentSelector
+        students={studentsQuery.data ?? []}
+        selectedStudentId={selectedStudentId}
+        onSelect={handleSelectStudent}
+      />
 
       <section className="space-y-3" data-tour="parent-schedule-week">
         <div className="flex items-center justify-between">

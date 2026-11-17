@@ -88,3 +88,7 @@ const averageFormatter = new Intl.NumberFormat("fr-FR", { minimumFractionDigits:
 
 /** Moyenne sur 20 à la française (virgule), identique sur toutes les pages parent : « 10,74 ». */
 export const formatAverageFr = (value: number): string => averageFormatter.format(value)
+
+/** Montant déjà échu et non versé : ce que l'école attendait à ce jour moins ce qui est réellement encaissé. */
+export const computeOverdueAmount = (cumulativeExpectedAtDate: number, confirmedPaid: number): number =>
+  Math.max(0, Math.round(cumulativeExpectedAtDate - confirmedPaid))

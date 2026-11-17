@@ -23,6 +23,7 @@ import {
 } from "./parent.api"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
+import { ParentStudentSelector } from "./ParentStudentSelector"
 import { formatAverageFr } from "./parent.utils"
 
 export default function ParentReportCardsPage() {
@@ -120,30 +121,19 @@ export default function ParentReportCardsPage() {
         ) : null}
 
         <div className="space-y-4" data-tour="parent-reports-filters">
-        {(studentsQuery.data?.length ?? 0) > 1 ? (
-          <div className="space-y-2">
-            <Label htmlFor="parent-report-student">Enfant</Label>
-            <Select value={studentId || "none"} onValueChange={(value) => {
-              setStudentId(value === "none" ? "" : value)
-              setSelectedSchoolYearId(null)
-              setSearchParams((current) => {
-                const next = new URLSearchParams(current)
-                if (value === "none") next.delete("student")
-                else next.set("student", value)
-                return next
-              })
-            }}>
-              <SelectTrigger id="parent-report-student" className="min-h-12"><SelectValue placeholder="Choisir un enfant" /></SelectTrigger>
-              <SelectContent>
-                {(studentsQuery.data ?? []).map((student) => (
-                  <SelectItem key={student.id} value={student.id}>
-                    {formatPersonName({ lastName: student.last_name, firstName: student.first_name })} · {student.class_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
+        <ParentStudentSelector
+          students={studentsQuery.data ?? []}
+          selectedStudentId={studentId}
+          onSelect={(value) => {
+            setStudentId(value)
+            setSelectedSchoolYearId(null)
+            setSearchParams((current) => {
+              const next = new URLSearchParams(current)
+              next.set("student", value)
+              return next
+            })
+          }}
+        />
 
         {studentId && availableSchoolYears.length > 0 ? (
           <div className="space-y-2">

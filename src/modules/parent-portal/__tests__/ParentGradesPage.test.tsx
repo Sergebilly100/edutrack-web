@@ -237,10 +237,11 @@ describe("ParentGradesPage", () => {
       expect(await screen.findByText("Aucun résultat disponible")).toBeInTheDocument()
       expect(api.grades).toHaveBeenCalledWith("aya", "period-t1")
 
-      await choose("Enfant", "KONÉ Yao · 5ème B")
+      fireEvent.click(await screen.findByRole("radio", { name: /KONÉ Yao/ }))
       expect(await screen.findByText("16,25")).toBeInTheDocument()
       expect(api.grades).toHaveBeenCalledWith("yao", undefined)
       expect(queryClient.getQueryData(["parent", "grades", "aya", "period-t1"])).toBeDefined()
+      expect(screen.getByRole("radio", { name: /KONÉ Yao/ })).toHaveAttribute("aria-checked", "true")
       expect(screen.getByRole("combobox", { name: "Période" })).toHaveTextContent("Trimestre 2 · En cours")
     } finally {
       view.unmount()

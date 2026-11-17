@@ -42,6 +42,43 @@ describe("ParentPaymentsPage", () => {
     expect(financeMocks.status).toHaveBeenCalledWith("student-1", "year-1")
   })
 
+  it("dit à quelle date quel montant est en retard et que faire pour régulariser", async () => {
+    financeMocks.status.mockResolvedValue({
+      totalDue: 300000, confirmedPaid: 80000, remainingDue: 220000, cumulativeExpectedAtDate: 150000,
+      standing: "late", currency: "FCFA", asOfDate: "2026-11-17",
+    })
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+
+    const notice = await screen.findByTestId("parent-payments-late-notice")
+    expect(notice).toHaveTextContent(/70\s000\sFCFA à régler maintenant/)
+    expect(notice).toHaveTextContent(/150\s000\sFCFA devaient avoir été versés/)
+    expect(notice).toHaveTextContent(/80\s000\sFCFA l’ont été/)
+    expect(notice).toHaveTextContent(/reste à payer sur toute l’année est de 220\s000\sFCFA/)
+    expect(notice).toHaveTextContent("caisse de l’école")
+    expect(screen.getByText("En retard")).toBeInTheDocument()
+  })
+
+  it("n'ajoute pas le reste annuel quand il est déjà égal au montant en retard", async () => {
+    financeMocks.status.mockResolvedValue({
+      totalDue: 300000, confirmedPaid: 80000, remainingDue: 220000, cumulativeExpectedAtDate: 300000,
+      standing: "late", currency: "FCFA", asOfDate: "2026-11-17",
+    })
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+
+    const notice = await screen.findByTestId("parent-payments-late-notice")
+    expect(notice).toHaveTextContent(/220\s000\sFCFA à régler maintenant/)
+    expect(notice).not.toHaveTextContent("sur toute l’année")
+  })
+
+  it("rassure le parent à jour en rappelant ce qui reste à payer sur l'année", async () => {
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+
+    const notice = await screen.findByTestId("parent-payments-up-to-date-notice")
+    expect(notice).toHaveTextContent("Vous êtes à jour")
+    expect(notice).toHaveTextContent(/75\s000\sFCFA à payer sur l’année/)
+    expect(screen.getByText("À jour")).toBeInTheDocument()
+  })
+
   it("signale l’absence d’année active sans annoncer un historique vide", async () => {
     vi.mocked(fetchParentSchoolConfig).mockResolvedValue({ activeSchoolYear: null })
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)

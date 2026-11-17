@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { clampPercentage, describePointsAdjustment, formatAverageFr, sumPoints } from "../parent.utils"
+import { clampPercentage, computeOverdueAmount, describePointsAdjustment, formatAverageFr, sumPoints } from "../parent.utils"
 
 it("borne défensivement le taux d'absence affiché", () => {
   expect(clampPercentage(-12)).toBe(0)
@@ -28,4 +28,10 @@ it("formate les moyennes à la française, avec deux décimales", () => {
   expect(formatAverageFr(10.74)).toBe("10,74")
   expect(formatAverageFr(16)).toBe("16,00")
   expect(formatAverageFr(9.5)).toBe("9,50")
+})
+
+it("calcule le montant réellement échu et non versé", () => {
+  expect(computeOverdueAmount(150000, 80000)).toBe(70000)
+  expect(computeOverdueAmount(80000, 80000)).toBe(0)
+  expect(computeOverdueAmount(50000, 80000)).toBe(0)
 })

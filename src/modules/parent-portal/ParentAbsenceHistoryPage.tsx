@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState, MonthPicker, OfflineIndicator, QueryErrorState } from "@/shared/components"
 import { getParentAbsences, listParentStudents } from "@/modules/parent-portal/parent.api"
+import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
 import { currentIsoMonth, formatDateFr, monthLabelFr } from "@/modules/parent-portal/parent.utils"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { useParentSchoolYearMonths } from "@/modules/parent-portal/useParentSchoolYearMonths"
@@ -74,26 +75,16 @@ export default function ParentAbsenceHistoryPage() {
           Historique des absences - {selectedStudent?.first_name ?? studentLabels.singular}
         </h1>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-tour="parent-absences-filters">
-          <Select
-            value={selectedStudentId}
-            onValueChange={(value) => {
-              setSelectedStudentId(value)
-              sessionStorage.setItem(SELECTED_STUDENT_STORAGE_KEY, value)
-            }}
-          >
-            <SelectTrigger className="h-10 text-base" aria-label={`Choisir un ${studentLabels.singularLower}`}>
-              <SelectValue placeholder={`Sélectionnez un ${studentLabels.singularLower}`} />
-            </SelectTrigger>
-            <SelectContent>
-              {(studentsQuery.data ?? []).map((student) => (
-                <SelectItem key={student.id} value={student.id}>
-                  {formatPersonName({ lastName: student.last_name, firstName: student.first_name })} · {student.class_name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <ParentStudentSelector
+          students={studentsQuery.data ?? []}
+          selectedStudentId={selectedStudentId}
+          onSelect={(value) => {
+            setSelectedStudentId(value)
+            sessionStorage.setItem(SELECTED_STUDENT_STORAGE_KEY, value)
+          }}
+        />
 
+        <div data-tour="parent-absences-filters">
           <MonthPicker
             value={month}
             onChange={setMonth}
