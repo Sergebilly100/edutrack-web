@@ -250,7 +250,7 @@ export default function NotesPage() {
             // Arrêt des notes de fin d'année : le bouton disparaît, l'état est expliqué.
             <div className="mt-4 border-t pt-4">
               <StatusBadge tone="neutral" icon={Lock} className="h-auto whitespace-normal">
-                Le calcul des moyennes de la dernière période a commencé : plus aucune nouvelle évaluation cette année. Les notes déjà saisies restent modifiables.
+                Le calcul des moyennes de la dernière période a commencé : plus aucune nouvelle évaluation cette année.
               </StatusBadge>
             </div>
           ) : null}
@@ -346,7 +346,7 @@ export default function NotesPage() {
             </section>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/50 p-4">
-              <p className="text-sm text-muted-foreground">Pour calculer ou valider les moyennes, consultez l’état de chaque matière dans Moyennes.</p>
+              <p className="text-sm text-muted-foreground">Pour calculer ou valider les moyennes, consultez l’état de la matière dans l'onglet Moyennes.</p>
               <Button asChild variant="outline" className="min-h-10">
                 <Link to={`/academic/notes?tab=moyennes&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(gradingPeriodId)}`}>
                   Aller aux moyennes <ArrowRight className="ml-2 h-4 w-4" />

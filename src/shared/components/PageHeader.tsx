@@ -34,12 +34,13 @@ export function PageHeader({ title, subtitle, breadcrumb, actions, context, stic
       data-page-header
       data-tour={tourId}
       className={cn(
-        "-mx-4 border-b bg-[var(--surface-chrome)] px-4 backdrop-blur md:-mx-6 md:px-6",
+        "-mx-4 px-4 backdrop-blur md:-mx-6 md:px-6",
+        hideAide ?? " border-b bg-[var(--surface-chrome)]",
         sticky && "md:sticky md:top-0 md:z-30",
         className
       )}
     >
-      <div className="flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className={hideAide ? "flex flex-col lg:flex-row lg:items-center lg:justify-between" : "flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between"}>
         <div className="min-w-0">
           {breadcrumb ? (
             <>

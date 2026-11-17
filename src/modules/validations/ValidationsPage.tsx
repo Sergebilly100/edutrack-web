@@ -1769,7 +1769,7 @@ export default function ValidationsPage() {
                     {endScanActionTarget.teacher.hourlyRate !== null
                       ? `Montant planifié concerné : ${formatFcfa(endScanActionTarget.teacher.hourlyRate * (endScanActionTarget.session.scheduleDurationMinutes / 60))}. `
                       : ""}
-                    Ce cours ne sera pas comptabilisé. Le professeur devra se rendre à l'administration pour se justifier.
+                    Ce cours ne sera pas comptabilisé. Le professeur devra se rendre à l'administration pour justifier cette absence en vue d'un rattrapage.
                   </span>
                 </div>
               )}

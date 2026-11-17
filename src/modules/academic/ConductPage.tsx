@@ -50,7 +50,7 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
   const decisionScope = selected?.decides ? decisionScopes.find((scope) => scope.classId === selected.classId && scope.gradingPeriodId === selectedPeriod?.gradingPeriodId) : undefined
   const reviewScope = selected && !selected.decides ? openScopes.find((scope) => scope.classId === selected.classId && scope.gradingPeriodId === selectedPeriod?.gradingPeriodId) : undefined
   const subtitle = decisionScopes.length > 0 && openScopes.length > 0
-    ? "Donnez votre avis dans vos classes ; arrêtez la note finale de la classe dont vous êtes professeur principal."
+    ? "Donnez votre avis dans vos classes et arrêtez la note finale de la classe dont vous êtes professeur principal."
     : decisionScopes.length > 0
       ? "Arrêtez la note de conduite finale de la classe dont vous êtes professeur principal."
       : "Donnez votre avis de conduite pour chaque élève de vos classes."
@@ -89,7 +89,7 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
       {decisionScope ? (
         <>
           <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
-            Vous êtes professeur principal de cette classe : vous ne donnez pas d’avis, vous arrêtez la note finale à partir des avis de vos collègues.
+            Vous êtes professeur principal de cette classe : vous arrêtez la note finale à partir des avis de vos collègues.
           </p>
           <ConductDecisionPanel key={`${decisionScope.classId}-${decisionScope.gradingPeriodId}`} scope={decisionScope} />
         </>
@@ -210,10 +210,9 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
     setBulkObservation("")
   }
   return (
-    <Card className="shadow-sm">
-      <CardContent className="space-y-4 p-3 sm:p-6">
+      <div className="space-y-4 ">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone="info">Revue ouverte jusqu’au {new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" }).format(new Date(`${selectedPeriod.endDate}T12:00:00Z`))}</StatusBadge>
+          <StatusBadge tone="info">Revue ouverte</StatusBadge>
           {selectedPeriod.pendingCount === 0
             ? <StatusBadge tone="success">Aucun avis restant à renseigner</StatusBadge>
             : <StatusBadge tone="warning">{selectedPeriod.pendingCount} avis à donner</StatusBadge>}
@@ -243,16 +242,16 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                     <p className="font-medium">Même note pour plusieurs élèves</p>
                     <StatusBadge tone={selectedStudentIds.length > 0 ? "info" : "neutral"} icon={null}>{selectedStudentIds.length} sélectionné{selectedStudentIds.length > 1 ? "s" : ""}</StatusBadge>
                   </div>
-                  {selectedStudentIds.length === 0 ? <p className="text-sm text-muted-foreground">{studentsWithoutInput.length > 0
+                  {selectedStudentIds.length === 0 ? <p className="text-xs text-muted-foreground">{studentsWithoutInput.length > 0
                     ? `Cochez la case pour sélectionner les ${studentsWithoutInput.length} élève(s) sans avis.`
                     : "Tous les élèves ont un avis : cochez la case pour les corriger tous."}</p> : null}
                   {overwrittenCount > 0 ? <p className="text-sm font-medium text-amber-900">{overwrittenCount} avis déjà donné{overwrittenCount > 1 ? "s seront remplacés" : " sera remplacé"}.</p> : null}
-                  {selectedStudentIds.length > 0 ? <p className="text-xs text-muted-foreground">Les notes sont reportées dans les lignes ; enregistrez ensuite avec le bouton du bas.</p> : null}
+                  {selectedStudentIds.length > 0 ? <p className="text-xs text-muted-foreground">Les notes sont reportées dans les lignes; enregistrez ensuite avec le bouton du bas.</p> : null}
                 </div>
                 {selectedStudentIds.length > 0 ? (
                   <div className="grid grid-cols-[5.5rem_1fr] gap-2 sm:grid-cols-[6rem_1fr_auto] sm:items-end">
-                    <div className="space-y-1"><Label htmlFor="bulk-conduct-note">Note / 20</Label><Input id="bulk-conduct-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-12" value={bulkNote} onChange={(event) => setBulkNote(event.target.value)} /></div>
-                    <div className="space-y-1"><Label htmlFor="bulk-conduct-observation">Observation commune</Label><Input id="bulk-conduct-observation" placeholder="Optionnel" className="min-h-12" value={bulkObservation} onChange={(event) => setBulkObservation(event.target.value)} /></div>
+                    <div className="space-y-1"><Label htmlFor="bulk-conduct-note">Note / 20</Label><Input id="bulk-conduct-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-10" value={bulkNote} onChange={(event) => setBulkNote(event.target.value)} /></div>
+                    <div className="space-y-1"><Label htmlFor="bulk-conduct-observation">Observation commune</Label><Input id="bulk-conduct-observation" placeholder="Optionnel" className="min-h-10" value={bulkObservation} onChange={(event) => setBulkObservation(event.target.value)} /></div>
                     <Button type="button" variant="outline" className="col-span-2 min-h-12 sm:col-span-1" disabled={bulkNoteValue === null} onClick={applyBulk}>Appliquer à la sélection</Button>
                   </div>
                 ) : null}
@@ -294,8 +293,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
             </Button>
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
   )
 }
 

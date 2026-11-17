@@ -254,14 +254,14 @@
   [role="combobox"],
   input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
   select {
-    min-height: 48px !important;
+    min-height: 40px !important;
   }
 
   /* Largeur minimale réservée aux boutons-icônes : les rangées de boutons texte (jours de la
      semaine, onglets) gardent le partage de largeur prévu par leur grille. */
   button:has(> svg:only-child),
   [role="button"]:has(> svg:only-child) {
-    min-width: 48px !important;
+    min-width: 40px !important;
   }
 
   [role="checkbox"],

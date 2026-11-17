@@ -88,7 +88,7 @@ export default function TeacherNotesWorkspace() {
       headline="Installez IvoirEdu pour pointer plus vite"
       className="!mb-4 !mt-0"
     />
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex items-center justify-between gap-3 !mt-0">
       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
         Espace d’enseignement
       </p>
