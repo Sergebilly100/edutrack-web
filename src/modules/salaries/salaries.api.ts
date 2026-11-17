@@ -559,11 +559,14 @@ export const queueBulkSalaryExport = async (input: {
   periodFrom: string
   periodTo: string
   teacherId?: string
+  /** Option d'export « Ajouter le visa du chef de l'établissement » (désactivée par défaut). */
+  includeChiefBox?: boolean
 }): Promise<{ jobId: string }> => {
   const response = await api.post("/billing/salary/export/bulk", {
     periodFrom: input.periodFrom,
     periodTo: input.periodTo,
     teacherId: input.teacherId ?? null,
+    includeChiefBox: input.includeChiefBox === true,
   })
 
   const payload = isRecord(response.data) ? response.data : {}

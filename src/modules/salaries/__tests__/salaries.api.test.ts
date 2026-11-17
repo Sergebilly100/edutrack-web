@@ -14,11 +14,21 @@ vi.mock("@/shared/api/client", () => {
   }
 })
 
-import { getSalariesStats, bulkMarkSalariesPaid } from "@/modules/salaries/salaries.api"
+import { getSalariesStats, bulkMarkSalariesPaid, queueBulkSalaryExport } from "@/modules/salaries/salaries.api"
 
 describe("salaries.api", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it("n'ajoute le visa du chef de l'établissement à l'export groupé que si l'option est cochée", async () => {
+    postMock.mockResolvedValue({ data: { jobId: "9" } })
+
+    await expect(queueBulkSalaryExport({ periodFrom: "2026-03", periodTo: "2026-05" })).resolves.toEqual({ jobId: "9" })
+    expect(postMock).toHaveBeenLastCalledWith("/billing/salary/export/bulk", { periodFrom: "2026-03", periodTo: "2026-05", teacherId: null, includeChiefBox: false })
+
+    await queueBulkSalaryExport({ periodFrom: "2026-03", periodTo: "2026-05", teacherId: "t1", includeChiefBox: true })
+    expect(postMock).toHaveBeenLastCalledWith("/billing/salary/export/bulk", { periodFrom: "2026-03", periodTo: "2026-05", teacherId: "t1", includeChiefBox: true })
   })
 
   it("normalizes KPI stats and keeps paid amount distinct from amount to pay", async () => {

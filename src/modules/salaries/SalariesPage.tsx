@@ -153,6 +153,7 @@ export default function SalariesPage() {
   const [bulkExportTarget, setBulkExportTarget] = useState<string>("all")
   const [bulkPeriodFrom, setBulkPeriodFrom] = useState(getCurrentMonth)
   const [bulkPeriodTo, setBulkPeriodTo] = useState(getCurrentMonth)
+  const [bulkChiefBox, setBulkChiefBox] = useState(false)
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false)
   const [detailsRow, setDetailsRow] = useState<SalarySummaryItem | null>(null)
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false)
@@ -409,7 +410,7 @@ export default function SalariesPage() {
   })
 
   const exportBulkMutation = useMutation({
-    mutationFn: (input: { periodFrom: string; periodTo: string; teacherId?: string }) =>
+    mutationFn: (input: { periodFrom: string; periodTo: string; teacherId?: string; includeChiefBox?: boolean }) =>
       queueBulkSalaryExport(input),
     onSuccess: ({ jobId }) => {
       setExportJobId(jobId)
@@ -1641,6 +1642,13 @@ export default function SalariesPage() {
                 />
               </div>
             </div>
+
+            <div className="flex min-h-12 items-center gap-3">
+              <Checkbox id="bulk-chief-box" checked={bulkChiefBox} onCheckedChange={(checked) => setBulkChiefBox(checked === true)} />
+              <label htmlFor="bulk-chief-box" className="cursor-pointer text-sm font-medium">
+                Ajouter le visa du chef de l’établissement
+              </label>
+            </div>
           </div>
 
           <DialogFooter>
@@ -1664,6 +1672,7 @@ export default function SalariesPage() {
                   periodFrom: bulkPeriodFrom,
                   periodTo: bulkPeriodTo,
                   teacherId,
+                  includeChiefBox: bulkChiefBox,
                 })
               }}
               disabled={
