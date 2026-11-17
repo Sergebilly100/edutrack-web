@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/shared/hooks/use-toast"
@@ -72,12 +72,7 @@ export default function QRScanner({ onTokenDetected, scheduleId, scanType, showM
   return (
     <div className="space-y-4 rounded-lg border border-border bg-card p-4 shadow-sm">
       <div className="flex items-center justify-between gap-3">
-        <Badge
-          variant="outline"
-          className="border-slate-300 bg-slate-100 text-slate-700"
-        >
-          {statusLabel}
-        </Badge>
+        <StatusBadge tone="neutral" icon={null}>{statusLabel}</StatusBadge>
 
         {isScanning ? (
           <Button variant="ghost" className="min-h-[48px]" data-testid="teacher-qr-close-camera" onClick={() => void stopScan()}>

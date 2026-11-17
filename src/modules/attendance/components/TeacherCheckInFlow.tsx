@@ -14,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -901,11 +901,11 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
               ) : null}
 
               {qrValidated ? (
-                <Badge className="bg-green-600 text-white hover:bg-green-600">
+                <StatusBadge tone={lateMinutes && lateMinutes > 0 ? "warning" : "success"}>
                   {lateMinutes && lateMinutes > 0
                     ? `Présence confirmée - retard ${lateMinutes}min`
                     : "Présence confirmée"}
-                </Badge>
+                </StatusBadge>
               ) : null}
 
               {canSkipQrStep ? (
@@ -931,31 +931,12 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
             >
               {/* Compteurs */}
               <div className="flex flex-wrap gap-2">
-                <span className="flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
-                  <span className="h-2 w-2 rounded-full bg-green-500" />
-                  {presentCount} présent{presentCount > 1 ? "s" : ""}
-                </span>
-                <span className="flex items-center gap-1.5 rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">
-                  <span className="h-2 w-2 rounded-full bg-red-500" />
-                  {absentCount} absent{absentCount > 1 ? "s" : ""}
-                </span>
-                {excusedCount > 0 ? (
-                  <span className="flex items-center gap-1.5 rounded-md border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
-                    <span className="h-2 w-2 rounded-full bg-muted-foreground" />
-                    {excusedCount} justifié{excusedCount > 1 ? "s" : ""}
-                  </span>
-                ) : null}
-                {unmarkedCount > 0 ? (
-                  <span className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
-                    <span className="h-2 w-2 rounded-full bg-amber-400" />
-                    {unmarkedCount} à marquer
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
-                    <span className="h-2 w-2 rounded-full bg-green-400" />
-                    Tous marqués
-                  </span>
-                )}
+                <StatusBadge tone="success">{presentCount} présent{presentCount > 1 ? "s" : ""}</StatusBadge>
+                <StatusBadge tone="danger">{absentCount} absent{absentCount > 1 ? "s" : ""}</StatusBadge>
+                {excusedCount > 0 ? <StatusBadge tone="neutral">{excusedCount} justifié{excusedCount > 1 ? "s" : ""}</StatusBadge> : null}
+                {unmarkedCount > 0
+                  ? <StatusBadge tone="warning">{unmarkedCount} à marquer</StatusBadge>
+                  : <StatusBadge tone="success">Tous marqués</StatusBadge>}
               </div>
 
               {studentsQuery.isLoading ? (

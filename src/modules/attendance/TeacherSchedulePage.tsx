@@ -7,6 +7,7 @@ import CourseCard from "@/modules/attendance/components/CourseCard"
 import DayPicker, { startOfWeekMonday, toDateKey } from "@/modules/attendance/components/DayPicker"
 import TeacherCheckInFlow from "@/modules/attendance/components/TeacherCheckInFlow"
 import { SpontaneousGradeDialog } from "@/modules/academic/components/SpontaneousGradeDialog"
+import { fetchTeacherAcademicContext } from "@/modules/academic/academic.api"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -23,7 +24,8 @@ import { CalendarIcon } from "@/shared/components/icons"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { useRollCallStore } from "@/shared/store/rollCall.store"
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/shared/components/StatusBadge"
+import { attendanceTone } from "@/shared/utils/status-tone"
 
 // JS getDay() : 0=Dim → remap ISO 1=Lun … 6=Sam, 7=Dim
 const getDayOfWeek = (date: Date) => {
@@ -107,6 +109,14 @@ export default function TeacherSchedulePage() {
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 30,
   })
+
+  // Arrêt des notes de fin d'année : pas de « Note spontanée » dans les classes concernées.
+  const teacherContextQuery = useQuery({
+    queryKey: ["academic", "teacher-context"],
+    queryFn: fetchTeacherAcademicContext,
+    staleTime: 1000 * 60 * 5,
+  })
+  const closedClassIds = new Set((teacherContextQuery.data?.classes ?? []).filter((item) => item.newEvaluationsOpen === false).map((item) => item.id))
 
   const attendanceQuery = useQuery({
     queryKey: ["teacher-attendance", selectedDateKey],
@@ -234,7 +244,7 @@ export default function TeacherSchedulePage() {
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span className="font-medium">Semaine du {formatDateRange(weekStart, weekEnd)}</span>
           <span aria-hidden="true">
-            <Badge variant="outline" className="border-muted-200 bg-muted-3 00 text-muted-700">{formatSelectedDate(selectedDate)}</Badge>
+            <StatusBadge tone="neutral" icon={null}>{formatSelectedDate(selectedDate)}</StatusBadge>
           </span>
         </div>
       </header>
@@ -254,9 +264,10 @@ export default function TeacherSchedulePage() {
             <>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-sm font-medium mb-2">Taux de conformité du mois</p>
-                <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+                {/* La couleur suit le taux (mêmes seuils que le tableau de bord) : un taux bas n'est plus affiché en vert. */}
+                <StatusBadge tone={complianceQuery.data?.hasScheduledLessons ? attendanceTone(complianceQuery.data.complianceRate) : "neutral"} icon={null}>
                   {Math.round(complianceQuery.data?.complianceRate ?? 0)}%
-                </Badge>
+                </StatusBadge>
               </div>
               <Progress value={complianceQuery.data?.complianceRate ?? 0} aria-label="Taux de conformité du mois" />
               {complianceQuery.data && !complianceQuery.data.hasScheduledLessons ? (
@@ -317,7 +328,7 @@ export default function TeacherSchedulePage() {
               attendance={attendanceBySchedule.get(slot.id)}
               onStartCourse={(s) => { setEditingRollCall(false); setActiveSlot(s) }}
               onEditRollCall={(s) => { setEditingRollCall(true); setActiveSlot(s) }}
-              onAddSpontaneousGrade={setSpontaneousGradeSlot}
+              onAddSpontaneousGrade={closedClassIds.has(slot.class_id) ? undefined : setSpontaneousGradeSlot}
             />
           ))}
         </ul>

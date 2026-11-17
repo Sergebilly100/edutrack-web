@@ -1,10 +1,9 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearchParams } from "react-router-dom"
-import { Loader2 } from "lucide-react"
+import { Loader2, Lock } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,7 +14,9 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { decideConductGrade, fetchConductDecisionStudents, fetchConductOverview, fetchConductDecisionWorkspace, type ConductDecisionScope } from "./academic.api"
 
 import { PageHeader } from "@/shared/components/PageHeader"
-import { withMatricule } from "@/shared/utils/person-name"
+import { StatusBadge } from "@/shared/components/StatusBadge"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 
 const formatNote = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
 
@@ -69,6 +70,8 @@ export default function ConductDecisionWorkspace() {
 export function ConductDecisionPanel({ scope, refreshing = false }: { scope: ConductDecisionScope; refreshing?: boolean }) {
   const classId = scope.classId
   const periodId = scope.gradingPeriodId
+  const isDesktop = useMediaQuery("(min-width: 768px)")
+  const [prefilledFor, setPrefilledFor] = useState("")
   const [studentId, setStudentId] = useState("")
   const [note, setNote] = useState("")
   const [justSaved, setJustSaved] = useState(false)
@@ -103,6 +106,11 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
   const parsedNote = Number(note.replace(",", "."))
   const canSave = Boolean(!refreshing && scope.reviewOpen && !scope.isClosed && studentId && note !== "" && Number.isFinite(parsedNote) && parsedNote >= 0 && parsedNote <= 20)
   const overview = overviewQuery.data
+  // Une note déjà arrêtée est reprise dans le champ : le décideur la corrige au lieu de la ressaisir.
+  if (overview && overview.student.id === studentId && prefilledFor !== studentId) {
+    setPrefilledFor(studentId)
+    if (overview.finalGrade) setNote(String(overview.finalGrade.note))
+  }
   // Raccourci : moyenne des avis reçus, arrondie au demi-point comme la saisie.
   const submittedNotes = (overview?.teacherInputs ?? []).filter((input) => input.isSubmitted && typeof input.note === "number").map((input) => input.note as number)
   const inputsAverage = submittedNotes.length ? Math.round((submittedNotes.reduce((sum, value) => sum + value, 0) / submittedNotes.length) * 2) / 2 : null
@@ -115,38 +123,7 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
     .find((student) => typeof student.finalNote !== "number" && student.id !== studentId)
 
 
-  return <div className="min-w-0 space-y-4">
-  <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-4"><strong>{scope.className}</strong><Badge variant="outline">{scope.studentCount - scope.pendingCount}/{scope.studentCount} décisions</Badge><Badge variant="secondary">{scope.gradingPeriodLabel}</Badge>{scope.isClosed ? <span className="text-sm text-muted-foreground">Revue clôturée, lecture seule</span> : !scope.reviewOpen ? <span className="text-sm text-muted-foreground">Revue à venir</span> : null}</div>
-  {rosterQuery.isLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des élèves…</p> : null}
-  {rosterQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les élèves confirmés.</AlertDescription></Alert> : null}
-  {rosterQuery.isSuccess && rosterQuery.data.students.length === 0 ? <EmptyState title="Aucun élève confirmé" description="Aucune décision à prendre pour cette classe." /> : null}
-  {rosterQuery.data?.students.length ? (
-    <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-      {/* Retour Serge (14/11) : la liste dit qui est déjà décidé, sans ouvrir chaque dossier. */}
-      <div className="max-h-[28rem] overflow-y-auto rounded-lg border bg-card" aria-label="Élèves de la classe">
-        {rosterQuery.data.students.map((student) => {
-          const statusId = `conduct-student-status-${student.id}`
-          const decided = typeof student.finalNote === "number"
-          return (
-            <Button
-              key={student.id}
-              type="button"
-              variant={studentId === student.id ? "secondary" : "ghost"}
-              aria-label={student.fullName}
-              aria-describedby={statusId}
-              aria-current={studentId === student.id ? "true" : undefined}
-              className="min-h-12 w-full justify-between gap-3 rounded-none border-b text-left last:border-b-0"
-              onClick={() => { setStudentId(student.id); setNote(""); setJustSaved(false) }}
-            >
-              <span className="min-w-0 truncate">{student.fullName}</span>
-              <span id={statusId} className={decided ? "shrink-0 text-xs font-medium tabular-nums text-emerald-700 dark:text-emerald-400" : "shrink-0 text-xs text-muted-foreground"}>
-                {decided ? `${formatNote(student.finalNote as number)}/20` : "À décider"}
-              </span>
-            </Button>
-          )
-        })}
-      </div>
-      <section aria-label="Dossier de conduite" className="min-w-0 space-y-4 rounded-lg border bg-card p-4">
+  const dossier = <>
         {!studentId ? (
           <p className="text-sm text-muted-foreground">Choisissez un élève pour consulter les avis et arrêter sa note.</p>
         ) : overviewQuery.isLoading ? (
@@ -157,16 +134,22 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold">{overview.student.fullName}</h2>
-              <Badge variant="outline">{overview.finalGrade ? `${overview.finalGrade.note}/20 arrêtée` : "À décider"}</Badge>
+              {overview.finalGrade ? <StatusBadge tone="success">{overview.finalGrade.note}/20 arrêtée</StatusBadge> : <StatusBadge tone="warning">À décider</StatusBadge>}
             </div>
             <p className="text-sm text-muted-foreground">{overview.inputSummary.submittedCount}/{overview.inputSummary.expectedCount} avis de professeurs reçus. Les avis manquants ne bloquent pas la décision, mais arrêter la note les verrouille.</p>
             {overview.teacherInputs.length ? (
               <ul className="divide-y rounded-lg border">
                 {overview.teacherInputs.map((input) => (
                   <li key={input.teacherId} className="p-3 text-sm">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <strong className="min-w-0 truncate">{withMatricule(input.teacherName, input.teacherMatricule)}</strong>
-                      <span className={input.isSubmitted ? "shrink-0 tabular-nums" : "shrink-0 text-muted-foreground"}>{input.isSubmitted ? `${input.note}/20` : "Avis manquant"}</span>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <strong className="block truncate">{input.teacherName}</strong>
+                        {/* La matière dit qui connaît l'élève et sur quoi : plus utile que le matricule du professeur. */}
+                        <span className="block truncate text-xs text-muted-foreground">{input.subjectLabel ?? "Matière non précisée"}</span>
+                      </div>
+                      {input.isSubmitted
+                        ? <StatusBadge tone="success">{input.note}/20</StatusBadge>
+                        : <StatusBadge tone="warning">Avis manquant</StatusBadge>}
                     </div>
                     {input.observation ? <p className="mt-1 text-muted-foreground">{input.observation}</p> : null}
                   </li>
@@ -178,7 +161,7 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
               <Label htmlFor="conduct-final-note">Note finale / 20</Label>
               <div className="flex flex-wrap items-center gap-3">
                 <Input id="conduct-final-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-12 w-28" value={note} onChange={(event) => { setNote(event.target.value); setJustSaved(false) }} disabled={scope.isClosed || !scope.reviewOpen} />
-                <Button type="button" className="min-h-12" onClick={requestSave} disabled={!canSave || saveMutation.isPending}>{saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Arrêter la note</Button>
+                <Button type="button" className="min-h-12" onClick={requestSave} disabled={!canSave || saveMutation.isPending}>{saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{overview.finalGrade ? "Corriger la note" : "Arrêter la note"}</Button>
                 {inputsAverage !== null && !scope.isClosed && scope.reviewOpen ? (
                   <Button type="button" variant="ghost" className="min-h-12" onClick={() => { setNote(String(inputsAverage)); setJustSaved(false) }}>
                     Reprendre la moyenne des avis ({formatNote(inputsAverage)}/20)
@@ -210,8 +193,52 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
             </div>
           </>
         ) : null}
-      </section>
+  </>
+  return <div className="min-w-0 space-y-4">
+  <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3"><strong>{scope.className}</strong><StatusBadge tone="neutral" icon={null}>{scope.gradingPeriodLabel}</StatusBadge>{scope.isClosed ? <StatusBadge tone="neutral" icon={Lock}>Revue clôturée, lecture seule</StatusBadge> : !scope.reviewOpen ? <StatusBadge tone="neutral">Revue à venir</StatusBadge> : scope.pendingCount === 0 ? <StatusBadge tone="success">Toutes les notes sont arrêtées</StatusBadge> : <StatusBadge tone="warning">{scope.pendingCount} note{scope.pendingCount > 1 ? "s" : ""} à arrêter</StatusBadge>}</div>
+  {rosterQuery.isLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des élèves…</p> : null}
+  {rosterQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les élèves confirmés.</AlertDescription></Alert> : null}
+  {rosterQuery.isSuccess && rosterQuery.data.students.length === 0 ? <EmptyState title="Aucun élève confirmé" description="Aucune décision à prendre pour cette classe." /> : null}
+  {rosterQuery.data?.students.length ? (
+    <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+      {/* Retour Serge (14/11) : la liste dit qui est déjà décidé, sans ouvrir chaque dossier. */}
+      <div className="max-h-[28rem] overflow-y-auto rounded-lg border bg-card" aria-label="Élèves de la classe">
+        {rosterQuery.data.students.map((student) => {
+          const statusId = `conduct-student-status-${student.id}`
+          const decided = typeof student.finalNote === "number"
+          return (
+            <Button
+              key={student.id}
+              type="button"
+              variant={studentId === student.id ? "secondary" : "ghost"}
+              aria-label={student.fullName}
+              aria-describedby={statusId}
+              aria-current={studentId === student.id ? "true" : undefined}
+              className="min-h-12 w-full justify-between gap-3 rounded-none border-b text-left last:border-b-0"
+              onClick={() => { setStudentId(student.id); setNote(""); setJustSaved(false) }}
+            >
+              <span className="min-w-0 truncate">{student.fullName}{student.matricule ? <span className="block text-xs font-normal text-muted-foreground">{student.matricule}</span> : null}</span>
+              <span id={statusId} className="shrink-0">
+                {decided ? <StatusBadge tone="success">{formatNote(student.finalNote as number)}/20</StatusBadge> : <StatusBadge tone="warning">À décider</StatusBadge>}
+              </span>
+            </Button>
+          )
+        })}
+      </div>
+      {isDesktop ? <section aria-label="Dossier de conduite" className="min-w-0 space-y-4 rounded-lg border bg-card p-4">{dossier}</section> : null}
     </div>
+  ) : null}
+  {/* Sur mobile, le dossier s'ouvre par-dessus la liste : plus besoin de faire défiler. */}
+  {!isDesktop ? (
+    <Sheet open={Boolean(studentId)} onOpenChange={(open) => { if (!open) setStudentId("") }}>
+      <SheetContent side="bottom" className="max-h-[90dvh] space-y-4 overflow-y-auto rounded-t-lg">
+        <SheetHeader className="text-left">
+          <SheetTitle>Dossier de conduite</SheetTitle>
+          <SheetDescription>Avis des professeurs et note finale.</SheetDescription>
+        </SheetHeader>
+        {dossier}
+      </SheetContent>
+    </Sheet>
   ) : null}
   </div>
 }

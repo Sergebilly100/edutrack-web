@@ -53,7 +53,8 @@ describe("CalculationPage", () => {
     renderWithClient(<CalculationPage />)
 
     expect(await screen.findByText("Notes de Mathématiques")).toBeInTheDocument()
-    expect(screen.getByText("1 note")).toBeInTheDocument()
+    // Le relevé montre la note elle-même, pas seulement leur nombre.
+    expect(screen.getByRole("cell", { name: "16" })).toBeInTheDocument()
     expect(screen.queryByText("Moyenne / 20")).not.toBeInTheDocument()
     expect(screen.queryByText("Conduite en masse")).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Consulter les notes de KONÉ Awa" }))

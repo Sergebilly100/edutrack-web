@@ -66,7 +66,8 @@ describe("TeacherNotesWorkspace", () => {
     renderWorkspace("/academic/notes?tab=conduite")
     expect(await screen.findByText("Avis disponibles · 1 classe(s) à décider")).toBeInTheDocument()
     // 2 avis à donner + 1 note finale à arrêter.
-    expect(await screen.findByRole("tab", { name: "Conduite 3" })).toBeInTheDocument()
+    expect(await screen.findByRole("tab", { name: /Conduite/ })).toHaveTextContent("Conduite3")
+    expect(screen.getByRole("tab", { name: /Conduite/ })).toHaveAccessibleName("Conduite 3 action(s) de conduite à faire")
     expect(screen.queryByRole("tab", { name: /Décisions/ })).not.toBeInTheDocument()
   })
 
@@ -74,7 +75,7 @@ describe("TeacherNotesWorkspace", () => {
     decisionWorkspace.mockResolvedValue({ decisionScopes: [activeScope], decisionActions: [] })
     renderWorkspace("/academic/notes?tab=conduite")
     expect(await screen.findByText("Avis disponibles · 1 classe(s) à décider")).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "Conduite 1" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: /Conduite/ })).toHaveAccessibleName("Conduite 1 action(s) de conduite à faire")
   })
 
   it("garde les avis quand la politique passe à Direction", async () => {

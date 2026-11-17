@@ -1542,8 +1542,8 @@ export const teacherNotesTourSteps: AideStep[] = [
   },
   {
     target: "[data-tour='conduct-bulk']",
-    title: "Attribution en masse",
-    content: "Cochez les élèves, saisissez une note sur 20 et une observation commune, puis appliquez-les d'un coup. Chaque élève garde ensuite sa ligne pour être corrigé un par un.",
+    title: "Même note pour plusieurs élèves",
+    content: "Cochez la case : les champs de note et d'observation apparaissent. Saisissez une note sur 20, puis appliquez-la d'un coup. Chaque élève garde sa ligne pour être corrigé un par un.",
     placement: "top",
   },
 ]

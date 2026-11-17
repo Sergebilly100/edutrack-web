@@ -6,7 +6,7 @@ import { AideButton } from "@/shared/aide/AideButton"
 import { useQuery } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { ActionBadge } from "@/shared/components/ActionBadge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { fetchConductDecisionWorkspace, fetchConductTeacherActions } from "./academic.api"
@@ -105,7 +105,7 @@ export default function TeacherNotesWorkspace() {
       <TabsList aria-label="Sections de Notes" data-tour="notes-tabs" className={`grid h-auto w-full gap-1 p-1 ${canConduct ? "grid-cols-3" : "grid-cols-2"}`}>
         <TabsTrigger ref={evaluationsTabRef} value="evaluations" className="min-h-12 px-1 text-xs sm:text-sm">Évaluations</TabsTrigger>
         <TabsTrigger value="moyennes" className="min-h-12 px-1 text-xs sm:text-sm">Moyennes</TabsTrigger>
-        {canConduct ? <TabsTrigger value="conduite" className="min-h-12 gap-1 px-1 text-xs sm:text-sm">Conduite{conductPendingCount > 0 ? <Badge variant="warning" className="px-1.5 text-[10px]">{conductPendingCount}</Badge> : null}</TabsTrigger> : null}
+        {canConduct ? <TabsTrigger value="conduite" className="min-h-12 gap-1 px-1 text-xs sm:text-sm">Conduite<ActionBadge count={conductPendingCount} label={`${conductPendingCount} action(s) de conduite à faire`} /></TabsTrigger> : null}
       </TabsList>
     </Tabs>
     {verifyingReview && !teacherActionsQuery.isError ? <p role="status">Vérification de la fenêtre de revue…</p> : null}

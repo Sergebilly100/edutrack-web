@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Loader2, MessageSquareText } from "lucide-react"
+import { Loader2, Lock } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,12 +12,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { PageHeader } from "@/shared/components/PageHeader"
+import { StatusBadge } from "@/shared/components/StatusBadge"
+import { cn } from "@/lib/utils"
 import { ConductDecisionPanel } from "./ConductDecisionWorkspace"
 import {
   type ConductDecisionScope,
   type ConductReviewAction,
+  type TeacherConductScopeItem,
   fetchTeacherConductScope,
-  submitBulkConductInputs,
   submitConductInput,
 } from "./academic.api"
 
@@ -98,10 +99,20 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
   )
 }
 
+type ConductDraft = { note: string; observation: string }
+
+const parseConductNote = (value: string): number | null => {
+  const trimmed = value.trim()
+  if (trimmed === "") return null
+  const parsed = Number(trimmed.replace(",", "."))
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= CONDUCT_MAX ? parsed : null
+}
+
 function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([])
+  const [drafts, setDrafts] = useState<Record<string, ConductDraft>>({})
   const [bulkNote, setBulkNote] = useState("")
   const [bulkObservation, setBulkObservation] = useState("")
   const selectedClassId = scope.classId
@@ -112,71 +123,101 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
     queryFn: () => fetchTeacherConductScope(selectedClassId, selectedPeriodId),
   })
 
-  const submitMutation = useMutation({
-    mutationFn: (input: { studentId: string; note: number; observation?: string }) =>
-      submitConductInput({
-        student_id: input.studentId,
-        grading_period_id: selectedPeriodId,
-        note: input.note,
-        observation: input.observation,
-      }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["conduct-input-scope", selectedClassId, selectedPeriodId] })
-      await queryClient.invalidateQueries({ queryKey: ["conduct", "teacher-actions"] })
-      toast({ title: "Note de conduite enregistrée", duration: 3000 })
+  const students = scopeQuery.data?.students ?? []
+  const savedDraft = (student: TeacherConductScopeItem): ConductDraft => ({
+    note: student.input ? String(student.input.note) : "",
+    observation: student.input?.observation ?? "",
+  })
+  const currentDraft = (student: TeacherConductScopeItem): ConductDraft => drafts[student.studentId] ?? savedDraft(student)
+  const isDirty = (student: TeacherConductScopeItem): boolean => {
+    const draft = drafts[student.studentId]
+    if (!draft) return false
+    const saved = savedDraft(student)
+    return draft.note.trim() !== saved.note || draft.observation.trim() !== saved.observation
+  }
+  const updateDraft = (student: TeacherConductScopeItem, patch: Partial<ConductDraft>) =>
+    setDrafts((current) => ({ ...current, [student.studentId]: { ...(current[student.studentId] ?? savedDraft(student)), ...patch } }))
+
+  const dirtyStudents = students.filter((student) => !student.isLocked && isDirty(student))
+  const pendingEntries = dirtyStudents
+    .map((student) => ({ student, note: parseConductNote(currentDraft(student).note) }))
+    .filter((entry): entry is { student: TeacherConductScopeItem; note: number } => entry.note !== null)
+  const incompleteCount = dirtyStudents.length - pendingEntries.length
+
+  const saveMutation = useMutation({
+    // Un avis après l'autre : un échec n'efface pas les avis déjà enregistrés, les autres restent affichés.
+    mutationFn: async (entries: Array<{ student: TeacherConductScopeItem; note: number }>) => {
+      const saved: string[] = []
+      try {
+        for (const entry of entries) {
+          await submitConductInput({
+            student_id: entry.student.studentId,
+            grading_period_id: selectedPeriodId,
+            note: entry.note,
+            observation: currentDraft(entry.student).observation.trim() || undefined,
+          })
+          saved.push(entry.student.studentId)
+        }
+      } finally {
+        setDrafts((current) => Object.fromEntries(Object.entries(current).filter(([id]) => !saved.includes(id))))
+        setSelectedStudentIds((current) => current.filter((id) => !saved.includes(id)))
+      }
+      return saved
     },
-    onError: (error) =>
+    onSuccess: async (saved) => {
+      await refresh(saved)
+      toast({ title: `${saved.length} avis de conduite enregistré${saved.length > 1 ? "s" : ""}`, duration: 3000 })
+    },
+    onError: async (error) => {
+      await refresh([])
       toast({
-        title: "Enregistrement impossible",
-        description: error instanceof Error ? error.message : undefined,
+        title: "Enregistrement interrompu",
+        description: `${error instanceof Error ? error.message : ""} Les avis non enregistrés restent affichés.`.trim(),
         variant: "destructive",
         duration: 6000,
-      }),
+      })
+    },
   })
 
-  const bulkMutation = useMutation({
-    mutationFn: () => submitBulkConductInputs({
-      class_id: selectedClassId,
-      student_ids: selectedStudentIds,
-      grading_period_id: selectedPeriodId,
-      note: Number(bulkNote.replace(",", ".")),
-      observation: bulkObservation.trim() || undefined,
-    }),
-    onSuccess: async (result) => {
-      await queryClient.invalidateQueries({ queryKey: ["conduct-input-scope", selectedClassId, selectedPeriodId] })
-      await queryClient.invalidateQueries({ queryKey: ["conduct", "teacher-actions"] })
-      setSelectedStudentIds([])
-      setBulkNote("")
-      setBulkObservation("")
-      toast({ title: `${result.savedCount} note(s) de conduite enregistrée(s)` })
-    },
-    onError: (error) => toast({
-      title: "Saisie en lot impossible",
-      description: error instanceof Error ? error.message : undefined,
-      variant: "destructive",
-      duration: 6000,
-    }),
-  })
+  async function refresh(savedIds: string[]) {
+    await queryClient.invalidateQueries({ queryKey: ["conduct-input-scope", selectedClassId, selectedPeriodId] })
+    await queryClient.invalidateQueries({ queryKey: ["conduct", "teacher-actions"] })
+    savedIds.forEach((id) => void queryClient.invalidateQueries({ queryKey: ["conduct-overview", id] }))
+  }
 
   const availableStudents = (scopeQuery.data?.students ?? []).filter((student) => !student.isLocked)
-  const parsedBulkNote = Number(bulkNote.replace(",", "."))
-  const bulkValid = selectedStudentIds.length > 0 && bulkNote !== ""
-    && Number.isFinite(parsedBulkNote) && parsedBulkNote >= 0 && parsedBulkNote <= CONDUCT_MAX
-
+  // « Tout sélectionner » vise d'abord les élèves sans avis : les avis déjà donnés ne sont pas écrasés par mégarde.
+  const studentsWithoutInput = availableStudents.filter((student) => !student.input)
+  const bulkTargets = studentsWithoutInput.length > 0 ? studentsWithoutInput : availableStudents
+  const overwrittenCount = availableStudents.filter((student) => student.input && selectedStudentIds.includes(student.studentId)).length
+  const bulkNoteValue = parseConductNote(bulkNote)
+  // « Appliquer » remplit les lignes cochées ; rien n'est enregistré avant le bouton « Enregistrer ».
+  const applyBulk = () => {
+    if (bulkNoteValue === null) return
+    setDrafts((current) => {
+      const next = { ...current }
+      for (const student of students) {
+        if (!selectedStudentIds.includes(student.studentId) || student.isLocked) continue
+        next[student.studentId] = {
+          note: String(bulkNoteValue),
+          observation: bulkObservation.trim() || (current[student.studentId] ?? savedDraft(student)).observation,
+        }
+      }
+      return next
+    })
+    setSelectedStudentIds([])
+    setBulkNote("")
+    setBulkObservation("")
+  }
   return (
     <Card className="shadow-sm">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2">
-          <MessageSquareText className="h-4 w-4" />
-          Saisie professeur
-        </CardTitle>
-        <CardDescription>
-          Une note par élève et par période. Vous pouvez saisir individuellement ou appliquer une même note à plusieurs élèves.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {selectedPeriod ? <p className="text-sm text-muted-foreground">Revue ouverte jusqu’au {new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" }).format(new Date(`${selectedPeriod.endDate}T12:00:00Z`))}.</p> : null}
-        {selectedPeriod && selectedPeriod.pendingCount === 0 ? <p className="text-sm text-muted-foreground">Aucun avis restant à renseigner. Les avis non verrouillés restent modifiables pendant la revue.</p> : null}
+      <CardContent className="space-y-4 p-3 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge tone="info">Revue ouverte jusqu’au {new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" }).format(new Date(`${selectedPeriod.endDate}T12:00:00Z`))}</StatusBadge>
+          {selectedPeriod.pendingCount === 0
+            ? <StatusBadge tone="success">Aucun avis restant à renseigner</StatusBadge>
+            : <StatusBadge tone="warning">{selectedPeriod.pendingCount} avis à donner</StatusBadge>}
+        </div>
         {selectedClassId && selectedPeriodId ? scopeQuery.isLoading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Chargement des élèves…</p>
         ) : scopeQuery.isError ? (
@@ -189,50 +230,68 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
         ) : (
           <div className="space-y-5">
             {availableStudents.length > 0 ? (
-              <div className="space-y-3 rounded-lg border p-4" data-tour="conduct-bulk">
+              <div className="space-y-3 rounded-lg border p-3" data-tour="conduct-bulk">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Checkbox
-                      aria-label="Sélectionner tous les élèves"
-                      checked={availableStudents.every((student) => selectedStudentIds.includes(student.studentId))}
+                      aria-label={studentsWithoutInput.length > 0 ? "Sélectionner les élèves sans avis" : "Sélectionner tous les élèves"}
+                      checked={bulkTargets.every((student) => selectedStudentIds.includes(student.studentId))}
                       onCheckedChange={(checked) => setSelectedStudentIds(checked === true
-                        ? availableStudents.map((student) => student.studentId)
+                        ? bulkTargets.map((student) => student.studentId)
                         : [])}
                     />
-                    <p className="font-medium">Attribution en masse</p>
-                    <Badge variant="secondary" className="min-h-6 px-3">{selectedStudentIds.length} sélectionné(s)</Badge>
+                    <p className="font-medium">Même note pour plusieurs élèves</p>
+                    <StatusBadge tone={selectedStudentIds.length > 0 ? "info" : "neutral"} icon={null}>{selectedStudentIds.length} sélectionné{selectedStudentIds.length > 1 ? "s" : ""}</StatusBadge>
                   </div>
-                  <p className="text-sm text-muted-foreground">Sélectionnez tous les élèves, puis appliquez la même note.</p>
+                  {selectedStudentIds.length === 0 ? <p className="text-sm text-muted-foreground">{studentsWithoutInput.length > 0
+                    ? `Cochez la case pour sélectionner les ${studentsWithoutInput.length} élève(s) sans avis.`
+                    : "Tous les élèves ont un avis : cochez la case pour les corriger tous."}</p> : null}
+                  {overwrittenCount > 0 ? <p className="text-sm font-medium text-amber-900">{overwrittenCount} avis déjà donné{overwrittenCount > 1 ? "s seront remplacés" : " sera remplacé"}.</p> : null}
+                  {selectedStudentIds.length > 0 ? <p className="text-xs text-muted-foreground">Les notes sont reportées dans les lignes ; enregistrez ensuite avec le bouton du bas.</p> : null}
                 </div>
-                <div className="grid gap-3 sm:grid-cols-[120px_1fr_auto] sm:items-end">
-                  <div className="space-y-1"><Label htmlFor="bulk-conduct-note">Note / 20</Label><Input id="bulk-conduct-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-12" value={bulkNote} onChange={(event) => setBulkNote(event.target.value)} /></div>
-                  <div className="space-y-1"><Label htmlFor="bulk-conduct-observation">Observation commune</Label><Input id="bulk-conduct-observation" placeholder="Optionnel" className="min-h-12" value={bulkObservation} onChange={(event) => setBulkObservation(event.target.value)} /></div>
-                  <Button type="button" className="min-h-12" disabled={!bulkValid || bulkMutation.isPending} onClick={() => bulkMutation.mutate()}>{bulkMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{bulkMutation.isPending ? "Enregistrement…" : "Appliquer à la sélection"}</Button>
-                </div>
+                {selectedStudentIds.length > 0 ? (
+                  <div className="grid grid-cols-[5.5rem_1fr] gap-2 sm:grid-cols-[6rem_1fr_auto] sm:items-end">
+                    <div className="space-y-1"><Label htmlFor="bulk-conduct-note">Note / 20</Label><Input id="bulk-conduct-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-12" value={bulkNote} onChange={(event) => setBulkNote(event.target.value)} /></div>
+                    <div className="space-y-1"><Label htmlFor="bulk-conduct-observation">Observation commune</Label><Input id="bulk-conduct-observation" placeholder="Optionnel" className="min-h-12" value={bulkObservation} onChange={(event) => setBulkObservation(event.target.value)} /></div>
+                    <Button type="button" variant="outline" className="col-span-2 min-h-12 sm:col-span-1" disabled={bulkNoteValue === null} onClick={applyBulk}>Appliquer à la sélection</Button>
+                  </div>
+                ) : null}
               </div>
             ) : null}
-            {(scopeQuery.data?.students ?? []).map((student) => (
-              <ConductInputRow
+            {students.map((student) => {
+              const draft = currentDraft(student)
+              return <ConductInputRow
                 key={student.studentId}
-                studentId={student.studentId}
                 fullName={student.fullName}
+                matricule={student.matricule}
                 existingInput={student.input}
                 readOnly={student.isLocked}
-                isSaving={submitMutation.isPending && submitMutation.variables?.studentId === student.studentId}
+                note={draft.note}
+                observation={draft.observation}
+                dirty={isDirty(student)}
+                invalid={draft.note.trim() !== "" && parseConductNote(draft.note) === null}
+                onChange={(patch) => updateDraft(student, patch)}
                 selected={selectedStudentIds.includes(student.studentId)}
                 onSelectedChange={(selected) => setSelectedStudentIds((current) => selected
                   ? [...current, student.studentId]
                   : current.filter((id) => id !== student.studentId))}
-                onSave={(note, observation) => {
-                  submitMutation.mutate({ studentId: student.studentId, note, observation }, {
-                    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["conduct-overview", student.studentId] }),
-                  })
-                }}
               />
-            ))}
-            {(scopeQuery.data?.students.length ?? 0) === 0 ? (
+            })}
+            {students.length === 0 ? (
               <EmptyState title="Aucun élève confirmé" description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." />
             ) : null}
+          </div>
+        ) : null}
+        {students.length > 0 && !scopeQuery.isLoading ? (
+          <div className="sticky -bottom-3 z-10 -mx-3 flex flex-wrap items-center gap-2 border-t bg-background/95 px-3 py-3 backdrop-blur sm:-bottom-6 sm:-mx-6 sm:px-6">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" aria-live="polite">
+              {pendingEntries.length > 0 ? <StatusBadge tone="info">{pendingEntries.length} non enregistré{pendingEntries.length > 1 ? "s" : ""}</StatusBadge> : null}
+              {incompleteCount > 0 ? <StatusBadge tone="warning">{incompleteCount} sans note valide</StatusBadge> : null}
+            </div>
+            <Button type="button" className="min-h-12 w-full sm:w-auto" disabled={pendingEntries.length === 0 || saveMutation.isPending} onClick={() => saveMutation.mutate(pendingEntries)}>
+              {saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {saveMutation.isPending ? "Enregistrement…" : pendingEntries.length > 0 ? `Enregistrer ${pendingEntries.length} avis` : "Aucun avis à enregistrer"}
+            </Button>
           </div>
         ) : null}
       </CardContent>
@@ -241,39 +300,52 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
 }
 
 function ConductInputRow({
-  studentId,
   fullName,
+  matricule,
   existingInput,
   readOnly,
-  isSaving,
+  note,
+  observation,
+  dirty,
+  invalid,
+  onChange,
   selected,
   onSelectedChange,
-  onSave,
 }: {
-  studentId: string
   fullName: string
+  matricule?: string | null
   existingInput: { note: number; observation: string | null; createdAt: string } | null
   readOnly: boolean
-  isSaving: boolean
+  note: string
+  observation: string
+  dirty: boolean
+  invalid: boolean
+  onChange: (patch: Partial<ConductDraft>) => void
   selected: boolean
   onSelectedChange: (selected: boolean) => void
-  onSave: (note: number, observation?: string) => void
 }) {
-  const [note, setNote] = useState(existingInput ? String(existingInput.note) : "")
-  const [observation, setObservation] = useState(existingInput?.observation ?? "")
-  const parsed = Number(note.replace(",", "."))
-  const valid = note !== "" && Number.isFinite(parsed) && parsed >= 0 && parsed <= CONDUCT_MAX
-
   return (
-    <div className="grid items-center gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_100px_1fr_auto]">
+    <div className={cn(
+      "space-y-2 rounded-xl border p-3 transition-colors duration-150",
+      readOnly ? "border-border bg-muted/40" : dirty ? "border-sky-200 bg-sky-50/60" : existingInput ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50/60",
+    )}>
       <div className="flex min-h-12 items-center gap-2">
         <Checkbox aria-label={`Sélectionner ${fullName}`} checked={selected} disabled={readOnly} onCheckedChange={(checked) => onSelectedChange(checked === true)} />
-        <div className="flex min-w-0 flex-col justify-center"><p className="font-medium">{fullName}</p>{existingInput ? <p className="text-xs text-muted-foreground">Déjà saisie : {existingInput.note}/20{existingInput.observation ? ` · ${existingInput.observation}` : ""}</p> : null}</div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium">{fullName}</p>
+          {matricule ? <p className="text-xs text-muted-foreground">Matricule {matricule}</p> : null}
+        </div>
+        {readOnly ? <StatusBadge tone="neutral" icon={Lock}>Note finale arrêtée</StatusBadge>
+          : dirty ? <StatusBadge tone="info">Non enregistré</StatusBadge>
+            : existingInput ? <StatusBadge tone="success">Avis donné · {existingInput.note}/{CONDUCT_MAX}</StatusBadge>
+              : <StatusBadge tone="warning">Avis à donner</StatusBadge>}
       </div>
-      <div>
+      {/* Note et observation sur la même ligne : un élève tient en deux lignes sur mobile. */}
+      <div className="grid grid-cols-[5rem_1fr] gap-2">
         <Input
           aria-label={`Note de conduite de ${fullName} sur ${CONDUCT_MAX}`}
-          className="min-h-12"
+          aria-invalid={invalid}
+          className="min-h-12 bg-background"
           type="number"
           inputMode="decimal"
           min={0}
@@ -282,29 +354,18 @@ function ConductInputRow({
           placeholder={`/${CONDUCT_MAX}`}
           value={note}
           disabled={readOnly}
-          onChange={(event) => setNote(event.target.value)}
+          onChange={(event) => onChange({ note: event.target.value })}
         />
-      </div>
-      <div>
         <Input
           aria-label={`Observation pour ${fullName}`}
-          className="min-h-12"
+          className="min-h-12 bg-background"
           placeholder="Observation (optionnel)"
           value={observation}
           disabled={readOnly}
-          onChange={(event) => setObservation(event.target.value)}
+          onChange={(event) => onChange({ observation: event.target.value })}
         />
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        className="min-h-12"
-        disabled={readOnly || isSaving || !valid}
-        onClick={() => onSave(parsed, observation.trim() || undefined)}
-      >
-        {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        {isSaving ? "Enregistrement…" : existingInput ? "Corriger" : "Enregistrer"}
-      </Button>
+      {invalid ? <p className="text-xs text-destructive">Note entre 0 et {CONDUCT_MAX}.</p> : null}
     </div>
   )
 }

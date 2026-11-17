@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { hasValidatedTeacherPresence, type ScheduleSlot, type TeacherAttendance } from "@/modules/attendance/attendance.api"
@@ -188,8 +188,8 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
 
           {/* En cours normal */}
           {(status === "now" || status === "starting_soon") && !rollCallPending && !checkinQrDone && !readyToFinish ? (
-            <p className="flex items-center gap-2 text-xs font-medium text-green-600">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-green-500" />
+            <p className="flex items-center gap-2 text-xs font-medium text-sky-700">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
               {status === "starting_soon" ? "Démarrage imminent" : "En cours"}
             </p>
           ) : null}
@@ -204,8 +204,8 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
 
           {/* Rappel pointage non terminé */}
           {checkinQrDone && rollCallStillOpen ? (
-            <p className="flex items-center gap-1.5 text-xs font-medium text-blue-700">
-              <span className="h-2 w-2 rounded-full bg-blue-500" />
+            <p className="flex items-center gap-1.5 text-xs font-medium text-amber-900">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
               Pointage à compléter
             </p>
           ) : null}
@@ -215,58 +215,42 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
         <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end" data-tour={tourAnchors ? "teacher-app-course-actions" : undefined}>
           {/* Cours terminé avec pointage */}
           {status === "done" ? (
-            <Badge
-              variant="success"
-              className="text-xs border-green-200 bg-green-50 text-green-700"
+            <StatusBadge
+              tone={attendance?.status === "late" ? "warning" : "success"}
+              icon={attendance?.status === "late" ? LateIcon : PresentIcon}
+              className="text-xs"
               data-testid={`teacher-course-status-${slot.id}`}
             >
-              {attendance?.status === "late" ? (
-                <LateIcon className="mr-1 h-3.5 w-3.5" />
-              ) : (
-                <PresentIcon className="mr-1 h-3.5 w-3.5" />
-              )}
               {attendance?.status === "late" ? "Présent avec retard" : "Présent"}
-            </Badge>
+            </StatusBadge>
           ) : null}
 
           {/* Pointé + appel fait */}
           {alreadyCheckedIn && !rollCallPending && !checkinQrDone && status !== "done" ? (
-            <Badge
-              variant="outline"
-              className="text-xs border-green-200 bg-green-50 text-green-700"
-              data-testid={`teacher-course-status-${slot.id}`}
-            >
-              <PresentIcon className="mr-1 h-3.5 w-3.5" />
+            <StatusBadge tone="success" icon={PresentIcon} className="text-xs" data-testid={`teacher-course-status-${slot.id}`}>
               Présence confirmée
-            </Badge>
+            </StatusBadge>
           ) : null}
 
           {/* Non pointé à la fin */}
           {status === "missed" && !alreadyCheckedIn && !checkinQrDone ? (
-            <Badge variant="destructive" className="text-xs">
-              <AbsentIcon className="mr-1 h-3.5 w-3.5" />
+            <StatusBadge tone="danger" icon={AbsentIcon} className="text-xs">
               Non pointé
-            </Badge>
+            </StatusBadge>
           ) : null}
 
           {/* Cours terminé, appel non effectué */}
           {status === "missed" && rollCallPending ? (
-            <Badge
-              variant="outline"
-              className="border-amber-300 bg-amber-50 text-amber-900 text-xs"
-            >
+            <StatusBadge tone="warning" className="text-xs">
               Appel non effectué
-            </Badge>
+            </StatusBadge>
           ) : null}
 
-          {/* Cours terminé, pointage incomplet */}
+          {/* Cours terminé, pointage incomplet : une action est attendue */}
           {(status === "missed" || !rollCallStillOpen) && checkinQrDone ? (
-            <Badge
-              variant="outline"
-              className="border-blue-200 bg-blue-50 text-blue-700 text-xs"
-            >
+            <StatusBadge tone="warning" className="text-xs">
               Pointage incomplet
-            </Badge>
+            </StatusBadge>
           ) : null}
 
           {/* ── Bouton 1 : Démarrer le cours (point 1 : uniquement si cours en cours) */}

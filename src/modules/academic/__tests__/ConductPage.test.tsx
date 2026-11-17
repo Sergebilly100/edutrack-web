@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
-const submitBulk = vi.fn().mockResolvedValue({ savedCount: 2 })
+const submitInput = vi.fn().mockResolvedValue({})
 const fetchDecisionStudents = vi.fn().mockResolvedValue({ students: [{ id: "s1", fullName: "Awa Koné" }] })
 const fetchDecisionContext = vi.fn().mockResolvedValue({
   classes: [{ id: "c1", name: "6ème A", schoolYearId: "y1" }],
@@ -53,7 +53,7 @@ vi.mock("@/modules/academic/academic.api", async () => {
     fetchTeacherConductScope: (...args: unknown[]) => fetchConductScope(...args),
     fetchConductOverview: (...args: unknown[]) => fetchConductOverview(...args),
     listClasses: (...args: unknown[]) => listClassesMock(...args),
-    submitBulkConductInputs: (...args: unknown[]) => submitBulk(...args),
+    submitConductInput: (...args: unknown[]) => submitInput(...args),
   }
 })
 
@@ -79,20 +79,23 @@ describe("ConductPage professeur", () => {
     fetchConductOverview.mockReset()
   })
 
-  it("permet d’attribuer une même note à tous les élèves sélectionnés", async () => {
+  it("report d’une même note dans les lignes cochées, puis un seul enregistrement", async () => {
+    submitInput.mockClear()
     renderWithClient(<ConductPage openScopes={[openScope]} />)
 
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Sélectionner tous les élèves" }))
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Sélectionner les élèves sans avis" }))
     fireEvent.change(screen.getByLabelText("Note / 20"), { target: { value: "16" } })
     fireEvent.click(screen.getByRole("button", { name: "Appliquer à la sélection" }))
 
-    await waitFor(() => expect(submitBulk).toHaveBeenCalledWith({
-        class_id: "c1",
-        student_ids: ["s1", "s2"],
-        grading_period_id: "p1",
-        note: 16,
-        observation: undefined,
-      }))
+    // Rien n'est enregistré à ce stade : les deux lignes passent en « Non enregistré ».
+    expect(submitInput).not.toHaveBeenCalled()
+    expect(screen.getAllByText("Non enregistré")).toHaveLength(2)
+    expect(screen.getByText("2 non enregistrés")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer 2 avis" }))
+
+    await waitFor(() => expect(submitInput).toHaveBeenCalledTimes(2))
+    expect(submitInput).toHaveBeenCalledWith({ student_id: "s1", grading_period_id: "p1", note: 16, observation: undefined })
+    expect(submitInput).toHaveBeenCalledWith({ student_id: "s2", grading_period_id: "p1", note: 16, observation: undefined })
   })
 
   it("signale une revue de conduite indisponible", async () => {
@@ -100,7 +103,7 @@ describe("ConductPage professeur", () => {
     renderWithClient(<ConductPage openScopes={[openScope]} />)
 
     expect(await screen.findByText("Revue de conduite indisponible")).toBeInTheDocument()
-    expect(screen.queryByText("Attribution en masse")).not.toBeInTheDocument()
+    expect(screen.queryByText("Même note pour plusieurs élèves")).not.toBeInTheDocument()
   })
 
   it("verrouille un élève dont la note finale est arrêtée", async () => {
@@ -109,14 +112,15 @@ describe("ConductPage professeur", () => {
     ] })
     renderWithClient(<ConductPage openScopes={[openScope]} />)
     expect(await screen.findByText("Awa Koné")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Corriger" })).toBeDisabled()
-    expect(screen.queryByText("Attribution en masse")).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Note de conduite de Awa Koné sur 20")).toBeDisabled()
+    expect(screen.getByText("Note finale arrêtée")).toBeInTheDocument()
+    expect(screen.queryByText("Même note pour plusieurs élèves")).not.toBeInTheDocument()
   })
 
   it("n'offre aucune période quand la fenêtre expire", () => {
     renderWithClient(<ConductPage openScopes={[]} />)
     expect(screen.getByText("Fenêtre de revue terminée")).toBeInTheDocument()
-    expect(screen.queryByText("Attribution en masse")).not.toBeInTheDocument()
+    expect(screen.queryByText("Même note pour plusieurs élèves")).not.toBeInTheDocument()
   })
 
   it("ne propose dans le sélecteur que la période ouverte fournie par l’API", async () => {
@@ -131,7 +135,8 @@ describe("ConductPage professeur", () => {
     renderWithClient(<ConductPage openScopes={[{ ...openScope, pendingCount: 0 }]} />)
     expect(screen.getByText(/Aucun avis restant à renseigner/)).toBeInTheDocument()
     expect(screen.getByText(/Revue ouverte jusqu’au 20 décembre 2026/)).toBeInTheDocument()
-    expect(await screen.findAllByRole("button", { name: "Enregistrer" })).toHaveLength(2)
+    expect(await screen.findByLabelText("Note de conduite de Awa Koné sur 20")).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Aucun avis à enregistrer" })).toBeDisabled()
   })
 
   it("bascule sur la note finale pour la classe dont le prof est professeur principal", async () => {
@@ -145,6 +150,51 @@ describe("ConductPage professeur", () => {
     fireEvent.click(screen.getByRole("option", { name: "5ème B · note finale" }))
     expect(await screen.findByText(/Vous êtes professeur principal de cette classe/)).toBeInTheDocument()
     await waitFor(() => expect(fetchDecisionStudents).toHaveBeenCalledWith("c2", "p1"))
-    expect(screen.queryByText("Attribution en masse")).not.toBeInTheDocument()
+    expect(screen.queryByText("Même note pour plusieurs élèves")).not.toBeInTheDocument()
+  })
+
+  it("ne sélectionne en masse que les élèves sans avis et prévient avant de remplacer un avis", async () => {
+    fetchConductScope.mockResolvedValueOnce({ isAvailable: true, students: [
+      { studentId: "s1", fullName: "Awa Koné", matricule: "A1", input: { note: 15, observation: null, createdAt: "" }, isLocked: false },
+      { studentId: "s2", fullName: "Yao N'Guessan", matricule: "A2", input: null, isLocked: false },
+    ] })
+    renderWithClient(<ConductPage openScopes={[openScope]} />)
+    expect(await screen.findByText("Matricule A2")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner les élèves sans avis" }))
+    expect(screen.getByText("1 sélectionné")).toBeInTheDocument()
+    expect(screen.queryByText(/sera remplacé/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("checkbox", { name: "Sélectionner Awa Koné" }))
+    expect(screen.getByText("1 avis déjà donné sera remplacé.")).toBeInTheDocument()
+  })
+
+  it("une note hors barème ne peut pas être enregistrée", async () => {
+    submitInput.mockClear()
+    renderWithClient(<ConductPage openScopes={[openScope]} />)
+    fireEvent.change(await screen.findByLabelText("Note de conduite de Awa Koné sur 20"), { target: { value: "25" } })
+    expect(screen.getByText("Note entre 0 et 20.")).toBeInTheDocument()
+    expect(screen.getByText("1 sans note valide")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Aucun avis à enregistrer" })).toBeDisabled()
+    expect(submitInput).not.toHaveBeenCalled()
+  })
+
+  it("annonce l’état de chaque élève en badge et met note et observation sur la même ligne", async () => {
+    fetchConductScope.mockResolvedValueOnce({ isAvailable: true, students: [
+      { studentId: "s1", fullName: "Awa Koné", matricule: "A1", input: { note: 15, observation: "Sérieuse", createdAt: "" }, isLocked: false },
+      { studentId: "s2", fullName: "Yao N'Guessan", matricule: "A2", input: null, isLocked: false },
+      { studentId: "s3", fullName: "Koffi Bamba", matricule: "A3", input: { note: 12, observation: null, createdAt: "" }, isLocked: true },
+    ] })
+    renderWithClient(<ConductPage openScopes={[openScope]} />)
+    expect(await screen.findByText("Avis donné · 15/20")).toBeInTheDocument()
+    expect(screen.getByText("Avis à donner")).toBeInTheDocument()
+    expect(screen.getByText("Note finale arrêtée")).toBeInTheDocument()
+    // La note et l'observation partagent la même grille ; le bouton n'est actif qu'après une modification.
+    const note = screen.getByLabelText("Note de conduite de Awa Koné sur 20")
+    expect(note.parentElement).toBe(screen.getByLabelText("Observation pour Awa Koné").parentElement)
+    expect(screen.getByRole("button", { name: "Aucun avis à enregistrer" })).toBeDisabled()
+    fireEvent.change(note, { target: { value: "17" } })
+    expect(screen.getByText("Non enregistré")).toBeInTheDocument()
+    // Un seul bouton pour toute la classe, et non un bouton par élève.
+    expect(screen.getAllByRole("button", { name: /Enregistrer|Corriger/ })).toHaveLength(1)
+    expect(screen.getByRole("button", { name: "Enregistrer 1 avis" })).toBeEnabled()
   })
 })

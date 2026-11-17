@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { StatusBadge } from "@/shared/components/StatusBadge"
 import { useToast } from "@/components/ui/use-toast"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { isCivilDate } from "@/shared/lib/date-validation"
@@ -184,27 +185,11 @@ function GradesDialogBody({ evaluation, classId, gradingPeriodId, students, read
       {/* Compteurs : même lecture que l'appel des élèves (vert saisi, ambre à saisir). */}
       {entryOpen || readOnly ? <div className="space-y-3 border-b px-5 py-3 sm:px-6" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
-          <span className="h-2 w-2 rounded-full bg-green-500" />
-          {counts.graded} notée{counts.graded > 1 ? "s" : ""}
-        </span>
-        {counts.missing > 0 ? (
-          <span className="flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">
-            <span className="h-2 w-2 rounded-full bg-amber-400" />
-            {counts.missing} sans note
-          </span>
-        ) : (
-          <span className="flex items-center gap-1.5 rounded-md border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700">
-            <span className="h-2 w-2 rounded-full bg-green-400" />
-            Toutes saisies
-          </span>
-        )}
-        {counts.dirty > 0 ? (
-          <span className="flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-medium text-primary">
-            <span className="h-2 w-2 rounded-full bg-primary" />
-            {counts.dirty} non enregistrée{counts.dirty > 1 ? "s" : ""}
-          </span>
-        ) : null}
+        <StatusBadge tone="success">{counts.graded} notée{counts.graded > 1 ? "s" : ""}</StatusBadge>
+        {counts.missing > 0
+          ? <StatusBadge tone="warning">{counts.missing} sans note</StatusBadge>
+          : <StatusBadge tone="success">Toutes saisies</StatusBadge>}
+        {counts.dirty > 0 ? <StatusBadge tone="info">{counts.dirty} non enregistrée{counts.dirty > 1 ? "s" : ""}</StatusBadge> : null}
       </div>
         {counts.missing > 0 && counts.graded > 0 ? (
           <Tabs value={missingOnly ? "missing" : "all"} onValueChange={(value) => setMissingOnly(value === "missing")}>
@@ -233,7 +218,7 @@ function GradesDialogBody({ evaluation, classId, gradingPeriodId, students, read
               data-state={dirty ? "dirty" : saved !== undefined ? "graded" : "missing"}
               className={cn(
                 "flex min-h-[52px] flex-wrap items-center gap-2 rounded-xl border px-3 py-2 transition-colors duration-150 sm:flex-nowrap",
-                dirty ? "border-primary/40 bg-primary/5" : saved !== undefined ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50/60",
+                dirty ? "border-sky-200 bg-sky-50/60" : saved !== undefined ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50/60",
               )}
             >
               <div className="min-w-0 flex-1">

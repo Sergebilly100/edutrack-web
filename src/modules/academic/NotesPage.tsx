@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowRight, CalendarPlus, Loader2 } from "lucide-react"
+import { ArrowRight, CalendarClock, CalendarPlus, Loader2, Lock } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
@@ -14,8 +14,10 @@ import { useToast } from "@/components/ui/use-toast"
 import { isCivilDate } from "@/shared/lib/date-validation"
 import { currentAcademicPeriodId } from "@/shared/lib/academic-context"
 import { businessToday } from "@/shared/lib/academic-calendar"
-import { listStudents, type StudentItem } from "@/modules/students/students.api"
+import { type StudentItem } from "@/modules/students/students.api"
+import { listClassRoster } from "./class-roster"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { StatusBadge } from "@/shared/components/StatusBadge"
 import {
   createEvaluation,
   dayLabel,
@@ -41,9 +43,16 @@ function NotesLoadError({ message, retryLabel, onRetry }: { message: string; ret
 export default function NotesPage() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
-  const [searchParams] = useSearchParams()
-  const [classId, setClassId] = useState(searchParams.get("classId") ?? "")
-  const [selectedPeriodId, setSelectedPeriodId] = useState(searchParams.get("gradingPeriodId") ?? "")
+  // La classe et la période vivent dans l'URL : elles suivent le professeur d'un onglet à l'autre.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selectedPeriodId = searchParams.get("gradingPeriodId") ?? ""
+  const setSelection = (key: "classId" | "gradingPeriodId", value: string) => setSearchParams((current) => {
+    const next = new URLSearchParams(current)
+    if (value) next.set(key, value)
+    else next.delete(key)
+    if (key === "classId") next.delete("gradingPeriodId")
+    return next
+  }, { replace: true })
   const [createOpen, setCreateOpen] = useState(false)
   const [selectedEvaluationId, setSelectedEvaluationId] = useState<string | null>(null)
   const [draft, setDraft] = useState({ label: "", lessonSlotId: "", subjectId: "", coefficient: "1", evaluationDate: "" })
@@ -52,7 +61,11 @@ export default function NotesPage() {
     queryKey: ["academic", "teacher-context"],
     queryFn: fetchTeacherAcademicContext,
   })
-  const selectedClass = contextQuery.data?.classes.find((item) => item.id === classId)
+  const teacherClasses = contextQuery.data?.classes ?? []
+  // Un professeur d'une seule classe n'a rien à choisir.
+  const classId = searchParams.get("classId") || (teacherClasses.length === 1 ? teacherClasses[0]!.id : "")
+  const selectedClass = teacherClasses.find((item) => item.id === classId)
+  const newEvaluationsClosed = selectedClass?.newEvaluationsOpen === false
   const periods = useMemo(
     () => (contextQuery.data?.gradingPeriods ?? []).filter(
       (period) => !selectedClass || period.schoolYearId === selectedClass.schoolYearId,
@@ -87,7 +100,7 @@ export default function NotesPage() {
   const creationScope = creationScopeQuery.data
   const studentsQuery = useQuery({
     queryKey: ["students-list", classId],
-    queryFn: () => listStudents({ classId, isActive: true, limit: 100 }),
+    queryFn: () => listClassRoster(classId),
     enabled: Boolean(classId),
   })
   const invalidateScope = (periodId = gradingPeriodId) => invalidateAcademicReportScope(queryClient, classId, periodId)
@@ -173,10 +186,10 @@ export default function NotesPage() {
               </p>
             </div>
             {selectedClass && gradingPeriodId ? (
-              <Badge variant={isPeriodReadOnly ? "outline" : "secondary"}>
+              <StatusBadge tone={isPeriodReadOnly ? "neutral" : "info"} icon={isPeriodReadOnly ? Lock : undefined}>
                 {selectedClass.name} · {activePeriod?.label}
                 {isPeriodReadOnly ? " · lecture seule" : " · en cours"}
-              </Badge>
+              </StatusBadge>
             ) : null}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -185,8 +198,7 @@ export default function NotesPage() {
               <Select
                 value={classId || "none"}
                 onValueChange={(value) => {
-                  setClassId(value === "none" ? "" : value);
-                  setSelectedPeriodId("");
+                  setSelection("classId", value === "none" ? "" : value);
                 }}
               >
                 <SelectTrigger className="min-h-6" aria-label="Classe enseignée">
@@ -207,14 +219,14 @@ export default function NotesPage() {
               ) : null}
             </div>
             <div className="space-y-2">
-              <Label>Période de calcul</Label>
+              <Label>Période</Label>
               <Select
                 value={gradingPeriodId || "none"}
                 onValueChange={(value) =>
-                  setSelectedPeriodId(value === "none" ? "" : value)
+                  setSelection("gradingPeriodId", value === "none" ? "" : value)
                 }
               >
-                <SelectTrigger className="min-h-6" aria-label="Période de calcul">
+                <SelectTrigger className="min-h-6" aria-label="Période">
                   <SelectValue placeholder="Choisir une période" />
                 </SelectTrigger>
                 <SelectContent>
@@ -234,7 +246,15 @@ export default function NotesPage() {
               </Select>
             </div>
           </div>
-          {scopeEnabled ? (
+          {scopeEnabled && newEvaluationsClosed ? (
+            // Arrêt des notes de fin d'année : le bouton disparaît, l'état est expliqué.
+            <div className="mt-4 border-t pt-4">
+              <StatusBadge tone="neutral" icon={Lock} className="h-auto whitespace-normal">
+                Le calcul des moyennes de la dernière période a commencé : plus aucune nouvelle évaluation cette année. Les notes déjà saisies restent modifiables.
+              </StatusBadge>
+            </div>
+          ) : null}
+          {scopeEnabled && !newEvaluationsClosed ? (
             <div className="mt-4 flex flex-col gap-2 border-t pt-4 sm:flex-row sm:justify-end">
               <Button
                 type="button"
@@ -292,10 +312,9 @@ export default function NotesPage() {
                 <div className="space-y-2 !mt-0">
                   <h2 id="evaluations-title" className="font-semibold">
                     Évaluations programmées
-                    <Badge variant="outline" className="ml-3">
-                      {scheduledEvaluations.length}
-                      {/* prévue{scheduledEvaluations.length > 1 ? "s" : ""} */}
-                    </Badge>
+                    <StatusBadge tone="neutral" icon={null} className="ml-3">
+                      {scheduledEvaluations.length} évaluation{scheduledEvaluations.length > 1 ? "s" : ""}
+                    </StatusBadge>
                   </h2>
                   <p className="text-xs text-muted-foreground">
                     Le coefficient pondère cette évaluation, sans modifier celui
@@ -512,10 +531,10 @@ function EvaluationGradeEditor({ evaluation, students, readOnly, onOpen }: { eva
         <span className="mt-1 block truncate text-xs text-muted-foreground">{evaluationContextLabel(evaluation)}</span>
       </span>
       <span className="shrink-0">
-        {readOnly ? <Badge variant="outline">Saisie clôturée</Badge>
-          : !isGradeEntryOpen(evaluation.evaluationDate) ? <Badge variant="outline">À venir</Badge>
-            : complete ? <Badge variant="success">{counts.graded}/{counts.total} notes</Badge>
-              : <Badge variant="warning">{counts.missing} sans note</Badge>}
+        {readOnly ? <StatusBadge tone="neutral" icon={Lock}>Saisie clôturée</StatusBadge>
+          : !isGradeEntryOpen(evaluation.evaluationDate) ? <StatusBadge tone="neutral" icon={CalendarClock}>À venir</StatusBadge>
+            : complete ? <StatusBadge tone="success">{counts.graded}/{counts.total} notées</StatusBadge>
+              : <StatusBadge tone="warning">{counts.missing} sans note</StatusBadge>}
       </span>
     </Button>
   </div>

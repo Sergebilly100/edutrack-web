@@ -2,7 +2,8 @@ import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Bell, BellOff, CheckCheck, X } from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
+import { StatusBadge } from "@/shared/components/StatusBadge"
+import type { StatusTone } from "@/shared/utils/status-tone"
 import { Button } from "@/components/ui/button"
 import {
   fetchTeacherNotifications,
@@ -23,6 +24,16 @@ const formatDate = (value: string): string => {
 // validations.repository : présence, scan de fin et relance de saisie).
 // Sans entrée ici, le code technique brut serait
 // affiché à l'enseignant.
+// Même code que partout : vert = bonne nouvelle, rouge = refus ou sanction, ambre = action attendue.
+const notifTypeTone: Record<string, StatusTone> = {
+  attendance_approved: "success",
+  attendance_rejected: "danger",
+  scan_end_warning: "warning",
+  scan_end_sanction: "danger",
+  scan_end_sanction_cancelled: "success",
+  custom: "warning",
+}
+
 const notifTypeLabel: Record<string, string> = {
   attendance_approved: "Présence validée",
   attendance_rejected: "Présence refusée",
@@ -155,16 +166,9 @@ export default function TeacherNotificationsPanel() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <Badge
-                            variant="outline"
-                            className={
-                              notification.type === "attendance_rejected"
-                                ? "border-red-200 bg-red-50 text-red-700 text-[10px]"
-                                : "border-amber-200 bg-amber-50 text-amber-900 text-[10px]"
-                            }
-                          >
+                          <StatusBadge tone={notifTypeTone[notification.type] ?? "warning"} className="text-[10px]">
                             {notifTypeLabel[notification.type] ?? "Notification"}
-                          </Badge>
+                          </StatusBadge>
                           {notification.readAt === null ? (
                             <span className="inline-block h-2 w-2 rounded-full bg-amber-500" aria-label="Non lu" />
                           ) : null}

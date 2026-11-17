@@ -23,7 +23,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -49,11 +48,10 @@ import {
 } from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { invalidateAcademicReportScope } from "./academic-report-cache";
-import {
-  listStudents,
-  type StudentItem,
-} from "@/modules/students/students.api";
+import { type StudentItem } from "@/modules/students/students.api";
+import { listClassRoster } from "./class-roster";
 import { EmptyState } from "@/shared/components/EmptyState";
+import { StatusBadge } from "@/shared/components/StatusBadge";
 import {
   fetchEvaluationsScope,
   fetchTeacherAcademicContext,
@@ -91,7 +89,7 @@ export default function CalculationPage() {
   });
   const studentsQuery = useQuery({
     queryKey: ["students-list", classId],
-    queryFn: () => listStudents({ classId, isActive: true, limit: 100 }),
+    queryFn: () => listClassRoster(classId),
     enabled: Boolean(classId),
   });
   const subject = scopeQuery.data?.subjects.find(
@@ -116,6 +114,9 @@ export default function CalculationPage() {
     [scopeQuery.data?.evaluations, subjectId],
   );
   const students = studentsQuery.data?.data ?? [];
+  const scheduledEvaluations = [...evaluations]
+    .filter((evaluation) => evaluation.type === "scheduled")
+    .sort((left, right) => (left.evaluationDate ?? "").localeCompare(right.evaluationDate ?? ""));
   const averageByStudent = new Map(
     (scopeQuery.data?.averages ?? [])
       .filter((item) => item.subjectId === subjectId)
@@ -219,11 +220,9 @@ export default function CalculationPage() {
               <div className="text-sm text-muted-foreground" data-tour="calc-context">
                 {selectedClass?.name ?? "Classe"} · {subject.name} ·{" "}
                 {period?.label ?? "Période"} &nbsp;
-                <Badge variant={ completion.status === "completed" ? "outline" : "secondary" }>
-                  {completion.status === "completed"
-                    ? "Moyennes validées"
-                    : "Calcul en cours"}
-                </Badge>
+                {completion.status === "completed"
+                  ? <StatusBadge tone="success">Moyennes validées</StatusBadge>
+                  : <StatusBadge tone="info">Calcul en cours</StatusBadge>}
               </div>
             </div>
           </div>
@@ -274,7 +273,7 @@ export default function CalculationPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Élève</TableHead>
-                    <TableHead>Notes</TableHead>
+                    <TableHead>Notes, par date d’évaluation</TableHead>
                     <TableHead className="text-right">Détail</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -282,11 +281,11 @@ export default function CalculationPage() {
                   {students.map((student) => (
                     <TableRow key={student.id}>
                       <TableCell className="font-medium">
-                        {formatPersonName({ lastName: student.lastName, firstName: student.firstName })}
+                        <StudentName student={student} />
                       </TableCell>
-                      <TableCell>
-                        {evaluationCount(evaluations, student.id)} note
-                        {evaluationCount(evaluations, student.id) > 1 ? "s" : ""}
+                      <TableCell className="tabular-nums">
+                        {/* Le relevé : chaque note dans l'ordre des évaluations, pour contrôler avant de valider. */}
+                        {studentScores(scheduledEvaluations, student.id)}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
@@ -326,7 +325,7 @@ export default function CalculationPage() {
                   {students.map((student) => (
                     <TableRow key={student.id} >
                       <TableCell className="font-medium px-2 py-2" pNone="true">
-                        {formatPersonName({ lastName: student.lastName, firstName: student.firstName })}
+                        <StudentName student={student} />
                       </TableCell>
                       <TableCell className="font-medium px-2 py-2" pNone="true">
                         {formatAverage(averageByStudent.get(student.id))}
@@ -418,15 +417,21 @@ export default function CalculationPage() {
   );
 }
 
-function evaluationCount(
-  evaluations: EvaluationWithGrades[],
-  studentId: string,
-) {
-  return evaluations.filter(
-    (evaluation) =>
-      evaluation.type === "scheduled" &&
-      evaluation.grades.some((grade) => grade.studentId === studentId),
-  ).length;
+const formatScore = (score: number) => score.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
+
+function studentScores(evaluations: EvaluationWithGrades[], studentId: string) {
+  if (evaluations.length === 0) return "-"
+  return evaluations.map((evaluation) => {
+    const grade = evaluation.grades.find((item) => item.studentId === studentId)
+    return grade ? formatScore(grade.score) : "-"
+  }).join(" · ")
+}
+
+function StudentName({ student }: { student: StudentItem }) {
+  return <>
+    {formatPersonName({ lastName: student.lastName, firstName: student.firstName })}
+    {student.matricule ? <span className="block text-xs font-normal text-muted-foreground">{student.matricule}</span> : null}
+  </>
 }
 
 function StudentNotesDialog({

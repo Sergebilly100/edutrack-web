@@ -12,6 +12,7 @@ import { usePermissions } from "@/shared/hooks/usePermissions"
 import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
 import { fetchConductTeacherActions } from "@/modules/academic/academic.api"
 import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
+import { ActionBadge } from "@/shared/components/ActionBadge"
 import { useAutoSync } from "@/shared/hooks/useAutoSync"
 import { useRestoreSession } from "@/shared/hooks/useRestoreSession"
 import { queryCacheRestorePromise } from "@/shared/api/query-client"
@@ -321,6 +322,7 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
     ? (conductQuery.data?.teacherActions ?? []).reduce((total, action) => total + action.pendingCount, 0)
       + getConductReminderCount({ decisionScopes: conductQuery.data?.decisionScopes ?? [], decisionActions: [] })
     : 0
+  const conductActionLabel = `${conductCount} action(s) de conduite à faire`
 
   const mobileItems = items.filter((item) =>
     item.href === "/dashboard" || item.href === "/attendance" || item.href === "/academic/notes" || item.href === "/account",
@@ -344,7 +346,7 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
               >
                 <Icon className="h-4 w-4" />
                 {item.label}
-                {item.href === "/academic/notes" && conductCount > 0 ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900" aria-label={`${conductCount} action(s) de conduite à faire`}>Conduite · {conductCount}</span> : null}
+                {item.href === "/academic/notes" ? <ActionBadge count={conductCount} label={conductActionLabel} /> : null}
               </NavLink>
             )
           })}
@@ -370,7 +372,7 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
             >
               <Icon className="h-4 w-4" />
               <span className="max-w-full truncate">{item.label}</span>
-              {item.href === "/academic/notes" && conductCount > 0 ? <span className="absolute right-1 top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1 text-[10px] font-semibold text-amber-900" aria-label={`${conductCount} action(s) de conduite à faire`}>{conductCount}</span> : null}
+              {item.href === "/academic/notes" ? <ActionBadge count={conductCount} label={conductActionLabel} className="absolute right-1 top-1" /> : null}
             </NavLink>
           )
         })}

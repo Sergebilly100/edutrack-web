@@ -334,6 +334,8 @@ export type TeacherAcademicContext = {
     schoolYearId: string
     schoolYearLabel: string
     isHomeroomTeacher: boolean
+    /** Faux dès que le calcul de la dernière période a commencé (arrêt des notes de fin d'année). */
+    newEvaluationsOpen?: boolean
   }>
   gradingPeriods: Array<{
     id: string
@@ -482,7 +484,7 @@ export const fetchConductDecisionContext = () => api.get<{
 }>("/conduct/decision-classes").then(response => response.data)
 
 export const fetchConductDecisionStudents = (classId: string, gradingPeriodId: string) =>
-  api.get<{ students: Array<{ id: string; fullName: string; finalNote?: number | null }> }>("/conduct/decision-students", {
+  api.get<{ students: Array<{ id: string; fullName: string; matricule?: string | null; finalNote?: number | null }> }>("/conduct/decision-students", {
     params: { class_id: classId, grading_period_id: gradingPeriodId },
   }).then(response => response.data)
 

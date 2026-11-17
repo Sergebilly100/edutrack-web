@@ -2,14 +2,16 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowRight, Loader2 } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { StatusBadge } from "@/shared/components/StatusBadge"
 import { fetchEvaluationsScope, fetchTeacherAcademicContext, markSubjectCompleted, type SubjectPreparation } from "./academic.api"
 import { invalidateAcademicReportScope } from "./academic-report-cache"
+import { currentAcademicPeriodId } from "@/shared/lib/academic-context"
+import { businessToday } from "@/shared/lib/academic-calendar"
 
 const reasonText: Record<SubjectPreparation["reasons"][number], string> = {
   PERIOD_CLOSED: "Classe ou période clôturée",
@@ -25,11 +27,14 @@ export default function TeacherAveragesPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { toast } = useToast()
-  const classId = searchParams.get("classId") ?? ""
-  const periodId = searchParams.get("gradingPeriodId") ?? ""
   const contextQuery = useQuery({ queryKey: ["academic", "teacher-context"], queryFn: fetchTeacherAcademicContext })
-  const selectedClass = contextQuery.data?.classes.find((item) => item.id === classId)
+  const teacherClasses = contextQuery.data?.classes ?? []
+  // Même présélection que l'onglet Évaluations : classe unique, période de saisie en cours.
+  const classId = searchParams.get("classId") || (teacherClasses.length === 1 ? teacherClasses[0]!.id : "")
+  const selectedClass = teacherClasses.find((item) => item.id === classId)
   const periods = (contextQuery.data?.gradingPeriods ?? []).filter((period) => !selectedClass || period.schoolYearId === selectedClass.schoolYearId)
+  const periodId = searchParams.get("gradingPeriodId")
+    || (classId ? currentAcademicPeriodId(periods.filter((period) => period.notesEntryOpen), businessToday()) || periods.find((period) => period.notesEntryOpen)?.id || "" : "")
   const scopeQuery = useQuery({
     queryKey: ["evaluations-scope", classId, periodId],
     queryFn: () => fetchEvaluationsScope(classId, periodId),
@@ -58,8 +63,8 @@ export default function TeacherAveragesPage() {
   return <section className="space-y-4" aria-labelledby="averages-heading">
     <div><h1 id="averages-heading" className="text-2xl font-semibold">Moyennes</h1><p className="text-sm text-muted-foreground">Suivez les notes, calculez puis validez chaque matière.</p></div>
     <div className="grid gap-3 sm:grid-cols-2" data-tour="averages-filters">
-      <div className="space-y-2"><Label htmlFor="average-class">Classe</Label><Select value={classId} onValueChange={(value) => setParam("classId", value)}><SelectTrigger id="average-class" className="min-h-6"><SelectValue placeholder="Choisir une classe" /></SelectTrigger><SelectContent>{(contextQuery.data?.classes ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select></div>
-      <div className="space-y-2"><Label htmlFor="average-period">Période</Label><Select value={periodId} onValueChange={(value) => setParam("gradingPeriodId", value)}><SelectTrigger id="average-period" className="min-h-6"><SelectValue placeholder="Choisir une période" /></SelectTrigger><SelectContent>{periods.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="average-class">Classe</Label><Select value={classId} onValueChange={(value) => setParam("classId", value)}><SelectTrigger id="average-class" className="min-h-6"><SelectValue placeholder="Choisir une classe" /></SelectTrigger><SelectContent>{teacherClasses.map((item) => <SelectItem key={item.id} value={item.id}>{item.name} · {item.levelName}</SelectItem>)}</SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="average-period">Période</Label><Select value={periodId} onValueChange={(value) => setParam("gradingPeriodId", value)}><SelectTrigger id="average-period" className="min-h-6"><SelectValue placeholder="Choisir une période" /></SelectTrigger><SelectContent>{periods.map((item) => <SelectItem key={item.id} value={item.id} disabled={!item.notesEntryOpen && !item.conductReviewOpen && !item.isClosed}>{item.label}{item.notesEntryOpen ? " · en cours" : item.conductReviewOpen ? " · en revue" : item.isClosed ? " · finalisée" : " · à venir"}</SelectItem>)}</SelectContent></Select></div>
     </div>
     {contextQuery.isLoading || scopeQuery.isLoading ? <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des moyennes…</p> : null}
     {contextQuery.isError || scopeQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les moyennes. Vérifiez votre accès à cette classe et à cette période.</AlertDescription></Alert> : null}
@@ -74,7 +79,11 @@ export default function TeacherAveragesPage() {
       const canOpen = subject.calculationStarted
       return <article key={subject.subjectId} data-tour={index === 0 ? "averages-subject" : undefined} className="space-y-3 rounded-lg border bg-card p-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="font-semibold">{subject.subjectName}</h2>
-        <Badge variant={completed ? "success" : "outline"}>{completed ? "Validée" : subject.calculationStarted ? "En calcul" : subject.evaluationCount === 0 ? "Sans évaluation" : subject.missingGrades > 0 ? "Saisie incomplète" : "Prête à calculer"}</Badge>
+        {completed ? <StatusBadge tone="success">Validée</StatusBadge>
+          : subject.calculationStarted ? <StatusBadge tone="info">En calcul</StatusBadge>
+            : subject.evaluationCount === 0 ? <StatusBadge tone="warning">Sans évaluation</StatusBadge>
+              : subject.missingGrades > 0 ? <StatusBadge tone="warning">Saisie incomplète</StatusBadge>
+                : <StatusBadge tone="info">Prête à calculer</StatusBadge>}
         </div>
         <p className="text-sm text-muted-foreground">{subject.evaluationCount} évaluation{subject.evaluationCount > 1 ? "s" : ""} prévue{subject.evaluationCount > 1 ? "s" : ""} · {subject.enteredGrades}/{subject.expectedGrades} notes saisies · {subject.missingGrades} manquante{subject.missingGrades > 1 ? "s" : ""}</p>
         {subject.calculationStarted ? <p className="text-sm">Moyennes disponibles dans le détail du calcul.</p> : null}

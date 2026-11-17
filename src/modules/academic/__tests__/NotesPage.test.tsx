@@ -1,7 +1,7 @@
 import { type ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { MemoryRouter } from "react-router-dom"
+import { MemoryRouter, useLocation } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { listStudents } from "@/modules/students/students.api"
 
@@ -259,5 +259,46 @@ describe("NotesPage", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "Créneau de cours" }))
     expect(screen.queryByRole("option", { name: /Salle jeudi/ })).not.toBeInTheDocument()
     expect(await screen.findByRole("option", { name: /Salle vendredi/ })).toBeInTheDocument()
+  })
+
+  it("garde la classe choisie dans l’URL pour l’onglet Moyennes", async () => {
+    fetchContext.mockResolvedValueOnce({
+      classes: [
+        { id: "c1", name: "6ème A", levelId: "l1", levelName: "6ème", schoolYearId: "y1", schoolYearLabel: "2026-2027" },
+        { id: "c2", name: "5ème B", levelId: "l2", levelName: "5ème", schoolYearId: "y1", schoolYearLabel: "2026-2027" },
+      ],
+      gradingPeriods: [{ id: "p1", schoolYearId: "y1", label: "1er trimestre", startDate: "2026-09-01", endDate: "2026-12-20", notesEntryOpen: true }],
+    })
+    fetchScope.mockResolvedValue({ lessonSlots: [], subjects: [], evaluations: [], completion: [] })
+    function Probe() {
+      return <span data-testid="search">{useLocation().search}</span>
+    }
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <MemoryRouter initialEntries={["/academic/notes?tab=evaluations"]}>
+        <QueryClientProvider client={queryClient}><NotesPage /><Probe /></QueryClientProvider>
+      </MemoryRouter>,
+    )
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() })
+    fireEvent.click(await screen.findByRole("combobox", { name: "Classe enseignée" }))
+    fireEvent.click(await screen.findByRole("option", { name: "5ème B · 5ème" }))
+    await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("classId=c2"))
+  })
+
+  it("présélectionne la classe d’un professeur qui n’en a qu’une", async () => {
+    fetchScope.mockResolvedValue({ lessonSlots: [], subjects: [], evaluations: [], completion: [] })
+    renderAcademicPage("/academic/notes?gradingPeriodId=p1")
+    await waitFor(() => expect(fetchScope).toHaveBeenCalledWith("c1", "p1"))
+  })
+
+  it("masque « Programmer une évaluation » après l’arrêt des notes de fin d’année", async () => {
+    fetchContext.mockResolvedValueOnce({
+      classes: [{ id: "c1", name: "6ème A", levelId: "l1", levelName: "6ème", schoolYearId: "y1", schoolYearLabel: "2026-2027", newEvaluationsOpen: false }],
+      gradingPeriods: [{ id: "p1", schoolYearId: "y1", label: "3e trimestre", startDate: "2027-03-01", endDate: "2027-06-30", notesEntryOpen: true }],
+    })
+    fetchScope.mockResolvedValue({ lessonSlots: [], subjects: [], evaluations: [], completion: [] })
+    renderAcademicPage("/academic/notes?classId=c1&gradingPeriodId=p1")
+    expect(await screen.findByText(/plus aucune nouvelle évaluation cette année/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Programmer une évaluation" })).not.toBeInTheDocument()
   })
 })
