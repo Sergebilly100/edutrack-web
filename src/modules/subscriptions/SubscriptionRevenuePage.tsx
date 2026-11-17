@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Info } from "lucide-react"
 import { AlertBanner, EmptyState, MonthPicker, OfflineGuard, PageLayout, QueryErrorState } from "@/shared/components"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -45,6 +46,7 @@ export default function SubscriptionRevenuePage() {
   const [exportOpen, setExportOpen] = useState(false)
   const [exportFromMonth, setExportFromMonth] = useState(toMonth(new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 2, 1))))
   const [exportToMonth, setExportToMonth] = useState(toMonth(new Date()))
+  const [exportChiefBox, setExportChiefBox] = useState(false)
   const [subscriptionsPage, setSubscriptionsPage] = useState(1)
   const [paymentsPage, setPaymentsPage] = useState(1)
 
@@ -390,6 +392,10 @@ export default function SubscriptionRevenuePage() {
               <MonthPicker value={exportToMonth} onChange={setExportToMonth} months={schoolYear.monthsInYear} />
             </div>
           </div>
+          <div className="flex min-h-12 items-center gap-3">
+            <Checkbox id="revenue-export-chief-box" checked={exportChiefBox} onCheckedChange={(checked) => setExportChiefBox(checked === true)} />
+            <Label htmlFor="revenue-export-chief-box" className="cursor-pointer">Ajouter le visa du chef de l’établissement</Label>
+          </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setExportOpen(false)}>Annuler</Button>
             <Button
@@ -401,6 +407,7 @@ export default function SubscriptionRevenuePage() {
                   exportSubscriptionsRevenue({
                     periodFrom: exportFromMonth,
                     periodTo: exportToMonth,
+                    includeChiefBox: exportChiefBox,
                   })
                 )
               }}

@@ -396,10 +396,13 @@ export const getSubscriptionsRevenueHistory = async (months = 12): Promise<Reven
 export const exportSubscriptionsRevenue = async (input: {
   periodFrom: string
   periodTo: string
+  /** Option d'export « Ajouter le visa du chef de l'établissement » (désactivée par défaut). */
+  includeChiefBox?: boolean
 }): Promise<{ jobId: string }> => {
   const response = await apiClient.post("/subscriptions/revenue/export", {
     periodFrom: input.periodFrom,
     periodTo: input.periodTo,
+    includeChiefBox: input.includeChiefBox === true,
   })
   const payload = (response.data ?? {}) as { jobId?: string | number }
   return { jobId: String(payload.jobId ?? "") }

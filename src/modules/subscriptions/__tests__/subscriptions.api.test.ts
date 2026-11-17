@@ -15,6 +15,7 @@ vi.mock("@/shared/api/client", () => {
 })
 
 import {
+  exportSubscriptionsRevenue,
   getSubscriptionsRevenueStats,
   listSubscriptionCreators,
   listSubscriptionParents,
@@ -25,6 +26,18 @@ import {
 describe("subscriptions.api", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  describe("exportSubscriptionsRevenue", () => {
+    it("n'ajoute le visa du chef de l'établissement que si l'option est cochée", async () => {
+      postMock.mockResolvedValue({ data: { jobId: 7 } })
+
+      await expect(exportSubscriptionsRevenue({ periodFrom: "2026-09", periodTo: "2026-11" })).resolves.toEqual({ jobId: "7" })
+      expect(postMock).toHaveBeenLastCalledWith("/subscriptions/revenue/export", { periodFrom: "2026-09", periodTo: "2026-11", includeChiefBox: false })
+
+      await exportSubscriptionsRevenue({ periodFrom: "2026-09", periodTo: "2026-11", includeChiefBox: true })
+      expect(postMock).toHaveBeenLastCalledWith("/subscriptions/revenue/export", { periodFrom: "2026-09", periodTo: "2026-11", includeChiefBox: true })
+    })
   })
 
   describe("listSubscriptionParents", () => {
