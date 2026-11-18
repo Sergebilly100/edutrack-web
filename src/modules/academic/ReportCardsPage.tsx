@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { FileDown, Loader2, Send, Sparkles } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 
@@ -25,6 +29,7 @@ import {
   fetchConductBulletinAudit,
   fetchReadiness,
   listReportCardClaims,
+  declareSubjectWithoutEvaluation,
   generateReportCards,
   listReportCardClasses,
   listGradingPeriodsForYear,
@@ -40,6 +45,7 @@ import { reportCardsTourSteps } from "@/shared/lib/tour-steps"
 import { PageLayout } from "@/shared/components/PageLayout"
 import { invalidateAcademicReportScope } from "./academic-report-cache"
 import { CLAIM_STAGE_BADGE, claimQueue, claimStage } from "./report-card-claims"
+import { isClassUnderCorrection } from "./period-state"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 
 export default function ReportCardsPage() {
@@ -121,6 +127,17 @@ export default function ReportCardsPage() {
     await invalidateAcademicReportScope(queryClient, classId, periodId)
   }
 
+  const [emptySubject, setEmptySubject] = useState<{ id: string; name: string } | null>(null)
+  const noEvaluationMutation = useMutation({
+    mutationFn: (subjectId: string) => declareSubjectWithoutEvaluation({ classId, subjectId, gradingPeriodId: periodId }),
+    onSuccess: async () => {
+      await invalidate()
+      setEmptySubject(null)
+      toast({ title: "Matière déclarée sans évaluation", description: "Elle n'a pas de moyenne et n'apparaîtra pas sur les bulletins de la classe." })
+    },
+    onError: (error) => toast({ title: "Déclaration impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+  })
+
   const generateMutation = useMutation({
     mutationFn: () => generateReportCards({ class_id: classId, grading_period_id: periodId }),
     onSuccess: async (result) => {
@@ -181,13 +198,19 @@ export default function ReportCardsPage() {
   const allStudentsHaveConduct = readinessForClass !== undefined && readinessForClass.studentsWithFinalConduct >= readinessForClass.headcount && readinessForClass.headcount > 0
   const hasGeneratedCards = cardsQuery.data?.some(card => card.status === "generated") === true
   const classClosed = selectedPeriod?.closedClassIds?.includes(classId) === true
-  const canGenerate = hasPermission("report_cards.publish") && !readOnlyClass && Boolean(selectedYear && selectedYear.status !== "closed") && Boolean(selectedPeriod?.bulletinGenerationAvailable) && (!classClosed || hasGeneratedCards) && allSubjectsCompleted && allStudentsAveraged && allStudentsHaveConduct
+  // Une classe dont une réclamation a rouvert les bulletins peut les régénérer même si la période reste finalisée.
+  const generationAvailable = Boolean(selectedPeriod?.bulletinGenerationAvailable) || isClassUnderCorrection(selectedPeriod, classId)
+  const canGenerate = hasPermission("report_cards.publish") && !readOnlyClass && Boolean(selectedYear && selectedYear.status !== "closed") && generationAvailable && (!classClosed || hasGeneratedCards) && allSubjectsCompleted && allStudentsAveraged && allStudentsHaveConduct
   const preparationLoading = completionQuery.isLoading || readinessQuery.isLoading
   const preparationError = completionQuery.isError || readinessQuery.isError
 
+  // Déclarer une matière « sans évaluation » n'a de sens qu'avant la génération des bulletins de la classe.
+  const canDeclareEmpty = hasPermission("report_cards.publish") && !readOnlyClass && !classClosed && !hasGeneratedCards
+    && Boolean(selectedYear && selectedYear.status === "active") && (cardsQuery.data?.length ?? 0) === 0
+
   const generationBlocker = (): string | null => {
     if (historicalYear) return "Cette année scolaire est clôturée."
-    if (!selectedPeriod?.bulletinGenerationAvailable) return "Sélectionnez une période dont la revue est ouverte pour générer les bulletins."
+    if (!generationAvailable) return "Sélectionnez une période dont la revue est ouverte pour générer les bulletins."
     if (classClosed && !hasGeneratedCards) return "Tous les bulletins sont publiés ou la revue est clôturée."
     if (!allSubjectsCompleted) return "Clôturez et validez les moyennes de chaque matière avant de générer."
     if (!allStudentsAveraged) return "Calculez une moyenne générale pour tous les élèves de la classe."
@@ -272,7 +295,7 @@ export default function ReportCardsPage() {
             <SelectTrigger id="report-cards-period" className="min-h-12"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
             <SelectContent>
               {periods.map((period) => (
-                <SelectItem key={period.id} value={period.id} disabled={!historicalYear && !period.bulletinGenerationAvailable && !period.isClosed && !period.hasGeneratedCards}>{period.label}{period.bulletinGenerationAvailable ? " · en revue" : period.isClosed ? " · finalisée" : historicalYear || period.hasGeneratedCards ? " · historique" : " · à venir"}</SelectItem>
+                <SelectItem key={period.id} value={period.id} disabled={!historicalYear && !period.bulletinGenerationAvailable && !period.isClosed && !period.hasGeneratedCards}>{period.label}{isClassUnderCorrection(period, classId) ? " · en correction" : period.bulletinGenerationAvailable ? " · en revue" : period.isClosed ? " · finalisée" : historicalYear || period.hasGeneratedCards ? " · historique" : " · à venir"}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -358,8 +381,10 @@ export default function ReportCardsPage() {
                             <TableCell>{subject.teacher ? <div><p>{subject.teacher.name}</p>{subject.teacher.matricule ? <p className="text-xs text-muted-foreground">{subject.teacher.matricule}</p> : null}</div> : <span className="text-muted-foreground">Non identifié</span>}</TableCell>
                             <TableCell>
                               <Badge variant="outline" className={subject.status === "completed" ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-800"}>
-                                {subject.status === "completed" ? "Moyennes validées" : subject.calculationStarted ? "Moyennes calculées, révisables" : "Saisie en cours"}
+                                {subject.status === "completed" ? (subject.noEvaluation ? "Sans évaluation" : "Moyennes validées") : subject.calculationStarted ? "Moyennes calculées, révisables" : "Saisie en cours"}
                               </Badge>
+                              {subject.status !== "completed" && subject.evaluationCount === 0 && canDeclareEmpty
+                                ? <Button type="button" variant="outline" className="mt-2 block min-h-10 text-xs" onClick={() => setEmptySubject({ id: subject.subjectId, name: subject.subjectName })}>Déclarer sans évaluation</Button> : null}
                             </TableCell>
                             <TableCell>
                               {(() => {
@@ -483,6 +508,24 @@ export default function ReportCardsPage() {
           </Card>
         </>
       ) : null}
+      <AlertDialog open={Boolean(emptySubject)} onOpenChange={(open) => { if (!open) setEmptySubject(null) }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Déclarer {emptySubject?.name} sans évaluation ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              La matière est validée à vide pour cette classe et cette période : sans moyenne, hors de la moyenne générale
+              et absente des bulletins. Cette déclaration n'est possible que s'il n'existe aucune évaluation.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-12">Annuler</AlertDialogCancel>
+            <AlertDialogAction className="min-h-12" disabled={noEvaluationMutation.isPending}
+              onClick={(event) => { event.preventDefault(); if (emptySubject) noEvaluationMutation.mutate(emptySubject.id) }}>
+              {noEvaluationMutation.isPending ? "Déclaration…" : "Déclarer sans évaluation"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageLayout>
     </>
   )

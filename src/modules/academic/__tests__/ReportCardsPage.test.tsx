@@ -108,7 +108,7 @@ describe("ReportCardsPage", () => {
     renderPage()
     await selectOption(/classe/i, "6ème A")
     expect(await screen.findByText("1/2 conduites finales")).toBeInTheDocument()
-    expect(screen.getByText("Arrêtez la note finale de conduite de chaque élève confirmé.")).toBeInTheDocument()
+    expect(screen.getByText("Arrêtez la note finale de conduite de chaque élève inscrit.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /générer les bulletins/i })).toBeDisabled()
   })
 

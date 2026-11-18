@@ -337,6 +337,8 @@ export type SubjectPreparation = {
   subjectName: string
   status: "in_progress" | "completed"
   calculationStarted: boolean
+  /** Matière déclarée « sans évaluation » : validée à vide, sans moyenne. */
+  noEvaluation: boolean
   correctionStatus: string | null
   evaluationCount: number
   expectedGrades: number
@@ -377,6 +379,7 @@ export type TeacherAcademicContext = {
     bulletinGenerationAvailable: boolean
     isClosed: boolean
     closedClassIds: string[]
+    correctionClassIds: string[]
     hasGeneratedCards: boolean
   }>
 }
@@ -398,6 +401,7 @@ export type GradingPeriod = {
   bulletinGenerationAvailable: boolean
   isClosed: boolean
   closedClassIds: string[]
+  correctionClassIds: string[]
   hasGeneratedCards: boolean
 }
 
@@ -661,8 +665,21 @@ export type CompletionSubject = {
   status: "in_progress" | "completed"
   completedAt: string | null
   calculationStarted: boolean
+  noEvaluation: boolean
+  /** Évaluations et bonus / malus de la matière sur la période. */
+  evaluationCount: number
   teacher: { id: string; name: string; matricule: string | null } | null
 }
+
+export type NoEvaluationInput = { classId: string; subjectId: string; gradingPeriodId: string }
+
+/** Le professeur déclare sa matière « sans évaluation » sur la période. */
+export const declareTeacherSubjectWithoutEvaluation = (input: NoEvaluationInput) =>
+  api.post<{ completion: { id: string } }>("/academic/teacher/subjects/no-evaluation", input).then((response) => response.data.completion)
+
+/** La direction déclare la matière « sans évaluation », sans attendre le professeur. */
+export const declareSubjectWithoutEvaluation = (input: NoEvaluationInput) =>
+  api.post<{ completion: { subjectId: string } }>("/report-cards/subjects/no-evaluation", input).then((response) => response.data.completion)
 
 export const fetchClassCompletion = (classId: string, gradingPeriodId: string) =>
   api

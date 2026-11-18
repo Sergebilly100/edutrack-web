@@ -362,6 +362,17 @@ export const reportCardsAide: AidePage = {
       ],
     },
     {
+      id: "matiere-sans-evaluation",
+      titre: "Que faire si un professeur n'a aucune évaluation ?",
+      etapes: [
+        "Dans « Préparation de la classe », repérez la matière bloquée : état « Saisie en cours ».",
+        "Cliquez sur « Déclarer sans évaluation » sur sa ligne, puis confirmez.",
+        "La matière est validée à vide : sans moyenne, hors moyenne générale, absente des bulletins.",
+      ],
+      requires: ["report_cards.publish"],
+      reserve: "Réservé aux personnes qui publient les bulletins",
+    },
+    {
       id: "corriger-note",
       titre: "Comment corriger une erreur après la génération ?",
       etapes: [

@@ -231,6 +231,16 @@ export const teacherNotesAide: AidePage = {
       ],
     },
     {
+      id: "matiere-sans-evaluation",
+      titre: "Que faire si je n'ai aucune évaluation sur la période ?",
+      etapes: [
+        "Ouvrez l'onglet « Moyennes » et choisissez la classe et la période.",
+        "Sur la matière sans évaluation, touchez « Déclarer sans évaluation ».",
+        "Confirmez : la matière est validée à vide, sans moyenne ni ligne de bulletin.",
+        "La direction n'attend plus cette matière pour générer les bulletins de la classe.",
+      ],
+    },
+    {
       id: "correction-demandee",
       titre: "Que faire quand la direction demande une correction ?",
       etapes: [

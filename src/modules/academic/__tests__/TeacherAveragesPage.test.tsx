@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const fetchScope = vi.fn()
 const markSubjectCompleted = vi.fn()
+const declareEmpty = vi.fn()
 vi.mock("@/modules/academic/academic.api", async () => {
   const actual = await vi.importActual<typeof import("@/modules/academic/academic.api")>("@/modules/academic/academic.api")
   return {
@@ -12,12 +13,13 @@ vi.mock("@/modules/academic/academic.api", async () => {
     fetchTeacherAcademicContext: vi.fn().mockResolvedValue({ classes: [{ id: "c1", name: "6ème A", schoolYearId: "y1" }], gradingPeriods: [{ id: "p1", schoolYearId: "y1", label: "T1" }] }),
     fetchEvaluationsScope: (...args: unknown[]) => fetchScope(...args),
     markSubjectCompleted: (...args: unknown[]) => markSubjectCompleted(...args),
+    declareTeacherSubjectWithoutEvaluation: (...args: unknown[]) => declareEmpty(...args),
   }
 })
 import TeacherAveragesPage from "@/modules/academic/TeacherAveragesPage"
 
 const state = (overrides: Record<string, unknown> = {}) => ({
-  subjectId: "s1", subjectName: "Mathématiques", status: "in_progress", calculationStarted: false, correctionStatus: null,
+  subjectId: "s1", subjectName: "Mathématiques", status: "in_progress", calculationStarted: false, noEvaluation: false, correctionStatus: null,
   evaluationCount: 1, expectedGrades: 2, enteredGrades: 2, missingGrades: 0, reasons: [], canStartCalculation: true, canRecalculate: false, canFinalize: false,
   ...overrides,
 })
@@ -30,7 +32,7 @@ function renderPage() {
 }
 
 describe("TeacherAveragesPage", () => {
-  beforeEach(() => { fetchScope.mockReset(); markSubjectCompleted.mockReset(); markSubjectCompleted.mockResolvedValue({ completion: { status: "in_progress" } }) })
+  beforeEach(() => { fetchScope.mockReset(); markSubjectCompleted.mockReset(); declareEmpty.mockReset(); declareEmpty.mockResolvedValue({ id: "c" }); markSubjectCompleted.mockResolvedValue({ completion: { status: "in_progress" } }) })
 
   it("explique les notes manquantes et bloque le démarrage", async () => {
     fetchScope.mockResolvedValue(scope([state({ enteredGrades: 1, missingGrades: 1, reasons: ["GRADES_INCOMPLETE"], canStartCalculation: false })]))
@@ -54,5 +56,26 @@ describe("TeacherAveragesPage", () => {
     expect(await screen.findByText(/Cette classe et cette période sont clôturées/)).toBeInTheDocument()
     expect(screen.getByText("Réclamation : votre réponse est envoyée à la direction")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Consulter/ })).toHaveAttribute("href", "/academic/calculation?classId=c1&gradingPeriodId=p1&subjectId=s1")
+  })
+
+  it("permet de déclarer une matière sans évaluation après confirmation", async () => {
+    fetchScope.mockResolvedValue(scope([state({ evaluationCount: 0, expectedGrades: 0, enteredGrades: 0, reasons: ["NO_EVALUATIONS"], canStartCalculation: false })]))
+    renderPage()
+    fireEvent.click(await screen.findByRole("button", { name: "Déclarer sans évaluation" }))
+    const dialog = await screen.findByRole("alertdialog", { name: "Déclarer Mathématiques sans évaluation ?" })
+    expect(dialog).toHaveTextContent("absente des bulletins")
+    fireEvent.click(screen.getAllByRole("button", { name: "Déclarer sans évaluation" }).at(-1)!)
+    await waitFor(() => expect(declareEmpty).toHaveBeenCalledWith({ classId: "c1", subjectId: "s1", gradingPeriodId: "p1" }))
+  })
+
+  it("ne propose pas la déclaration quand des évaluations existent ou que la matière est validée", async () => {
+    fetchScope.mockResolvedValue(scope([
+      state({ subjectId: "s1", reasons: ["GRADES_INCOMPLETE"], canStartCalculation: false }),
+      state({ subjectId: "s2", subjectName: "Anglais", evaluationCount: 0, status: "completed", calculationStarted: true, noEvaluation: true, reasons: ["SUBJECT_COMPLETED", "NO_EVALUATIONS"], canStartCalculation: false }),
+    ]))
+    renderPage()
+    expect(await screen.findByText("Sans évaluation")).toBeInTheDocument()
+    expect(screen.getByText(/n'apparaît pas sur les bulletins/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Déclarer sans évaluation" })).not.toBeInTheDocument()
   })
 })

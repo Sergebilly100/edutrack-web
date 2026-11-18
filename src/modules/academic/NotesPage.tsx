@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, CalendarClock, CalendarPlus, Loader2, Lock } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
@@ -31,6 +31,7 @@ import { EvaluationGradesDialog, evaluationContextLabel } from "./components/Eva
 import { SpontaneousNotesPanel } from "./components/SpontaneousNotesPanel"
 import { gradeEntryCounts, isGradeEntryOpen } from "./grade-entry.logic"
 import { teacherClaimStatusLabel } from "./report-card-claims"
+import { isClassClosedInPeriod, isClassUnderCorrection, periodStateLabel } from "./period-state"
 import { cn } from "@/lib/utils"
 
 const isForbidden = (error: unknown) => typeof error === "object" && error !== null && "status" in error && error.status === 403
@@ -68,18 +69,15 @@ export default function NotesPage() {
   const classId = searchParams.get("classId") || (teacherClasses.length === 1 ? teacherClasses[0]!.id : "")
   const selectedClass = teacherClasses.find((item) => item.id === classId)
   const newEvaluationsClosed = selectedClass?.newEvaluationsOpen === false
-  const periods = useMemo(
-    () => (contextQuery.data?.gradingPeriods ?? []).filter(
-      (period) => !selectedClass || period.schoolYearId === selectedClass.schoolYearId,
-    ),
-    [contextQuery.data?.gradingPeriods, selectedClass],
+  const periods = (contextQuery.data?.gradingPeriods ?? []).filter(
+    (period) => !selectedClass || period.schoolYearId === selectedClass.schoolYearId,
   )
   const today = businessToday()
   const gradingPeriodId = selectedPeriodId
     || currentAcademicPeriodId(periods.filter((period) => period.notesEntryOpen), today)
     || periods.find((period) => period.notesEntryOpen)?.id || ""
   const activePeriod = periods.find((period) => period.id === gradingPeriodId)
-  const isPeriodClosedFromContext = Boolean(activePeriod?.isCompleted || activePeriod?.closedClassIds?.includes(classId))
+  const isPeriodClosedFromContext = isClassClosedInPeriod(activePeriod, classId)
 
   const scopeEnabled = Boolean(classId) && Boolean(gradingPeriodId)
   const scopeQuery = useQuery({
@@ -191,7 +189,7 @@ export default function NotesPage() {
             {selectedClass && gradingPeriodId ? (
               <StatusBadge tone={isPeriodReadOnly ? "neutral" : "info"} icon={isPeriodReadOnly ? Lock : undefined}>
                 {selectedClass.name} · {activePeriod?.label}
-                {isPeriodReadOnly ? " · lecture seule" : " · en cours"}
+                {isPeriodReadOnly ? " · lecture seule" : isClassUnderCorrection(activePeriod, classId) ? " · en correction" : " · en cours"}
               </StatusBadge>
             ) : null}
           </div>
@@ -236,13 +234,7 @@ export default function NotesPage() {
                   {periods.map((period) => (
                     <SelectItem key={period.id} value={period.id} disabled={!period.notesEntryOpen && !period.conductReviewOpen && !period.isClosed}>
                       {period.label}
-                      {period.notesEntryOpen
-                        ? " · en cours"
-                        : period.conductReviewOpen
-                          ? " · en revue"
-                          : period.isClosed
-                            ? " · finalisée"
-                            : " · à venir"}
+                      {periodStateLabel(period, classId)}
                     </SelectItem>
                   ))}
                 </SelectContent>
