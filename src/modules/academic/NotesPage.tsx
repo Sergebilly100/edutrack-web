@@ -28,6 +28,7 @@ import {
 } from "./academic.api"
 import { invalidateAcademicReportScope } from "./academic-report-cache"
 import { EvaluationGradesDialog, evaluationContextLabel } from "./components/EvaluationGradesDialog"
+import { SpontaneousNotesPanel } from "./components/SpontaneousNotesPanel"
 import { gradeEntryCounts, isGradeEntryOpen } from "./grade-entry.logic"
 import { cn } from "@/lib/utils"
 
@@ -130,6 +131,7 @@ export default function NotesPage() {
   })
 
   const scheduledEvaluations = scopeQuery.data?.evaluations.filter((item) => item.type === "scheduled") ?? []
+  const adjustments = scopeQuery.data?.adjustments ?? []
   const completionBySubject = new Map((scopeQuery.data?.completion ?? []).map((item) => [item.subjectId, item]))
   const correctionBySubject = new Map((scopeQuery.data?.correctionStatuses ?? []).map((item) => [item.subjectId, item.status]))
   const isSubjectClosed = (subjectId: string | null | undefined) =>
@@ -336,6 +338,7 @@ export default function NotesPage() {
                     <EvaluationGradeEditor
                       key={evaluation.id}
                       evaluation={evaluation}
+                      adjustmentCount={adjustments.filter((item) => item.evaluationId === evaluation.id).length}
                       students={studentsQuery.data?.data ?? []}
                       readOnly={isSubjectClosed(evaluation.subjectId)}
                       onOpen={() => setSelectedEvaluationId(evaluation.id)}
@@ -344,6 +347,16 @@ export default function NotesPage() {
                 )}
               </div>
             </section>
+
+            <SpontaneousNotesPanel
+              classId={classId}
+              gradingPeriodId={gradingPeriodId}
+              evaluations={scopeQuery.data?.evaluations ?? []}
+              adjustments={adjustments}
+              subjects={scopeQuery.data?.subjects ?? []}
+              students={studentsQuery.data?.data ?? []}
+              isSubjectClosed={isSubjectClosed}
+            />
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/50 p-4">
               <p className="text-sm text-muted-foreground">Pour calculer ou valider les moyennes, consultez l’état de la matière dans l'onglet Moyennes.</p>
@@ -502,6 +515,7 @@ export default function NotesPage() {
 
         <EvaluationGradesDialog
           evaluation={selectedEvaluation}
+          adjustments={adjustments}
           classId={classId}
           gradingPeriodId={gradingPeriodId}
           students={studentsQuery.data?.data ?? []}
@@ -517,7 +531,7 @@ export default function NotesPage() {
   );
 }
 
-function EvaluationGradeEditor({ evaluation, students, readOnly, onOpen }: { evaluation: EvaluationWithGrades; students: StudentItem[]; readOnly: boolean; onOpen: () => void }) {
+function EvaluationGradeEditor({ evaluation, adjustmentCount, students, readOnly, onOpen }: { evaluation: EvaluationWithGrades; adjustmentCount: number; students: StudentItem[]; readOnly: boolean; onOpen: () => void }) {
   const graded = new Set(evaluation.grades.map((grade) => grade.studentId))
   const counts = gradeEntryCounts(students.map((student) => student.id), new Map(evaluation.grades.map((grade) => [grade.studentId, String(grade.score)])), {})
   const complete = counts.total > 0 && counts.missing === 0
@@ -529,6 +543,11 @@ function EvaluationGradeEditor({ evaluation, students, readOnly, onOpen }: { eva
       <span className="min-w-0">
         <span className="block truncate font-semibold">{evaluation.label}</span>
         <span className="mt-1 block truncate text-xs text-muted-foreground">{evaluationContextLabel(evaluation)}</span>
+        {adjustmentCount > 0 ? (
+          <span className="mt-1 block text-xs font-medium text-blue-800 dark:text-blue-200">
+            {adjustmentCount} bonus / malus rattaché{adjustmentCount > 1 ? "s" : ""}
+          </span>
+        ) : null}
       </span>
       <span className="shrink-0">
         {readOnly ? <StatusBadge tone="neutral" icon={Lock}>Saisie clôturée</StatusBadge>

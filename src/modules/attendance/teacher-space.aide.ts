@@ -135,15 +135,17 @@ export const teacherAppAide: AidePage = {
       titre: "Comment donner une note spontanée à un élève ?",
       etapes: [
         "Une fois votre présence validée, cliquez sur « Note spontanée » sur la carte.",
-        "Choisissez l'élève.",
-        "Ajoutez ou retirez des points avec les boutons ou le champ « Points ».",
-        "Saisissez le justificatif, qui est obligatoire, puis cliquez sur « Enregistrer ».",
+        "Choisissez l'élève dans la liste : la recherche accepte le nom ou le matricule.",
+        "« Note sur 20 » compte comme un devoir ; « Bonus / malus » modifie la note d'un devoir.",
+        "Pour un bonus / malus, choisissez « Prochain devoir » ou « Un devoir passé ».",
+        "Touchez un justificatif proposé ou écrivez le vôtre, puis enregistrez.",
+        "Le panneau reste ouvert : notez l'élève suivant ou fermez-le.",
       ],
     },
   ],
   bonASavoir: [
     "Sans scan de fin, votre présence passe en validation manuelle par la direction.",
-    "La note spontanée reste possible jusqu'à 24 heures après la fin du cours.",
+    "La note spontanée reste possible jusqu'à 24 heures après la fin du cours ; un bonus / malus ne fait jamais dépasser 0 ni 20.",
     "« Poursuivre le pointage » reprend un pointage commencé si vous avez fermé la fenêtre.",
     "Un cours sans pointage apparaît « Non pointé » : prévenez la direction.",
   ],
@@ -218,6 +220,17 @@ export const teacherNotesAide: AidePage = {
       ],
     },
     {
+      id: "bonus-en-attente",
+      titre: "Que faire d'un bonus / malus en attente ?",
+      etapes: [
+        "Un bonus / malus « Prochain devoir » attend tant qu'aucun devoir n'est programmé.",
+        "Il se rattache seul au prochain devoir que vous programmez dans la matière.",
+        "Sinon, dans « Notes spontanées », touchez « Rattacher à un devoir » et choisissez le devoir.",
+        "Touchez « Annuler » pour le retirer : la moyenne de l'élève est recalculée.",
+        "Tant qu'un bonus / malus attend, le calcul des moyennes de la matière reste bloqué.",
+      ],
+    },
+    {
       id: "avis-conduite",
       titre: "Comment saisir les avis de conduite ?",
       etapes: [
@@ -234,7 +247,7 @@ export const teacherNotesAide: AidePage = {
     "Le coefficient d'une évaluation pondère cette évaluation, sans changer celui de la matière.",
     "Après validation, les moyennes d'une matière ne se modifient plus : seule une correction approuvée par la direction les rouvre.",
     "Une classe et une période clôturées restent consultables, mais plus modifiables.",
-    "Une note spontanée donnée en cours compte dans la moyenne : retrouvez-la dans le détail de l'élève.",
+    "Une note spontanée sur 20 compte comme un devoir ; un bonus / malus compte sur la note de son devoir. Retrouvez-les dans le détail de l'élève.",
   ],
 }
 

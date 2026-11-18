@@ -6,7 +6,7 @@ import { teacherScheduleApi, type ScheduleSlot } from "@/modules/attendance/atte
 import CourseCard from "@/modules/attendance/components/CourseCard"
 import DayPicker, { startOfWeekMonday, toDateKey } from "@/modules/attendance/components/DayPicker"
 import TeacherCheckInFlow from "@/modules/attendance/components/TeacherCheckInFlow"
-import { SpontaneousGradeDialog } from "@/modules/academic/components/SpontaneousGradeDialog"
+import { SpontaneousGradeSheet } from "@/modules/academic/components/SpontaneousGradeSheet"
 import { fetchTeacherAcademicContext } from "@/modules/academic/academic.api"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -347,7 +347,7 @@ export default function TeacherSchedulePage() {
           onClose={() => { setActiveSlot(null); setEditingRollCall(false) }}
         />
       ) : null}
-      <SpontaneousGradeDialog
+      <SpontaneousGradeSheet
         open={Boolean(spontaneousGradeSlot)}
         slot={spontaneousGradeSlot}
         attendance={spontaneousGradeSlot ? attendanceBySchedule.get(spontaneousGradeSlot.id) : undefined}

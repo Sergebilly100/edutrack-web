@@ -270,8 +270,23 @@ export type ParentGradeEvaluation = {
   coefficient: number
   score: number
   maxScore: number
-  /** Justificatif du professeur : fourni uniquement pour une note spontanée. */
+  /** Justificatif du professeur : fourni uniquement pour une note spontanée sur 20. */
   reason?: string
+  /** Note retenue quand des bonus / malus s'appliquent à ce devoir. */
+  retainedScore?: number
+}
+
+/**
+ * Bonus / malus donné en cours : `applied` sur la note du devoir `evaluationId`, `pending` en attente
+ * du prochain devoir, `average` ancienne note spontanée ajoutée à la moyenne.
+ */
+export type ParentGradeAdjustment = {
+  id: string
+  date: string
+  points: number
+  reason: string
+  status: "applied" | "pending" | "average"
+  evaluationId: string | null
 }
 
 export type ParentGradeSubject = {
@@ -279,6 +294,7 @@ export type ParentGradeSubject = {
   name: string
   average: number | null
   evaluations: ParentGradeEvaluation[]
+  adjustments: ParentGradeAdjustment[]
 }
 
 export type ParentGradesResponse = {
@@ -311,7 +327,16 @@ const ParentGradesResponseSchema = z.object({
       score: z.number(),
       maxScore: z.number(),
       reason: z.string().optional(),
+      retainedScore: z.number().optional(),
     })),
+    adjustments: z.array(z.object({
+      id: z.string().uuid(),
+      date: z.string(),
+      points: z.number(),
+      reason: z.string(),
+      status: z.enum(["applied", "pending", "average"]),
+      evaluationId: z.string().uuid().nullable(),
+    })).default([]),
   })),
   conductGrade: z.number().nullable(),
   resultsInRevision: z.boolean(),

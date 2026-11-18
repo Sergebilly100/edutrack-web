@@ -41,27 +41,26 @@ const gradeResponse = (periodId: string, withSubject = true, inRevision = false)
         coefficient: 2,
         score: 8.5,
         maxScore: 10,
+        retainedScore: 9.5,
         comment: "Appréciation privée",
       },
       {
         id: "evaluation-spontaneous",
-        label: "Note spontanée -1",
+        label: "Note spontanée",
         date: "2026-10-17",
         type: "spontaneous",
         coefficient: 1,
-        score: -1,
+        score: 15,
         maxScore: 20,
-        reason: "Bavardages répétés",
+        reason: "Exposé réussi",
       },
-      {
-        id: "evaluation-bonus",
-        label: "Note spontanée +2",
-        date: "2026-10-18",
-        type: "spontaneous",
-        coefficient: 1,
-        score: 2,
-        maxScore: 20,
-      },
+    ],
+    // Bonus / malus (nov. 2026) : sur la note d'un devoir, en attente du prochain, ou anciens (sur la moyenne).
+    adjustments: [
+      { id: "adjustment-malus", date: "2026-10-17", points: -1, reason: "Bavardages répétés", status: "applied", evaluationId: "evaluation-test" },
+      { id: "adjustment-bonus", date: "2026-10-18", points: 2, reason: "Participation", status: "applied", evaluationId: "evaluation-test" },
+      { id: "adjustment-pending", date: "2026-10-20", points: 1, reason: "Bonne réponse", status: "pending", evaluationId: null },
+      { id: "adjustment-legacy", date: "2026-09-20", points: 0.5, reason: "Ancienne note", status: "average", evaluationId: null },
     ],
   }] : [],
 })
@@ -120,25 +119,31 @@ describe("ParentGradesPage", () => {
       fireEvent.click(subjectTrigger)
       expect(subjectTrigger).toHaveAttribute("aria-expanded", "true")
       expect(await screen.findByText("Composition écrite avec un libellé volontairement long")).toBeInTheDocument()
-      expect(screen.getByText("8,5 / 10")).toBeInTheDocument()
+      // 8,5/10 + 2 − 1 : la note retenue est affichée, la note du devoir reste lisible.
+      expect(screen.getByText("9,5 / 10")).toBeInTheDocument()
+      expect(screen.getByText("Note du devoir : 8,5 / 10")).toBeInTheDocument()
       expect(screen.getByText((_, element) =>
         element?.tagName === "P" && (element.textContent?.includes("Coefficient 2") ?? false)
       )).toBeInTheDocument()
-      // Note spontanée : des points en plus (vert) ou en moins (rouge), sans barème ni coefficient.
-      const malus = screen.getByTestId("parent-points-evaluation-spontaneous")
-      expect(malus).toHaveTextContent("Points retirés")
-      expect(malus).toHaveTextContent("Motif : Bavardages répétés")
+      // Bonus / malus : des points en plus (vert) ou en moins (rouge), avec le motif du professeur.
+      const malus = screen.getByTestId("parent-points-adjustment-malus")
+      expect(malus).toHaveTextContent("Bavardages répétés")
       expect(within(malus).getByText("\u22121 pt")).toHaveClass("text-red-600")
-      const bonus = screen.getByTestId("parent-points-evaluation-bonus")
-      expect(bonus).toHaveTextContent("Points ajoutés")
-      expect(bonus).not.toHaveTextContent("Motif")
+      const bonus = screen.getByTestId("parent-points-adjustment-bonus")
+      expect(bonus).toHaveTextContent("Participation")
       expect(within(bonus).getByText("+2 pts")).toHaveClass("text-emerald-600")
       for (const row of [malus, bonus]) {
         expect(row).not.toHaveTextContent("/ 20")
         expect(row).not.toHaveTextContent("Coefficient")
       }
-      expect(screen.getByText("Total : +1 pt")).toBeInTheDocument()
-      expect(screen.getByText("1 évaluation · 2 notes spontanées · moyenne validée")).toBeInTheDocument()
+      expect(screen.getByText("Points donnés en cours : ils compteront sur la note du prochain devoir.")).toBeInTheDocument()
+      expect(screen.getByTestId("parent-points-adjustment-pending")).toHaveTextContent("Bonne réponse")
+      expect(screen.getByTestId("parent-points-adjustment-legacy")).toHaveTextContent("Ancienne note")
+      // Note spontanée sur 20 : une note avec son coefficient et son motif.
+      expect(screen.getByText("Note donnée en cours")).toBeInTheDocument()
+      expect(screen.getByText("15 / 20")).toBeInTheDocument()
+      expect(screen.getByText("Exposé réussi")).toBeInTheDocument()
+      expect(screen.getByText("1 évaluation · 1 note spontanée · 4 bonus / malus · moyenne validée")).toBeInTheDocument()
       expect(screen.queryByText("Appréciation privée")).not.toBeInTheDocument()
       expect(screen.queryByText("Commentaire réservé à l’équipe")).not.toBeInTheDocument()
       expect(screen.queryByText("Rang 2")).not.toBeInTheDocument()
@@ -169,6 +174,7 @@ describe("ParentGradesPage", () => {
               score: 13.5,
               maxScore: 20,
             }],
+            adjustments: [],
           },
         ],
       }

@@ -58,7 +58,12 @@ import {
   fetchTeacherAcademicContext,
   markSubjectCompleted,
   type EvaluationWithGrades,
+  type GradeAdjustment,
 } from "./academic.api";
+import { adjustmentStatus, studentPointsOn } from "./spontaneous-grade.logic";
+import { describePointsAdjustment, retainedScore, sumPoints } from "@/shared/lib/grade-points";
+import { statusToneText } from "@/shared/utils/status-tone";
+import { cn } from "@/lib/utils";
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator";
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 
@@ -115,6 +120,10 @@ export default function CalculationPage() {
     [scopeQuery.data?.evaluations, subjectId],
   );
   const students = studentsQuery.data?.data ?? [];
+  const adjustments = useMemo(
+    () => (scopeQuery.data?.adjustments ?? []).filter((item) => item.subjectId === subjectId),
+    [scopeQuery.data?.adjustments, subjectId],
+  );
   const scheduledEvaluations = [...evaluations]
     .filter((evaluation) => evaluation.type === "scheduled")
     .sort((left, right) => (left.evaluationDate ?? "").localeCompare(right.evaluationDate ?? ""));
@@ -183,7 +192,7 @@ export default function CalculationPage() {
     return (
       <EmptyState
         title="Saisie encore ouverte"
-        description={preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.missingGrades > 0 ? `${preparation.missingGrades} note(s) manquante(s) avant le calcul.` : "Démarrez le calcul de cette matière depuis Moyennes."}
+        description={preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.missingGrades > 0 ? `${preparation.missingGrades} note(s) manquante(s) avant le calcul.` : preparation.reasons.includes("ADJUSTMENTS_PENDING") ? `${preparation.pendingAdjustments ?? 0} bonus / malus en attente d’un devoir : rattachez-les ou annulez-les depuis Évaluations.` : "Démarrez le calcul de cette matière depuis Moyennes."}
         action={{
           label: "Retour aux moyennes",
           onClick: () => navigate(averagesUrl),
@@ -289,7 +298,7 @@ export default function CalculationPage() {
                       </TableCell>
                       <TableCell className="tabular-nums">
                         {/* Le relevé : chaque note dans l'ordre des évaluations, pour contrôler avant de valider. */}
-                        {studentScores(scheduledEvaluations, student.id)}
+                        {studentScores(scheduledEvaluations, student.id, adjustments)}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
@@ -383,7 +392,7 @@ export default function CalculationPage() {
             </Button>
             {!preparation.canFinalize ? (
               <p className="text-center text-xs text-muted-foreground">
-                {preparation.missingGrades > 0 ? `${preparation.missingGrades} note(s) manquante(s) avant la validation.` : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : "La validation est indisponible pour cette matière."}
+                {preparation.missingGrades > 0 ? `${preparation.missingGrades} note(s) manquante(s) avant la validation.` : preparation.reasons.includes("ADJUSTMENTS_PENDING") ? `${preparation.pendingAdjustments ?? 0} bonus / malus en attente d’un devoir : rattachez-les ou annulez-les depuis Évaluations.` : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : "La validation est indisponible pour cette matière."}
               </p>
             ) : null}
             <p className="text-center text-xs text-muted-foreground">
@@ -414,6 +423,7 @@ export default function CalculationPage() {
         <StudentNotesDialog
           student={detailsStudent}
           evaluations={evaluations}
+          adjustments={adjustments}
           onOpenChange={(open) => !open && setDetailsStudentId(null)}
         />
       </div>
@@ -423,11 +433,16 @@ export default function CalculationPage() {
 
 const formatScore = (score: number) => score.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
 
-function studentScores(evaluations: EvaluationWithGrades[], studentId: string) {
+/** Relevé d'un élève : note retenue de chaque devoir ; « 14 (12 +2) » quand un bonus / malus s'y applique. */
+function studentScores(evaluations: EvaluationWithGrades[], studentId: string, adjustments: GradeAdjustment[]) {
   if (evaluations.length === 0) return "-"
   return evaluations.map((evaluation) => {
     const grade = evaluation.grades.find((item) => item.studentId === studentId)
-    return grade ? formatScore(grade.score) : "-"
+    if (!grade) return "-"
+    const points = studentPointsOn(adjustments, evaluation.id, studentId)
+    if (points.length === 0) return formatScore(grade.score)
+    const total = sumPoints(points)
+    return `${formatScore(retainedScore(grade.score, grade.maxScore, points))} (${formatScore(grade.score)} ${total >= 0 ? "+" : "−"}${formatScore(Math.abs(total))})`
   }).join(" · ")
 }
 
@@ -441,36 +456,63 @@ function StudentName({ student }: { student: StudentItem }) {
 function StudentNotesDialog({
   student,
   evaluations,
+  adjustments,
   onOpenChange,
 }: {
   student: StudentItem | null;
   evaluations: EvaluationWithGrades[];
+  adjustments: GradeAdjustment[];
   onOpenChange: (open: boolean) => void;
 }) {
+  const studentAdjustments = adjustments.filter((item) => item.studentId === student?.id);
+  const labelOf = new Map(evaluations.map((evaluation) => [evaluation.id, evaluation.label]));
   const scheduled = evaluations
     .filter((evaluation) => evaluation.type === "scheduled")
     .flatMap((evaluation) =>
       evaluation.grades
         .filter((grade) => grade.studentId === student?.id)
-        .map((grade) => ({
-          label: evaluation.label,
-          coefficient: evaluation.coefficient,
-          ...grade,
-        })),
+        .map((grade) => {
+          const points = studentAdjustments.filter((item) => item.evaluationId === evaluation.id).map((item) => item.points);
+          return {
+            key: evaluation.id,
+            label: evaluation.label,
+            coefficient: evaluation.coefficient,
+            value: `${formatScore(grade.score)}/${grade.maxScore}`,
+            retained: points.length > 0 ? `${formatScore(retainedScore(grade.score, grade.maxScore, points))}/${grade.maxScore} retenu` : null,
+            comment: null,
+            tone: "neutral" as const,
+          };
+        }),
     );
-  const spontaneous = evaluations
+  const spontaneousScores = evaluations
     .filter((evaluation) => evaluation.type === "spontaneous")
     .flatMap((evaluation) =>
       evaluation.grades
         .filter((grade) => grade.studentId === student?.id)
         .map((grade) => ({
-          label: evaluation.label,
-          ...grade,
-          score: evaluation.label.startsWith("Note spontanée -")
-            ? -grade.score
-            : grade.score,
+          key: evaluation.id,
+          label: `Note sur 20 du ${evaluation.evaluationDate ? new Intl.DateTimeFormat("fr-FR").format(new Date(`${evaluation.evaluationDate}T00:00:00`)) : "cours"}`,
+          coefficient: evaluation.coefficient,
+          value: `${formatScore(grade.score)}/${grade.maxScore}`,
+          retained: null,
+          comment: grade.comment,
+          tone: "neutral" as const,
         })),
     );
+  const bonuses = studentAdjustments.map((adjustment) => {
+    const status = adjustmentStatus(adjustment);
+    const points = describePointsAdjustment(adjustment.points);
+    return {
+      key: adjustment.id,
+      label: status === "applied" ? `Sur « ${labelOf.get(adjustment.evaluationId ?? "") ?? "devoir"} »`
+        : status === "pending" ? "En attente du prochain devoir" : "Ancienne note, comptée sur la moyenne",
+      coefficient: undefined,
+      value: points.text,
+      retained: null,
+      comment: adjustment.reason,
+      tone: points.tone,
+    };
+  });
   return (
     <Dialog open={Boolean(student)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-lg p-0 sm:w-full gap-0">
@@ -480,23 +522,17 @@ function StudentNotesDialog({
             {student ? `${formatPersonName({ lastName: student.lastName, firstName: student.firstName })}` : "l’élève"}
           </DialogTitle>
           <DialogDescription>
-            Détail des évaluations retenues pour la moyenne.
+            Détail des notes retenues pour la moyenne.
           </DialogDescription>
         </DialogHeader>
-        <div className={spontaneous.length > 0 ? "grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-6" : "px-5 py-5 sm:px-6"}>
-          <NotesList
-            title="Évaluations"
-            items={scheduled}
-            empty="Aucune note d’évaluation."
-          />
+        <div className="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-6">
+          <NotesList title="Devoirs" items={scheduled} empty="Aucune note de devoir." />
           {/* Les notes spontanées n'apparaissent que si l'élève en a reçu. */}
-          {spontaneous.length > 0 ? (
-            <NotesList
-              title="Notes spontanées"
-              items={spontaneous}
-              empty="Aucune note spontanée."
-              spontaneous
-            />
+          {spontaneousScores.length > 0 || bonuses.length > 0 ? (
+            <div className="space-y-5">
+              {spontaneousScores.length > 0 ? <NotesList title="Notes spontanées sur 20" items={spontaneousScores} empty="" /> : null}
+              {bonuses.length > 0 ? <NotesList title="Bonus / malus" items={bonuses} empty="" /> : null}
+            </div>
           ) : null}
         </div>
       </DialogContent>
@@ -508,18 +544,18 @@ function NotesList({
   title,
   items,
   empty,
-  spontaneous = false,
 }: {
   title: string;
   items: Array<{
+    key: string;
     label: string;
-    score: number;
-    maxScore: number;
+    value: string;
+    retained: string | null;
     comment: string | null;
     coefficient?: number;
+    tone: "success" | "danger" | "neutral";
   }>;
   empty: string;
-  spontaneous?: boolean;
 }) {
   return (
     <div>
@@ -529,18 +565,9 @@ function NotesList({
       ) : (
         <ul className="space-y-2 text-sm">
           {items.map((item) => (
-            <li key={`${item.label}-${item.score}-${item.comment ?? ""}`}>
-              <span
-                className={
-                  spontaneous && item.score < 0
-                    ? "font-medium text-red-700"
-                    : "font-medium"
-                }
-              >
-                {spontaneous && item.score > 0 ? "+" : ""}
-                {item.score}
-                {spontaneous ? " point(s)" : `/${item.maxScore}`}
-              </span>
+            <li key={item.key}>
+              <span className={cn("font-medium tabular-nums", statusToneText[item.tone])}>{item.value}</span>
+              {item.retained ? <span className="font-semibold tabular-nums"> → {item.retained}</span> : null}
               <span className="text-muted-foreground">
                 {" "}
                 · {item.label}

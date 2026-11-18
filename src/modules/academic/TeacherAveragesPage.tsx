@@ -19,6 +19,7 @@ const reasonText: Record<SubjectPreparation["reasons"][number], string> = {
   CLASS_INACTIVE: "Classe inactive",
   NO_EVALUATIONS: "Programmez au moins une évaluation",
   GRADES_INCOMPLETE: "Terminez la saisie des notes",
+  ADJUSTMENTS_PENDING: "Rattachez ou annulez les bonus / malus en attente",
   SUBJECT_COMPLETED: "Moyennes validées définitivement",
 }
 
@@ -83,16 +84,18 @@ export default function TeacherAveragesPage() {
           : subject.calculationStarted ? <StatusBadge tone="info">En calcul</StatusBadge>
             : subject.evaluationCount === 0 ? <StatusBadge tone="warning">Sans évaluation</StatusBadge>
               : subject.missingGrades > 0 ? <StatusBadge tone="warning">Saisie incomplète</StatusBadge>
-                : <StatusBadge tone="info">Prête à calculer</StatusBadge>}
+                : (subject.pendingAdjustments ?? 0) > 0 ? <StatusBadge tone="warning">Bonus en attente</StatusBadge>
+                  : <StatusBadge tone="info">Prête à calculer</StatusBadge>}
         </div>
         <p className="text-sm text-muted-foreground">{subject.evaluationCount} évaluation{subject.evaluationCount > 1 ? "s" : ""} · {subject.enteredGrades}/{subject.expectedGrades} notes saisies </p>
         {subject.calculationStarted ? <p className="text-sm">Moyennes disponibles dans le détail du calcul.</p> : null}
         {subject.correctionStatus ? <p className="text-sm">Réclamation : {subject.correctionStatus === "approved" ? "correction ouverte" : subject.correctionStatus === "corrected" ? "matière revalidée" : "en traitement"}</p> : null}
-        {reason && !completed ? <p className="text-sm text-muted-foreground">{reasonText[reason]}{reason === "GRADES_INCOMPLETE" ? ` : ${subject.missingGrades} note${subject.missingGrades > 1 ? "s" : ""} manquante${subject.missingGrades > 1 ? "s" : ""}.` : "."}</p> : null}
+        {reason && !completed ? <p className="text-sm text-muted-foreground">{reasonText[reason]}{reason === "GRADES_INCOMPLETE" ? ` : ${subject.missingGrades} note${subject.missingGrades > 1 ? "s" : ""} manquante${subject.missingGrades > 1 ? "s" : ""}.`
+          : reason === "ADJUSTMENTS_PENDING" ? ` (${subject.pendingAdjustments ?? 0}).` : "."}</p> : null}
         <div className="flex flex-wrap gap-2">
           {subject.canStartCalculation ? <Button className="min-h-10 w-full sm:w-auto" disabled={startMutation.isPending} onClick={() => startMutation.mutate(subject.subjectId)}>{startMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Démarrer le calcul <ArrowRight className="ml-2 h-4 w-4" /></Button> : null}
           {canOpen ? <Button asChild variant="outline" className="min-h-10 w-full sm:w-auto"><Link to={detailUrl(subject.subjectId)}>{completed ? "Consulter" : subject.canRecalculate ? "Reprendre le calcul" : "Consulter le calcul"}<ArrowRight className="ml-2 h-4 w-4" /></Link></Button> : null}
-          {!completed && subject.reasons.some((item) => item === "NO_EVALUATIONS" || item === "GRADES_INCOMPLETE") ? <Button asChild variant="outline" className="min-h-10 w-full sm:w-auto"><Link to={notesUrl}>Saisir les notes</Link></Button> : null}
+          {!completed && subject.reasons.some((item) => item === "NO_EVALUATIONS" || item === "GRADES_INCOMPLETE" || item === "ADJUSTMENTS_PENDING") ? <Button asChild variant="outline" className="min-h-10 w-full sm:w-auto"><Link to={notesUrl}>Saisir les notes</Link></Button> : null}
         </div>
       </article>
     })}

@@ -91,16 +91,33 @@ describe("CalculationPage", () => {
     renderWithClient(<CalculationPage />)
     fireEvent.click(await screen.findByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
     expect(await screen.findByText("Notes de KONÉ Awa")).toBeInTheDocument()
-    expect(screen.queryByText("Notes spontanées")).not.toBeInTheDocument()
+    expect(screen.queryByText("Notes spontanées sur 20")).not.toBeInTheDocument()
+    expect(screen.queryByText("Bonus / malus")).not.toBeInTheDocument()
   })
 
-  it("affiche les notes spontanées quand l’élève en a reçu", async () => {
-    fetchScope.mockResolvedValue({ ...scopeInProgress, evaluations: [...scopeInProgress.evaluations,
-      { id: "sp1", label: "Note spontanée +1", type: "spontaneous", coefficient: 1, subjectId: "s1", subjectName: "Mathématiques", grades: [{ studentId: "student-1", score: 1, maxScore: 20, comment: "Participation" }] }] })
+  it("montre la note retenue d’un devoir avec bonus, la note sur 20 et les bonus / malus", async () => {
+    fetchScope.mockResolvedValue({
+      ...scopeInProgress,
+      evaluations: [...scopeInProgress.evaluations,
+        { id: "sp1", label: "Note spontanée", type: "spontaneous", coefficient: 2, subjectId: "s1", subjectName: "Mathématiques", evaluationDate: "2026-10-05",
+          grades: [{ studentId: "student-1", score: 14, maxScore: 20, comment: "Exposé" }] }],
+      adjustments: [
+        { id: "a1", studentId: "student-1", classId: "c1", subjectId: "s1", gradingPeriodId: "p1", teacherId: "t1", lessonSlotId: null,
+          givenOn: "2026-10-06", points: 2, reason: "Participation", appliesTo: "evaluation", evaluationId: "e1", createdAt: "2026-10-06T08:00:00Z" },
+        { id: "a2", studentId: "student-1", classId: "c1", subjectId: "s1", gradingPeriodId: "p1", teacherId: "t1", lessonSlotId: null,
+          givenOn: "2026-10-07", points: -1, reason: "Travail non fait", appliesTo: "evaluation", evaluationId: null, createdAt: "2026-10-07T08:00:00Z" },
+      ],
+    })
     renderWithClient(<CalculationPage />)
-    fireEvent.click(await screen.findByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
-    expect(await screen.findByText("Notes spontanées")).toBeInTheDocument()
+    // Relevé : 16 + 2 = 18 retenu.
+    expect(await screen.findByRole("cell", { name: "18 (16 +2)" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
+    expect(await screen.findByText("Notes spontanées sur 20")).toBeInTheDocument()
+    expect(screen.getByText("Justificatif : Exposé")).toBeInTheDocument()
+    expect(screen.getByText("Bonus / malus")).toBeInTheDocument()
     expect(screen.getByText("Justificatif : Participation")).toBeInTheDocument()
+    expect(screen.getByText(/En attente du prochain devoir/)).toBeInTheDocument()
+    expect(screen.getByText(/18\/20 retenu/)).toBeInTheDocument()
   })
 
   it("ouvre directement les moyennes validées et conserve le détail des notes", async () => {

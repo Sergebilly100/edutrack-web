@@ -287,6 +287,27 @@ export type EvaluationWithGrades = {
   grades: EvaluationGradeItem[]
 }
 
+/**
+ * Bonus / malus d'une note spontanée (décision nov. 2026) : points ajoutés ou retirés à la note
+ * d'un devoir (`evaluationId`), en attente du prochain devoir (`evaluationId` nul), ou ancienne
+ * note spontanée conservée sur la moyenne (`appliesTo = "average"`).
+ */
+export type GradeAdjustment = {
+  id: string
+  studentId: string
+  classId: string
+  subjectId: string
+  gradingPeriodId: string
+  teacherId: string
+  lessonSlotId: string | null
+  givenOn: string
+  points: number
+  reason: string
+  appliesTo: "evaluation" | "average"
+  evaluationId: string | null
+  createdAt: string
+}
+
 export type LessonSlot = {
   id: string
   dayOfWeek: number
@@ -301,6 +322,8 @@ export type EvaluationsScope = {
   lessonSlots: LessonSlot[]
   subjects: Array<{ id: string; name: string; coefficient: number }>
   evaluations: EvaluationWithGrades[]
+  /** Bonus / malus donnés par le professeur dans cette classe et cette période. */
+  adjustments?: GradeAdjustment[]
   completion: CompletionSubject[]
   correctionStatuses?: Array<{ subjectId: string; status: string }>
   periodState: { isClosed: boolean; schoolYearStatus: "draft" | "active" | "closed" | null; classActive: boolean; notesEntryOpen: boolean; reviewOpen: boolean; reason: "PERIOD_CLOSED" | "SCHOOL_YEAR_CLOSED" | "CLASS_INACTIVE" | null }
@@ -319,7 +342,9 @@ export type SubjectPreparation = {
   expectedGrades: number
   enteredGrades: number
   missingGrades: number
-  reasons: Array<"PERIOD_CLOSED" | "SCHOOL_YEAR_CLOSED" | "CLASS_INACTIVE" | "NO_EVALUATIONS" | "GRADES_INCOMPLETE" | "SUBJECT_COMPLETED">
+  /** Bonus / malus encore en attente d'un devoir : ils bloquent le calcul. */
+  pendingAdjustments?: number
+  reasons: Array<"PERIOD_CLOSED" | "SCHOOL_YEAR_CLOSED" | "CLASS_INACTIVE" | "NO_EVALUATIONS" | "GRADES_INCOMPLETE" | "ADJUSTMENTS_PENDING" | "SUBJECT_COMPLETED">
   canStartCalculation: boolean
   canRecalculate: boolean
   canFinalize: boolean
@@ -430,16 +455,37 @@ export const createEvaluation = (payload: {
   evaluationDate: string
 }) => api.post<CreateEvaluationResponse>("/evaluations", payload).then((r) => r.data)
 
-export const createSpontaneousGrade = (payload: {
+type SpontaneousGradeContext = {
   lessonSlotId: string
   subjectId: string
   classId: string
   gradingPeriodId: string
   evaluationDate: string
   studentId: string
-  adjustment: number
   comment: string
-}) => api.post("/evaluations/spontaneous", payload).then((response) => response.data)
+}
+
+/** Note sur 20 (compte comme un devoir) ou bonus / malus (sur un devoir, ou le prochain si `evaluationId` est nul). */
+export type SpontaneousGradePayload =
+  | (SpontaneousGradeContext & { kind: "grade"; score: number; coefficient: number })
+  | (SpontaneousGradeContext & { kind: "bonus"; points: number; evaluationId: string | null })
+
+export type AdjustmentTarget = { id: string; label: string; evaluationDate: string | null }
+
+export type SpontaneousGradeResult =
+  | { kind: "grade"; evaluation: { id: string } }
+  | { kind: "bonus"; adjustment: GradeAdjustment; target: AdjustmentTarget | null }
+
+export const createSpontaneousGrade = (payload: SpontaneousGradePayload) =>
+  api.post<SpontaneousGradeResult>("/evaluations/spontaneous", payload).then((response) => response.data)
+
+/** Rattache un bonus / malus à un devoir, ou au prochain devoir (`evaluationId` nul). */
+export const attachGradeAdjustment = (adjustmentId: string, evaluationId: string | null) =>
+  api.patch<{ adjustment: GradeAdjustment; target: AdjustmentTarget | null }>(`/grade-adjustments/${adjustmentId}`, { evaluationId })
+    .then((response) => response.data)
+
+export const cancelGradeAdjustment = (adjustmentId: string) =>
+  api.delete<{ cancelled: true }>(`/grade-adjustments/${adjustmentId}`).then((response) => response.data)
 
 export const updateEvaluation = (
   evaluationId: string,
@@ -522,11 +568,13 @@ export type ConductOverviewResponse = {
     submittedCount: number
     isComplete: boolean
   }
+  /** Notes spontanées : `grade` = note sur `maxScore` ; `bonus` = points signés. `label` = matière. */
   spontaneousEvaluations: Array<{
     id: string
+    kind: "grade" | "bonus"
     label: string
     score: number
-    maxScore: number
+    maxScore: number | null
     comment: string | null
     createdAt: string
   }>

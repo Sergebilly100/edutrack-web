@@ -54,10 +54,18 @@ export type SpontaneousReviewResult = {
     subjects: Array<{
       id: string
       name: string
+      /**
+       * Note spontanée : `grade` = note sur 20 (`value`, `coefficient`) ; `bonus` = points signés (`value`)
+       * sur un devoir (`applied`), en attente du prochain devoir (`pending`) ou anciens, sur la moyenne (`average`).
+       */
       notes: Array<{
         evaluationId: string
+        kind: "grade" | "bonus"
         date: string | null
-        adjustment: number
+        value: number
+        coefficient: number | null
+        status: "applied" | "pending" | "average" | null
+        target: { id: string; label: string } | null
         teacher: { id: string; name: string; matricule: string | null }
         className: string
         comment: string | null

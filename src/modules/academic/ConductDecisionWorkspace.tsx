@@ -17,6 +17,9 @@ import { PageHeader } from "@/shared/components/PageHeader"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
+import { describePointsAdjustment, formatScoreFr } from "@/shared/lib/grade-points"
+import { statusToneText } from "@/shared/utils/status-tone"
+import { cn } from "@/lib/utils"
 
 const formatNote = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
 
@@ -156,7 +159,25 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
                 ))}
               </ul>
             ) : <EmptyState title="Aucun avis reçu" description="Vous pouvez arrêter la note finale." />}
-            {overview.spontaneousEvaluations.length ? <ul className="space-y-1 text-sm">{overview.spontaneousEvaluations.map((item) => <li key={item.id}>{item.comment ?? item.label}</li>)}</ul> : null}
+            {overview.spontaneousEvaluations.length ? (
+              <div className="space-y-1">
+                <p className="text-sm font-medium">Notes spontanées de la période</p>
+                <ul className="space-y-1 text-sm">
+                  {overview.spontaneousEvaluations.map((item) => {
+                    const points = item.kind === "bonus" ? describePointsAdjustment(item.score) : null
+                    return (
+                      <li key={item.id} className="flex flex-wrap items-baseline gap-x-2">
+                        <span className={cn("font-semibold tabular-nums", points ? statusToneText[points.tone] : "text-foreground")}>
+                          {points ? points.text : `${formatScoreFr(item.score)}/${item.maxScore ?? 20}`}
+                        </span>
+                        <span className="text-muted-foreground">{item.label}</span>
+                        {item.comment ? <span className="w-full break-words">{item.comment}</span> : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            ) : null}
             <div className="space-y-2 border-t pt-4">
               <Label htmlFor="conduct-final-note">Note finale / 20</Label>
               <div className="flex flex-wrap items-center gap-3">

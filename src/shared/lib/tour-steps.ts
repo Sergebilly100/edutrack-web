@@ -1403,7 +1403,7 @@ export const evaluationsTourSteps: AideStep[] = [
   {
     target: "[data-tour='evaluations-tabs']",
     title: "Deux sortes de notes",
-    content: "« Évaluations programmées » liste les devoirs prévus par les professeurs. « Notes spontanées » liste les notes données hors programme, avec une recherche par élève.",
+    content: "« Évaluations programmées » liste les devoirs prévus par les professeurs. « Notes spontanées » liste les notes sur 20 et les bonus / malus donnés en cours, avec une recherche par élève.",
     placement: "bottom",
   },
   {
@@ -1559,7 +1559,7 @@ export const teacherCalculationTourSteps: AideStep[] = [
   {
     target: "[data-tour='calc-notes']",
     title: "Notes par élève",
-    content: "Pour chaque élève, le nombre de notes retenues. Le bouton de détail montre chaque évaluation, son coefficient et les notes spontanées avec leur justificatif.",
+    content: "Pour chaque élève, le nombre de notes retenues. Le bouton de détail montre chaque devoir avec sa note retenue, les notes spontanées sur 20 et les bonus / malus avec leur justificatif.",
     placement: "top",
   },
   {

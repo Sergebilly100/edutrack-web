@@ -24,7 +24,9 @@ import { isCivilDate } from "@/shared/lib/date-validation"
 import { cn } from "@/lib/utils"
 import { formatPersonName } from "@/shared/utils/person-name"
 import type { StudentItem } from "@/modules/students/students.api"
-import { deleteEvaluation, updateEvaluation, upsertEvaluationGrade, type EvaluationWithGrades } from "../academic.api"
+import { deleteEvaluation, updateEvaluation, upsertEvaluationGrade, type EvaluationWithGrades, type GradeAdjustment } from "../academic.api"
+import { describePointsAdjustment, formatScoreFr, retainedScore } from "@/shared/lib/grade-points"
+import { statusToneText } from "@/shared/utils/status-tone"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
 import { gradeEntryCounts, isEvaluationEditable, isGradeEntryOpen, parseGrade } from "../grade-entry.logic"
 
@@ -46,6 +48,8 @@ export function evaluationContextLabel(evaluation: EvaluationWithGrades): string
 
 type Props = {
   evaluation: EvaluationWithGrades | null
+  /** Bonus / malus de la classe : ceux rattachés à ce devoir s'affichent sous l'élève concerné. */
+  adjustments?: GradeAdjustment[]
   classId: string
   gradingPeriodId: string
   students: StudentItem[]
@@ -58,7 +62,7 @@ export function EvaluationGradesDialog(props: Props) {
   return props.evaluation ? <GradesDialogBody key={props.evaluation.id} {...props} evaluation={props.evaluation} /> : null
 }
 
-function GradesDialogBody({ evaluation, classId, gradingPeriodId, students, readOnly, onOpenChange }: Props & { evaluation: EvaluationWithGrades }) {
+function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriodId, students, readOnly, onOpenChange }: Props & { evaluation: EvaluationWithGrades }) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const inputRefs = useRef(new Map<string, HTMLInputElement>())
@@ -75,6 +79,14 @@ function GradesDialogBody({ evaluation, classId, gradingPeriodId, students, read
   const counts = gradeEntryCounts(students.map((student) => student.id), savedScores, drafts)
   const visibleStudents = missingOnly ? students.filter((student) => !savedScores.has(student.id)) : students
   const invalidate = () => invalidateAcademicReportScope(queryClient, classId, gradingPeriodId)
+  const adjustmentsByStudent = useMemo(() => {
+    const byStudent = new Map<string, GradeAdjustment[]>()
+    for (const adjustment of adjustments) {
+      if (adjustment.evaluationId !== evaluation.id) continue
+      byStudent.set(adjustment.studentId, [...(byStudent.get(adjustment.studentId) ?? []), adjustment])
+    }
+    return byStudent
+  }, [adjustments, evaluation.id])
 
   const saveOne = (studentId: string, score: number | null) =>
     upsertEvaluationGrade(evaluation.id, { studentId, score, maxScore: GRADE_MAX })
@@ -212,6 +224,12 @@ function GradesDialogBody({ evaluation, classId, gradingPeriodId, students, read
             const dirty = drafts[student.id] !== undefined && drafts[student.id] !== (saved ?? "")
             const invalid = value !== "" && parseGrade(value, GRADE_MAX) === null
             const inputId = `grade-${student.id}`
+            const studentAdjustments = adjustmentsByStudent.get(student.id) ?? []
+            const parsedValue = value === "" ? null : parseGrade(value, GRADE_MAX)
+            // Note retenue = note saisie + bonus / malus du devoir (affichage seulement, le serveur calcule).
+            const retained = studentAdjustments.length > 0 && parsedValue !== null
+              ? retainedScore(parsedValue, GRADE_MAX, studentAdjustments.map((adjustment) => adjustment.points))
+              : null
             return <div
               key={student.id}
               data-testid={`grade-row-${student.id}`}
@@ -224,6 +242,18 @@ function GradesDialogBody({ evaluation, classId, gradingPeriodId, students, read
               <div className="min-w-0 flex-1">
                 <Label htmlFor={inputId} className={cn("block truncate text-sm font-medium", !dirty && (saved !== undefined ? "text-green-800" : "text-amber-800"))}>{fullName}</Label>
                 {student.matricule ? <span className="block text-xs text-muted-foreground">Matricule {student.matricule}</span> : null}
+                {studentAdjustments.length > 0 ? (
+                  <span className="mt-1 flex flex-wrap gap-1">
+                    {studentAdjustments.map((adjustment) => {
+                      const points = describePointsAdjustment(adjustment.points)
+                      return (
+                        <span key={adjustment.id} className={cn("rounded-md border bg-background px-1.5 py-0.5 text-xs font-medium", statusToneText[points.tone])}>
+                          {points.text} · {adjustment.reason}
+                        </span>
+                      )
+                    })}
+                  </span>
+                ) : null}
               </div>
               <div className="flex items-center gap-2">
                 <Input
@@ -254,6 +284,11 @@ function GradesDialogBody({ evaluation, classId, gradingPeriodId, students, read
                   onKeyDown={(event) => onKeyDown(event, student.id)}
                 />
                 <span className="text-sm text-muted-foreground">/ {GRADE_MAX}</span>
+                {retained !== null ? (
+                  <span className="text-sm font-semibold tabular-nums" data-testid={`retained-${student.id}`}>
+                    → {formatScoreFr(retained)} <span className="font-normal text-muted-foreground">retenu</span>
+                  </span>
+                ) : null}
                 {saved !== undefined && !inputsLocked ? (
                   <Button type="button" variant="ghost" className="min-h-12 px-3" disabled={busy} aria-label={`Effacer la note de ${fullName}`} onClick={() => rowMutation.mutate({ studentId: student.id, score: null })}>
                     Effacer

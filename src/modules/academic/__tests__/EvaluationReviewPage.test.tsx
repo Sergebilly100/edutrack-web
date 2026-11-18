@@ -231,13 +231,15 @@ describe("EvaluationReviewPage", () => {
     expect(fetchSpontaneous).not.toHaveBeenCalled()
   })
 
-  it("présente les ajustements spontanés par élève puis matière sans notes manquantes", async () => {
-    fetchSpontaneous.mockResolvedValue({ totalStudents: 1, totalNotes: 2, page: 1, pageSize: 20,
+  it("présente les notes spontanées (bonus / malus et notes sur 20) par élève puis matière", async () => {
+    fetchSpontaneous.mockResolvedValue({ totalStudents: 1, totalNotes: 3, page: 1, pageSize: 20,
       students: [{ id: "st1", name: "Kouassi Awa", matricule: "CI-001", subjects: [
-        { id: "s1", name: "Mathématiques", notes: [{ evaluationId: "sp1", date: "2026-10-02", adjustment: 3,
+        { id: "s1", name: "Mathématiques", notes: [{ evaluationId: "sp1", date: "2026-10-02", kind: "bonus", value: 3, coefficient: null, status: "applied", target: { id: "e1", label: "Devoir 1" },
           teacher: { id: "t1", name: "Professeur A" }, className: "6e A", comment: "Bravo" }] },
-        { id: "s2", name: "Français", notes: [{ evaluationId: "sp2", date: "2026-10-03", adjustment: -2,
-          teacher: { id: "t2", name: "Professeur B" }, className: "6e A", comment: null }] },
+        { id: "s2", name: "Français", notes: [{ evaluationId: "sp2", date: "2026-10-03", kind: "bonus", value: -2, coefficient: null, status: "pending", target: null,
+          teacher: { id: "t2", name: "Professeur B" }, className: "6e A", comment: null },
+        { evaluationId: "sp3", date: "2026-10-04", kind: "grade", value: 15, coefficient: 2, status: null, target: null,
+          teacher: { id: "t2", name: "Professeur B" }, className: "6e A", comment: "Exposé" }] },
       ] }],
     })
     mount()
@@ -246,13 +248,17 @@ describe("EvaluationReviewPage", () => {
     const student = await within(section).findByRole("button", { name: /Kouassi Awa/ })
     expect(student).toHaveAttribute("aria-expanded", "false")
     expect(student).toHaveTextContent("6e A · CI-001")
-    expect(within(section).queryByText("+3 points")).not.toBeInTheDocument()
+    expect(within(section).queryByText("+3 pts")).not.toBeInTheDocument()
     fireEvent.click(student)
     expect(student).toHaveAttribute("aria-expanded", "true")
     expect(within(section).getByRole("heading", { name: "Mathématiques" })).toBeInTheDocument()
     expect(within(section).getByRole("heading", { name: "Français" })).toBeInTheDocument()
-    expect(within(section).getByText("+3 points")).toBeInTheDocument()
-    expect(within(section).getByText("-2 points")).toBeInTheDocument()
+    expect(within(section).getByText("+3 pts")).toBeInTheDocument()
+    expect(within(section).getByText("\u22122 pts")).toBeInTheDocument()
+    expect(within(section).getByText("15/20")).toBeInTheDocument()
+    expect(within(section).getByText("Bonus / malus sur « Devoir 1 »")).toBeInTheDocument()
+    expect(within(section).getByText("Bonus / malus en attente du prochain devoir")).toBeInTheDocument()
+    expect(within(section).getByText("Note sur 20 · coef. 2")).toBeInTheDocument()
     expect(within(section).getByText(/02\/10\/2026 · Professeur A/)).toBeInTheDocument()
     expect(within(section).getByText(/03\/10\/2026 · Professeur B/)).toBeInTheDocument()
     expect(within(section).queryByText("Koné Moussa")).not.toBeInTheDocument()
@@ -261,7 +267,7 @@ describe("EvaluationReviewPage", () => {
 
   it("recherche un élève dans toutes les pages et referme le détail quand la sélection change", async () => {
     const student = (id: string, name: string) => ({ id, name, matricule: null, subjects: [{ id: "s1", name: "Mathématiques", notes: [
-      { evaluationId: `sp-${id}`, date: "2026-10-02", adjustment: 3, teacher: { id: "t1", name: "Professeur A" }, className: "6e A", comment: null },
+      { evaluationId: `sp-${id}`, date: "2026-10-02", kind: "bonus", value: 3, coefficient: null, status: "applied", target: { id: "e1", label: "Devoir 1" }, teacher: { id: "t1", name: "Professeur A" }, className: "6e A", comment: null },
     ] }] })
     fetchSpontaneous.mockImplementation(({ page, pageSize, studentSearch }: { page: number; pageSize: number; studentSearch?: string }) => Promise.resolve(
       studentSearch ? { students: [student("st21", "Koné Moussa")], totalStudents: 1, totalNotes: 1, page, pageSize } :
@@ -270,7 +276,7 @@ describe("EvaluationReviewPage", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Notes spontanées" }), { button: 0, ctrlKey: false })
     const section = await screen.findByRole("region", { name: "Notes spontanées" })
     fireEvent.click(await within(section).findByRole("button", { name: /Kouassi Awa/ }))
-    expect(within(section).getByText("+3 points")).toBeInTheDocument()
+    expect(within(section).getByText("+3 pts")).toBeInTheDocument()
     fireEvent.click(within(section).getByRole("button", { name: "Suivant" }))
     await waitFor(() => expect(within(section).getByRole("button", { name: /Yao Nina/ })).toHaveAttribute("aria-expanded", "false"))
     fireEvent.change(within(section).getByLabelText("Rechercher un élève"), { target: { value: "Koné" } })
@@ -284,7 +290,7 @@ describe("EvaluationReviewPage", () => {
   it("ne garde ouvert que le détail de l’élève sélectionné", async () => {
     fetchSpontaneous.mockResolvedValue({ totalStudents: 2, totalNotes: 2, page: 1, pageSize: 20,
       students: ["Kouassi Awa", "Koné Moussa"].map((name, index) => ({ id: `st${index}`, name, matricule: null, subjects: [
-        { id: "s1", name: "Mathématiques", notes: [{ evaluationId: `sp${index}`, date: "2026-10-02", adjustment: index + 1,
+        { id: "s1", name: "Mathématiques", notes: [{ evaluationId: `sp${index}`, date: "2026-10-02", kind: "bonus", value: index + 1, coefficient: null, status: "applied", target: { id: "e1", label: "Devoir 1" },
           teacher: { id: "t1", name: "Professeur A" }, className: "6e A", comment: null }] },
       ] })),
     })
@@ -294,18 +300,18 @@ describe("EvaluationReviewPage", () => {
     const awa = await within(section).findByRole("button", { name: /Kouassi Awa/ })
     const moussa = within(section).getByRole("button", { name: /Koné Moussa/ })
     fireEvent.click(awa)
-    expect(within(section).getByText("+1 point")).toBeInTheDocument()
+    expect(within(section).getByText("+1 pt")).toBeInTheDocument()
     fireEvent.click(moussa)
     expect(awa).toHaveAttribute("aria-expanded", "false")
     expect(moussa).toHaveAttribute("aria-expanded", "true")
-    expect(within(section).queryByText("+1 point")).not.toBeInTheDocument()
-    expect(within(section).getByText("+2 points")).toBeInTheDocument()
+    expect(within(section).queryByText("+1 pt")).not.toBeInTheDocument()
+    expect(within(section).getByText("+2 pts")).toBeInTheDocument()
   })
 
   it("affiche une pagination visible et permet d’atteindre directement une page parmi mille élèves", async () => {
     fetchSpontaneous.mockImplementation(({ page, pageSize }: { page: number; pageSize: number }) => Promise.resolve({
       students: [{ id: "st1", name: "Kouassi Awa", matricule: null, subjects: [{ id: "s1", name: "Mathématiques", notes: [
-        { evaluationId: "sp1", date: "2026-10-02", adjustment: 1, teacher: { id: "t1", name: "Professeur A" }, className: "6e A", comment: null },
+        { evaluationId: "sp1", date: "2026-10-02", kind: "bonus", value: 1, coefficient: null, status: "applied", target: { id: "e1", label: "Devoir 1" }, teacher: { id: "t1", name: "Professeur A" }, className: "6e A", comment: null },
       ] }] }], totalStudents: 1000, totalNotes: 1500, page, pageSize,
     }))
     mount()

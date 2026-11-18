@@ -28,10 +28,27 @@ import { currentReviewPeriodId } from "@/shared/lib/academic-context"
 import { useToast } from "@/components/ui/use-toast"
 import { completionPercent, evaluationStatus, groupedReminderMessage, reminderMessage, todayInAbidjan } from "./evaluation-review.logic"
 import type { ReviewEvaluation } from "./evaluation-review.api"
-import { fetchEvaluationReview, fetchReviewOptions, fetchSpontaneousReview, remindEvaluationTeacher, remindEvaluationsBatch } from "./evaluation-review.api"
+import { fetchEvaluationReview, fetchReviewOptions, fetchSpontaneousReview, remindEvaluationTeacher, remindEvaluationsBatch, type SpontaneousReviewResult } from "./evaluation-review.api"
+import { describePointsAdjustment, formatScoreFr } from "@/shared/lib/grade-points"
+import { statusToneText } from "@/shared/utils/status-tone"
 
 const displayDate = (date: string | null) => date ? new Date(`${date}T00:00:00`).toLocaleDateString("fr-FR") : "Sans date"
-const displayAdjustment = (value: number) => new Intl.NumberFormat("fr-FR", { signDisplay: "always", maximumFractionDigits: 3 }).format(value)
+type SpontaneousNote = SpontaneousReviewResult["students"][number]["subjects"][number]["notes"][number]
+
+/** Valeur d'une note spontanée : note sur 20 (bleu) ou bonus / malus (vert / rouge, avec le signe). */
+function SpontaneousValue({ note }: { note: SpontaneousNote }) {
+  if (note.kind === "grade") {
+    return <span className="font-semibold tabular-nums text-blue-800 dark:text-blue-200">{formatScoreFr(note.value)}/20</span>
+  }
+  const points = describePointsAdjustment(note.value)
+  return <span className={`font-semibold tabular-nums ${statusToneText[points.tone]}`}>{points.text}</span>
+}
+
+const spontaneousContext = (note: SpontaneousNote): string =>
+  note.kind === "grade" ? `Note sur 20 · coef. ${formatScoreFr(note.coefficient ?? 1)}`
+    : note.status === "applied" ? `Bonus / malus sur « ${note.target?.label ?? "devoir"} »`
+      : note.status === "pending" ? "Bonus / malus en attente du prochain devoir"
+        : "Ancienne note spontanée, ajoutée à la moyenne"
 
 function ReviewPagination({ label, plural, total, page, pageSize, onPageChange, onPageSizeChange }: {
   label: string; plural: string; total: number; page: number; pageSize: number
@@ -299,7 +316,7 @@ export default function EvaluationReviewPage() {
       <TabsContent value="spontaneous" className="space-y-4">
     {gradingPeriodId ? <section ref={spontaneousSectionRef} aria-label="Notes spontanées" className="space-y-4">
       <div><h2 className="text-xl font-medium">Notes spontanées</h2>
-        {spontaneous && !spontaneousQuery.isFetching ? <p className="mt-1 text-sm text-muted-foreground">{spontaneous.totalNotes} ajustement{spontaneous.totalNotes > 1 ? "s" : ""} pour {spontaneous.totalStudents} élève{spontaneous.totalStudents > 1 ? "s" : ""}</p> : null}</div>
+        {spontaneous && !spontaneousQuery.isFetching ? <p className="mt-1 text-sm text-muted-foreground">{spontaneous.totalNotes} note{spontaneous.totalNotes > 1 ? "s" : ""} spontanée{spontaneous.totalNotes > 1 ? "s" : ""} pour {spontaneous.totalStudents} élève{spontaneous.totalStudents > 1 ? "s" : ""}</p> : null}</div>
       <form role="search" aria-label="Rechercher dans les notes spontanées" className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); applyStudentSearch(studentSearchInput) }}>
         <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="spontaneous-student-search">Rechercher un élève</Label>
           <Input id="spontaneous-student-search" value={studentSearchInput} maxLength={80} placeholder="Nom, prénom ou matricule" onChange={(event) => setStudentSearchInput(event.target.value)} />
@@ -325,8 +342,9 @@ export default function EvaluationReviewPage() {
           {open ? <div id={`spontaneous-notes-${student.id}`} className="space-y-4 border-t px-4 pb-4 pt-3">{student.subjects.map((subjectItem) => <div key={subjectItem.id}>
             <h4 className="text-sm font-medium">{subjectItem.name}</h4>
             <div className="mt-1 divide-y">{subjectItem.notes.map((note) => <div key={note.evaluationId} className="grid gap-1 py-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-5">
-              <span className={`font-semibold tabular-nums ${Math.abs(note.adjustment) > 1 ? "text-green-500" : "text-red-500"}`}>{displayAdjustment(note.adjustment)} point{Math.abs(note.adjustment) > 1 ? "s" : ""}</span>
+              <SpontaneousValue note={note} />
               <div><span>{displayDate(note.date)} · {note.teacher.name}{note.teacher.matricule ? ` (${note.teacher.matricule})` : ""}</span><span className="text-muted-foreground"> · {note.className}</span>
+              <p className="mt-0.5 text-xs text-muted-foreground">{spontaneousContext(note)}</p>
               {note.comment ? <p className="mt-1 text-muted-foreground">Motif : {note.comment}</p> : null}</div>
             </div>)}</div>
           </div>)}</div> : null}
