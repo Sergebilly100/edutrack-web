@@ -338,7 +338,7 @@ export default function StudentsPage() {
       subtitle={`Liste des ${studentLabels.pluralLower} et suivi des absences`}
       actions={
         <div className="flex flex-wrap gap-2">
-          {canViewStudents ? <Button asChild variant="outline" className="min-h-12" data-tour="students-dossiers-btn"><Link to="/students/history">Tous les dossiers élèves</Link></Button> : null}
+          {canViewStudents ? <Button asChild variant="outline" className="min-h-10" data-tour="students-dossiers-btn"><Link to="/students/history">Tous les dossiers élèves</Link></Button> : null}
           {canViewStudents ? (
             <StudentsExportButton noun={studentLabels.pluralLower} levelFilter={levelFilter} classFilter={classFilter} statusFilter={statusFilter} searchTerm={searchTerm} />
           ) : null}
@@ -346,7 +346,7 @@ export default function StudentsPage() {
             <Button
               type="button"
               variant="outline"
-              className="min-h-12"
+              className="min-h-10"
               disabled={sendPendingParentAccessMutation.isPending}
               onClick={() => {
                 setParentDispatchResult(null)
@@ -357,7 +357,6 @@ export default function StudentsPage() {
             </Button>
           ) : null}
           
-
         </div>
       }
     >
@@ -505,7 +504,7 @@ export default function StudentsPage() {
                 />
               </div>
             </div>
-            <Button type="button" variant="outline" className="min-h-12 w-full sm:w-auto" onClick={resetListFilters}>
+            <Button type="button" variant="outline" className="min-h-10 w-full sm:w-auto" onClick={resetListFilters}>
               Réinitialiser les filtres
             </Button>
           </div>

@@ -36,7 +36,7 @@ export function PageHeader({ title, subtitle, breadcrumb, actions, context, stic
       data-tour={tourId}
       className={cn(
         "-mx-4 px-4 backdrop-blur md:-mx-6 md:px-6",
-        hideAide ?? " border-b bg-[var(--surface-chrome)]",
+        hideAide ? null : "border-b bg-[var(--surface-chrome)]",
         sticky && "md:sticky md:top-0 md:z-30",
         className
       )}

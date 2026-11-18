@@ -200,7 +200,7 @@ export function SalaryRow({
             data-testid={dataTestIdPrefix ? `${dataTestIdPrefix}-export-${teacher.id}` : undefined}
           >
             <FileText className="h-3.5 w-3.5" />
-            Dossier
+            Détails
           </Button>
           {onHistory ? (
             <Button

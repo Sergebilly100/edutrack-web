@@ -77,7 +77,7 @@ export default function StudentHistoryDirectoryPage() {
   }
 
   return (
-    <PageLayout title="Tous les dossiers élèves" subtitle="Retrouvez un élève par nom ou matricule, même sans inscription active." actions={<Button asChild variant="outline" className="min-h-12"><Link to="/students">Retour aux élèves</Link></Button>}>
+    <PageLayout title="Tous les dossiers élèves" subtitle="Retrouvez un élève par nom ou matricule, même sans inscription active." actions={<Button asChild variant="outline" className="min-h-10"><Link to="/students">Retour aux élèves</Link></Button>}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-2  h-auto w-full rounded-xl border border-border bg-muted/50 p-1" aria-label="Périmètre des dossiers">
           <Button type="button" variant={scope === "all" ? "outline" : "secondary"} className="min-h-12 rounded-lg text-sm font-medium" aria-pressed={scope === "all"} onClick={() => setScope("all")}>Tous les dossiers</Button>

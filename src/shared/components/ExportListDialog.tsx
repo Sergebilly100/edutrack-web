@@ -81,7 +81,7 @@ export function ExportListDialog({ noun, filtersActive, yearHint, onExport }: Ex
     <Button
       type="button"
       variant="outline"
-      className="min-h-12"
+      className="min-h-10"
       disabled={!canExport}
       title={canExport ? undefined : EXPORT_DISABLED_MESSAGE}
       onClick={() => setOpen(true)}

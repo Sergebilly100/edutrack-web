@@ -839,7 +839,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                     setPositionToEdit(null)
                     setPositionModalOpen(true)
                   }}
-                  className="min-h-12 gap-2"
+                  className="min-h-10 gap-2"
                 >
                   <Plus className="h-4 w-4" />
                   Nouveau poste

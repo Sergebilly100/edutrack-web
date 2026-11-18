@@ -712,7 +712,7 @@ export default function EnrollmentsPage() {
             <div className="space-y-4 rounded-lg border bg-card p-4" data-tour="enrollments-campaign">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <h2 className="text-lg font-semibold">Campagne de réinscription → année {campaignTargetLabel}</h2>
+                  <h2 className="text-lg font-semibold">Campagne de réinscription → année scolaire {campaignTargetLabel}</h2>
                   <p className="text-xs text-muted-foreground">Depuis l’année {originYear.label} · chiffres selon les filtres sélectionnés</p>
                 </div>
                 {campaignCounts ? <p className="text-sm font-semibold tabular-nums">{campaignCounts.reEnrolled} {campaignCounts.reEnrolled === 1 ? "réinscrit" : "réinscrits"} sur {expectedCount} {expectedCount === 1 ? "élève attendu" : "élèves attendus"}</p> : null}
@@ -725,13 +725,13 @@ export default function EnrollmentsPage() {
               <div className="flex flex-wrap items-center gap-2 border-t pt-4" role="group" aria-label={`Filtrer les élèves de la campagne ${campaignTargetLabel} par état`}>
                 {visibleCampaignCounters.map(({ status, count }) => (
                   <Button key={status} type="button" variant="outline" aria-pressed={campaignStatus === status}
-                    className={`min-h-11 max-w-full whitespace-normal border text-left ${campaignStatusClassName[status]} ${campaignStatus === status ? "ring-2 ring-ring ring-offset-2" : ""}`}
+                    className={`min-h-8 max-w-full rounded-2xl whitespace-normal border text-left ${campaignStatusClassName[status]} ${campaignStatus === status ? "ring-1 ring-ring " : ""}`}
                     onClick={() => { setCampaignStatus(status); setCandidatePage(1) }}>
                     {campaignStatusLabels[status]} : {candidatesQuery.isLoading ? "…" : count}
                   </Button>
                 ))}
                 {otherCampaignCounters.length > 0 ? <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button type="button" variant="outline" className="min-h-11 gap-2 text-muted-foreground">Autres statuts <ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                  <DropdownMenuTrigger asChild><Button type="button" variant="outline" className="min-h-8 gap-2 text-muted-foreground  rounded-2xl">Autres statuts <ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
                     {otherCampaignCounters.map(({ status, count }) => <DropdownMenuItem key={status}
                       onSelect={() => { setCampaignStatus(status); setCandidatePage(1) }}>

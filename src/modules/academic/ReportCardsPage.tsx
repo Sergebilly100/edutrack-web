@@ -361,7 +361,7 @@ export default function ReportCardsPage() {
                               {(() => {
                                 const claim = claimsQuery.data?.find((item) => item.subject_id === subject.subjectId && item.status !== "refused")
                                 return claim ? <Badge variant="outline">{claim.status === "approved" ? "Correction ouverte" : claim.status === "republished" ? "Republiée" : claim.status === "regenerated" ? "Régénérée" : claim.status === "corrected" ? "Revalidée" : "En attente"}</Badge>
-                                  : subject.status === "completed" && (hasPermission("report_cards.view") || hasPermission("report_cards.publish")) ? <Button asChild variant="outline" className="min-h-12"><Link to={`/academic/report-card-claims?schoolYearId=${encodeURIComponent(schoolYearId)}&gradingPeriodId=${encodeURIComponent(periodId)}&classId=${encodeURIComponent(classId)}&subjectId=${encodeURIComponent(subject.subjectId)}`}>Ouvrir une réclamation</Link></Button>
+                                  : subject.status === "completed" && (hasPermission("report_cards.view") || hasPermission("report_cards.publish")) ? <Button asChild variant="outline" className="min-h-8"><Link to={`/academic/report-card-claims?schoolYearId=${encodeURIComponent(schoolYearId)}&gradingPeriodId=${encodeURIComponent(periodId)}&classId=${encodeURIComponent(classId)}&subjectId=${encodeURIComponent(subject.subjectId)}`}>Ouvrir une réclamation</Link></Button>
                                     : <span className="text-sm text-muted-foreground">Après validation</span>
                               })()}
                             </TableCell>

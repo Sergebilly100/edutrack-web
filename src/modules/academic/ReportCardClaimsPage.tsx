@@ -185,8 +185,8 @@ export default function ReportCardClaimsPage() {
   })
 
   return <PageLayout title="Réclamations de bulletins" subtitle="Suivez les corrections et leurs nouvelles versions par classe et période."
-    actions={<><Button asChild variant="outline" className="min-h-12"><Link to="/academic/report-cards"><ArrowLeft className="mr-2 h-4 w-4" />Retour aux bulletins</Link></Button>
-      <Button className="min-h-12" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Nouvelle réclamation</Button></>}>
+    actions={<><Button asChild variant="outline" className="min-h-10"><Link to="/academic/report-cards"><ArrowLeft className="mr-2 h-4 w-4" />Retour aux bulletins</Link></Button>
+      <Button className="min-h-10" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Nouvelle réclamation</Button></>}>
 
     <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer par statut">
       <Button variant={!status ? "default" : "outline"} className="min-h-10 shrink-0 whitespace-nowrap rounded-2xl px-3 text-xs" aria-pressed={!status} onClick={() => setStatus("")}>Toutes · {searchedClaims.length}</Button>
@@ -219,11 +219,11 @@ export default function ReportCardClaimsPage() {
     <section aria-labelledby="claim-list-title" className="rounded-lg border bg-card">
       <div className="border-b p-4"><h2 id="claim-list-title" className="text-lg font-semibold">Suivi des réclamations</h2></div>
       {claimsQuery.isPending ? <p className="flex items-center gap-2 p-4 text-sm"><Loader2 className="h-4 w-4 animate-spin" />Chargement…</p>
-        : claimsQuery.isError ? <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>Impossible de charger les réclamations. <Button variant="outline" className="min-h-12" onClick={() => void claimsQuery.refetch()}>Réessayer</Button></AlertDescription></Alert>
+        : claimsQuery.isError ? <Alert variant="destructive" className="m-4 w-auto"><AlertDescription>Impossible de charger les réclamations. <Button variant="outline" className="min-h-10" onClick={() => void claimsQuery.refetch()}>Réessayer</Button></AlertDescription></Alert>
           : visibleClaims.length ? <Table><TableHeader><TableRow>
             <TableHead>Cible</TableHead><TableHead>Matière</TableHead><TableHead>Période</TableHead><TableHead>Motif</TableHead><TableHead>Statut</TableHead><TableHead>Date</TableHead>
           </TableRow></TableHeader><TableBody>{visibleClaims.map((claim) => <TableRow key={claim.id} className="cursor-pointer focus-within:bg-muted/50" onClick={() => setSelectedClaim(claim)}>
-            <TableCell><Button variant="link" className="h-auto min-h-12 justify-start p-0 text-left font-medium" onClick={(event) => { event.stopPropagation(); setSelectedClaim(claim) }} aria-label={`Voir la réclamation de ${claim.student_name || "toute la classe"}`}>
+            <TableCell><Button variant="link" className="h-auto min-h-10 justify-start p-0 text-left font-medium" onClick={(event) => { event.stopPropagation(); setSelectedClaim(claim) }} aria-label={`Voir la réclamation de ${claim.student_name || "toute la classe"}`}>
               <span>{claim.student_name || "Toute la classe"}<span className="block text-xs font-normal text-muted-foreground">{[claim.student_matricule, claim.class_name].filter(Boolean).join(" · ")}</span></span>
             </Button></TableCell>
             <TableCell>{claim.subject_name}</TableCell><TableCell>{periodLabel(claim.grading_period_id)}</TableCell>
@@ -264,8 +264,8 @@ export default function ReportCardClaimsPage() {
           </Select>{!formClassId ? <p className="text-xs text-muted-foreground">Choisissez d’abord une classe.</p> : null}
           {createAttempted && createErrors.subjectId ? <p id="claim-form-subject-error" className="text-sm text-destructive">Sélectionnez une matière.</p> : null}</div>
         <div className="space-y-3"><p className="text-sm font-medium">Cible</p><div className="flex flex-wrap gap-2" role="group" aria-label="Cible de la réclamation">
-          <Button type="button" variant={target === "student" ? "default" : "outline"} className="min-h-12" aria-pressed={target === "student"} onClick={() => setTarget("student")}>Un élève</Button>
-          <Button type="button" variant={target === "class" ? "default" : "outline"} className="min-h-12" aria-pressed={target === "class"} onClick={() => { setTarget("class"); setFormStudentId("") }}>Toute la classe</Button>
+          <Button type="button" variant={target === "student" ? "default" : "outline"} className="min-h-10" aria-pressed={target === "student"} onClick={() => setTarget("student")}>Un élève</Button>
+          <Button type="button" variant={target === "class" ? "default" : "outline"} className="min-h-10" aria-pressed={target === "class"} onClick={() => { setTarget("class"); setFormStudentId("") }}>Toute la classe</Button>
         </div>{target === "student" ? <div className="space-y-2"><Label htmlFor="claim-form-student">Élève concerné</Label>
           <Select value={formStudentId} onValueChange={setFormStudentId} disabled={!formClassId || studentsQuery.isPending}>
             <SelectTrigger id="claim-form-student" className={cn("min-h-12", createAttempted && createErrors.studentId && "border-destructive")} aria-invalid={createAttempted && createErrors.studentId || undefined}
@@ -284,8 +284,8 @@ export default function ReportCardClaimsPage() {
           {createAttempted && createErrors.reason ? <p id="claim-reason-error" className="text-sm text-destructive">Décrivez le motif en au moins 10 caractères.</p> : null}</div>
       </div>
       <DialogFooter className="border-t bg-background px-6 py-4">
-        <Button variant="outline" className="min-h-12" onClick={() => setCreateOpen(false)}>Annuler</Button>
-        <Button className="min-h-12" disabled={createMutation.isPending} onClick={() => {
+        <Button variant="outline" className="min-h-10" onClick={() => setCreateOpen(false)}>Annuler</Button>
+        <Button className="min-h-10" disabled={createMutation.isPending} onClick={() => {
           setCreateAttempted(true)
           if (!Object.values(createErrors).some(Boolean)) createMutation.mutate()
         }}>{createMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Ouvrir la réclamation</Button>

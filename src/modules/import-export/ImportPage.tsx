@@ -284,7 +284,7 @@ export default function ImportPage() {
                     value={historyMonth ?? "all"}
                     onValueChange={handleMonthChange}
                   >
-                    <SelectTrigger className="min-h-12 w-[160px] text-xs">
+                    <SelectTrigger className="min-h-10 w-[160px] text-xs">
                       <SelectValue placeholder="Tous les mois" />
                     </SelectTrigger>
                     <SelectContent>
@@ -301,7 +301,7 @@ export default function ImportPage() {
                     value={historyType ?? "all"}
                     onValueChange={handleTypeChange}
                   >
-                    <SelectTrigger className="min-h-12 w-[150px] text-xs">
+                    <SelectTrigger className="min-h-10 w-[150px] text-xs">
                       <SelectValue placeholder="Tous les types" />
                     </SelectTrigger>
                     <SelectContent>

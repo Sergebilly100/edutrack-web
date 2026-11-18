@@ -276,7 +276,7 @@ export default function EvaluationReviewPage() {
                 checked={selectedIds.includes(evaluation.id)} onCheckedChange={(checked) => toggleSelected(evaluation.id, checked === true)} /> : null}
               <Badge variant="outline" className={badgeClass}>{status.label}</Badge>
               {lastReminder && !Number.isNaN(lastReminder.getTime()) ? <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">Relancé le {lastReminder.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })}</Badge> : null}
-              {status.canRemind ? <Button type="button" variant="outline" className="min-h-12" disabled={remindMutation.isPending}
+              {status.canRemind ? <Button type="button" variant="outline" className="min-h-10" disabled={remindMutation.isPending}
                 onClick={() => setRemindTarget(evaluation)}>Relancer</Button> : null}
             </div>
             </div>

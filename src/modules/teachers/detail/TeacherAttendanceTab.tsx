@@ -73,7 +73,7 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
           setStatusFilter("all")
         }}
       >
-        <SelectTrigger className="min-h-11 w-56" aria-labelledby="teacher-month-label">
+        <SelectTrigger className="min-h-10 w-56" aria-labelledby="teacher-month-label">
           <SelectValue placeholder="Choisir un mois" />
         </SelectTrigger>
         <SelectContent>
@@ -158,7 +158,7 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
                 size="sm"
                 variant={statusFilter === "all" ? "default" : "outline"}
                 aria-pressed={statusFilter === "all"}
-                className="min-h-11 rounded-full"
+                className="min-h-10 rounded-2xl"
                 onClick={() => { setStatusFilter("all"); setPage(1) }}
               >
                 Tous ({sortedRows.length})
@@ -170,7 +170,7 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
                   size="sm"
                   variant={statusFilter === status ? "default" : "outline"}
                   aria-pressed={statusFilter === status}
-                  className="min-h-11 rounded-full"
+                  className="min-h-10 rounded-2xl"
                   onClick={() => { setStatusFilter(status); setPage(1) }}
                 >
                   {ATTENDANCE_STATUS_META[status].label} ({counts[status] ?? 0})
@@ -236,10 +236,10 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
                   {` · « ${NONE} » : aucune donnée de pointage pour ce créneau`}
                 </p>
                 <div className="flex gap-2">
-                  <Button type="button" variant="outline" className="min-h-11" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+                  <Button type="button" variant="outline" className="min-h-10" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
                     ‹ Précédent
                   </Button>
-                  <Button type="button" variant="outline" className="min-h-11" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>
+                  <Button type="button" variant="outline" className="min-h-10" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>
                     Suivant ›
                   </Button>
                 </div>

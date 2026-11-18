@@ -156,12 +156,12 @@ export function AidePanel({ open, onOpenChange, entry, viewer, tourId, hideBadge
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             {viewer.role === "parent" ? null : (
-              <Button asChild variant="outline" className="min-h-12 flex-1">
+              <Button asChild variant="outline" className="min-h-10 flex-1">
                 <Link to="/aide" onClick={() => onOpenChange(false)}>Toute l'aide</Link>
               </Button>
             )}
             <SheetClose asChild>
-              <Button type="button" className="min-h-12 flex-1">Fermer</Button>
+              <Button type="button" className="min-h-10 flex-1">Fermer</Button>
             </SheetClose>
           </div>
         </div>

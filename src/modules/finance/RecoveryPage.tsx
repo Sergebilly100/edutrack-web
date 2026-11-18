@@ -61,7 +61,7 @@ export default function RecoveryPage() {
   if (years.isError) return <PageLayout title="Recouvrement détaillé"><QueryErrorState message="Impossible de charger les années scolaires." onRetry={() => void years.refetch()} /></PageLayout>
 
   const yearSelect = <Select value={schoolYearId} onValueChange={(value) => updateParams({ annee: value, niveau: "", classe: "" })}>
-    <SelectTrigger className="min-h-12 w-full sm:w-64" aria-label="Année scolaire" data-tour="finance-recovery-year"><SelectValue placeholder="Année scolaire" /></SelectTrigger>
+    <SelectTrigger className="min-h-10 w-full sm:w-64" aria-label="Année scolaire" data-tour="finance-recovery-year"><SelectValue placeholder="Année scolaire" /></SelectTrigger>
     <SelectContent>{years.data?.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}{item.status === "active" ? " · Active" : ""}</SelectItem>)}</SelectContent>
   </Select>
 

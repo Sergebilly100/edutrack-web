@@ -20,6 +20,7 @@ import { RoomFormDialog } from "./components/RoomFormDialog"
 import { RoomQrDialog } from "./components/RoomQrDialog"
 import { RoomDeleteDialog, RoomEditConfirmDialog, RoomQrRegenerateDialog } from "./components/RoomConfirmDialogs"
 import { RoomTable } from "./components/RoomTable"
+import { PageLayout } from "@/shared/components/PageLayout"
 
 const QUERY_KEY = ["rooms", "management"]
 
@@ -360,122 +361,121 @@ export default function RoomsPage() {
           onFinish={tour.markDone}
         />
       ) : null}
-    <div className="space-y-6" data-testid="rooms-page">
-      <OfflineIndicator />
-      <OnboardingReturn />
-      <PageHeader
-        tourId="rooms-header"
-        className="!mt-0"
+
+      <PageLayout
         title="Salles & QR Codes"
         subtitle="Gérez les salles de classe et imprimez les QR codes pour le check-in professeur."
-        hideAide={isOnboardingFocus}
-      />
-
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>Salles de l&apos;établissement</CardTitle>
-            <CardDescription>Création, édition, suppression et gestion des QR codes.</CardDescription>
-          </div>
-          {canCreateRoom ? (
+        actions={
+          canCreateRoom ? (
             <OfflineGuard>
               <Button onClick={openCreate} type="button" data-tour="rooms-add-btn">
                 <Plus className="mr-2 h-4 w-4" />
                 Ajouter une salle
               </Button>
             </OfflineGuard>
-          ) : null}
-        </CardHeader>
-        <CardContent className="py-4">
-          {!canViewRooms ? (
-            <Alert variant="destructive">
-              <AlertDescription>Permission rooms.view requise pour afficher les salles.</AlertDescription>
-            </Alert>
-          ) : null}
-          {roomsQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Chargement des salles...</p>
-          ) : canViewRooms && sortedRooms.length === 0 ? (
-            <EmptyState
-              title="Aucune salle"
-              description="Ajoutez vos salles pour générer leurs QR codes. Les professeurs les scannent pour pointer leur présence."
-              action={canCreateRoom ? { label: "Ajouter une salle", onClick: openCreate } : undefined}
-            />
-          ) : canViewRooms ? (
-            <div data-tour="rooms-table">
-            <RoomTable
-              rooms={pagedRooms}
-              page={currentPage}
-              totalPages={totalPages}
-              onPageChange={setPage}
-              onViewQr={(roomId) => qrMutation.mutate(roomId)}
-              onRegenerateQr={(roomId) => {
-                const room = sortedRooms.find((item) => item.id === roomId) ?? null
-                setRoomPendingQrRegenerate(room)
-              }}
-              onEdit={openEdit}
-              onDelete={setRoomPendingDelete}
-              canEditRoom={canEditRoom}
-              canDeleteRoom={canDeleteRoom}
-            />
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+          ) : null
+        }
+      >
+        <OnboardingReturn />
+        <div className="space-y-6" data-testid="rooms-page">
+          <Card>
+            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Salles de l&apos;établissement</CardTitle>
+                <CardDescription>Création, édition, suppression et gestion des QR codes.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="py-4">
+              {!canViewRooms ? (
+                <Alert variant="destructive">
+                  <AlertDescription>Permission rooms.view requise pour afficher les salles.</AlertDescription>
+                </Alert>
+              ) : null}
+              {roomsQuery.isLoading ? (
+                <p className="text-sm text-muted-foreground">Chargement des salles...</p>
+              ) : canViewRooms && sortedRooms.length === 0 ? (
+                <EmptyState
+                  title="Aucune salle"
+                  description="Ajoutez vos salles pour générer leurs QR codes. Les professeurs les scannent pour pointer leur présence."
+                  action={canCreateRoom ? { label: "Ajouter une salle", onClick: openCreate } : undefined}
+                />
+              ) : canViewRooms ? (
+                <div data-tour="rooms-table">
+                <RoomTable
+                  rooms={pagedRooms}
+                  page={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                  onViewQr={(roomId) => qrMutation.mutate(roomId)}
+                  onRegenerateQr={(roomId) => {
+                    const room = sortedRooms.find((item) => item.id === roomId) ?? null
+                    setRoomPendingQrRegenerate(room)
+                  }}
+                  onEdit={openEdit}
+                  onDelete={setRoomPendingDelete}
+                  canEditRoom={canEditRoom}
+                  canDeleteRoom={canDeleteRoom}
+                />
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
 
-      <RoomFormDialog
-        open={createDialogOpen}
-        onOpenChange={setCreateDialogOpen}
-        form={form}
-        setForm={setForm}
-        onSubmit={handleCreateSubmit}
-        isPending={createMutation.isPending}
-        showActiveToggle={isOnboardingFocus}
-        mode="create"
-      />
+          <RoomFormDialog
+            open={createDialogOpen}
+            onOpenChange={setCreateDialogOpen}
+            form={form}
+            setForm={setForm}
+            onSubmit={handleCreateSubmit}
+            isPending={createMutation.isPending}
+            showActiveToggle={isOnboardingFocus}
+            mode="create"
+          />
 
-      <RoomFormDialog
-        open={editDialogOpen}
-        onOpenChange={setEditDialogOpen}
-        form={form}
-        setForm={setForm}
-        onSubmit={handleEditSubmit}
-        isPending={updateMutation.isPending}
-        showActiveToggle={isOnboardingFocus}
-        mode="edit"
-      />
+          <RoomFormDialog
+            open={editDialogOpen}
+            onOpenChange={setEditDialogOpen}
+            form={form}
+            setForm={setForm}
+            onSubmit={handleEditSubmit}
+            isPending={updateMutation.isPending}
+            showActiveToggle={isOnboardingFocus}
+            mode="edit"
+          />
 
-      <RoomEditConfirmDialog
-        open={confirmEditOpen}
-        onOpenChange={setConfirmEditOpen}
-        onConfirm={handleEditConfirm}
-      />
+          <RoomEditConfirmDialog
+            open={confirmEditOpen}
+            onOpenChange={setConfirmEditOpen}
+            onConfirm={handleEditConfirm}
+          />
 
-      <RoomQrDialog open={qrDialogOpen} onOpenChange={setQrDialogOpen} qrPayload={selectedQr} />
+          <RoomQrDialog open={qrDialogOpen} onOpenChange={setQrDialogOpen} qrPayload={selectedQr} />
 
-      <RoomDeleteDialog
-        room={roomPendingDelete}
-        onOpenChange={(open) => {
-          if (!open) setRoomPendingDelete(null)
-        }}
-        onConfirm={() => {
-          if (!roomPendingDelete) return
-          deleteMutation.mutate(roomPendingDelete.id)
-          setRoomPendingDelete(null)
-        }}
-      />
+          <RoomDeleteDialog
+            room={roomPendingDelete}
+            onOpenChange={(open) => {
+              if (!open) setRoomPendingDelete(null)
+            }}
+            onConfirm={() => {
+              if (!roomPendingDelete) return
+              deleteMutation.mutate(roomPendingDelete.id)
+              setRoomPendingDelete(null)
+            }}
+          />
 
-      <RoomQrRegenerateDialog
-        room={roomPendingQrRegenerate}
-        onOpenChange={(open) => {
-          if (!open) setRoomPendingQrRegenerate(null)
-        }}
-        onConfirm={() => {
-          if (!roomPendingQrRegenerate) return
-          regenerateQrMutation.mutate(roomPendingQrRegenerate.id)
-          setRoomPendingQrRegenerate(null)
-        }}
-      />
-    </div>
+          <RoomQrRegenerateDialog
+            room={roomPendingQrRegenerate}
+            onOpenChange={(open) => {
+              if (!open) setRoomPendingQrRegenerate(null)
+            }}
+            onConfirm={() => {
+              if (!roomPendingQrRegenerate) return
+              regenerateQrMutation.mutate(roomPendingQrRegenerate.id)
+              setRoomPendingQrRegenerate(null)
+            }}
+          />
+        </div>
+      </PageLayout>
     </>
   )
 }
