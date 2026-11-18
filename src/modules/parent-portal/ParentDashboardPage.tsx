@@ -9,13 +9,10 @@ import {
   CalendarX2,
   CheckCircle2,
   ChevronRight,
-  Clock3,
   GraduationCap,
   Info,
-  MinusCircle,
   PieChart,
   ReceiptText,
-  XCircle,
   CircleX
 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -36,7 +33,8 @@ import {
   listParentStudents,
 } from "@/modules/parent-portal/parent.api"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
-import { clampPercentage, currentIsoWeek, formatAverageFr, formatDateFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
+import { currentIsoWeek, formatAverageFr, formatDateFr, formatRateFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
+import { isRecordedSlotStatus, parentSlotStatusMeta, resolveTodayStatus, todayStatusMessage } from "@/modules/parent-portal/parent-slot-status"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { monthKeyInBusinessTimezone, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
@@ -45,62 +43,6 @@ const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
 const SUBSCRIPTION_ALERT_SEEN_KEY = "parent_subscription_alert_seen"
 const formatFcfa = (amount: number) => new Intl.NumberFormat("fr-FR").format(amount)
 
-type TodayStatus = "clear" | "absent" | "upcoming" | "empty" | "unknown"
-
-const statusCopy: Record<TodayStatus, { label: string; tone: string; message: string }> = {
-  clear: {
-    label: "Présent",
-    tone: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200",
-    message: "Aucune absence signalée sur les cours déjà passés.",
-  },
-  absent: {
-    label: "Absent",
-    tone: "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200",
-    message: "Au moins une absence a été enregistrée aujourd'hui.",
-  },
-  upcoming: {
-    label: "Cours à venir",
-    tone: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200",
-    message: "Les présences seront visibles après le début des cours.",
-  },
-  empty: {
-    label: "Aucun cours",
-    tone: "border-border bg-muted/60 text-foreground",
-    message: "Aucun créneau n'est programmé pour cette journée.",
-  },
-  unknown: {
-    label: "Non renseigné",
-    tone: "border-border bg-muted/60 text-foreground",
-    message: "Les informations de présence ne sont pas encore complètes.",
-  },
-}
-
-const slotStatusMeta = {
-  absent: {
-    label: "Absent",
-    icon: XCircle,
-    dotClassName: "bg-red-600 text-red-50",
-    pillClassName: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
-  },
-  present: {
-    label: "Présent",
-    icon: CheckCircle2,
-    dotClassName: "bg-emerald-600 text-emerald-50",
-    pillClassName: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
-  },
-  upcoming: {
-    label: "À venir",
-    icon: Clock3,
-    dotClassName: "bg-amber-500 text-amber-950",
-    pillClassName: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200",
-  },
-  unknown: {
-    label: "Non renseigné",
-    icon: MinusCircle,
-    dotClassName: "bg-slate-400 text-slate-50",
-    pillClassName: "bg-muted text-muted-foreground",
-  },
-}
 
 export default function ParentDashboardPage() {
   const studentLabels = useStudentLabels()
@@ -175,22 +117,14 @@ export default function ParentDashboardPage() {
     return day?.slots ?? []
   }, [scheduleQuery.data, today])
 
-  const todayAbsentCount = todaySlots.filter((slot) => slot.status === "absent").length
-  const todayPresentCount = todaySlots.filter((slot) => slot.status === "present").length
-  const todayUpcomingCount = todaySlots.filter((slot) => slot.status === "upcoming").length
-  const todayUnknownCount = todaySlots.filter((slot) => slot.status === "unknown").length
-  const todayStatus: TodayStatus = useMemo(() => {
-    if (todaySlots.length === 0) return "empty"
-    if (todayAbsentCount > 0) return "absent"
-    if (todayPresentCount > 0 && todayUnknownCount === 0) return "clear"
-    if (todayUpcomingCount === todaySlots.length) return "upcoming"
-    return "unknown"
-  }, [todayAbsentCount, todayPresentCount, todaySlots.length, todayUnknownCount, todayUpcomingCount])
-  const weekCoursesCount = useMemo(
-    () => (scheduleQuery.data?.days ?? []).reduce((acc, day) => acc + day.slots.length, 0),
+  const todayStatus = useMemo(() => resolveTodayStatus(todaySlots.map((slot) => slot.status)), [todaySlots])
+  // Dénominateur honnête : seuls les cours où l'appel a été fait disent quelque chose de la présence.
+  const weekRecordedCount = useMemo(
+    () => (scheduleQuery.data?.days ?? []).reduce((acc, day) => acc + day.slots.filter((slot) => isRecordedSlotStatus(slot.status)).length, 0),
     [scheduleQuery.data]
   )
-  const absenceRateMonth = clampPercentage(statsQuery.data?.absence_rate_month)
+  const absenceRateMonth = statsQuery.data?.absence_rate_month ?? null
+  const excusedThisMonth = statsQuery.data?.excused_this_month ?? 0
   const latestAbsence = absencesQuery.data?.[0] ?? null
   const todayLabel = useMemo(() => {
     const date = new Date(`${today}T00:00:00.000Z`)
@@ -272,7 +206,7 @@ export default function ParentDashboardPage() {
             <div className="relative">
               <div className="absolute bottom-6 left-[0.8rem] top-6 w-px bg-border sm:left-[4.25rem]" aria-hidden="true" />
               {todaySlots.map((slot, index) => {
-                const meta = slotStatusMeta[slot.status]
+                const meta = parentSlotStatusMeta[slot.status]
                 const Icon = meta.icon
                 const [startTime, endTime] = slot.time.split("-").map((item) => item?.trim())
                 return (
@@ -292,7 +226,7 @@ export default function ParentDashboardPage() {
                       <p className="truncate text-sm font-semibold leading-tight sm:text-base">{slot.subjectDisplay || slot.subject}</p>
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">{slot.teacher} <span className="mx-1">·</span> {slot.room}</p>
                     </div>
-                    <span className={cn("inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium", meta.pillClassName)}>
+                    <span className={cn("inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-0.5 text-center text-xs font-medium", meta.pillClassName)} title={meta.description}>
                       {meta.label}
                     </span>
                   </div>
@@ -303,7 +237,7 @@ export default function ParentDashboardPage() {
 
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <p>{statusCopy[todayStatus].message}</p>
+            <p>{todayStatusMessage[todayStatus]}</p>
           </div>
         </div>
       </section>
@@ -391,8 +325,8 @@ export default function ParentDashboardPage() {
                 </p>
               )}
               <p className="mt-1 text-xs leading-snug text-muted-foreground">
-                <span className="sm:hidden">sur {weekCoursesCount} cours</span>
-                <span className="hidden sm:inline">{weekCoursesCount} cours · {weeklyRangeLabel}</span>
+                <span className="sm:hidden">sur {weekRecordedCount} cours avec appel</span>
+                <span className="hidden sm:inline">sur {weekRecordedCount} cours avec appel · {weeklyRangeLabel}</span>
               </p>
             </div>
           </div>
@@ -408,13 +342,20 @@ export default function ParentDashboardPage() {
               {statsQuery.isLoading ? (
                 <Skeleton className="mt-2 h-7 w-16" />
               ) : (
-                <p className={cn("mt-1 text-2xl font-semibold leading-none tabular-nums", absenceRateMonth > 20 ? "text-red-600" : "text-emerald-700")}>
-                  {absenceRateMonth}%
+                <p className={cn("mt-1 text-2xl font-semibold leading-none tabular-nums", absenceRateMonth === null ? "text-muted-foreground" : absenceRateMonth > 20 ? "text-red-600" : "text-emerald-700")}>
+                  {absenceRateMonth === null ? "—" : `${formatRateFr(absenceRateMonth)} %`}
                 </p>
               )}
               <p className="mt-1 text-xs leading-snug text-muted-foreground">
-                <span className="sm:hidden">{statsQuery.data?.absences_this_month ?? 0} absence(s)</span>
-                <span className="hidden sm:inline">{statsQuery.data?.absences_this_month ?? 0} absence(s) enregistrée(s)</span>
+                {absenceRateMonth === null ? (
+                  "Aucun appel fait ce mois"
+                ) : (
+                  <>
+                    {statsQuery.data?.absences_this_month ?? 0} absence(s)
+                    {excusedThisMonth > 0 ? ` · ${excusedThisMonth} justifiée(s)` : ""}
+                    <span className="hidden sm:inline"> sur {statsQuery.data?.recorded_sessions_month ?? 0} cours avec appel</span>
+                  </>
+                )}
               </p>
             </div>
           </div>

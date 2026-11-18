@@ -103,8 +103,8 @@ describe("StudentAbsencePanel", () => {
   it("affiche le taux d'absence avec formatage", () => {
     render(<StudentAbsencePanel />, { wrapper })
 
-    expect(screen.getAllByText("15.00% (3/20)").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("25.00% (5/20)").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("15.00% (3/20 cours avec appel)").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("25.00% (5/20 cours avec appel)").length).toBeGreaterThan(0)
   })
 
   it("affiche le numéro de téléphone parent", () => {

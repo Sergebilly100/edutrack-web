@@ -15,6 +15,7 @@ import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { formatFcfa, formatFcfaBalance, formatRate } from "@/shared/utils/formatting"
 import { formatHours } from "@/modules/dashboard/dashboard.helpers"
 import { dashboardStatsQuery, financialSummaryQuery } from "@/modules/dashboard/dashboard.queries"
+import { describeStudentAttendance } from "@/modules/dashboard/student-attendance-copy"
 import type { fetchFinancialSummary } from "@/modules/finance/finance.api"
 import {
   calculateAnnualRemainingBalance,
@@ -174,11 +175,12 @@ function PilotageKpis({
   const attendance = stats?.teacherAttendance.globalRate ?? 0
   const teacherPresent = (stats?.teacherAttendance.fullTime.present ?? 0) + (stats?.teacherAttendance.partTime.present ?? 0)
   const teacherExpected = (stats?.teacherAttendance.fullTime.expected ?? 0) + (stats?.teacherAttendance.partTime.expected ?? 0)
+  const studentAttendance = stats ? describeStudentAttendance(stats.studentAttendance) : { value: "—", detail: "Aujourd’hui" }
 
   return (
     <>
       <KpiCard label="Présence professeurs" value={formatRate(attendance)} detail={`${teacherPresent}/${teacherExpected} cours pointés`} href={`/teachers?tab=analyse&run=1&from=${todayDate}&to=${todayDate}`} isLoading={isLoading} />
-      <KpiCard label="Présence élèves" value={formatRate(stats?.studentAttendance.rate ?? 0)} detail="Aujourd’hui" href={`/students?tab=absences&run=1&from=${todayDate}&to=${todayDate}&min_absences=1`} isLoading={isLoading} />
+      <KpiCard label="Présence élèves" value={studentAttendance.value} detail={studentAttendance.detail}href={`/students?tab=absences&run=1&from=${todayDate}&to=${todayDate}&min_absences=1`} isLoading={isLoading} />
       <KpiCard label="Élèves confirmés" value={population?.activeStudents ?? 0} detail="Effectif de l’année active" href="/students" icon={GraduationCap} isLoading={isLoading} />
       <KpiCard label="Professeurs" value={population?.activeTeachers ?? 0} detail={`${population?.activeClasses ?? 0} classes actives`} href="/teachers" icon={UsersRound} isLoading={isLoading} />
     </>

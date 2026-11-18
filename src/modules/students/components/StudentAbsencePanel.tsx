@@ -359,7 +359,7 @@ export default function StudentAbsencePanel() {
                         </div>
                         <Progress value={rate} className={cn("h-2", rateColorClass)} aria-label={`Taux d'absence ${formatRate(row.absenceRate)}`} />
                         <p className="text-xs text-muted-foreground">
-                          {row.absenceCount} absence(s) sur {row.totalScheduled} cours planifiés.
+                          {row.absenceCount + row.excusedCount} absence(s){row.excusedCount > 0 ? ` dont ${row.excusedCount} justifiée(s)` : ""} sur {row.totalScheduled} cours avec appel.
                         </p>
                       </div>
 
@@ -437,7 +437,7 @@ export default function StudentAbsencePanel() {
                             <div className="space-y-1">
                               <Progress value={rate} className={cn("w-28", rateColorClass)} />
                               <p className="text-xs text-muted-foreground">
-                                {formatRate(row.absenceRate)} ({row.absenceCount}/{row.totalScheduled})
+                                {formatRate(row.absenceRate)} ({row.absenceCount + row.excusedCount}/{row.totalScheduled} cours avec appel)
                               </p>
                             </div>
                           </TableCell>

@@ -230,7 +230,7 @@ describe("DashboardPage", () => {
         partTime: { rate: 88, present: 10, expected: 12 },
         fullTime: { rate: 92, present: 11, expected: 12 },
       },
-      studentAttendance: { rate: 95, present: 300, absent: 12, total: 320, notMarked: 8 },
+      studentAttendance: { rate: 95, present: 300, absent: 12, excused: 0, total: 320, notMarked: 8, courses: { total: 12, rollcallDone: 10, notHeld: 1, pending: 1 } },
       salaries: {
         remainingToPay: 1000000,
         totalPaid: 500000,

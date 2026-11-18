@@ -887,11 +887,21 @@ export type DashboardStatsTeacherAttendance = {
 }
 
 export type DashboardStatsStudentAttendance = {
-  rate: number
+  /** Présents / élèves appelés ; null tant qu'aucun appel n'est fait. */
+  rate: number | null
   present: number
   absent: number
+  /** Absences justifiées (jamais comptées présentes). */
+  excused: number
   notMarked: number
   total: number
+  courses: {
+    total: number
+    rollcallDone: number
+    /** Cours non assurés (professeur absent) : exclus du taux. */
+    notHeld: number
+    pending: number
+  }
 }
 
 export type DashboardStatsSalaries = {
@@ -930,6 +940,7 @@ const normalizeDashboardStats = (payload: unknown): DashboardStatsResponse => {
   const teacherFullTime = isRecord(teacherAttendance.fullTime) ? teacherAttendance.fullTime : {}
 
   const studentAttendance = isRecord(data.studentAttendance) ? data.studentAttendance : {}
+  const studentCourses = isRecord(studentAttendance.courses) ? studentAttendance.courses : {}
 
   const salaries = isRecord(data.salaries) ? data.salaries : {}
   const economy = isRecord(salaries.economy) ? salaries.economy : {}
@@ -951,11 +962,18 @@ const normalizeDashboardStats = (payload: unknown): DashboardStatsResponse => {
       },
     },
     studentAttendance: {
-      rate: asNumber(studentAttendance.rate, 0),
+      rate: studentAttendance.rate === null || studentAttendance.rate === undefined ? null : asNumber(studentAttendance.rate, 0),
       present: asNumber(studentAttendance.present, 0),
       absent: asNumber(studentAttendance.absent, 0),
+      excused: asNumber(studentAttendance.excused, 0),
       notMarked: asNumber(studentAttendance.notMarked, 0),
       total: asNumber(studentAttendance.total, 0),
+      courses: {
+        total: asNumber(studentCourses.total, 0),
+        rollcallDone: asNumber(studentCourses.rollcallDone, 0),
+        notHeld: asNumber(studentCourses.notHeld, 0),
+        pending: asNumber(studentCourses.pending, 0),
+      },
     },
     salaries: {
       monthlyTotal: asNumber(salaries.monthlyTotal, 0),

@@ -42,8 +42,17 @@ export type ParentScheduleSlot = {
   subjectDisplay: string
   teacher: string
   room: string
-  status: "present" | "absent" | "upcoming" | "unknown"
+  status: ParentSlotStatus
 }
+
+/**
+ * Statut d'un cours pour l'élève. Rien n'est présumé : sans appel, le cours
+ * est « non assuré » (professeur absent) ou « appel non fait », jamais
+ * « présent ». `unknown` reste accepté pour les réponses mises en cache
+ * avant cette règle.
+ */
+export const PARENT_SLOT_STATUSES = ["present", "absent", "excused", "upcoming", "not_held", "not_recorded", "unknown"] as const
+export type ParentSlotStatus = (typeof PARENT_SLOT_STATUSES)[number]
 
 export type ParentScheduleDay = {
   day: string
@@ -65,7 +74,7 @@ const ParentScheduleResponseSchema = z.object({
       subjectDisplay: z.string().optional(),
       teacher: z.string(),
       room: z.string(),
-      status: z.enum(["present", "absent", "upcoming", "unknown"]),
+      status: z.enum(PARENT_SLOT_STATUSES),
     })),
   })),
 })
@@ -80,11 +89,16 @@ export type ParentAbsenceRow = {
 
 export type ParentStats = {
   absences_this_week: number
+  /** Absences non justifiées du mois. */
   absences_this_month: number
-  /** Présent ou excusé / séances renseignées ; 100 sans séance (compatibilité). */
-  attendance_rate_month: number
-  /** Absences / séances renseignées (present, excused, late, absent), 0 sans donnée. */
-  absence_rate_month: number
+  /** Absences justifiées du mois (comptées dans le taux d'absence). */
+  excused_this_month?: number
+  /** Cours du mois où l'appel de l'élève a été fait. */
+  recorded_sessions_month?: number
+  /** Présent / cours avec appel ; null sans aucun appel ce mois. */
+  attendance_rate_month: number | null
+  /** (Absent + justifié) / cours avec appel ; null sans aucun appel ce mois. */
+  absence_rate_month: number | null
   total_absences_year: number
 }
 

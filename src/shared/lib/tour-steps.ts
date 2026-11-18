@@ -283,7 +283,7 @@ export const studentsTourSteps: AideStep[] = [
   {
     target: "[data-tour='students-absences-results']",
     title: "Le résultat par élève",
-    content: "Les élèves les plus absents sont en haut, avec leur nombre d'absences, leur taux d'absence, le contact du parent et l'état du SMS envoyé. Cliquez sur un élève pour voir le détail de ses absences.",
+    content: "Les élèves les plus absents sont en haut, avec leur nombre d'absences, leur taux d'absence (sur les cours où l'appel a été fait), le contact du parent et l'état du SMS envoyé. Cliquez sur un élève pour voir le détail de ses absences.",
     placement: "top",
     requires: ["attendance.view"],
   },
@@ -939,7 +939,7 @@ export const parentPortalTourSteps: AideStep[] = [
   {
     target: "[data-tour='parent-today-status']",
     title: "Présence aujourd'hui",
-    content: "Les cours du jour de votre enfant, un par un : présent, absent ou à venir. Le message en bas résume la journée, par exemple « Aucune absence signalée sur les cours déjà passés ».",
+    content: "Les cours du jour de votre enfant, un par un : présent, absent, absence justifiée, à venir, cours non assuré (professeur absent) ou appel non fait. Le message en bas résume la journée, par exemple « Aucune absence sur les cours où l'appel a été fait ».",
     placement: "bottom",
   },
   {

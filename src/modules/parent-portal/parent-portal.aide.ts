@@ -60,7 +60,7 @@ export const parentDashboardAide: AidePage = {
   ],
   bonASavoir: [
     "Le badge rouge sur la cloche donne le nombre de notifications non lues.",
-    "Un taux d'absence du mois au-dessus de 20 % s'affiche en rouge.",
+    "Un taux d'absence du mois au-dessus de 20 % s'affiche en rouge. Il ne compte que les cours où l'appel a été fait : un cours non assuré (professeur absent) n'est jamais une absence de votre enfant.",
     "Un bandeau « Abonnement bientôt expiré » apparaît quand il reste peu de jours : voir « Compte ».",
     "Sans abonnement, vous ne recevez pas les alertes d'absence en temps réel, mais vous pouvez toujours consulter les pages.",
   ],
@@ -108,7 +108,8 @@ export const parentScheduleAide: AidePage = {
       etapes: [
         "Touchez le jour voulu dans la rangée des jours.",
         "Lisez les cours : heure, matière, professeur et salle.",
-        "Une pastille indique présent, absent ou à venir.",
+        "Une pastille indique présent, absent, absence justifiée ou à venir.",
+        "« Cours non assuré » : le professeur était absent. « Appel non fait » : présence non relevée.",
       ],
     },
     {

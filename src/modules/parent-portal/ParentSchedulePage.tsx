@@ -1,13 +1,14 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, XCircle } from "lucide-react"
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { EmptyState, OfflineIndicator, QueryErrorState } from "@/shared/components"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { getParentSchedule, listParentStudents } from "@/modules/parent-portal/parent.api"
+import { getParentSchedule, listParentStudents, type ParentSlotStatus } from "@/modules/parent-portal/parent.api"
+import { parentSlotStatusMeta } from "@/modules/parent-portal/parent-slot-status"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
 import { currentIsoWeek, shiftIsoWeek, weekDaysFr } from "@/modules/parent-portal/parent.utils"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
@@ -24,7 +25,7 @@ type DayViewItem = {
     subjectDisplay?: string
     teacher: string
     room: string
-    status: "present" | "absent" | "upcoming" | "unknown"
+    status: ParentSlotStatus
   }>
 }
 
@@ -201,44 +202,29 @@ export default function ParentSchedulePage() {
           <EmptyState title="Pas de cours ce jour" message="Aucun cours au programme." />
         ) : (
           <div className="space-y-2" data-tour="parent-schedule-slots">
-            {(days[selectedDayIndex]?.slots ?? []).map((slot, index) => (
-              <div
-                key={`slot-${index}`}
-                className={cn(
-                  "flex items-start gap-3 rounded-xl border p-3",
-                  slot.status === "absent"
-                    ? "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/30"
-                    : slot.status === "present"
-                      ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30"
-                      : "border-border bg-muted/40"
-                )}
-              >
-                <div className="w-14 flex-shrink-0 text-center">
-                  <p className="text-xs font-semibold leading-tight text-muted-foreground">{slot.time}</p>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{slot.subjectDisplay || slot.subject}</p>
-                  <p className="truncate text-xs text-muted-foreground">{slot.teacher} · {slot.room}</p>
-                </div>
-                <div className="flex-shrink-0">
-                  {slot.status === "absent" && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/40 dark:text-red-300">
-                      <XCircle className="h-3 w-3" /> Absent
+            {(days[selectedDayIndex]?.slots ?? []).map((slot, index) => {
+              const meta = parentSlotStatusMeta[slot.status]
+              const Icon = meta.icon
+              return (
+                <div key={`slot-${index}`} className={cn("rounded-xl border p-3", meta.cardClassName)}>
+                  <div className="flex items-start gap-3">
+                    <div className="w-14 flex-shrink-0 text-center">
+                      <p className="text-xs font-semibold leading-tight text-muted-foreground">{slot.time}</p>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{slot.subjectDisplay || slot.subject}</p>
+                      <p className="truncate text-xs text-muted-foreground">{slot.teacher} · {slot.room}</p>
+                    </div>
+                    <span className={cn("inline-flex flex-shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium", meta.pillClassName)}>
+                      <Icon className="h-3 w-3" aria-hidden="true" /> {meta.label}
                     </span>
-                  )}
-                  {slot.status === "present" && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                      <CheckCircle2 className="h-3 w-3" /> Présent
-                    </span>
-                  )}
-                  {slot.status === "upcoming" && (
-                    <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                      À venir
-                    </span>
-                  )}
+                  </div>
+                  {slot.status === "not_held" || slot.status === "not_recorded" ? (
+                    <p className="mt-2 text-xs text-muted-foreground">{meta.description}</p>
+                  ) : null}
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>

@@ -170,10 +170,29 @@ describe("dashboard.api", () => {
     expect(getMock).toHaveBeenCalledWith("/dashboard/stats", {
       params: { date: "2026-05-11", month: "2026-05" },
     })
+    // Ancienne réponse sans `courses` : normalisée sans planter.
+    expect(stats.studentAttendance.rate).toBe(26.7)
+    expect(stats.studentAttendance.courses).toEqual({ total: 0, rollcallDone: 0, notHeld: 0, pending: 0 })
     expect(stats.salaries.remainingToPay).toBe(393035)
     expect(stats.salaries.totalPaid).toBe(0)
     expect(stats.subscriptions.collectedAmount).toBe(5000)
     expect(stats.subscriptions.activeSubscribers).toBe(2)
+  })
+
+  it("garde un taux élèves null (aucun appel) au lieu de le transformer en 0", async () => {
+    getMock.mockResolvedValueOnce({
+      data: {
+        studentAttendance: {
+          rate: null, present: 0, absent: 0, excused: 0, notMarked: 0, total: 0,
+          courses: { total: 2, rollcallDone: 0, notHeld: 2, pending: 0 },
+        },
+      },
+    })
+
+    const stats = await getDashboardStats("2026-05-11", "2026-05")
+
+    expect(stats.studentAttendance.rate).toBeNull()
+    expect(stats.studentAttendance.courses).toEqual({ total: 2, rollcallDone: 0, notHeld: 2, pending: 0 })
   })
 
   it("fetches and parses qr alerts", async () => {

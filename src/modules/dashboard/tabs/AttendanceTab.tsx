@@ -136,8 +136,13 @@ export function AttendanceTab({
         studentName: String(student.student_name),
         studentMatricule: student.student_matricule ? String(student.student_matricule) : null,
         className: String(student.class_name ?? ""),
-        absenceCount: Number(student.absence_count ?? 0),
-        absenceRate: Number(student.absence_rate ?? 0),
+        // /risk/students ne renvoie ni nombre ni taux d'absences : afficher les
+        // motifs réels du risque plutôt qu'un « 0 absence • 0.00% » trompeur.
+        reasons: [
+          student.absences_signal === true ? "Absences" : null,
+          student.grades_signal === true ? "Baisse de moyenne" : null,
+          student.payment_signal === true ? "Paiement" : null,
+        ].filter(Boolean).join(" • ") || "À surveiller",
       }))
       .slice(0, 5)
   }, [riskStudentsQuery.data])
@@ -374,8 +379,7 @@ export function AttendanceTab({
                         <div className="min-w-0 text-left">
                           <p className="truncate text-sm font-medium">{withMatricule(student.studentName, student.studentMatricule)}</p>
                           <p className="text-xs text-muted-foreground">
-                            {student.className} • {student.absenceCount} absence(s) •{" "}
-                            {(student.absenceRate ?? 0).toFixed(2)}%
+                            {student.className} • {student.reasons}
                           </p>
                         </div>
                         <ChevronRight className="h-4 w-4 text-muted-foreground" />
