@@ -10,6 +10,33 @@ export type TodoItem = {
   href: string
 }
 
+/** Délai accordé après la fin d'un cours pour faire l'appel (miroir de ROLLCALL_SUBMISSION_GRACE_AFTER_END_MS côté API). */
+export const ROLLCALL_GRACE_MINUTES = 15
+
+export type RollCallState = "upcoming" | "to-do" | "done" | "closed"
+
+/**
+ * État de l'appel d'un cours : « à faire » dès le début du cours et jusqu'à 15 min après sa fin,
+ * « non fait » une fois ce délai passé (l'API refuse alors l'appel, on ne le propose plus).
+ */
+export function getRollCallState(
+  schedule: { start_at: string; end_at: string },
+  rollCallDone: boolean,
+  now: Date,
+): RollCallState {
+  if (rollCallDone) return "done"
+  if (now < new Date(schedule.start_at)) return "upcoming"
+  const deadline = new Date(schedule.end_at).getTime() + ROLLCALL_GRACE_MINUTES * 60_000
+  return now.getTime() > deadline ? "closed" : "to-do"
+}
+
+/** Heure limite de l'appel, au format HH:MM (fuseau Abidjan). */
+export const rollCallDeadlineLabel = (schedule: { end_at: string }): string =>
+  new Date(new Date(schedule.end_at).getTime() + ROLLCALL_GRACE_MINUTES * 60_000)
+    .toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" })
+
+type RollCallInput = { id: string; className: string; subjectName: string; state: RollCallState; deadline: string }
+
 type ClaimInput = { id: string; classId: string; className: string; subjectName: string; studentName: string | null; gradingPeriodId: string }
 type ConductInput = { classId: string; className: string; gradingPeriodId: string; gradingPeriodLabel: string; pendingCount: number }
 type ClassInput = { classId: string; className: string; periodId: string; periodLabel: string; progress: ClassProgress | null }
@@ -23,7 +50,14 @@ const plural = (count: number, one: string, many: string) => (count > 1 ? many :
  * Ce que le professeur a à faire aujourd'hui, du plus urgent au moins urgent :
  * corrections demandées par la direction, avis de conduite, notes manquantes, moyennes à valider.
  */
-export function buildTeacherTodo(input: { claims: ClaimInput[]; conduct: ConductInput[]; classes: ClassInput[] }): TodoItem[] {
+export function buildTeacherTodo(input: { claims: ClaimInput[]; conduct: ConductInput[]; classes: ClassInput[]; rollCalls?: RollCallInput[] }): TodoItem[] {
+  const rollCalls = (input.rollCalls ?? []).filter((item) => item.state === "to-do").map((item): TodoItem => ({
+    key: `rollcall:${item.id}`,
+    tone: "warning",
+    title: `Appel à faire · ${item.className}`,
+    subtitle: `${item.subjectName} · jusqu’à ${item.deadline}`,
+    href: "/attendance",
+  }))
   const claims = input.claims.map((claim): TodoItem => ({
     key: `claim:${claim.id}`,
     tone: "danger",
@@ -62,7 +96,7 @@ export function buildTeacherTodo(input: { claims: ClaimInput[]; conduct: Conduct
       })
     }
   }
-  return [...claims, ...conduct, ...missing, ...toValidate]
+  return [...claims, ...rollCalls, ...conduct, ...missing, ...toValidate]
 }
 
 /** « dans 25 min », « dans 1 h 05 » : délai avant le début d'un cours. */
@@ -81,8 +115,11 @@ export function getCourseStatus(
   now: Date,
   nextId: string | null,
   id: string,
+  rollCall: RollCallState = "upcoming",
 ): CourseStatus {
   if (schedule.attendance_status === "absent") return { label: "Absent", tone: "danger" }
+  if (rollCall === "to-do" && now > new Date(schedule.end_at)) return { label: "Appel à faire", tone: "warning" }
+  if (rollCall === "closed") return { label: "Appel non fait", tone: "neutral" }
   if (now > new Date(schedule.end_at)) return { label: "Terminé", tone: "success" }
   if (now >= new Date(schedule.start_at)) return { label: "En cours", tone: "info" }
   return id === nextId ? { label: "Prochain", tone: "info" } : { label: "À venir", tone: "neutral" }

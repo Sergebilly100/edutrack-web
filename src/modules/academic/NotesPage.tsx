@@ -454,7 +454,7 @@ function EvaluationCard({ evaluation, bucket, studentCount, adjustmentCount, tod
   onOpen: () => void
 }) {
   const badge = BUCKET_BADGE[bucket]
-  const graded = new Set(evaluation.grades.map((grade) => grade.studentId)).size
+  const graded = new Set([...evaluation.grades, ...(evaluation.statuses ?? [])].map((item) => item.studentId)).size
   const average = bucket === "done" || bucket === "closed" ? evaluationClassAverage(evaluation) : null
   const side = bucket === "upcoming" ? formatDaysUntil(evaluation.evaluationDate, today) : `${Math.min(graded, studentCount)} / ${studentCount} notes`
   const meta = [evaluationContextLabel(evaluation), average !== null ? `moyenne de classe ${formatScoreFr(average)}` : null].filter(Boolean).join(" · ")

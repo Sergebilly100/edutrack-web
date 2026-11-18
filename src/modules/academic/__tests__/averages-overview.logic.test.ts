@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { averageDistribution, computeClassStats, filterAverages, formatRank, rankAverages, studentEvaluationSeries } from "../averages-overview.logic"
+import { averageDistribution, computeClassStats, filterAverages, formatRank, rankAverages, shortPeriodLabel, studentEvaluationSeries, studentPeriodTrend, trendDelta } from "../averages-overview.logic"
 
 describe("computeClassStats", () => {
   it("calcule moyenne, médiane, extrêmes et taux d'admis", () => {
@@ -63,5 +63,28 @@ describe("studentEvaluationSeries", () => {
   it("applique la note retenue (bonus / malus) fournie par l'appelant", () => {
     const series = studentEvaluationSeries(evaluations, "a", (id, score) => (id === "e2" ? score + 2 : score))
     expect(series[1]!.student).toBe(16)
+  })
+})
+
+describe("studentPeriodTrend / trendDelta", () => {
+  const periods = [{ id: "p1", label: "Trimestre 1" }, { id: "p2", label: "Trimestre 2" }, { id: "p3", label: "Trimestre 3" }]
+  const averages = {
+    p1: [{ studentId: "a", average: 10 }, { studentId: "b", average: 14 }],
+    p2: [{ studentId: "a", average: 13 }, { studentId: "b", average: 11 }],
+    p3: undefined,
+  }
+  it("ne garde que les périodes avec des moyennes, élève et classe côte à côte", () => {
+    const trend = studentPeriodTrend(periods, averages, "a")
+    expect(trend.map((point) => [point.label, point.student, point.classMean])).toEqual([["T1", 10, 12], ["T2", 13, 12]])
+  })
+  it("laisse l'élève vide quand il n'a pas de moyenne à une période", () => {
+    expect(studentPeriodTrend(periods, averages, "c").map((point) => point.student)).toEqual([null, null])
+  })
+  it("calcule la progression entre les deux dernières moyennes", () => {
+    expect(trendDelta(studentPeriodTrend(periods, averages, "a"))).toBe(3)
+    expect(trendDelta(studentPeriodTrend(periods.slice(0, 1), averages, "a"))).toBeNull()
+  })
+  it("abrège les libellés de période", () => {
+    expect([shortPeriodLabel("Trimestre 3"), shortPeriodLabel("Semestre 1"), shortPeriodLabel("Rentrée")]).toEqual(["T3", "S1", "Rentrée"])
   })
 })

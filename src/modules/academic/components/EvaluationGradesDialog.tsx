@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { CalendarClock, Check, ChevronLeft, ChevronRight, Loader2, Pencil, Trash2 } from "lucide-react"
+import { CalendarClock, Check, ChevronLeft, ChevronRight, Loader2, MoreVertical, Pencil, Trash2 } from "lucide-react"
 
 import {
   AlertDialog,
@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -24,13 +25,16 @@ import { isCivilDate } from "@/shared/lib/date-validation"
 import { cn } from "@/lib/utils"
 import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
 import type { StudentItem } from "@/modules/students/students.api"
-import { deleteEvaluation, updateEvaluation, upsertEvaluationGrade, type EvaluationWithGrades, type GradeAdjustment } from "../academic.api"
+import { deleteEvaluation, updateEvaluation, upsertEvaluationGrade, type EvaluationWithGrades, type GradeAdjustment, type GradeStatus } from "../academic.api"
 import { describePointsAdjustment, formatScoreFr, retainedScore } from "@/shared/lib/grade-points"
 import { statusToneText } from "@/shared/utils/status-tone"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
 import { gradeEntryCounts, isEvaluationEditable, isGradeEntryOpen, parseGrade } from "../grade-entry.logic"
+import { loadGradeDraft, persistGradeDraft } from "../grade-draft.storage"
 
 export const GRADE_MAX = 20
+
+const STATUS_LABEL: Record<GradeStatus, string> = { absent: "Absent", exempt: "Dispensé" }
 
 const formatDate = (value: string | null) => value ? new Intl.DateTimeFormat("fr-FR").format(new Date(`${value}T00:00:00`)) : null
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : undefined
@@ -66,7 +70,11 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const inputRefs = useRef(new Map<string, HTMLInputElement>())
-  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  // Brouillon repris du téléphone : les notes tapées mais non enregistrées ne se perdent pas (coupure, rechargement).
+  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
+    loadGradeDraft(evaluation.id, new Map(evaluation.grades.map((grade) => [grade.studentId, String(grade.score)]))))
+  const [restoredCount] = useState(() => Object.keys(drafts).length)
+  useEffect(() => { persistGradeDraft(evaluation.id, drafts) }, [evaluation.id, drafts])
   const [missingOnly, setMissingOnly] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -77,8 +85,10 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
   const entryOpen = isGradeEntryOpen(evaluation.evaluationDate)
   const inputsLocked = readOnly || !entryOpen
   const savedScores = useMemo(() => new Map(evaluation.grades.map((grade) => [grade.studentId, String(grade.score)])), [evaluation.grades])
-  const counts = gradeEntryCounts(students.map((student) => student.id), savedScores, drafts)
-  const visibleStudents = missingOnly ? students.filter((student) => !savedScores.has(student.id)) : students
+  const statusByStudent = useMemo(() => new Map((evaluation.statuses ?? []).map((item) => [item.studentId, item.status])), [evaluation.statuses])
+  const statusIds = useMemo(() => new Set(statusByStudent.keys()), [statusByStudent])
+  const counts = gradeEntryCounts(students.map((student) => student.id), savedScores, drafts, statusIds)
+  const visibleStudents = missingOnly ? students.filter((student) => !savedScores.has(student.id) && !statusIds.has(student.id)) : students
   const invalidate = () => invalidateAcademicReportScope(queryClient, classId, gradingPeriodId)
   const adjustmentsByStudent = useMemo(() => {
     const byStudent = new Map<string, GradeAdjustment[]>()
@@ -91,6 +101,23 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
 
   const saveOne = (studentId: string, score: number | null) =>
     upsertEvaluationGrade(evaluation.id, { studentId, score, maxScore: GRADE_MAX })
+
+  // Absent / dispensé remplace la note ; `null` remet l'élève « à saisir ».
+  const statusMutation = useMutation({
+    mutationFn: (input: { studentId: string; status: GradeStatus | null }) =>
+      upsertEvaluationGrade(evaluation.id, { studentId: input.studentId, score: null, maxScore: GRADE_MAX, status: input.status }),
+    onSuccess: async (_result, input) => {
+      setDrafts((current) => {
+        if (current[input.studentId] === undefined) return current
+        const next = { ...current }
+        delete next[input.studentId]
+        return next
+      })
+      await invalidate()
+      toast({ title: input.status ? `Élève marqué ${STATUS_LABEL[input.status].toLowerCase()}` : "Élève remis à saisir", duration: 2000 })
+    },
+    onError: (error) => toast({ title: "Enregistrement impossible", description: errorMessage(error), variant: "destructive" }),
+  })
 
   const rowMutation = useMutation({
     mutationFn: (input: { studentId: string; score: number | null }) => saveOne(input.studentId, input.score),
@@ -147,7 +174,18 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
   const pendingEntries = Object.entries(drafts)
     .map(([studentId, value]) => ({ studentId, score: parseGrade(value, GRADE_MAX) }))
     .filter((entry): entry is { studentId: string; score: number } => entry.score !== null && String(entry.score) !== savedScores.get(entry.studentId))
-  const busy = rowMutation.isPending || bulkMutation.isPending
+  const busy = rowMutation.isPending || bulkMutation.isPending || statusMutation.isPending
+
+  // « Terminer » : on referme, mais sans laisser croire que la saisie est complète.
+  const finish = () => {
+    if (counts.missing > 0 && counts.dirty === 0) {
+      toast({
+        title: `${counts.missing} élève${counts.missing > 1 ? "s" : ""} sans note`,
+        description: "Saisissez la note, ou indiquez Absent / Dispensé si elle est impossible.",
+      })
+    }
+    requestClose()
+  }
 
   const requestClose = () => {
     if (counts.dirty > 0 && !inputsLocked) setConfirmLeave(true)
@@ -206,7 +244,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
       {entryOpen || readOnly ? <div className="space-y-3 border-b px-5 py-3 sm:px-6" aria-live="polite">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-semibold">{counts.graded} / {counts.total} notes saisies</p>
-          {counts.dirty > 0 ? <StatusBadge tone="info">{counts.dirty} non enregistrée{counts.dirty > 1 ? "s" : ""}</StatusBadge>
+          {counts.dirty > 0 ? <StatusBadge tone="info">{restoredCount > 0 ? "Brouillon repris · " : ""}{counts.dirty} non enregistrée{counts.dirty > 1 ? "s" : ""}</StatusBadge>
             : counts.missing === 0 && counts.total > 0 ? <StatusBadge tone="success">Toutes saisies</StatusBadge> : null}
         </div>
         <Progress value={counts.total > 0 ? Math.round((counts.graded / counts.total) * 100) : 0} aria-label="Notes saisies" className="h-2" />
@@ -225,6 +263,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
           {visibleStudents.map((student) => {
             const fullName = formatPersonName({ lastName: student.lastName, firstName: student.firstName })
             const saved = savedScores.get(student.id)
+            const status = statusByStudent.get(student.id)
             const value = drafts[student.id] ?? saved ?? ""
             const dirty = drafts[student.id] !== undefined && drafts[student.id] !== (saved ?? "")
             const invalid = value !== "" && parseGrade(value, GRADE_MAX) === null
@@ -239,7 +278,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
             return <div
               key={student.id}
               data-testid={`grade-row-${student.id}`}
-              data-state={dirty ? "dirty" : saved !== undefined ? "graded" : "missing"}
+              data-state={dirty ? "dirty" : saved !== undefined ? "graded" : status ? "status" : "missing"}
               className={cn(
                 "flex min-h-14 flex-wrap items-center gap-3 rounded-lg border bg-card px-3 py-2 shadow-sm transition-colors duration-150 sm:flex-nowrap",
                 dirty && "border-sky-300 bg-sky-50/60 dark:bg-sky-950/30",
@@ -263,6 +302,16 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
                   </span>
                 ) : null}
               </div>
+              {status ? (
+                <div className="flex items-center gap-2">
+                  <StatusBadge tone={status === "absent" ? "warning" : "neutral"} icon={null}>{STATUS_LABEL[status]}</StatusBadge>
+                  {!inputsLocked ? (
+                    <Button type="button" variant="ghost" className="min-h-12 px-3" disabled={busy} aria-label={`Remettre ${fullName} à saisir`} onClick={() => statusMutation.mutate({ studentId: student.id, status: null })}>
+                      Retirer
+                    </Button>
+                  ) : null}
+                </div>
+              ) : (
               <div className="flex items-center gap-2">
                 {saved !== undefined && !dirty ? <Check className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" /> : null}
                 <Input
@@ -299,7 +348,20 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
                     Effacer
                   </Button>
                 ) : null}
-              </div>
+                {saved === undefined && !inputsLocked ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" variant="ghost" size="icon" className="h-12 w-12" disabled={busy} aria-label={`Absent ou dispensé : ${fullName}`}>
+                        <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem className="min-h-12" onSelect={() => statusMutation.mutate({ studentId: student.id, status: "absent" })}>Absent</DropdownMenuItem>
+                      <DropdownMenuItem className="min-h-12" onSelect={() => statusMutation.mutate({ studentId: student.id, status: "exempt" })}>Dispensé</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : null}
+              </div>              )}
               {retained !== null ? (
                 <p className="w-full text-sm font-semibold tabular-nums" data-testid={`retained-${student.id}`}>
                   → {formatScoreFr(retained)} <span className="font-normal text-muted-foreground">retenu</span>
@@ -323,7 +385,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
                 {`Enregistrer ${pendingEntries.length} note${pendingEntries.length > 1 ? "s" : ""}`}
               </Button>
             ) : (
-              <Button type="button" className="min-h-12 gap-1 text-sm font-semibold" onClick={() => (isLastStudent ? requestClose() : focusStep(1))}>
+              <Button type="button" className="min-h-12 gap-1 text-sm font-semibold" onClick={() => (isLastStudent ? finish() : focusStep(1))}>
                 {isLastStudent ? "Terminer" : <>Suivant<ChevronRight className="h-4 w-4" aria-hidden="true" /></>}
               </Button>
             )}

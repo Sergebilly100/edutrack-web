@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { ClassProgress } from "@/modules/academic/teacher-class-progress.logic"
-import { buildTeacherTodo, formatStartsIn, getCourseStatus } from "../teacher-today.logic"
+import { buildTeacherTodo, formatStartsIn, getCourseStatus, getRollCallState, rollCallDeadlineLabel } from "../teacher-today.logic"
 
 const progress = (overrides: Partial<ClassProgress>): ClassProgress => ({
   state: "in-progress", entered: 22, expected: 24, missing: 2, percent: 92, subjectNames: ["Anglais"], ...overrides,
@@ -61,5 +61,27 @@ describe("getCourseStatus", () => {
     expect(getCourseStatus(slot("2026-11-18T09:30:00Z", "2026-11-18T10:30:00Z"), now, null, "a").label).toBe("En cours")
     expect(getCourseStatus(slot("2026-11-18T11:00:00Z", "2026-11-18T12:00:00Z"), now, "a", "a").label).toBe("Prochain")
     expect(getCourseStatus(slot("2026-11-18T13:00:00Z", "2026-11-18T14:00:00Z"), now, "a", "b").label).toBe("À venir")
+  })
+})
+
+describe("getRollCallState", () => {
+  const course = { start_at: "2026-11-18T08:00:00.000Z", end_at: "2026-11-18T09:00:00.000Z" }
+  it("suit le cycle avant, pendant, après le délai de 15 min", () => {
+    expect(getRollCallState(course, false, new Date("2026-11-18T07:30:00.000Z"))).toBe("upcoming")
+    expect(getRollCallState(course, false, new Date("2026-11-18T08:30:00.000Z"))).toBe("to-do")
+    expect(getRollCallState(course, false, new Date("2026-11-18T09:15:00.000Z"))).toBe("to-do")
+    expect(getRollCallState(course, false, new Date("2026-11-18T09:16:00.000Z"))).toBe("closed")
+  })
+  it("reste fait une fois l'appel enregistré, même hors délai", () => {
+    expect(getRollCallState(course, true, new Date("2026-11-18T12:00:00.000Z"))).toBe("done")
+  })
+  it("n'affiche l'heure limite qu'avec 15 min de grâce", () => {
+    expect(rollCallDeadlineLabel(course)).toBe("09:15")
+  })
+  it("ne propose l'appel dans À faire que pendant le délai", () => {
+    const base = { claims: [], conduct: [], classes: [] }
+    const item = (state: "to-do" | "closed") => ({ id: "s1", className: "6e A", subjectName: "Maths", state, deadline: "09:15" })
+    expect(buildTeacherTodo({ ...base, rollCalls: [item("to-do")] })[0]?.title).toBe("Appel à faire · 6e A")
+    expect(buildTeacherTodo({ ...base, rollCalls: [item("closed")] })).toEqual([])
   })
 })

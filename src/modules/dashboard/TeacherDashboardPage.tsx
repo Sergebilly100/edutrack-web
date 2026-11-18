@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button"
 import { fetchConductTeacherActions, fetchTeacherAcademicContext, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import { useTeacherClassProgress } from "@/modules/academic/useTeacherClassProgress"
 import TeacherNotificationsPanel from "@/modules/attendance/components/TeacherNotificationsPanel"
+import { teacherScheduleApi } from "@/modules/attendance/attendance.api"
 import { fetchTeacherSchedule } from "@/modules/schedule/schedule.api"
 import { getTeacherDayState } from "@/modules/dashboard/teacher-day-state"
-import { buildTeacherTodo, formatStartsIn, getCourseStatus } from "@/modules/dashboard/teacher-today.logic"
+import { buildTeacherTodo, formatStartsIn, getCourseStatus, getRollCallState, rollCallDeadlineLabel } from "@/modules/dashboard/teacher-today.logic"
 import {
   ClassesSection,
   DayDoneCard,
@@ -48,6 +49,13 @@ export default function TeacherDashboardPage() {
     refetchOnMount: "always",
     refetchInterval: isOnline ? 60_000 : false,
   })
+  // Appel des élèves : `student_rollcall_done` par cours, pour proposer l'appel seulement tant que son délai court.
+  const attendanceQuery = useQuery({
+    queryKey: ["teacher-attendance", businessDate],
+    queryFn: () => teacherScheduleApi.getMyAttendanceForDate(businessDate),
+    staleTime: 60_000,
+    refetchInterval: isOnline ? 60_000 : false,
+  })
   const academicQuery = useQuery({ queryKey: ["academic", "teacher-context"], queryFn: fetchTeacherAcademicContext })
   // Réclamations de bulletin : la direction attend une vérification de note (en tête, c'est une demande).
   const claimsQuery = useQuery({ queryKey: TEACHER_CLAIMS_QUERY_KEY, queryFn: listTeacherReportCardClaims })
@@ -66,7 +74,16 @@ export default function TeacherDashboardPage() {
     : "/academic/notes"
   const periodLabel = progress.rows.find((row) => row.periodLabel)?.periodLabel ?? currentPeriod?.label ?? ""
 
+  const rollCallDone = new Set((attendanceQuery.data ?? []).filter((entry) => entry.student_rollcall_done).map((entry) => entry.schedule_id))
+  const rollCallOf = (schedule: (typeof schedules)[number]) => getRollCallState(schedule, rollCallDone.has(schedule.id), now)
+
   const todo = buildTeacherTodo({
+    rollCalls: attendanceQuery.isSuccess
+      ? schedules.map((schedule) => ({
+        id: schedule.id, className: schedule.class_name, subjectName: schedule.subject_name,
+        state: rollCallOf(schedule), deadline: rollCallDeadlineLabel(schedule),
+      }))
+      : [],
     claims: claimsQuery.data ?? [],
     conduct: conductQuery.isFetchedAfterMount ? (conductQuery.data?.teacherActions ?? []) : [],
     classes: progress.rows,
@@ -118,7 +135,7 @@ export default function TeacherDashboardPage() {
         {showSummary ? (
           <PlanningSection
             schedules={schedules}
-            statusOf={(schedule) => getCourseStatus(schedule, now, focusSchedule?.id ?? null, schedule.id)}
+            statusOf={(schedule) => getCourseStatus(schedule, now, focusSchedule?.id ?? null, schedule.id, attendanceQuery.isSuccess ? rollCallOf(schedule) : "upcoming")}
             highlightId={focusSchedule?.id ?? null}
             onOpenPlanning={goPlanning}
           />

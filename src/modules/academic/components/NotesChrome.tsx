@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils"
 import { ClassProgressRow } from "@/modules/dashboard/components/TeacherTodayParts"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { periodStateLabel } from "../period-state"
-import { pickPriorityAction } from "../teacher-class-progress.logic"
+import { businessToday } from "@/shared/lib/academic-calendar"
+import { countOtherPendingClasses, describePriorityContext, pickPriorityAction } from "../teacher-class-progress.logic"
 import type { TeacherClassProgressRow } from "../useTeacherClassProgress"
 
 type PeriodOption = { id: string; label: string; notesEntryOpen: boolean; conductReviewOpen: boolean; isClosed: boolean; isCompleted: boolean; closedClassIds?: string[]; correctionClassIds?: string[] }
@@ -67,6 +68,9 @@ export function ClassesHome({ rows, isLoading, onOpen }: {
   onOpen: (row: TeacherClassProgressRow, tab: "evaluations" | "moyennes") => void
 }) {
   const priority = pickPriorityAction(rows)
+  const context = priority
+    ? describePriorityContext(priority.row, countOtherPendingClasses(rows, rows.indexOf(priority.row)), businessToday())
+    : null
   return (
     <div className="space-y-4" data-tour="notes-context">
       {priority ? (
@@ -80,6 +84,7 @@ export function ClassesHome({ rows, isLoading, onOpen }: {
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">À traiter en priorité</span>
             <span className="block text-xs">{priority.row.className}{priority.row.progress?.subjectNames.length ? ` · ${priority.row.progress.subjectNames.join(", ")}` : ""} : {priority.label}</span>
+            {context && context.details.length > 0 ? <span className={cn("mt-0.5 block text-xs", context.urgent ? "font-semibold text-red-700 dark:text-red-300" : "text-amber-800 dark:text-amber-200")}>{context.details.join(" · ")}</span> : null}
           </span>
           <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Button>

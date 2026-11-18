@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { SubjectPreparation } from "../academic.api"
-import { classBadge, classNextStepLabel, defaultEntryPeriodId, pickPriorityAction, summarizeClassProgress, type ClassProgress } from "../teacher-class-progress.logic"
+import { classBadge, classNextStepLabel, countOtherPendingClasses, daysUntilPeriodEnd, defaultEntryPeriodId, describePriorityContext, oldestPendingEvaluation, pickPriorityAction, summarizeClassProgress, type ClassProgress } from "../teacher-class-progress.logic"
 
 const subject = (overrides: Partial<SubjectPreparation> = {}): SubjectPreparation => ({
   subjectId: "s1", subjectName: "Anglais", status: "in_progress", calculationStarted: false, noEvaluation: false,
@@ -87,5 +87,38 @@ describe("pickPriorityAction", () => {
   })
   it("ne propose rien quand tout est à jour", () => {
     expect(pickPriorityAction([row("6A", { state: "validated", missing: 0 }), { className: "x", progress: null }])).toBeNull()
+  })
+})
+
+describe("contexte de la classe prioritaire", () => {
+  const today = "2026-11-18"
+  const preparation = [{ subjectId: "m", evaluationCount: 2, expectedGrades: 48 }]
+  const evaluation = (id: string, date: string, graded: number, statuses = 0) => ({
+    id, label: id, type: "scheduled" as const, subjectId: "m", evaluationDate: date,
+    grades: Array.from({ length: graded }), statuses: Array.from({ length: statuses }),
+  })
+  it("retient le devoir passé le plus ancien dont des notes manquent", () => {
+    const result = oldestPendingEvaluation([evaluation("Devoir 2", "2026-11-12", 20), evaluation("Devoir 1", "2026-11-05", 22, 2), evaluation("Devoir 3", "2026-11-12", 10)], preparation, today)
+    expect(result).toEqual({ label: "Devoir 2", daysSince: 6 })
+  })
+  it("ignore les devoirs à venir, complets ou sans matière préparée", () => {
+    expect(oldestPendingEvaluation([evaluation("Futur", "2026-11-25", 0), evaluation("Complet", "2026-11-05", 24)], preparation, today)).toBeNull()
+    expect(oldestPendingEvaluation([{ ...evaluation("X", "2026-11-05", 0), subjectId: "autre" }], preparation, today)).toBeNull()
+  })
+  it("compte les jours avant la fin de période", () => {
+    expect(daysUntilPeriodEnd("2026-11-25", today)).toBe(7)
+    expect(daysUntilPeriodEnd("2026-11-18", today)).toBe(0)
+    expect(daysUntilPeriodEnd("2026-11-01", today)).toBeNull()
+    expect(daysUntilPeriodEnd("", today)).toBeNull()
+  })
+  it("liste les éléments pertinents et marque l'urgence à une semaine de la fin", () => {
+    const calm = describePriorityContext({ oldestPending: { label: "Devoir 2", daysSince: 6 }, periodEndDate: "2026-12-20" }, 2, today)
+    expect(calm).toEqual({ details: ["« Devoir 2 » non noté depuis 6 j", "2 autres classes à traiter"], urgent: false })
+    const urgent = describePriorityContext({ oldestPending: null, periodEndDate: "2026-11-23" }, 1, today)
+    expect(urgent).toEqual({ details: ["fin de période dans 5 j", "1 autre classe à traiter"], urgent: true })
+  })
+  it("ne compte comme autres classes que celles qui ont du travail", () => {
+    const row = (state: ClassProgress["state"]) => ({ progress: { state, entered: 0, expected: 0, missing: 0, percent: 0, subjectNames: [] } as ClassProgress })
+    expect(countOtherPendingClasses([row("in-progress"), row("validated"), row("to-validate"), row("closed")], 0)).toBe(1)
   })
 })

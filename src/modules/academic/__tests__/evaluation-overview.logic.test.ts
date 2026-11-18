@@ -61,3 +61,11 @@ describe("formatDaysUntil", () => {
     expect(formatDaysUntil(null, today)).toBeNull()
   })
 })
+
+describe("classifyEvaluation avec absents et dispensés", () => {
+  it("considère le devoir terminé quand chaque élève a une note ou un statut", () => {
+    const base = { ...evaluation("e", "2026-11-17"), grades: [{ studentId: "s1", score: 12, maxScore: 20 }], statuses: [{ studentId: "s2" }] }
+    expect(classifyEvaluation(base, { studentIds: ["s1", "s2"], closed: false, today: "2026-11-18" })).toBe("done")
+    expect(classifyEvaluation(base, { studentIds: ["s1", "s2", "s3"], closed: false, today: "2026-11-18" })).toBe("to-enter")
+  })
+})

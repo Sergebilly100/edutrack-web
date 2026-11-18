@@ -10,7 +10,7 @@ export const teacherDashboardAide: AidePage = {
   roles: ["teacher"],
   visite: "teacher-dashboard",
   resume:
-    "Cette page résume votre journée : votre prochain cours, la liste de vos cours d'aujourd'hui, la conduite à renseigner et vos classes. C'est le point de départ pour pointer ou saisir des notes.",
+    "Cette page résume votre journée : le cours en cours ou le prochain, ce qui reste à faire (appel, notes, conduite), le planning du jour et l'avancement de vos classes.",
   taches: [
     {
       id: "ouvrir-cours",
@@ -28,6 +28,16 @@ export const teacherDashboardAide: AidePage = {
         "Descendez jusqu'à « Mes classes » : chaque classe montre où en est la saisie.",
         "Cliquez sur la classe voulue.",
         "L'espace de notes s'ouvre sur la période en cours.",
+      ],
+    },
+    {
+      id: "appel-a-faire",
+      titre: "Comment retrouver l'appel qu'il me reste à faire ?",
+      etapes: [
+        "Repérez « Appel à faire » dans la liste « À faire » : l'heure limite y figure.",
+        "Touchez la ligne : « Mes cours » s'ouvre sur le pointage.",
+        "Faites l'appel avant l'heure limite, 15 minutes après la fin du cours.",
+        "Passé ce délai, le cours affiche « Appel non fait » : prévenez la direction.",
       ],
     },
     {
@@ -51,8 +61,9 @@ export const teacherDashboardAide: AidePage = {
   ],
   bonASavoir: [
     "Les cours listés sont ceux de l'emploi du temps : ils sont placés par la direction.",
-    "Une journée sans cours affiche « Journée libre ».",
+    "L'appel n'est proposé que pendant le cours et 15 minutes après sa fin ; ensuite, le cours affiche « Appel non fait ».",
     "Les avis de conduite disparaissent de la liste « À faire » quand la revue est terminée.",
+    "Une journée sans cours affiche « Journée libre ».",
   ],
 }
 
@@ -159,7 +170,7 @@ export const teacherNotesAide: AidePage = {
   roles: ["teacher"],
   visite: "teacher-notes",
   resume:
-    "Cet espace regroupe votre travail sur les notes : programmer des évaluations, saisir les notes, calculer puis valider les moyennes de chaque matière, et renseigner la conduite quand la revue est ouverte (période d'arrêt des notes).",
+    "Cet espace regroupe vos notes : évaluations à programmer et à saisir, moyennes à calculer puis valider, notes spontanées, et conduite quand la revue est ouverte.",
   prerequis: [
     "La direction doit vous avoir attribué la classe et la matière : sinon la liste reste vide.",
     "Une période d'évaluation doit être ouverte pour la classe : voir Structure scolaire côté direction.",
@@ -167,10 +178,20 @@ export const teacherNotesAide: AidePage = {
   ],
   taches: [
     {
+      id: "classe-prioritaire",
+      titre: "Que signifie « À traiter en priorité » ?",
+      etapes: [
+        "Sur « Mes classes », la bannière désigne la classe la plus urgente.",
+        "Elle indique le devoir non noté depuis le plus longtemps et la date de fin de période.",
+        "Elle passe en rouge quand la période se termine dans 7 jours ou moins.",
+        "Touchez-la pour ouvrir directement la classe concernée.",
+      ],
+    },
+    {
       id: "programmer-evaluation",
       titre: "Comment programmer une évaluation ?",
       etapes: [
-        "Dans « Évaluations », touchez la classe voulue ; la période se choisit sous les onglets.",
+        "Dans « Évaluations », touchez votre classe dans « Mes classes » ; la période se choisit sous les onglets.",
         "Cliquez sur « Programmer une évaluation ».",
         "Choisissez la date, puis la matière et, si besoin, le créneau de cours.",
         "Donnez un libellé, par exemple « Devoir surveillé n°1 », et un coefficient.",
@@ -181,12 +202,22 @@ export const teacherNotesAide: AidePage = {
       id: "saisir-notes",
       titre: "Comment saisir les notes d'une évaluation ?",
       etapes: [
-        "Touchez « Saisir les notes » : le badge indique « Notes à saisir » ou « Toutes notées ».",
+        "Dans « À traiter », touchez l'évaluation : la liste des élèves s'ouvre.",
         "Saisissez les notes : une coche indique une note enregistrée, une ligne bleutée une note non enregistrée.",
-        "Entrée enregistre la ligne et passe à l'élève suivant ; le bouton du bas enregistre tout.",
-        "Touchez « À saisir » pour n'afficher que les élèves à noter.",
-        "La saisie ouvre le jour de l'évaluation : avant, la carte indique « Programmée ».",
-        "Utilisez « Effacer » pour retirer une note.",
+        "« Suivant » passe à l'élève suivant ; sur le dernier, le bouton devient « Terminer ».",
+        "Touchez « Enregistrer » en bas pour valider toutes les notes saisies d'un coup.",
+        "« À saisir » n'affiche que les élèves sans note ; « Effacer » retire une note.",
+        "Vos notes tapées restent gardées sur le téléphone : elles reviennent si l'application se ferme.",
+      ],
+    },
+    {
+      id: "absent-dispense",
+      titre: "Comment signaler un élève absent ou dispensé ?",
+      etapes: [
+        "Dans la saisie, touchez les trois points à droite de l'élève.",
+        "Choisissez « Absent » ou « Dispensé » : l'élève compte comme saisi, sans zéro dans sa moyenne.",
+        "Touchez « Retirer » pour le remettre à saisir et lui donner une note.",
+        "Réservez ce choix aux élèves qui ne peuvent pas être notés : sinon, la note est obligatoire.",
       ],
     },
     {
@@ -215,7 +246,7 @@ export const teacherNotesAide: AidePage = {
       etapes: [
         "Lisez le message sur la carte de la matière : saisie à terminer ou évaluation à programmer.",
         "Cliquez sur « Saisir les notes » : chaque évaluation incomplète affiche son nombre d'élèves sans note.",
-        "Pour un élève absent, saisissez la note du rattrapage quand il a lieu, ou 0 s'il n'y en a pas.",
+        "Pour un élève absent ou dispensé, choisissez « Absent » ou « Dispensé », ou saisissez sa note de rattrapage.",
         "Une évaluation créée par erreur bloque le calcul : supprimez-la depuis la saisie des notes.",
       ],
     },
@@ -225,7 +256,7 @@ export const teacherNotesAide: AidePage = {
       etapes: [
         "Un bonus / malus « Prochain devoir » attend tant qu'aucun devoir n'est programmé.",
         "Il se rattache seul au prochain devoir que vous programmez dans la matière.",
-        "Sinon, dans « Notes spontanées », touchez « Rattacher à un devoir » et choisissez le devoir.",
+        "Sinon, dans « Notes spontanées », touchez la ligne, puis « Rattacher à un devoir ».",
         "Touchez « Annuler » pour le retirer : la moyenne de l'élève est recalculée.",
         "Tant qu'un bonus / malus attend, le calcul des moyennes de la matière reste bloqué.",
       ],
@@ -260,15 +291,24 @@ export const teacherNotesAide: AidePage = {
         "Pour chaque élève, saisissez la note sur 20 et une observation facultative.",
         "Pour une même note, cochez des élèves puis touchez « Appliquer à la sélection ».",
         "Touchez « Enregistrer » en bas : tous les avis modifiés sont enregistrés d'un coup.",
-        "Professeur principal décideur : choisissez votre classe (« note finale ») et arrêtez la note de chaque élève.",
+      ],
+    },
+    {
+      id: "decision-conduite",
+      titre: "Comment arrêter la note de conduite d'un élève ?",
+      etapes: [
+        "Décideur : choisissez votre classe (« note finale »), puis ouvrez le « Dossier de conduite » d'un élève.",
+        "Touchez « Reprendre la moyenne des avis » pour pré-remplir la note, ou saisissez la vôtre.",
+        "Touchez « Arrêter la note » (« Corriger la note » si elle est déjà arrêtée).",
+        "Touchez « Élève suivant » pour enchaîner : le bouton indique les élèves restant à décider.",
       ],
     },
   ],
   bonASavoir: [
-    "Le coefficient d'une évaluation pondère cette évaluation, sans changer celui de la matière.",
     "Après validation, les moyennes d'une matière ne se modifient plus : seule une correction demandée par la direction les rouvre.",
-    "Une classe et une période clôturées restent consultables, mais plus modifiables.",
-    "Une note spontanée sur 20 compte comme un devoir ; un bonus / malus compte sur la note de son devoir. Elles s'affichent sous « Notes spontanées » (seulement si vous en avez donné) : touchez une ligne pour le détail.",
+    "La saisie ouvre le jour de l'évaluation. Une classe et une période clôturées restent consultables, mais plus modifiables.",
+    "« Absent » et « Dispensé » n'entrent dans aucune moyenne : n'en usez que si l'élève ne peut pas être noté.",
+    "« Notes spontanées » n'apparaît que si vous en avez donné : touchez une ligne pour le détail.",
   ],
 }
 
@@ -287,10 +327,10 @@ export const teacherCalculationAide: AidePage = {
       id: "valider-moyennes",
       titre: "Comment valider mes moyennes ?",
       etapes: [
-        "Vérifiez les « Notes par élève » : cliquez sur le détail d'un élève pour voir chaque note.",
+        "À l'étape « Notes par élève », touchez un élève pour relire ses notes, devoir par devoir.",
         "Cliquez sur « Voir les moyennes par élève ».",
-        "Relisez les moyennes sur 20 : elles se recalculent à chaque note enregistrée.",
-        "Cliquez sur « Valider mes moyennes », puis sur « Valider définitivement ».",
+        "À l'étape « Moyennes », consultez la répartition, filtrez, puis touchez un élève pour voir son rang.",
+        "Cliquez sur « Valider mes moyennes », cochez « J'ai relu les moyennes », puis « Valider définitivement ».",
       ],
     },
     {
@@ -306,7 +346,8 @@ export const teacherCalculationAide: AidePage = {
   ],
   bonASavoir: [
     "Après validation, les moyennes restent consultables mais ne sont plus modifiables.",
-    "Si une classe et une période sont clôturées, une correction approuvée par la direction peut les rouvrir.",
+    "La fiche d'un élève montre sa moyenne, son rang et son « Évolution » face à la classe : T1, puis T1 et T2, puis T1, T2 et T3.",
+    "Dans la fiche, « Élève suivant » enchaîne les élèves ; sur le dernier, « Terminer » ferme la fiche.",
     "Le message sous le bouton de validation indique ce qui manque.",
   ],
 }

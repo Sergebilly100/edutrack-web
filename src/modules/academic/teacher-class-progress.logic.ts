@@ -104,3 +104,64 @@ export function pickPriorityAction<Row extends { className: string; progress: Cl
   if (lagging) return { row: lagging, tab: "evaluations", label: `${lagging.progress!.missing} ${lagging.progress!.missing > 1 ? "notes manquantes" : "note manquante"}` }
   return null
 }
+
+const DAY_MS = 86_400_000
+const daysBetween = (from: string, to: string): number =>
+  Math.round((new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) / DAY_MS)
+
+export type OldestPending = { label: string; daysSince: number }
+
+/**
+ * Le devoir passé qui attend ses notes depuis le plus longtemps. Effectif attendu d'un devoir : celui de sa matière
+ * (notes attendues / devoirs programmés). Les absents et dispensés comptent comme saisis.
+ */
+export function oldestPendingEvaluation(
+  evaluations: Array<{ id: string; label: string; type: "scheduled" | "spontaneous"; subjectId: string | null; evaluationDate: string | null; grades: unknown[]; statuses?: unknown[] }>,
+  preparation: Array<{ subjectId: string; evaluationCount: number; expectedGrades: number }>,
+  today: string,
+): OldestPending | null {
+  const pending = evaluations
+    .filter((evaluation) => evaluation.type === "scheduled" && evaluation.evaluationDate !== null && evaluation.evaluationDate <= today)
+    .filter((evaluation) => {
+      const subject = preparation.find((item) => item.subjectId === evaluation.subjectId)
+      if (!subject || subject.evaluationCount === 0) return false
+      const students = Math.round(subject.expectedGrades / subject.evaluationCount)
+      return evaluation.grades.length + (evaluation.statuses?.length ?? 0) < students
+    })
+    .sort((left, right) => left.evaluationDate!.localeCompare(right.evaluationDate!))[0]
+  return pending ? { label: pending.label, daysSince: Math.max(0, daysBetween(pending.evaluationDate!, today)) } : null
+}
+
+/** Jours restants avant la fin de la période (0 le dernier jour) ; null si la période est passée ou inconnue. */
+export function daysUntilPeriodEnd(endDate: string | null | undefined, today: string): number | null {
+  if (!endDate) return null
+  const days = daysBetween(today, endDate)
+  return days < 0 ? null : days
+}
+
+const dayWord = (days: number) => `${days} j`
+
+/**
+ * Les éléments qui expliquent pourquoi cette classe passe en premier : devoir en retard, échéance de la période,
+ * autres classes qui attendent aussi. `urgent` dès qu'une fin de période est à une semaine ou moins.
+ */
+export function describePriorityContext(
+  row: { oldestPending?: OldestPending | null; periodEndDate?: string | null },
+  otherCount: number,
+  today: string,
+): { details: string[]; urgent: boolean } {
+  const details: string[] = []
+  if (row.oldestPending) {
+    details.push(row.oldestPending.daysSince === 0
+      ? `« ${row.oldestPending.label} » à noter aujourd’hui`
+      : `« ${row.oldestPending.label} » non noté depuis ${dayWord(row.oldestPending.daysSince)}`)
+  }
+  const left = daysUntilPeriodEnd(row.periodEndDate, today)
+  if (left !== null && left <= 21) details.push(left === 0 ? "dernier jour de la période" : `fin de période dans ${dayWord(left)}`)
+  if (otherCount > 0) details.push(`${otherCount} autre${otherCount > 1 ? "s" : ""} classe${otherCount > 1 ? "s" : ""} à traiter`)
+  return { details, urgent: left !== null && left <= 7 }
+}
+
+/** Nombre de classes (autres que la prioritaire) qui ont encore du travail : saisie en cours ou moyennes à valider. */
+export const countOtherPendingClasses = (rows: Array<{ progress: ClassProgress | null }>, priorityIndex: number): number =>
+  rows.filter((row, index) => index !== priorityIndex && (row.progress?.state === "in-progress" || row.progress?.state === "to-validate")).length

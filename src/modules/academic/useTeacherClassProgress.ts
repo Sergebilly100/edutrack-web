@@ -3,7 +3,7 @@ import { useQueries } from "@tanstack/react-query"
 import { businessToday } from "@/shared/lib/academic-calendar"
 import { fetchEvaluationsScope, type TeacherAcademicContext } from "./academic.api"
 import { isClassClosedInPeriod } from "./period-state"
-import { defaultEntryPeriodId, summarizeClassProgress, type ClassProgress } from "./teacher-class-progress.logic"
+import { defaultEntryPeriodId, oldestPendingEvaluation, summarizeClassProgress, type ClassProgress, type OldestPending } from "./teacher-class-progress.logic"
 
 export type TeacherClassProgressRow = {
   classId: string
@@ -11,6 +11,10 @@ export type TeacherClassProgressRow = {
   levelName: string
   periodId: string
   periodLabel: string
+  /** Dernier jour de la période de saisie (AAAA-MM-JJ). */
+  periodEndDate: string
+  /** Devoir passé qui attend ses notes depuis le plus longtemps. */
+  oldestPending: OldestPending | null
   progress: ClassProgress | null
   isLoading: boolean
   isError: boolean
@@ -52,6 +56,8 @@ export function useTeacherClassProgress(
       levelName: teachingClass.levelName,
       periodId: period?.id ?? "",
       periodLabel: period?.label ?? "",
+      periodEndDate: period?.endDate ?? "",
+      oldestPending: scope && !closed ? oldestPendingEvaluation(scope.evaluations ?? [], scope.preparation ?? [], today) : null,
       progress: scope ? summarizeClassProgress(scope.preparation ?? [], closed) : null,
       isLoading: enabled && Boolean(period) && Boolean(query?.isLoading),
       isError: Boolean(query?.isError),

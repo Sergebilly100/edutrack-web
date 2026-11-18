@@ -106,3 +106,35 @@ export function studentEvaluationSeries(
       }]
     })
 }
+
+export type PeriodTrendPoint = { periodId: string; label: string; student: number | null; classMean: number | null }
+
+/** « Trimestre 2 » → « T2 », « Semestre 1 » → « S1 » ; tout autre libellé reste tel quel. */
+export const shortPeriodLabel = (label: string): string =>
+  label.replace(/trimestre\s*/i, "T").replace(/semestre\s*/i, "S").trim()
+
+/**
+ * Évolution d'un élève d'une période à l'autre dans une matière : T1, puis T1 et T2, puis T1, T2 et T3 selon la période
+ * consultée. `periods` est déjà limité aux périodes jusqu'à la courante ; les moyennes sont celles enregistrées par le serveur.
+ * Une période où ni l'élève ni la classe n'ont de moyenne est omise.
+ */
+export function studentPeriodTrend(
+  periods: Array<{ id: string; label: string }>,
+  averagesByPeriod: Record<string, Array<{ studentId: string; average: number }> | undefined>,
+  studentId: string,
+): PeriodTrendPoint[] {
+  return periods.flatMap((period) => {
+    const averages = averagesByPeriod[period.id] ?? []
+    const student = averages.find((item) => item.studentId === studentId)?.average ?? null
+    const classMean = averages.length > 0 ? averages.reduce((total, item) => total + item.average, 0) / averages.length : null
+    return student === null && classMean === null ? [] : [{ periodId: period.id, label: shortPeriodLabel(period.label), student, classMean }]
+  })
+}
+
+/** Écart entre les deux dernières périodes où l'élève a une moyenne ; null s'il n'y en a qu'une. */
+export function trendDelta(points: PeriodTrendPoint[]): number | null {
+  const scored = points.filter((point): point is PeriodTrendPoint & { student: number } => point.student !== null)
+  const last = scored[scored.length - 1]
+  const previous = scored[scored.length - 2]
+  return last && previous ? last.student - previous.student : null
+}

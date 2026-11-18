@@ -5,7 +5,7 @@ import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherCalculationTourSteps } from "@/shared/lib/tour-steps"
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -41,7 +41,7 @@ import { statusToneText } from "@/shared/utils/status-tone";
 import { cn } from "@/lib/utils";
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator";
 import { AverageFilters, AverageRow, CalculationSteps, ClassStatsCard, StudentSheet, ValidationSheet, type AverageRowData } from "./components/CalculationParts";
-import { computeClassStats, filterAverages, rankAverages, studentEvaluationSeries, type AverageFilter } from "./averages-overview.logic";
+import { computeClassStats, filterAverages, rankAverages, studentEvaluationSeries, studentPeriodTrend, type AverageFilter } from "./averages-overview.logic";
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 
 export default function CalculationPage() {
@@ -66,6 +66,22 @@ export default function CalculationPage() {
     queryKey: ["evaluations-scope", classId, gradingPeriodId],
     queryFn: () => fetchEvaluationsScope(classId, gradingPeriodId),
     enabled: Boolean(classId) && Boolean(gradingPeriodId),
+  });
+  // Périodes de l'année jusqu'à la courante : leurs moyennes enregistrées donnent l'évolution (T1, T1 vs T2, …).
+  const periodsOfContext = contextQuery.data?.gradingPeriods ?? [];
+  const currentPeriod = periodsOfContext.find((item) => item.id === gradingPeriodId);
+  const trendPeriods = currentPeriod
+    ? periodsOfContext
+      .filter((item) => item.schoolYearId === currentPeriod.schoolYearId && item.startDate <= currentPeriod.startDate)
+      .sort((left, right) => left.startDate.localeCompare(right.startDate))
+    : [];
+  const trendQueries = useQueries({
+    queries: trendPeriods.map((period) => ({
+      queryKey: ["evaluations-scope", classId, period.id],
+      queryFn: () => fetchEvaluationsScope(classId, period.id),
+      enabled: Boolean(classId) && currentStep === 3 && trendPeriods.length > 1,
+      staleTime: 60_000,
+    })),
   });
   const studentsQuery = useQuery({
     queryKey: ["students-list", classId],
@@ -342,6 +358,11 @@ export default function CalculationPage() {
           rankedCount={averageValues.length}
           onStep={stepStudent}
           showResults={currentStep === 3}
+          trendPeriods={trendPeriods}
+          trendAverages={Object.fromEntries(trendPeriods.map((period, index) => [
+            period.id,
+            trendQueries[index]?.data?.averages?.filter((item) => item.subjectId === subjectId),
+          ]))}
           evaluations={evaluations}
           adjustments={adjustments}
           onOpenChange={(open) => !open && setDetailsStudentId(null)}
@@ -381,6 +402,8 @@ function StudentNotesDialog({
   rankedCount,
   onStep,
   showResults,
+  trendPeriods,
+  trendAverages,
   evaluations,
   adjustments,
   onOpenChange,
@@ -392,6 +415,8 @@ function StudentNotesDialog({
   rankedCount: number;
   onStep: (delta: 1 | -1) => void;
   showResults: boolean;
+  trendPeriods: Array<{ id: string; label: string }>;
+  trendAverages: Record<string, Array<{ studentId: string; average: number }> | undefined>;
   evaluations: EvaluationWithGrades[];
   adjustments: GradeAdjustment[];
   onOpenChange: (open: boolean) => void;
@@ -453,7 +478,7 @@ function StudentNotesDialog({
     };
   });
   return (
-    <StudentSheet open={Boolean(student)} onOpenChange={onOpenChange} row={row} position={position} total={total} rankedCount={rankedCount} onStep={onStep} showResults={showResults} series={series}>
+    <StudentSheet open={Boolean(student)} onOpenChange={onOpenChange} row={row} position={position} total={total} rankedCount={rankedCount} onStep={onStep} showResults={showResults} series={series} trend={student ? studentPeriodTrend(trendPeriods, trendAverages, student.id) : []}>
       <div className="grid gap-4 sm:grid-cols-2">
         <NotesList title="Évaluations" items={scheduled} empty="Aucune note de devoir." />
         {/* Les notes spontanées n'apparaissent que si l'élève en a reçu. */}

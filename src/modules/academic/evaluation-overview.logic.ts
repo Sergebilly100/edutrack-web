@@ -14,6 +14,7 @@ type EvaluationLike = {
   id: string
   evaluationDate: string | null
   grades: Array<{ studentId: string; score: number; maxScore: number }>
+  statuses?: Array<{ studentId: string }>
 }
 
 export function classifyEvaluation(
@@ -22,7 +23,7 @@ export function classifyEvaluation(
 ): EvaluationBucket {
   if (options.closed) return "closed"
   if (!isGradeEntryOpen(evaluation.evaluationDate, options.today)) return "upcoming"
-  const graded = new Set(evaluation.grades.map((grade) => grade.studentId))
+  const graded = new Set([...evaluation.grades, ...(evaluation.statuses ?? [])].map((item) => item.studentId))
   const complete = options.studentIds.length > 0 && options.studentIds.every((id) => graded.has(id))
   return complete ? "done" : "to-enter"
 }

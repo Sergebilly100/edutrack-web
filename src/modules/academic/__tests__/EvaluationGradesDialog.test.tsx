@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { StudentItem } from "@/modules/students/students.api"
@@ -62,6 +62,11 @@ function renderDialog(overrides: Partial<{ readOnly: boolean; evaluation: Evalua
 }
 
 describe("grade-entry.logic", () => {
+  it("compte les absents et dispensés comme saisis", () => {
+    const counts = gradeEntryCounts(["a", "b", "c"], new Map([["a", "12"]]), {}, new Set(["b"]))
+    expect(counts).toMatchObject({ total: 3, graded: 2, missing: 1 })
+  })
+
   it("accepte la virgule et refuse une note hors barème", () => {
     expect(parseGrade("12,5", 20)).toBe(12.5)
     expect(parseGrade("20", 20)).toBe(20)
@@ -83,6 +88,42 @@ describe("EvaluationGradesDialog", () => {
     upsertEvaluationGrade.mockReset().mockResolvedValue({})
     deleteEvaluation.mockReset().mockResolvedValue({ deleted: true, deletedGrades: 1 })
     updateEvaluation.mockReset().mockResolvedValue({ evaluation: { id: "e1" } })
+    window.localStorage.clear()
+  })
+
+  it("marque un élève absent sans note et le compte comme saisi", async () => {
+    renderDialog()
+    const menu = screen.getByRole("button", { name: "Absent ou dispensé : YAO Koffi" })
+    fireEvent.keyDown(menu, { key: "Enter" })
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Absent" }))
+    await waitFor(() => expect(upsertEvaluationGrade).toHaveBeenCalledWith("e1", { studentId: "s-yao", score: null, maxScore: 20, status: "absent" }))
+  })
+
+  it("affiche le statut enregistré, compte l'élève comme saisi et permet de le retirer", async () => {
+    renderDialog({ evaluation: { ...evaluation, statuses: [{ studentId: "s-yao", status: "exempt" }] } })
+    expect(screen.getByText("2 / 2 notes saisies")).toBeInTheDocument()
+    expect(screen.getByText("Dispensé")).toBeInTheDocument()
+    expect(screen.queryByRole("spinbutton", { name: "Note de YAO Koffi" })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Remettre YAO Koffi à saisir" }))
+    await waitFor(() => expect(upsertEvaluationGrade).toHaveBeenCalledWith("e1", { studentId: "s-yao", score: null, maxScore: 20, status: null }))
+  })
+
+  it("garde la saisie en brouillon local et la reprend à la réouverture", () => {
+    const first = renderDialog()
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Note de YAO Koffi" }), { target: { value: "9" } })
+    expect(first).toBeDefined()
+    cleanup()
+    renderDialog()
+    expect(screen.getByRole("spinbutton", { name: "Note de YAO Koffi" })).toHaveValue(9)
+    expect(screen.getByText(/Brouillon repris/)).toBeInTheDocument()
+  })
+
+  it("efface le brouillon une fois les notes enregistrées", async () => {
+    renderDialog()
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Note de YAO Koffi" }), { target: { value: "9" } })
+    expect(window.localStorage.getItem("ivoiredu:grade-draft:e1")).toContain("s-yao")
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer 1 note" }))
+    await waitFor(() => expect(window.localStorage.getItem("ivoiredu:grade-draft:e1")).toBeNull())
   })
 
   it("décrit l’évaluation sans séparateur vide quand elle n’a pas de créneau", () => {

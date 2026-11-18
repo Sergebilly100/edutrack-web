@@ -272,6 +272,8 @@ export type EvaluationGradeItem = {
   comment: string | null
 }
 
+export type GradeStatus = "absent" | "exempt"
+
 export type EvaluationWithGrades = {
   id: string
   label: string
@@ -285,6 +287,8 @@ export type EvaluationWithGrades = {
   endTime: string
   roomName: string
   grades: EvaluationGradeItem[]
+  /** Élèves déclarés absents ou dispensés à ce devoir : pas de note, mais compté comme saisi. */
+  statuses?: Array<{ studentId: string; status: GradeStatus }>
 }
 
 /**
@@ -501,7 +505,7 @@ export const deleteEvaluation = (evaluationId: string) =>
 
 export const upsertEvaluationGrade = (
   evaluationId: string,
-  payload: { studentId: string; score: number | null; maxScore: number; comment?: string | null }
+  payload: { studentId: string; score: number | null; maxScore: number; comment?: string | null; status?: GradeStatus | null }
 ) => api.put(`/evaluations/${evaluationId}/grades`, payload).then((r) => r.data)
 
 export const markSubjectCompleted = (payload: {

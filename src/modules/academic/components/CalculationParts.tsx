@@ -10,7 +10,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { cn } from "@/lib/utils"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { formatScoreFr } from "@/shared/lib/grade-points"
-import { averageDistribution, formatRank, PASS_MARK, type AverageFilter, type ClassStats, type EvaluationPoint } from "../averages-overview.logic"
+import { averageDistribution, formatRank, PASS_MARK, type AverageFilter, trendDelta, type ClassStats, type EvaluationPoint, type PeriodTrendPoint } from "../averages-overview.logic"
 
 export const formatAverage = (average: number | null | undefined) =>
   average === null || average === undefined ? "–" : average.toFixed(2).replace(".", ",")
@@ -208,11 +208,45 @@ function EvaluationChart({ series }: { series: EvaluationPoint[] }) {
   )
 }
 
+/** Moyennes de l'élève période après période (T1, puis T1 et T2, …) face à la moyenne de la classe. */
+function PeriodTrendChart({ trend }: { trend: PeriodTrendPoint[] }) {
+  if (trend.length < 2) return null
+  const delta = trendDelta(trend)
+  const data = trend.map((point) => ({ ...point, student: point.student ?? 0, classMean: point.classMean ?? 0 }))
+  return (
+    <section aria-label="Évolution par période" className="space-y-2 rounded-lg border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Évolution</h3>
+        {delta !== null ? (
+          <StatusBadge tone={delta >= 0 ? "success" : "warning"} icon={null}>{delta >= 0 ? "+" : "−"}{formatScoreFr(Math.abs(delta))} pt vs {trend[trend.length - 2]?.label}</StatusBadge>
+        ) : null}
+      </div>
+      <p className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-600" aria-hidden="true" />Élève</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-200" aria-hidden="true" />Classe</span>
+      </p>
+      <div className="h-32" role="img" aria-label={`Moyennes par période : ${trend.map((point) => `${point.label} ${point.student === null ? "sans moyenne" : formatScoreFr(point.student)}`).join(", ")}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 16, right: 4, bottom: 0, left: 4 }}>
+            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+            <Bar dataKey="student" radius={4} isAnimationActive={false} label={{ position: "top", fontSize: 11, className: "fill-foreground font-semibold", formatter: (value: unknown) => (Number(value) === 0 ? "–" : formatScoreFr(Number(value))) }}>
+              {data.map((point) => <Cell key={point.periodId} className="fill-blue-600" />)}
+            </Bar>
+            <Bar dataKey="classMean" radius={4} isAnimationActive={false}>
+              {data.map((point) => <Cell key={point.periodId} className="fill-blue-200" />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  )
+}
+
 /**
  * Fiche d'un élève. À l'étape 2 : le détail des notes seul. À l'étape 3 (`showResults`) :
  * moyenne, rang et courbe des devoirs en plus. Le pied de fiche enchaîne les élèves.
  */
-export function StudentSheet({ open, onOpenChange, row, position, total, rankedCount, onStep, showResults, series, children }: {
+export function StudentSheet({ open, onOpenChange, row, position, total, rankedCount, onStep, showResults, series, trend = [], children }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   row: AverageRowData | null
@@ -222,6 +256,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, rankedC
   onStep: (delta: 1 | -1) => void
   showResults: boolean
   series: EvaluationPoint[]
+  trend?: PeriodTrendPoint[]
   children: ReactNode
 }) {
   const isLast = position >= total - 1
@@ -235,7 +270,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, rankedC
             <span className="text-sm text-muted-foreground">{position + 1} / {total}</span>
           </div>
           <SheetHeader className="text-left">
-            <SheetTitle className="text-lg">{row?.fullName ?? "l’élève"}</SheetTitle>
+            <SheetTitle className="text-lg">Notes de {row?.fullName ?? "l’élève"}</SheetTitle>
             <SheetDescription className="text-sm">{row?.matricule ? `${row.matricule} · ` : ""}{showResults ? "Moyenne, rang et détail des notes." : "Détail des notes retenues."}</SheetDescription>
           </SheetHeader>
           {showResults && row && row.average !== null ? (
@@ -244,6 +279,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, rankedC
               <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Rang</p><p className="text-2xl font-semibold">{row.rank !== null ? formatRank(row.rank) : "–"}<span className="text-sm font-normal text-muted-foreground"> /{rankedCount}</span></p></div>
             </div>
           ) : null}
+          {showResults ? <PeriodTrendChart trend={trend} /> : null}
           {showResults ? <EvaluationChart series={series} /> : null}
           {children}
         </div>

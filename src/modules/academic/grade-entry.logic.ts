@@ -32,8 +32,10 @@ export function gradeEntryCounts(
   studentIds: string[],
   savedScores: ReadonlyMap<string, string>,
   drafts: Readonly<Record<string, string>>,
+  /** Élèves absents ou dispensés : sans note, mais comptés comme saisis. */
+  statusIds: ReadonlySet<string> = new Set(),
 ) {
-  const graded = studentIds.filter((id) => savedScores.has(id)).length
+  const graded = studentIds.filter((id) => savedScores.has(id) || statusIds.has(id)).length
   const dirty = studentIds.filter((id) => drafts[id] !== undefined && drafts[id] !== (savedScores.get(id) ?? "")).length
   return { total: studentIds.length, graded, missing: studentIds.length - graded, dirty }
 }
