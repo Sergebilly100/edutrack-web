@@ -1,13 +1,15 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeft, XCircle } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EmptyState, MonthPicker, OfflineIndicator, QueryErrorState } from "@/shared/components"
+import { cn } from "@/lib/utils"
 import { getParentAbsences, listParentStudents } from "@/modules/parent-portal/parent.api"
+import { isExcusedAbsence, parentSlotStatusMeta } from "@/modules/parent-portal/parent-slot-status"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
 import { currentIsoMonth, formatDateFr, monthLabelFr } from "@/modules/parent-portal/parent.utils"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
@@ -41,6 +43,8 @@ export default function ParentAbsenceHistoryPage() {
     queryFn: () => getParentAbsences(selectedStudentId, month),
     enabled: selectedStudentId.length > 0,
   })
+
+  const excusedCount = (absencesQuery.data ?? []).filter(isExcusedAbsence).length
 
   const selectedStudent = useMemo(
     () => (studentsQuery.data ?? []).find((item) => item.id === selectedStudentId) ?? null,
@@ -111,26 +115,35 @@ export default function ParentAbsenceHistoryPage() {
         </div>
       ) : absencesQuery.data?.length ? (
         <div className="space-y-3">
-          {/* // Affiche le nombre d'absences et le mois sélectionné */}
           <p className="pt-1 text-sm font-medium text-muted-foreground" data-tour="parent-absences-list">
             {absencesQuery.data.length} absence(s) en {monthLabelFr(month)}
+            {excusedCount > 0 ? ` dont ${excusedCount} justifiée(s)` : ""}
           </p>
 
-          {absencesQuery.data.map((row, index) => (
-            <div
-              key={`${row.date}-${index}`}
-              className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30"
-            >
-              <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-red-100 dark:bg-red-900/40">
-                <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+          {absencesQuery.data.map((row, index) => {
+            const meta = parentSlotStatusMeta[isExcusedAbsence(row) ? "excused" : "absent"]
+            const Icon = meta.icon
+            return (
+              <div key={`${row.date}-${index}`} className={cn("flex items-start gap-3 rounded-xl border p-3", meta.cardClassName)}>
+                <div className={cn("flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg", meta.pillClassName)}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-foreground">{row.subject}</p>
+                    <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-medium", meta.pillClassName)}>
+                      {isExcusedAbsence(row) ? "Justifiée" : "Non justifiée"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{formatDateFr(row.date)}</p>
+                  <p className="text-xs text-muted-foreground">{row.time_label} · M/Mme {row.teacher_name}</p>
+                  {isExcusedAbsence(row) && row.excuse_reason ? (
+                    <p className="mt-1 text-xs text-muted-foreground">Motif : {row.excuse_reason}</p>
+                  ) : null}
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">{row.subject}</p>
-                <p className="text-xs text-muted-foreground">{formatDateFr(row.date)}</p>
-                <p className="text-xs text-muted-foreground">{row.time_label} · M/Mme {row.teacher_name}</p>
-              </div>
-            </div>
-          ))}
+            )
+          })}
 
         </div>
       ) : (

@@ -65,3 +65,26 @@ describe("ParentAbsenceHistoryPage - erreurs de chargement", () => {
     expect(await screen.findByText(/Aucune absence ce mois/)).toBeInTheDocument()
   })
 })
+
+describe("ParentAbsenceHistoryPage - absences justifiées et non justifiées", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    sessionStorage.clear()
+    listStudentsMock.mockResolvedValue([
+      { id: "student-1", first_name: "Yao", last_name: "Kouassi", class_name: "6e A" },
+    ])
+  })
+
+  it("affiche les deux sortes d'absences, distinguées, avec le motif de la justification", async () => {
+    getAbsencesMock.mockResolvedValue([
+      { date: "2026-11-12", time_label: "08:00-09:00", subject: "Mathématiques", teacher_name: "KONE Ali", room_name: "A1", status: "excused", excuse_reason: "Certificat médical" },
+      { date: "2026-11-10", time_label: "10:00-11:00", subject: "Français", teacher_name: "BAMBA Ines", room_name: "A2", status: "absent", excuse_reason: null },
+    ])
+    renderPage()
+
+    expect(await screen.findByText(/2 absence\(s\) en .* dont 1 justifiée\(s\)/)).toBeInTheDocument()
+    expect(screen.getByText("Justifiée")).toBeInTheDocument()
+    expect(screen.getByText("Non justifiée")).toBeInTheDocument()
+    expect(screen.getByText("Motif : Certificat médical")).toBeInTheDocument()
+  })
+})

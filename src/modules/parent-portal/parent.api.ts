@@ -85,6 +85,9 @@ export type ParentAbsenceRow = {
   subject: string
   teacher_name: string
   room_name: string
+  /** `excused` = absence justifiée. Absent des anciennes réponses en cache : non justifiée. */
+  status?: "absent" | "excused"
+  excuse_reason?: string | null
 }
 
 export type ParentStats = {
@@ -99,6 +102,7 @@ export type ParentStats = {
   attendance_rate_month: number | null
   /** (Absent + justifié) / cours avec appel ; null sans aucun appel ce mois. */
   absence_rate_month: number | null
+  /** Absences non justifiées depuis la rentrée de l'année scolaire de l'élève. */
   total_absences_year: number
 }
 

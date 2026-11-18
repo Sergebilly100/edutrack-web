@@ -34,7 +34,7 @@ import {
 } from "@/modules/parent-portal/parent.api"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
 import { currentIsoWeek, formatAverageFr, formatDateFr, formatRateFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
-import { isRecordedSlotStatus, parentSlotStatusMeta, resolveTodayStatus, todayStatusMessage } from "@/modules/parent-portal/parent-slot-status"
+import { isExcusedAbsence, isRecordedSlotStatus, parentSlotStatusMeta, resolveTodayStatus, todayStatusMessage } from "@/modules/parent-portal/parent-slot-status"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { monthKeyInBusinessTimezone, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
@@ -367,12 +367,12 @@ export default function ParentDashboardPage() {
           to="/parent/absences"
           className="flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-300 sm:h-11 sm:w-11">
+          <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11", isExcusedAbsence(latestAbsence) ? parentSlotStatusMeta.excused.pillClassName : "bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-300")}>
             <CalendarX2 className="h-5 w-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground sm:text-sm">Dernière absence</p>
-            <p className="truncate text-base font-semibold text-red-600">{formatDateFr(latestAbsence.date)}</p>
+            <p className="text-xs text-muted-foreground sm:text-sm">{isExcusedAbsence(latestAbsence) ? "Dernière absence (justifiée)" : "Dernière absence"}</p>
+            <p className={cn("truncate text-base font-semibold", isExcusedAbsence(latestAbsence) ? "text-foreground" : "text-red-600")}>{formatDateFr(latestAbsence.date)}</p>
             <p className="truncate text-xs text-muted-foreground sm:text-sm">{latestAbsence.subject} · {latestAbsence.time_label}</p>
           </div>
           <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />

@@ -1,6 +1,6 @@
 import { Ban, CheckCircle2, Clock3, FileCheck2, MinusCircle, XCircle } from "lucide-react"
 
-import type { ParentSlotStatus } from "@/modules/parent-portal/parent.api"
+import type { ParentAbsenceRow, ParentSlotStatus } from "@/modules/parent-portal/parent.api"
 
 type SlotStatusMeta = {
   label: string
@@ -105,6 +105,9 @@ export function resolveTodayStatus(statuses: readonly ParentSlotStatus[]): Today
   if (past.includes("present") && !hasUnknown) return "clear"
   return "unknown"
 }
+
+/** Absence justifiée auprès de l'école (une ligne sans statut, ancienne réponse, est non justifiée). */
+export const isExcusedAbsence = (row: Pick<ParentAbsenceRow, "status">): boolean => row.status === "excused"
 
 /** Cours où l'appel de l'élève a été fait (présent, absent ou absence justifiée). */
 export const isRecordedSlotStatus = (status: ParentSlotStatus): boolean =>

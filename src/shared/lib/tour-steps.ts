@@ -969,7 +969,7 @@ export const parentPortalTourSteps: AideStep[] = [
   {
     target: "[data-tour='parent-absences-list']",
     title: "Les absences du mois",
-    content: "Le nombre d'absences du mois, puis chaque absence avec la matière, la date, l'horaire et le professeur. Un mois sans absence affiche « Bravo ! ».",
+    content: "Le nombre d'absences du mois, puis chaque absence, justifiée ou non, avec la matière, la date, l'horaire et le professeur. Un mois sans absence affiche « Bravo ! ».",
     placement: "bottom",
   },
   {

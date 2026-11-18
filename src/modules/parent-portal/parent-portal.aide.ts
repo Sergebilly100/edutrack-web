@@ -74,7 +74,7 @@ export const parentAbsencesAide: AidePage = {
   roles: ["parent"],
   visite: "parent-portal",
   resume:
-    "Cette page liste les absences de votre enfant, mois par mois, avec la matière, la date, l'horaire et le professeur.",
+    "Cette page liste les absences de votre enfant, mois par mois, justifiées ou non, avec la matière, la date, l'horaire et le professeur.",
   taches: [
     {
       id: "chercher-absence",
