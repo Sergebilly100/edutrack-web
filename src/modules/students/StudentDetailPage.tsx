@@ -246,9 +246,9 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
           <div className="flex flex-wrap justify-end gap-2">
             {historical ? (
               "confirmedInActiveYear" in student && student.confirmedInActiveYear
-                ? <Button className="min-h-12" onClick={() => navigate(`/students/${studentId}`)}>Voir l’année active</Button>
+                ? <Button className="min-h-10" onClick={() => navigate(`/students/${studentId}`)}>Voir l’année active</Button>
                 : null
-            ) : <Button className="min-h-12" onClick={() => navigate(`/students/${studentId}/history`)}>Historique scolaire</Button>}
+            ) : <Button className="min-h-10" onClick={() => navigate(`/students/${studentId}/history`)}>Historique scolaire</Button>}
             <Button variant="outline" onClick={() => navigate(returnTo)}>
               <BackIcon className="mr-2 h-4 w-4" />
               Retour

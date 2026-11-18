@@ -109,7 +109,7 @@ export const parentScheduleAide: AidePage = {
         "Touchez le jour voulu dans la rangée des jours.",
         "Lisez les cours : heure, matière, professeur et salle.",
         "Une pastille indique présent, absent, absence justifiée ou à venir.",
-        "« Cours non assuré » : le professeur était absent. « Appel non fait » : présence non relevée.",
+        "« Non assuré » : le professeur était absent. « Appel non fait » : présence non relevée.",
       ],
     },
     {

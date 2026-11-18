@@ -191,7 +191,7 @@ export default function ReportCardsPage() {
     if (classClosed && !hasGeneratedCards) return "Tous les bulletins sont publiés ou la revue est clôturée."
     if (!allSubjectsCompleted) return "Clôturez et validez les moyennes de chaque matière avant de générer."
     if (!allStudentsAveraged) return "Calculez une moyenne générale pour tous les élèves de la classe."
-    if (!allStudentsHaveConduct) return "Arrêtez la note finale de conduite de chaque élève confirmé."
+    if (!allStudentsHaveConduct) return "Arrêtez la note finale de conduite de chaque élève inscrit."
     return null
   }
 

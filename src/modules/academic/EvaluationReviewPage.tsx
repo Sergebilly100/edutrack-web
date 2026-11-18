@@ -343,7 +343,7 @@ export default function EvaluationReviewPage() {
             <h4 className="text-sm font-medium">{subjectItem.name}</h4>
             <div className="mt-1 divide-y">{subjectItem.notes.map((note) => <div key={note.evaluationId} className="grid gap-1 py-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-5">
               <SpontaneousValue note={note} />
-              <div><span>{displayDate(note.date)} · {note.teacher.name}{note.teacher.matricule ? ` (${note.teacher.matricule})` : ""}</span><span className="text-muted-foreground"> · {note.className}</span>
+              <div><span>{displayDate(note.date)} · {note.teacher.name}{note.teacher.matricule ? ` (${note.teacher.matricule})` : ""}</span>
               <p className="mt-0.5 text-xs text-muted-foreground">{spontaneousContext(note)}</p>
               {note.comment ? <p className="mt-1 text-muted-foreground">Motif : {note.comment}</p> : null}</div>
             </div>)}</div>

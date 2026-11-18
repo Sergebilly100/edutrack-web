@@ -52,7 +52,7 @@ function FinancialStandingNotice({ status }: { status: FinancialStatus }) {
           <AlertTitle>{overdue > 0 ? `${formatFcfa(overdue)} à régler maintenant` : "Un versement est en retard"}</AlertTitle>
           <AlertDescription>
             {overdue > 0
-              ? `Au ${formatDate(status.asOfDate)}, ${formatFcfa(status.cumulativeExpectedAtDate)} devaient avoir été versés selon le calendrier de l’école ; ${formatFcfa(status.confirmedPaid)} l’ont été. `
+              ? `Au ${formatDate(status.asOfDate)}, ${formatFcfa(status.cumulativeExpectedAtDate)} devaient avoir été versés selon le calendrier de l’école. ${formatFcfa(status.confirmedPaid)} l’ont été. `
               : ""}
             {status.remainingDue > overdue ? `Le reste à payer sur toute l’année est de ${formatFcfa(status.remainingDue)}. ` : ""}
             Pour régulariser, présentez-vous à la caisse de l’école : le versement apparaîtra ici une fois enregistré.

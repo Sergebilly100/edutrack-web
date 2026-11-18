@@ -432,7 +432,7 @@ export default function ReportCardClaimsPage() {
         onReset={() => { setYearChoice(""); setPeriodChoice(""); setClassId(""); setStudentSearch("") }} />
     </section>
 
-    <div className="grid gap-4 lg:grid-cols-[minmax(320px,400px)_minmax(0,1fr)] lg:items-start">
+    <div className="grid gap-4 lg:grid-cols-[minmax(320px,590px)_minmax(0,1fr)] lg:items-start">
       <section aria-label="Files de réclamations" className="overflow-hidden rounded-lg border bg-card">
         <Tabs value={queue} onValueChange={(value) => { setQueueChoice(value as ClaimQueue); setSelectedId(null) }}>
           <TabsList className="grid h-auto w-full grid-cols-3 rounded-none border-b bg-muted/40 p-1">

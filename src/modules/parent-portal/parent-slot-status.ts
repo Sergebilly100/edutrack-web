@@ -53,8 +53,8 @@ export const parentSlotStatusMeta: Record<ParentSlotStatus, SlotStatusMeta> = {
     cardClassName: neutralCard,
   },
   not_held: {
-    label: "Cours non assuré",
-    description: "Le professeur était absent : ce cours n'a pas eu lieu. Ce n'est pas une absence de votre enfant.",
+    label: "Non assuré",
+    description: "Le professeur était absent : ce cours n'a pas eu lieu.",
     icon: Ban,
     dotClassName: "bg-slate-500 text-slate-50",
     pillClassName: "bg-muted text-foreground",
