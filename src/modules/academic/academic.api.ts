@@ -756,6 +756,7 @@ export type ReportCardClaim = {
   revalidated_at: string | null
   teacher_responded_at: string | null
   cancelled_at: string | null
+  closed_at: string | null
   regenerated_at: string | null
   republished_at: string | null
 }
@@ -787,6 +788,9 @@ export const createReportCardClaim = (input: { classId: string; studentId?: stri
 export const decideReportCardClaim = (id: string, input: { decision: 'approved' | 'refused'; reason: string }) =>
   api.post<{ claim: { id: string; status: string; phase: string } }>(`/report-cards/claims/${id}/decision`, input).then((response) => response.data.claim)
 
+export const closeReportCardClaim = (id: string) =>
+  api.post<{ claim: { id: string; closed: true } }>(`/report-cards/claims/${id}/close`).then((response) => response.data.claim)
+
 export const cancelReportCardClaim = (id: string) =>
   api.post<{ claim: { id: string; status: 'cancelled' } }>(`/report-cards/claims/${id}/cancel`).then((response) => response.data.claim)
 
@@ -803,14 +807,42 @@ export type TeacherReportCardClaim = {
   studentId: string | null
   studentName: string | null
   reason: string
+  createdAt: string
+  requestedByName: string | null
+  decisionReason: string | null
   decidedAt: string | null
   phase: string | null
+}
+
+export type TeacherClaimEvaluation = {
+  id: string
+  label: string
+  type: string
+  evaluationDate: string | null
+  coefficient: number
+  /** Note de l'élève concerné (null pour une réclamation de classe ou une note non saisie). */
+  score: number | null
+  maxScore: number | null
+  comment: string | null
+  gradedCount: number
+  classAverage: number | null
+}
+
+export type TeacherClaimAdjustment = { id: string; points: number; reason: string; appliesTo: string; evaluationId: string | null }
+
+export type TeacherReportCardClaimDetail = {
+  claim: TeacherReportCardClaim
+  evaluations: TeacherClaimEvaluation[]
+  adjustments: TeacherClaimAdjustment[]
 }
 
 export const TEACHER_CLAIMS_QUERY_KEY = ['academic', 'teacher-claims'] as const
 
 export const listTeacherReportCardClaims = () =>
   api.get<{ claims: TeacherReportCardClaim[] }>('/academic/teacher/claims').then((response) => response.data.claims)
+
+export const getTeacherReportCardClaimDetail = (id: string) =>
+  api.get<TeacherReportCardClaimDetail>(`/academic/teacher/claims/${id}`).then((response) => response.data)
 
 export const respondToTeacherReportCardClaim = (id: string, input: { outcome: 'corrected' | 'grade_maintained'; comment?: string }) =>
   api.post<{ claim: { id: string; status: 'corrected'; outcome: string } }>(`/academic/teacher/claims/${id}/response`, input).then((response) => response.data.claim)

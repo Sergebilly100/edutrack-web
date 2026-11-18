@@ -11,6 +11,7 @@ export type ClaimStage =
   | "to_decide" // ouverte : la direction décide
   | "to_authorize" // bulletins publiés : autorisation exceptionnelle
   | "with_teacher" // matière rouverte : le professeur corrige ou maintient
+  | "to_close" // le professeur a répondu, avant génération : la direction clôture
   | "to_regenerate" // matière revalidée : bulletins à régénérer
   | "to_publish" // bulletins régénérés : à (re)publier
   | "done" // correction terminée
@@ -19,14 +20,14 @@ export type ClaimStage =
 /** Les trois files de la page direction. */
 export type ClaimQueue = "action" | "teacher" | "done"
 
-type ClaimLike = Pick<ReportCardClaim, "status" | "phase">
+type ClaimLike = Pick<ReportCardClaim, "status" | "phase"> & { closed_at?: string | null }
 
-export const claimStage = ({ status, phase }: ClaimLike): ClaimStage => {
+export const claimStage = ({ status, phase, closed_at }: ClaimLike): ClaimStage => {
   switch (status) {
     case "open": return "to_decide"
     case "pending_exceptional_authorization": return "to_authorize"
     case "approved": return "with_teacher"
-    case "corrected": return phase === "before" ? "done" : "to_regenerate"
+    case "corrected": return phase !== "before" ? "to_regenerate" : closed_at ? "done" : "to_close"
     case "regenerated": return "to_publish"
     case "republished": return "done"
     default: return "closed"
@@ -50,6 +51,7 @@ export const CLAIM_STAGE_BADGE: Record<ClaimStage, { label: string; tone: Status
   to_decide: { label: "À décider", tone: "warning" },
   to_authorize: { label: "Autorisation requise", tone: "warning" },
   with_teacher: { label: "Chez le professeur", tone: "info" },
+  to_close: { label: "À clôturer", tone: "warning" },
   to_regenerate: { label: "Bulletins à régénérer", tone: "warning" },
   to_publish: { label: "Bulletins à publier", tone: "warning" },
   done: { label: "Terminée", tone: "success" },
@@ -66,10 +68,10 @@ export const closedLabel = (claim: Pick<ReportCardClaim, "status">): string =>
  */
 export const claimSteps = (claim: ClaimLike): Array<{ label: string; state: "done" | "current" | "todo" }> => {
   const labels = claim.phase === "before" || claim.phase === null
-    ? ["Signalée", "Chez le professeur", "Corrigée"]
+    ? ["Signalée", "Chez le professeur", "Corrigée", "Clôturée"]
     : ["Signalée", "Chez le professeur", "Corrigée", "Régénérée", "Publiée"]
   const reached: Record<ClaimStage, number> = {
-    to_decide: 0, to_authorize: 0, with_teacher: 1, to_regenerate: 3, to_publish: 4, done: labels.length, closed: 0,
+    to_decide: 0, to_authorize: 0, with_teacher: 1, to_close: 3, to_regenerate: 3, to_publish: 4, done: labels.length, closed: 0,
   }
   const current = reached[claimStage(claim)]
   return labels.map((label, index) => ({
@@ -85,6 +87,9 @@ export const claimStageHint = (claim: ReportCardClaim): string => {
     case "to_decide": return "Décidez si la matière doit être rouverte pour vérification."
     case "to_authorize": return "Les bulletins de la classe sont publiés. Les rouvrir les retire du portail parent jusqu’à la nouvelle publication."
     case "with_teacher": return `${teachers} a été prévenu. La réclamation avance dès qu’il corrige ou maintient la note.`
+    case "to_close": return claim.teacher_outcome === "grade_maintained"
+      ? "Le professeur a vérifié et maintient la note. Lisez sa réponse, puis clôturez la réclamation."
+      : "Le professeur a corrigé la note et revalidé ses moyennes. Vérifiez, puis clôturez la réclamation."
     case "to_regenerate": return "La matière est revalidée. Régénérez les bulletins de la classe pour intégrer la correction."
     case "to_publish": return "Les bulletins sont régénérés. Publiez-les pour que les parents voient la nouvelle version."
     case "done": return claim.teacher_outcome === "grade_maintained"
@@ -140,6 +145,8 @@ export const describeTimelineEntry = (entry: ReportCardClaimTimelineEntry): Clai
       return { ...base, title: "Envoyée au professeur", detail: null, tone: "info" }
     case "claim_refused":
       return { ...base, title: "Réclamation refusée", detail: textOf(entry.new_value, "reason"), tone: "danger" }
+    case "claim_closed":
+      return { ...base, title: "Réclamation clôturée", detail: null, tone: "success" }
     case "claim_cancelled":
       return { ...base, title: "Réclamation annulée", detail: null, tone: "neutral" }
     case "correction_opened":
@@ -191,3 +198,16 @@ export const describeTimeline = (entries: ReadonlyArray<ReportCardClaimTimelineE
 
 export const claimTargetLabel = (claim: Pick<ReportCardClaim, "student_name">): string =>
   claim.student_name ?? "Toute la classe"
+
+/**
+ * État d'une réclamation vu par le professeur (statut renvoyé par les écrans Notes et Moyennes).
+ * Seul « approved » attend quelque chose de lui ; ensuite il suit l'avancement sans rien à faire.
+ */
+export const teacherClaimStatusLabel = (status: string): string => {
+  switch (status) {
+    case "approved": return "correction demandée par la direction (voir en haut de page)"
+    case "corrected": return "votre réponse est envoyée à la direction"
+    case "regenerated": return "bulletins régénérés, publication en cours"
+    default: return "à l’étude par la direction"
+  }
+}

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { teacherClaimStatusLabel } from "./report-card-claims"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { ArrowRight, Loader2 } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -89,7 +90,7 @@ export default function TeacherAveragesPage() {
         </div>
         <p className="text-sm text-muted-foreground">{subject.evaluationCount} évaluation{subject.evaluationCount > 1 ? "s" : ""} · {subject.enteredGrades}/{subject.expectedGrades} notes saisies </p>
         {subject.calculationStarted ? <p className="text-sm">Moyennes disponibles dans le détail du calcul.</p> : null}
-        {subject.correctionStatus ? <p className="text-sm">Réclamation : {subject.correctionStatus === "approved" ? "correction ouverte" : subject.correctionStatus === "corrected" ? "matière revalidée" : "en traitement"}</p> : null}
+        {subject.correctionStatus ? <p className="text-sm">Réclamation : {teacherClaimStatusLabel(subject.correctionStatus)}</p> : null}
         {reason && !completed ? <p className="text-sm text-muted-foreground">{reasonText[reason]}{reason === "GRADES_INCOMPLETE" ? ` : ${subject.missingGrades} note${subject.missingGrades > 1 ? "s" : ""} manquante${subject.missingGrades > 1 ? "s" : ""}.`
           : reason === "ADJUSTMENTS_PENDING" ? ` (${subject.pendingAdjustments ?? 0}).` : "."}</p> : null}
         <div className="flex flex-wrap gap-2">

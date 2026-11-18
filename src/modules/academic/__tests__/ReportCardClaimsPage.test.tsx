@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   permissions: ["report_cards.view", "report_cards.publish"] as string[],
   desktop: true,
-  listClaims: vi.fn(), createClaim: vi.fn(), decideClaim: vi.fn(), cancelClaim: vi.fn(),
+  listClaims: vi.fn(), createClaim: vi.fn(), decideClaim: vi.fn(), cancelClaim: vi.fn(), closeClaim: vi.fn(),
   detail: vi.fn(), listStudents: vi.fn(),
 }))
 
@@ -30,6 +30,7 @@ vi.mock("@/modules/academic/academic.api", () => ({
   createReportCardClaim: (...args: unknown[]) => mocks.createClaim(...args),
   decideReportCardClaim: (...args: unknown[]) => mocks.decideClaim(...args),
   cancelReportCardClaim: (...args: unknown[]) => mocks.cancelClaim(...args),
+  closeReportCardClaim: (...args: unknown[]) => mocks.closeClaim(...args),
   getReportCardClaimDetail: (...args: unknown[]) => mocks.detail(...args),
 }))
 
@@ -43,7 +44,7 @@ const claim = {
   requested_by_user_id: "user-2", requested_by_name: "Secrétariat", decided_by_name: null, decision_reason: null,
   teacher_names: ["KONÉ Awa"], teacher_outcome: null, teacher_response: null,
   created_at: "2026-11-18T09:00:00Z", decided_at: null, revalidated_at: null, teacher_responded_at: null,
-  cancelled_at: null, regenerated_at: null, republished_at: null,
+  cancelled_at: null, closed_at: null, regenerated_at: null, republished_at: null,
 }
 
 const renderPage = (entry = "/academic/report-card-claims") => render(<MemoryRouter initialEntries={[entry]}>
@@ -72,6 +73,7 @@ describe("ReportCardClaimsPage", () => {
     mocks.createClaim.mockResolvedValue({ id: "claim-2", status: "approved", phase: "before" })
     mocks.decideClaim.mockResolvedValue({ status: "approved" })
     mocks.cancelClaim.mockResolvedValue({ id: "claim-1", status: "cancelled" })
+    mocks.closeClaim.mockResolvedValue({ id: "claim-1", closed: true })
     mocks.listStudents.mockResolvedValue([{ id: "student-1", fullName: "KOUAMÉ Serge" }])
     mocks.detail.mockResolvedValue({ claim, timeline: [
       { id: "a1", operation: "claim_created", created_at: "2026-11-18T09:00:00Z", actor_name: "Secrétariat",
@@ -147,6 +149,21 @@ describe("ReportCardClaimsPage", () => {
     expect(within(detail).getByRole("link", { name: /Régénérer les bulletins de 6ème A/ }))
       .toHaveAttribute("href", "/academic/report-cards?schoolYearId=year-1&gradingPeriodId=period-1&classId=class-1")
     expect(within(detail).getByText("Note corrigée")).toBeInTheDocument()
+  })
+
+  it("garde une réclamation répondue dans « À traiter » jusqu’à sa clôture, puis la range dans « Terminées »", async () => {
+    const answered = { ...claim, status: "corrected", teacher_outcome: "grade_maintained", teacher_response: "Copie revue.",
+      teacher_responded_at: "2026-11-18T11:00:00Z" }
+    mocks.listClaims.mockResolvedValue([answered])
+    renderPage()
+    expect(await screen.findByRole("tab", { name: /À traiter\s*1/, selected: true })).toBeInTheDocument()
+    const detail = await loadedDetail()
+    expect(within(detail).getByText("Copie revue.")).toBeInTheDocument()
+    mocks.listClaims.mockResolvedValue([{ ...answered, closed_at: "2026-11-18T12:00:00Z" }])
+    fireEvent.click(within(detail).getByRole("button", { name: "Clôturer la réclamation" }))
+    await waitFor(() => expect(mocks.closeClaim).toHaveBeenCalledWith("claim-1"))
+    expect(await screen.findByRole("tab", { name: /Terminées\s*1/, selected: true })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: /À traiter\s*0/ })).toBeInTheDocument()
   })
 
   it("ouvre la réclamation visée par le lien de la cloche", async () => {

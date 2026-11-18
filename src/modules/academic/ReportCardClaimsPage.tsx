@@ -32,7 +32,7 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { withMatricule } from "@/shared/utils/person-name"
 import { invalidateAcademicReportScope } from "./academic-report-cache"
 import {
-  cancelReportCardClaim, createReportCardClaim, decideReportCardClaim, getReportCardClaimDetail, listClasses,
+  cancelReportCardClaim, closeReportCardClaim, createReportCardClaim, decideReportCardClaim, getReportCardClaimDetail, listClasses,
   listGradingPeriods, listGradingPeriodsForYear, listReportCardClaims, listReportCardClaimStudents, listReportCardClasses,
   listSchoolYears, listSubjects, type ReportCardClaim,
 } from "./academic.api"
@@ -95,12 +95,14 @@ type DetailProps = {
   canCancel: boolean
   decisionPending: boolean
   cancelPending: boolean
+  closePending: boolean
+  onClose: () => void
   onDecide: (decision: "approved" | "refused", reason: string) => void
   onCancel: () => void
 }
 
 /** Ce que la direction peut faire maintenant : une seule action principale par étape. */
-function NextAction({ claim, canDecide, canCorrectPublished, canCancel, decisionPending, cancelPending, onDecide, onCancel }: DetailProps) {
+function NextAction({ claim, canDecide, canCorrectPublished, canCancel, decisionPending, cancelPending, closePending, onClose, onDecide, onCancel }: DetailProps) {
   const [decisionReason, setDecisionReason] = useState("")
   const [confirmCancel, setConfirmCancel] = useState(false)
   const stage = claimStage(claim)
@@ -113,6 +115,15 @@ function NextAction({ claim, canDecide, canCorrectPublished, canCancel, decision
       <Button asChild className="min-h-12 w-full sm:w-auto"><Link to={reportCardsHref}>
         {stage === "to_regenerate" ? `Régénérer les bulletins de ${claim.class_name}` : `Publier les bulletins de ${claim.class_name}`}<ArrowRight className="ml-2 h-4 w-4" />
       </Link></Button>
+    </div>
+  }
+  if (stage === "to_close") {
+    return <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/40">
+      <p className="text-sm font-medium text-amber-900 dark:text-amber-100">Prochaine étape : clôturer la réclamation</p>
+      <p className="text-sm text-amber-900/90 dark:text-amber-100/90">Lisez la réponse du professeur ci-dessous. Clôturer retire l’alerte et classe la réclamation dans « Terminées ».</p>
+      {canDecide ? <Button className="min-h-12 w-full sm:w-auto" disabled={closePending} onClick={onClose}>
+        {closePending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Clôturer la réclamation
+      </Button> : <p className="text-sm text-muted-foreground">Un membre de la direction autorisé à publier les bulletins doit clôturer cette réclamation.</p>}
     </div>
   }
   if (stage !== "to_decide" && stage !== "to_authorize") return null
@@ -338,6 +349,15 @@ export default function ReportCardClaimsPage() {
     },
     onError: (error) => toast({ title: "Décision impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
   })
+  const closeMutation = useMutation({
+    mutationFn: (claim: ReportCardClaim) => closeReportCardClaim(claim.id),
+    onSuccess: async (_result, claim) => {
+      await refresh(claim)
+      setQueueChoice("done")
+      toast({ title: "Réclamation clôturée" })
+    },
+    onError: (error) => toast({ title: "Clôture impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+  })
   const cancelMutation = useMutation({
     mutationFn: (claim: ReportCardClaim) => cancelReportCardClaim(claim.id),
     onSuccess: async (_result, claim) => {
@@ -355,6 +375,8 @@ export default function ReportCardClaimsPage() {
     canCancel: canPublish || claim.requested_by_user_id === currentUserId,
     decisionPending: decisionMutation.isPending,
     cancelPending: cancelMutation.isPending,
+    closePending: closeMutation.isPending,
+    onClose: () => closeMutation.mutate(claim),
     onDecide: (decision, decisionReason) => decisionMutation.mutate({ claim, decision, reason: decisionReason }),
     onCancel: () => cancelMutation.mutate(claim),
   })

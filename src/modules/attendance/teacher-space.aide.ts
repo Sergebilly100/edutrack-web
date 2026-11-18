@@ -235,8 +235,8 @@ export const teacherNotesAide: AidePage = {
       titre: "Que faire quand la direction demande une correction ?",
       etapes: [
         "Une notification vous prévient ; la demande s'affiche en orange sur « Aujourd'hui » et dans « Notes ».",
-        "Lisez le motif et l'élève concerné, puis touchez « Voir les notes de la classe ».",
-        "Corrigez la note si elle est fausse.",
+        "Touchez la demande pour lire le motif, la date, l'élève et ses notes par évaluation.",
+        "Touchez « Voir les notes de la classe » et corrigez la note si elle est fausse.",
         "Touchez « Répondre » et choisissez « J'ai corrigé la note » ou « La note est juste ».",
         "Si la note est juste, expliquez pourquoi. L'envoi revalide vos moyennes et prévient la direction.",
       ],

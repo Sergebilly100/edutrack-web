@@ -30,6 +30,7 @@ import { invalidateAcademicReportScope } from "./academic-report-cache"
 import { EvaluationGradesDialog, evaluationContextLabel } from "./components/EvaluationGradesDialog"
 import { SpontaneousNotesPanel } from "./components/SpontaneousNotesPanel"
 import { gradeEntryCounts, isGradeEntryOpen } from "./grade-entry.logic"
+import { teacherClaimStatusLabel } from "./report-card-claims"
 import { cn } from "@/lib/utils"
 
 const isForbidden = (error: unknown) => typeof error === "object" && error !== null && "status" in error && error.status === 403
@@ -324,7 +325,7 @@ export default function NotesPage() {
                   </p>
                 </div>
               </div>
-              {(scopeQuery.data?.completion ?? []).filter((item) => item.status === "completed" || correctionBySubject.has(item.subjectId)).map((item) => <p key={item.subjectId} className="mb-2 text-sm text-muted-foreground">{item.subjectName} : {item.status === "completed" ? "Validée, saisie clôturée" : "Correction ouverte, saisie autorisée"}{correctionBySubject.get(item.subjectId) === "approved" ? " · correction demandée par la direction (voir en haut de page)" : correctionBySubject.has(item.subjectId) ? " · réclamation en traitement" : ""}</p>)}
+              {(scopeQuery.data?.completion ?? []).filter((item) => item.status === "completed" || correctionBySubject.has(item.subjectId)).map((item) => <p key={item.subjectId} className="mb-2 text-sm text-muted-foreground">{item.subjectName} : {item.status === "completed" ? "Validée, saisie clôturée" : "Correction ouverte, saisie autorisée"}{correctionBySubject.has(item.subjectId) ? ` · ${teacherClaimStatusLabel(correctionBySubject.get(item.subjectId)!)}` : ""}</p>)}
               <div className="space-y-3">
                 {scheduledEvaluations.length === 0 ? (
                   <EmptyState
