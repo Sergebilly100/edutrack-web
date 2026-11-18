@@ -231,6 +231,17 @@ export const teacherNotesAide: AidePage = {
       ],
     },
     {
+      id: "correction-demandee",
+      titre: "Que faire quand la direction demande une correction ?",
+      etapes: [
+        "Une notification vous prévient ; la demande s'affiche en orange sur « Aujourd'hui » et dans « Notes ».",
+        "Lisez le motif et l'élève concerné, puis touchez « Voir les notes de la classe ».",
+        "Corrigez la note si elle est fausse.",
+        "Touchez « Répondre » et choisissez « J'ai corrigé la note » ou « La note est juste ».",
+        "Si la note est juste, expliquez pourquoi. L'envoi revalide vos moyennes et prévient la direction.",
+      ],
+    },
+    {
       id: "avis-conduite",
       titre: "Comment saisir les avis de conduite ?",
       etapes: [
@@ -245,7 +256,7 @@ export const teacherNotesAide: AidePage = {
   ],
   bonASavoir: [
     "Le coefficient d'une évaluation pondère cette évaluation, sans changer celui de la matière.",
-    "Après validation, les moyennes d'une matière ne se modifient plus : seule une correction approuvée par la direction les rouvre.",
+    "Après validation, les moyennes d'une matière ne se modifient plus : seule une correction demandée par la direction les rouvre.",
     "Une classe et une période clôturées restent consultables, mais plus modifiables.",
     "Une note spontanée sur 20 compte comme un devoir ; un bonus / malus compte sur la note de son devoir. Retrouvez-les dans le détail de l'élève.",
   ],

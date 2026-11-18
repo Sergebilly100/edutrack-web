@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowRight, BookOpenCheck, CalendarDays, Clock3, ClipboardList, Info } from "lucide-react"
+import { ArrowRight, BookOpenCheck, CalendarDays, Clock3, ClipboardList, Info, MessageSquareWarning } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -9,7 +9,7 @@ import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { fetchConductTeacherActions, fetchTeacherAcademicContext } from "@/modules/academic/academic.api"
+import { fetchConductTeacherActions, fetchTeacherAcademicContext, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import TeacherNotificationsPanel from "@/modules/attendance/components/TeacherNotificationsPanel"
 import { fetchTeacherSchedule } from "@/modules/schedule/schedule.api"
 import { getTeacherDayState } from "@/modules/dashboard/teacher-day-state"
@@ -65,6 +65,9 @@ export default function TeacherDashboardPage() {
     refetchInterval: isOnline ? 60_000 : false,
   })
   const academicQuery = useQuery({ queryKey: ["academic", "teacher-context"], queryFn: fetchTeacherAcademicContext })
+  // Réclamations de bulletin : la direction attend une vérification de note (en tête, c'est une demande).
+  const claimsQuery = useQuery({ queryKey: TEACHER_CLAIMS_QUERY_KEY, queryFn: listTeacherReportCardClaims })
+  const claims = claimsQuery.data ?? []
   const conductQuery = useQuery({
     queryKey: ["conduct", "teacher-actions"], queryFn: fetchConductTeacherActions,
     refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval: 60_000,
@@ -118,6 +121,22 @@ export default function TeacherDashboardPage() {
         </div>
       </header>
 
+      {claims.length > 0 ? <section aria-labelledby="teacher-claims-actions" className="space-y-2">
+        <h2 id="teacher-claims-actions" className="flex items-center gap-2 text-lg font-semibold">
+          <MessageSquareWarning className="h-5 w-5 text-amber-600" aria-hidden="true" />Corrections demandées
+        </h2>
+        <div className="divide-y rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/40">
+          {claims.map((claim) => <Button key={claim.id} type="button" variant="ghost"
+            className="h-auto min-h-16 w-full justify-between gap-3 rounded-none px-4 py-3 text-left font-normal first:rounded-t-lg last:rounded-b-lg hover:bg-amber-100/60 dark:hover:bg-amber-900/30"
+            onClick={() => navigate(`/academic/notes?tab=evaluations&classId=${encodeURIComponent(claim.classId)}&gradingPeriodId=${encodeURIComponent(claim.gradingPeriodId)}&claimId=${encodeURIComponent(claim.id)}`)}>
+            <span className="min-w-0">
+              <span className="block truncate font-medium text-amber-950 dark:text-amber-50">{claim.subjectName} · {claim.className}</span>
+              <span className="block truncate text-sm text-amber-900 dark:text-amber-100">{claim.studentName ?? "Toute la classe"} · vérifiez la note</span>
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 text-amber-900 dark:text-amber-100" aria-hidden="true" />
+          </Button>)}
+        </div>
+      </section> : null}
       {conductQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de charger les avis de conduite à renseigner.</span><Button type="button" variant="outline" className="min-h-10" onClick={() => void conductQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
       {conductQuery.isFetchedAfterMount && (conductQuery.data?.teacherActions.length ?? 0) > 0 ? <section data-tour="teacher-dashboard-conduct" aria-labelledby="conduct-review-actions" className="space-y-2"><h2 id="conduct-review-actions" className="text-lg font-semibold">Conduite à renseigner</h2><div className="divide-y rounded-lg border bg-card">{conductQuery.data!.teacherActions.map((action) => <Button key={`${action.classId}:${action.gradingPeriodId}`} type="button" variant="ghost" className="min-h-14 w-full justify-between rounded-none px-4 text-left" onClick={() => navigate(`/academic/notes?tab=conduite&classId=${encodeURIComponent(action.classId)}&gradingPeriodId=${encodeURIComponent(action.gradingPeriodId)}`)}><span className="min-w-0 truncate">{action.className} · {action.gradingPeriodLabel} : {action.pendingCount} avis à renseigner</span><ArrowRight className="ml-2 h-4 w-4 shrink-0" /></Button>)}</div></section> : null}
 

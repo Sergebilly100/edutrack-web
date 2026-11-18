@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { FileDown, Loader2, Send, Sparkles } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -39,16 +39,20 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { reportCardsTourSteps } from "@/shared/lib/tour-steps"
 import { PageLayout } from "@/shared/components/PageLayout"
 import { invalidateAcademicReportScope } from "./academic-report-cache"
+import { CLAIM_STAGE_BADGE, claimQueue, claimStage } from "./report-card-claims"
+import { StatusBadge } from "@/shared/components/StatusBadge"
 
 export default function ReportCardsPage() {
   const tour = useTourGuide("report-cards", true)
   const { toast } = useToast()
   const { hasPermission } = usePermissions()
   const queryClient = useQueryClient()
-  const [selectedYearId, setSelectedYearId] = useState("")
+  // Lien depuis une réclamation (« Régénérer les bulletins de 6ème A ») : classe et période présélectionnées.
+  const [searchParams] = useSearchParams()
+  const [selectedYearId, setSelectedYearId] = useState(searchParams.get("schoolYearId") ?? "")
   const [levelId, setLevelId] = useState("")
-  const [selectedClassId, setSelectedClassId] = useState("")
-  const [gradingPeriodId, setGradingPeriodId] = useState("")
+  const [selectedClassId, setSelectedClassId] = useState(searchParams.get("classId") ?? "")
+  const [gradingPeriodId, setGradingPeriodId] = useState(searchParams.get("gradingPeriodId") ?? "")
 
   const yearsQuery = useQuery({ queryKey: ["academic", "school-years"], queryFn: listSchoolYears })
   const activeYear = yearsQuery.data?.find((year) => year.status === "active")
@@ -359,8 +363,12 @@ export default function ReportCardsPage() {
                             </TableCell>
                             <TableCell>
                               {(() => {
-                                const claim = claimsQuery.data?.find((item) => item.subject_id === subject.subjectId && item.status !== "refused")
-                                return claim ? <Badge variant="outline">{claim.status === "approved" ? "Correction ouverte" : claim.status === "republished" ? "Republiée" : claim.status === "regenerated" ? "Régénérée" : claim.status === "corrected" ? "Revalidée" : "En attente"}</Badge>
+                                // Seule une réclamation en cours occupe la matière ; terminée, refusée ou annulée, on peut en ouvrir une autre.
+                                const claim = claimsQuery.data?.find((item) => item.subject_id === subject.subjectId && claimQueue(item) !== "done")
+                                return claim ? <Link to={`/academic/report-card-claims?claimId=${encodeURIComponent(claim.id)}`} className="inline-flex min-h-8 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                  aria-label={`Réclamation ${subject.subjectName} : ${CLAIM_STAGE_BADGE[claimStage(claim)].label}`}>
+                                  <StatusBadge tone={CLAIM_STAGE_BADGE[claimStage(claim)].tone}>{CLAIM_STAGE_BADGE[claimStage(claim)].label}</StatusBadge>
+                                </Link>
                                   : subject.status === "completed" && (hasPermission("report_cards.view") || hasPermission("report_cards.publish")) ? <Button asChild variant="outline" className="min-h-8"><Link to={`/academic/report-card-claims?schoolYearId=${encodeURIComponent(schoolYearId)}&gradingPeriodId=${encodeURIComponent(periodId)}&classId=${encodeURIComponent(classId)}&subjectId=${encodeURIComponent(subject.subjectId)}`}>Ouvrir une réclamation</Link></Button>
                                     : <span className="text-sm text-muted-foreground">Après validation</span>
                               })()}

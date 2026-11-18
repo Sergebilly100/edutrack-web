@@ -324,7 +324,7 @@ export default function NotesPage() {
                   </p>
                 </div>
               </div>
-              {(scopeQuery.data?.completion ?? []).filter((item) => item.status === "completed" || correctionBySubject.has(item.subjectId)).map((item) => <p key={item.subjectId} className="mb-2 text-sm text-muted-foreground">{item.subjectName} : {item.status === "completed" ? "Validée, saisie clôturée" : "Correction ouverte, saisie autorisée"}{correctionBySubject.has(item.subjectId) ? ` · réclamation ${correctionBySubject.get(item.subjectId) === "approved" ? "approuvée" : "en traitement"}` : ""}</p>)}
+              {(scopeQuery.data?.completion ?? []).filter((item) => item.status === "completed" || correctionBySubject.has(item.subjectId)).map((item) => <p key={item.subjectId} className="mb-2 text-sm text-muted-foreground">{item.subjectName} : {item.status === "completed" ? "Validée, saisie clôturée" : "Correction ouverte, saisie autorisée"}{correctionBySubject.get(item.subjectId) === "approved" ? " · correction demandée par la direction (voir en haut de page)" : correctionBySubject.has(item.subjectId) ? " · réclamation en traitement" : ""}</p>)}
               <div className="space-y-3">
                 {scheduledEvaluations.length === 0 ? (
                   <EmptyState

@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const { teacherActions } = vi.hoisted(() => ({ teacherActions: vi.fn() }))
 vi.mock("@/modules/academic/academic.api", () => ({
   fetchConductTeacherActions: () => teacherActions(),
+  // Réclamations de bulletin confiées au professeur (aucune par défaut).
+  TEACHER_CLAIMS_QUERY_KEY: ["academic", "teacher-claims"],
+  listTeacherReportCardClaims: () => Promise.resolve([]),
 }))
 
 import { TeacherNavigation } from "@/App"

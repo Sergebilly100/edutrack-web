@@ -7,8 +7,6 @@ export async function invalidateAcademicReportScope(queryClient: QueryClient, cl
     queryClient.invalidateQueries({ queryKey: ["class-completion", classId, gradingPeriodId] }),
     queryClient.invalidateQueries({ queryKey: ["report-cards-readiness", gradingPeriodId] }),
     queryClient.invalidateQueries({ queryKey: ["report-cards-class", classId, gradingPeriodId] }),
-    queryClient.invalidateQueries({ queryKey: ["report-card-versions", classId, gradingPeriodId] }),
-    queryClient.invalidateQueries({ queryKey: ["report-card-academic-audit", classId, gradingPeriodId] }),
     queryClient.invalidateQueries({ queryKey: ["report-card-claims"] }),
     queryClient.invalidateQueries({ queryKey: ["academic", "grading-periods"] }),
     queryClient.invalidateQueries({ queryKey: ["parent", "report-cards"] }),

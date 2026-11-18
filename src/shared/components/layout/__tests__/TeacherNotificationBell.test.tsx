@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -31,9 +32,14 @@ const notification = {
 const renderBell = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = render(
-    <QueryClientProvider client={queryClient}>
-      <TeacherNotificationBell />
-    </QueryClientProvider>,
+    <MemoryRouter initialEntries={["/dashboard"]}>
+      <QueryClientProvider client={queryClient}>
+        <Routes>
+          <Route path="/dashboard" element={<TeacherNotificationBell />} />
+          <Route path="/academic/notes" element={<p>Écran des notes</p>} />
+        </Routes>
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
   return { view, queryClient }
 }
@@ -61,6 +67,25 @@ describe("TeacherNotificationBell", () => {
 
       fireEvent.click(within(popup).getByRole("button", { name: "Fermer les notifications" }))
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    } finally {
+      view.unmount()
+      queryClient.clear()
+    }
+  })
+
+  it("présente une réclamation de bulletin et ouvre l’écran de correction au clic", async () => {
+    mocks.fetchNotifications.mockResolvedValue([{
+      id: "claim-notification", type: "custom", message: "La direction vous demande de vérifier les notes d’Anglais.",
+      createdAt: "2026-11-18T09:00:00.000Z", readAt: null,
+      metadata: { kind: "report_card_claim", url: "/academic/notes?classId=c1&gradingPeriodId=p1&claimId=r1" },
+    }])
+    const { view, queryClient } = renderBell()
+    try {
+      fireEvent.click(await screen.findByRole("button", { name: "Mes notifications (1 non lue)" }))
+      const popup = await screen.findByRole("dialog", { name: "Notifications" })
+      fireEvent.click(within(popup).getByRole("button", { name: /Correction de note demandée/ }))
+      await waitFor(() => expect(mocks.markRead).toHaveBeenCalledWith("claim-notification", expect.anything()))
+      expect(await screen.findByText("Écran des notes")).toBeInTheDocument()
     } finally {
       view.unmount()
       queryClient.clear()

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { StatusBadge } from "@/shared/components/StatusBadge"
@@ -34,6 +35,24 @@ const notifTypeTone: Record<string, StatusTone> = {
   custom: "warning",
 }
 
+/** Les notifications « custom » se distinguent par leur `metadata.kind`. */
+const KIND_LABEL: Record<string, string> = {
+  evaluation_reminder: "Saisie des notes attendue",
+  report_card_claim: "Correction de note demandée",
+}
+
+const labelOf = (notification: TeacherNotificationItem): string => {
+  const kind = typeof notification.metadata?.kind === "string" ? notification.metadata.kind : null
+  if (notification.type === "custom" && kind && KIND_LABEL[kind]) return KIND_LABEL[kind]
+  return notifTypeLabel[notification.type] ?? "Notification"
+}
+
+/** Écran à ouvrir au clic (seulement un chemin interne de l'application). */
+const targetOf = (notification: TeacherNotificationItem): string | null => {
+  const url = notification.metadata?.url
+  return typeof url === "string" && url.startsWith("/") && !url.startsWith("//") ? url : null
+}
+
 const notifTypeLabel: Record<string, string> = {
   attendance_approved: "Présence validée",
   attendance_rejected: "Présence refusée",
@@ -50,6 +69,7 @@ type TeacherNotificationsPanelProps = {
 
 export default function TeacherNotificationsPanel({ className }: TeacherNotificationsPanelProps = {}) {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
 
   const { data: notifications = [], isLoading } = useQuery({
@@ -72,8 +92,12 @@ export default function TeacherNotificationsPanel({ className }: TeacherNotifica
   })
 
   const handleReadOne = (notification: TeacherNotificationItem) => {
-    if (notification.readAt !== null) return
-    readMutation.mutate(notification.id)
+    if (notification.readAt === null) readMutation.mutate(notification.id)
+    const target = targetOf(notification)
+    if (target) {
+      setOpen(false)
+      navigate(target)
+    }
   }
 
   return (
@@ -109,7 +133,7 @@ export default function TeacherNotificationsPanel({ className }: TeacherNotifica
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <StatusBadge tone={notifTypeTone[notification.type] ?? "warning"} className="text-[10px]">
-                      {notifTypeLabel[notification.type] ?? "Notification"}
+                      {labelOf(notification)}
                     </StatusBadge>
                     {notification.readAt === null ? (
                       <span className="inline-block h-2 w-2 rounded-full bg-amber-500" aria-label="Non lu" />

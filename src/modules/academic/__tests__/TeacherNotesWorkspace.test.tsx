@@ -7,6 +7,9 @@ const { decisionWorkspace, teacherActions } = vi.hoisted(() => ({ decisionWorksp
 vi.mock("@/modules/academic/academic.api", () => ({
   fetchConductDecisionWorkspace: () => decisionWorkspace(),
   fetchConductTeacherActions: () => teacherActions(),
+  // Réclamations de bulletin confiées au professeur (aucune par défaut).
+  TEACHER_CLAIMS_QUERY_KEY: ["academic", "teacher-claims"],
+  listTeacherReportCardClaims: () => Promise.resolve([]),
 }))
 vi.mock("@/modules/academic/NotesPage", () => ({ default: () => <div>Évaluations disponibles</div> }))
 vi.mock("@/modules/academic/TeacherAveragesPage", () => ({ default: () => <div>Moyennes disponibles</div> }))

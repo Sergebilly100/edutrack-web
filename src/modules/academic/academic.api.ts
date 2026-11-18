@@ -726,7 +726,9 @@ export const publishBulkReportCards = (payload: { class_id: string; grading_peri
 export const requestReportCardPdf = (cardId: string) =>
   api.post<{ jobId: string }>(`/report-cards/${cardId}/pdf`).then((r) => r.data.jobId)
 
-export type ReportCardClaimStatus = 'open' | 'pending_exceptional_authorization' | 'approved' | 'refused' | 'corrected' | 'regenerated' | 'republished'
+export type ReportCardClaimStatus = 'open' | 'pending_exceptional_authorization' | 'approved' | 'refused' | 'cancelled'
+  | 'corrected' | 'regenerated' | 'republished'
+export type ReportCardClaimPhase = 'before' | 'generated' | 'published'
 export type ReportCardClaim = {
   id: string
   class_id: string
@@ -738,37 +740,77 @@ export type ReportCardClaim = {
   school_year_id: string
   class_name: string
   subject_name: string
+  period_label: string
   status: ReportCardClaimStatus
-  phase: 'before' | 'generated' | 'published' | null
+  phase: ReportCardClaimPhase | null
   reason: string
+  requested_by_user_id: string
+  requested_by_name: string | null
+  decided_by_name: string | null
+  teacher_names: string[]
+  teacher_outcome: 'corrected' | 'grade_maintained' | null
+  teacher_response: string | null
   created_at: string
   decision_reason: string | null
   decided_at: string | null
   revalidated_at: string | null
+  teacher_responded_at: string | null
+  cancelled_at: string | null
   regenerated_at: string | null
   republished_at: string | null
+}
+
+/** Une étape de l'historique d'une réclamation (noms déjà résolus par l'API). */
+export type ReportCardClaimTimelineEntry = {
+  id: string
+  operation: string
+  created_at: string
+  actor_name: string | null
+  student_name: string | null
+  evaluation_label: string | null
+  old_value: unknown
+  new_value: unknown
 }
 
 export const listReportCardClaims = (filters: { schoolYearId?: string; gradingPeriodId?: string; classId?: string; studentId?: string; subjectId?: string; status?: string } = {}) =>
   api.get<{ claims: ReportCardClaim[] }>('/report-cards/claims', { params: filters }).then((response) => response.data.claims)
 
+export const getReportCardClaimDetail = (id: string) =>
+  api.get<{ claim: ReportCardClaim; timeline: ReportCardClaimTimelineEntry[] }>(`/report-cards/claims/${id}`).then((response) => response.data)
+
 export const listReportCardClaimStudents = (classId: string) =>
   api.get<{ students: Array<{ id: string; fullName: string }> }>('/report-cards/claims/students', { params: { classId } }).then((response) => response.data.students)
 
 export const createReportCardClaim = (input: { classId: string; studentId?: string; subjectId: string; gradingPeriodId: string; reason: string }) =>
-  api.post<{ claim: { id: string } }>('/report-cards/claims', input).then((response) => response.data.claim)
+  api.post<{ claim: { id: string; status: ReportCardClaimStatus; phase: ReportCardClaimPhase } }>('/report-cards/claims', input).then((response) => response.data.claim)
 
 export const decideReportCardClaim = (id: string, input: { decision: 'approved' | 'refused'; reason: string }) =>
   api.post<{ claim: { id: string; status: string; phase: string } }>(`/report-cards/claims/${id}/decision`, input).then((response) => response.data.claim)
 
-export type ReportCardVersion = { id: string; student_id: string; revision: number; snapshot: unknown; published_at: string; invalidated_at: string | null; invalidation_reason: string | null }
-export const listReportCardVersions = (classId: string, gradingPeriodId: string) =>
-  api.get<{ versions: ReportCardVersion[] }>('/report-cards/versions', { params: { classId, gradingPeriodId } }).then((response) => response.data.versions)
+export const cancelReportCardClaim = (id: string) =>
+  api.post<{ claim: { id: string; status: 'cancelled' } }>(`/report-cards/claims/${id}/cancel`).then((response) => response.data.claim)
 
-export type AcademicChangeAuditEntry = {
-  id: string; actor_user_id: string; subject_id: string; evaluation_id: string | null;
-  student_id: string | null; claim_id: string | null; operation: string;
-  old_value: unknown; new_value: unknown; created_at: string
+// ── Espace professeur : réclamations à traiter ────────────────────────────
+
+export type TeacherReportCardClaim = {
+  id: string
+  classId: string
+  className: string
+  subjectId: string
+  subjectName: string
+  gradingPeriodId: string
+  periodLabel: string
+  studentId: string | null
+  studentName: string | null
+  reason: string
+  decidedAt: string | null
+  phase: string | null
 }
-export const listReportCardAcademicAudit = (classId: string, gradingPeriodId: string) =>
-  api.get<{ entries: AcademicChangeAuditEntry[] }>('/report-cards/audit', { params: { classId, gradingPeriodId } }).then((response) => response.data.entries)
+
+export const TEACHER_CLAIMS_QUERY_KEY = ['academic', 'teacher-claims'] as const
+
+export const listTeacherReportCardClaims = () =>
+  api.get<{ claims: TeacherReportCardClaim[] }>('/academic/teacher/claims').then((response) => response.data.claims)
+
+export const respondToTeacherReportCardClaim = (id: string, input: { outcome: 'corrected' | 'grade_maintained'; comment?: string }) =>
+  api.post<{ claim: { id: string; status: 'corrected'; outcome: string } }>(`/academic/teacher/claims/${id}/response`, input).then((response) => response.data.claim)

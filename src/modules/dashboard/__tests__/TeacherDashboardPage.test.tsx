@@ -4,10 +4,11 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { navigateMock, scheduleMock, contextMock } = vi.hoisted(() => ({
+const { navigateMock, scheduleMock, contextMock, claimsMock } = vi.hoisted(() => ({
   navigateMock: vi.fn(),
   scheduleMock: vi.fn(),
   contextMock: vi.fn(),
+  claimsMock: vi.fn(),
 }))
 
 vi.mock("react-router-dom", async () => {
@@ -22,6 +23,9 @@ vi.mock("@/modules/schedule/schedule.api", () => ({
 vi.mock("@/modules/academic/academic.api", () => ({
   fetchTeacherAcademicContext: () => contextMock(),
   fetchConductTeacherActions: () => Promise.resolve({ teacherActions: [] }),
+  // Réclamations de bulletin confiées au professeur (aucune par défaut).
+  TEACHER_CLAIMS_QUERY_KEY: ["academic", "teacher-claims"],
+  listTeacherReportCardClaims: () => claimsMock(),
 }))
 
 vi.mock("@/shared/api/client", () => ({
@@ -48,6 +52,7 @@ describe("TeacherDashboardPage", () => {
       },
       permissions: [], accessToken: null,
     })
+    claimsMock.mockResolvedValue([])
     scheduleMock.mockResolvedValue([{
       id: "slot-1", class_id: "class-1", class_name: "6ème A", subject_name: "Mathématiques", room_id: "room-1", room_name: "A1",
       start_at: "2099-01-01T08:00:00.000Z", end_at: "2099-01-01T09:00:00.000Z",
@@ -61,6 +66,18 @@ describe("TeacherDashboardPage", () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.useRealTimers()
+  })
+
+  it("place les corrections demandées par la direction en tête et ouvre la classe concernée", async () => {
+    claimsMock.mockResolvedValue([{
+      id: "claim-1", classId: "class-1", className: "6ème A", subjectId: "subject-1", subjectName: "Anglais",
+      gradingPeriodId: "period-1", periodLabel: "1er trimestre", studentId: "student-1", studentName: "KOUAMÉ Serge",
+      reason: "Note de 8 au lieu de 18", decidedAt: "2026-10-15T08:00:00.000Z", phase: "before",
+    }])
+    renderWithClient(<TeacherDashboardPage />)
+    expect(await screen.findByRole("heading", { name: "Corrections demandées" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /Anglais · 6ème A/ }))
+    expect(navigateMock).toHaveBeenCalledWith("/academic/notes?tab=evaluations&classId=class-1&gradingPeriodId=period-1&claimId=claim-1")
   })
 
   it("donne accès au cours du jour et aux notes de la classe attribuée", async () => {

@@ -10,7 +10,7 @@ import { AppShell } from "@/shared/components/layout/AppShell"
 import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
-import { fetchConductTeacherActions } from "@/modules/academic/academic.api"
+import { fetchConductTeacherActions, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
 import { ActionBadge } from "@/shared/components/ActionBadge"
 import { useAutoSync } from "@/shared/hooks/useAutoSync"
@@ -321,7 +321,19 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
     ? (conductQuery.data?.teacherActions ?? []).reduce((total, action) => total + action.pendingCount, 0)
       + getConductReminderCount({ decisionScopes: conductQuery.data?.decisionScopes ?? [], decisionActions: [] })
     : 0
-  const conductActionLabel = `${conductCount} action(s) de conduite à faire`
+  // Réclamations de bulletin confiées au professeur : même onglet Notes, même pastille.
+  const claimsQuery = useQuery({
+    queryKey: TEACHER_CLAIMS_QUERY_KEY,
+    queryFn: listTeacherReportCardClaims,
+    enabled: user?.role === "teacher",
+    refetchInterval: user?.role === "teacher" ? 60_000 : false,
+  })
+  const claimCount = claimsQuery.data?.length ?? 0
+  const notesCount = conductCount + claimCount
+  const conductActionLabel = [
+    conductCount ? `${conductCount} action(s) de conduite à faire` : null,
+    claimCount ? `${claimCount} correction(s) de note demandée(s)` : null,
+  ].filter(Boolean).join(", ")
 
   const mobileItems = items.filter((item) =>
     item.href === "/dashboard" || item.href === "/attendance" || item.href === "/academic/notes" || item.href === "/account",
@@ -345,7 +357,7 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
               >
                 <Icon className="h-4 w-4" />
                 {item.label}
-                {item.href === "/academic/notes" ? <ActionBadge count={conductCount} label={conductActionLabel} /> : null}
+                {item.href === "/academic/notes" ? <ActionBadge count={notesCount} label={conductActionLabel} /> : null}
               </NavLink>
             )
           })}
@@ -371,7 +383,7 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
             >
               <Icon className="h-4 w-4" />
               <span className="max-w-full truncate">{item.label}</span>
-              {item.href === "/academic/notes" ? <ActionBadge count={conductCount} label={conductActionLabel} className="absolute right-1 top-1" /> : null}
+              {item.href === "/academic/notes" ? <ActionBadge count={notesCount} label={conductActionLabel} className="absolute right-1 top-1" /> : null}
             </NavLink>
           )
         })}

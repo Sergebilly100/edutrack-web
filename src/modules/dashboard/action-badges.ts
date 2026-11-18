@@ -25,6 +25,7 @@ export const ACTION_BADGE_TARGETS: Record<string, { href: string; settingsTab?: 
   salary_pending: { href: "/salaries" },
   commission_overdue: { href: "/subscriptions/revenue" },
   report_cards_blocked: { href: "/academic/report-cards" },
+  report_card_claim_action: { href: "/academic/report-card-claims" },
 }
 
 export type ActionBadges = {

@@ -15,6 +15,7 @@ import { getOpenConductScopes } from "./conduct-navigation"
 import ConductPage from "./ConductPage"
 import NotesPage from "./NotesPage"
 import TeacherAveragesPage from "./TeacherAveragesPage"
+import { TeacherClaimsPanel } from "./components/TeacherClaimsPanel"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 
@@ -98,6 +99,7 @@ export default function TeacherNotesWorkspace() {
         <TeacherNotificationBell />
       </div>
     </div>
+    <TeacherClaimsPanel />
     <Tabs value={tab} onValueChange={(value) => {
       setReviewNotice(null)
       setSearchParams((current) => {
