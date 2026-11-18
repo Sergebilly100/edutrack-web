@@ -455,7 +455,7 @@ function StudentNotesDialog({
   return (
     <StudentSheet open={Boolean(student)} onOpenChange={onOpenChange} row={row} position={position} total={total} rankedCount={rankedCount} onStep={onStep} showResults={showResults} series={series}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <NotesList title="Devoirs" items={scheduled} empty="Aucune note de devoir." />
+        <NotesList title="Évaluations" items={scheduled} empty="Aucune note de devoir." />
         {/* Les notes spontanées n'apparaissent que si l'élève en a reçu. */}
         {spontaneousScores.length > 0 || bonuses.length > 0 ? (
           <div className="space-y-4">

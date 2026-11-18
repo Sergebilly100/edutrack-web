@@ -235,7 +235,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, rankedC
             <span className="text-sm text-muted-foreground">{position + 1} / {total}</span>
           </div>
           <SheetHeader className="text-left">
-            <SheetTitle className="text-lg">Notes de {row?.fullName ?? "l’élève"}</SheetTitle>
+            <SheetTitle className="text-lg">{row?.fullName ?? "l’élève"}</SheetTitle>
             <SheetDescription className="text-sm">{row?.matricule ? `${row.matricule} · ` : ""}{showResults ? "Moyenne, rang et détail des notes." : "Détail des notes retenues."}</SheetDescription>
           </SheetHeader>
           {showResults && row && row.average !== null ? (
