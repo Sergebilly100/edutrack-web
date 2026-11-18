@@ -1,4 +1,4 @@
-import { formatPersonName } from "@/shared/utils/person-name"
+import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
 import { AideButton } from "@/shared/aide/AideButton"
 import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
 import { TourGuide } from "@/shared/components/TourGuide"
@@ -9,21 +9,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CheckCircle2,
-  Eye,
+  ChevronRight,
   Loader2,
-  ShieldCheck,
 } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -32,21 +22,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useToast } from "@/components/ui/use-toast";
 import { invalidateAcademicReportScope } from "./academic-report-cache";
 import { type StudentItem } from "@/modules/students/students.api";
@@ -65,11 +40,9 @@ import { describePointsAdjustment, retainedScore, sumPoints } from "@/shared/lib
 import { statusToneText } from "@/shared/utils/status-tone";
 import { cn } from "@/lib/utils";
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator";
+import { AverageFilters, AverageRow, CalculationSteps, ClassStatsCard, StudentSheet, ValidationSheet, type AverageRowData } from "./components/CalculationParts";
+import { computeClassStats, filterAverages, rankAverages, studentEvaluationSeries, type AverageFilter } from "./averages-overview.logic";
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
-
-// Moyenne enregistrée par le serveur (arrondie au millième), affichée au centième comme le bulletin.
-const formatAverage = (average: number | null | undefined) =>
-  average === null || average === undefined ? "-" : average.toFixed(2).replace(".", ",");
 
 export default function CalculationPage() {
   const { toast } = useToast();
@@ -83,6 +56,7 @@ export default function CalculationPage() {
   const [currentStep, setCurrentStep] = useState<2 | 3>(2);
   const [detailsStudentId, setDetailsStudentId] = useState<string | null>(null);
   const [confirmValidation, setConfirmValidation] = useState(false);
+  const [averageFilter, setAverageFilter] = useState<AverageFilter>("all");
 
   const contextQuery = useQuery({
     queryKey: ["academic", "teacher-context"],
@@ -132,8 +106,26 @@ export default function CalculationPage() {
       .filter((item) => item.subjectId === subjectId)
       .map((item) => [item.studentId, item.average]),
   );
-  const detailsStudent =
-    students.find((student) => student.id === detailsStudentId) ?? null;
+  const rankedRows = rankAverages<AverageRowData>(
+    students.map((student) => ({
+      studentId: student.id,
+      fullName: formatPersonName({ lastName: student.lastName, firstName: student.firstName }),
+      matricule: student.matricule ?? null,
+      average: averageByStudent.get(student.id) ?? null,
+      rank: null,
+    })),
+  );
+  const averageValues = rankedRows.flatMap((row) => (row.average === null ? [] : [row.average]));
+  const classStats = computeClassStats(averageValues);
+  const visibleRows = filterAverages(rankedRows, averageFilter);
+  // Navigation de la fiche élève : l'ordre affiché à l'écran (classement à l'étape 3, liste de la classe à l'étape 2).
+  const navRows = currentStep === 3 ? visibleRows : students.map((student) => rankedRows.find((row) => row.studentId === student.id)!);
+  const detailsStudent = students.find((student) => student.id === detailsStudentId) ?? null;
+  const detailsIndex = navRows.findIndex((row) => row.studentId === detailsStudentId);
+  const stepStudent = (delta: 1 | -1) => {
+    const target = navRows[detailsIndex + delta];
+    if (target) setDetailsStudentId(target.studentId);
+  };
 
   useEffect(() => {
     if (completion?.status === "completed") setCurrentStep(3);
@@ -201,6 +193,9 @@ export default function CalculationPage() {
     );
 
   const editable = completion.status !== "completed" && !scopeQuery.data?.periodState?.isClosed;
+  const missingStudents = rankedRows.filter((row) => row.average === null).map((row) => row.fullName);
+  const detailsRow = rankedRows.find((row) => row.studentId === detailsStudentId) ?? null;
+  const footerClass = "sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-2 backdrop-blur";
   return (
     <>
       <OfflineIndicator />
@@ -210,13 +205,12 @@ export default function CalculationPage() {
         headline="Installez IvoirEdu pour pointer plus vite"
         className="!mb-4 !mt-0"
       />
-      <div className="space-y-6 md:px-6 md:py-8">
-        <header className="space-y-3">
+      <div className="space-y-4">
+        <header className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <Button variant="ghost" className="min-h-12 px-0 py-0" asChild>
-              <Link
-                to={averagesUrl}>
-                <ArrowLeft className="mr-2 h-4 w-4" />
+            <Button variant="ghost" className="-ml-2 min-h-12 px-2 text-sm font-semibold" asChild>
+              <Link to={averagesUrl}>
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
                 Retour aux moyennes
               </Link>
             </Button>
@@ -226,202 +220,128 @@ export default function CalculationPage() {
             </div>
           </div>
           <div>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight">
-                Calcul des moyennes
-              </h1>
-              <div className="text-sm text-muted-foreground" data-tour="calc-context">
-                {selectedClass?.name ?? "Classe"} · {subject.name} ·{" "}
-                {period?.label ?? "Période"} &nbsp;
-                {completion.status === "completed"
-                  ? <StatusBadge tone="success">Moyennes validées</StatusBadge>
-                  : <StatusBadge tone="info">Calcul en cours</StatusBadge>}
-              </div>
+            <h1 className="text-xl font-semibold tracking-tight">Calcul des moyennes</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground" data-tour="calc-context">
+              <span>{selectedClass?.name ?? "Classe"} · {subject.name} · {period?.label ?? "Période"}</span>
+              {completion.status === "completed"
+                ? <StatusBadge tone="success">Moyennes validées</StatusBadge>
+                : <StatusBadge tone="info">Calcul en cours</StatusBadge>}
             </div>
           </div>
         </header>
-        <ol data-tour="calc-steps" className="grid grid-cols-3 gap-2 text-center text-xs" aria-label="Étapes de calcul" >
-          <li className="rounded-lg border p-2 text-muted-foreground">
-            1. Notes saisies
-          </li>
-          <li
-            className={
-              currentStep === 2
-                ? "rounded-lg bg-primary p-2 font-medium text-primary-foreground"
-                : "rounded-lg border p-2 text-muted-foreground"
-            } >
-            2. Notes par élève
-          </li>
-          <li
-            className={
-              currentStep === 3
-                ? "rounded-lg bg-primary p-2 font-medium text-primary-foreground"
-                : "rounded-lg border p-2 text-muted-foreground"
-            }
-          >
-            3. Moyennes
-          </li>
-        </ol>
+        <CalculationSteps current={currentStep} />
         {completion.status === "completed" || scopeQuery.data?.periodState?.isClosed ? (
-          <Card className="shadow-sm !mt-3">
-            <CardContent className="flex gap-3 p-4 text-xs">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
-              {scopeQuery.data?.periodState?.isClosed
-                ? "Cette classe et cette période sont clôturées. Une correction approuvée par la direction peut les rouvrir."
-                : "Cette matière est validée. Les moyennes et le détail des notes restent consultables."}
-            </CardContent>
-          </Card>
+          <div className="flex gap-2 rounded-lg border bg-card p-3 text-xs shadow-sm">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+            {scopeQuery.data?.periodState?.isClosed
+              ? "Cette classe et cette période sont clôturées. Une correction approuvée par la direction peut les rouvrir."
+              : "Cette matière est validée. Les moyennes et le détail des notes restent consultables."}
+          </div>
         ) : null}
         {currentStep === 2 ? (
-          <Card data-tour="calc-notes" className="shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle>Notes de {subject.name}</CardTitle>
-              <CardDescription>
-                Le détail des évaluations et des notes est disponible pour chaque
-                élève.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="overflow-x-auto p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Élève</TableHead>
-                    <TableHead>Notes, par date d’évaluation</TableHead>
-                    <TableHead className="text-right">Détail</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {students.map((student) => (
-                    <TableRow key={student.id}>
-                      <TableCell className="font-medium">
-                        <StudentName student={student} />
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {/* Le relevé : chaque note dans l'ordre des évaluations, pour contrôler avant de valider. */}
-                        {studentScores(scheduledEvaluations, student.id, adjustments)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="min-h-6"
-                          onClick={() => setDetailsStudentId(student.id)}
-                          aria-label={`Consulter les notes de ${formatPersonName({ lastName: student.lastName, firstName: student.firstName })}`}
-                        >
-                          <Eye className=" h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <section data-tour="calc-notes" className="space-y-3">
+            <div>
+              <h2 className="text-base font-semibold">Notes de {subject.name}</h2>
+              <p className="text-xs text-muted-foreground">Touchez un élève pour voir le détail de ses notes.</p>
+            </div>
+            <div className="divide-y overflow-hidden rounded-lg border bg-card shadow-sm">
+              {students.map((student) => {
+                const fullName = formatPersonName({ lastName: student.lastName, firstName: student.firstName });
+                const chips = studentNoteChips(scheduledEvaluations, student.id, adjustments);
+                return (
+                  <Button
+                    key={student.id}
+                    type="button"
+                    variant="ghost"
+                    aria-label={`Consulter les notes de ${fullName}`}
+                    className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal"
+                    onClick={() => setDetailsStudentId(student.id)}
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center self-start rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-200" aria-hidden="true">{formatInitials(student)}</span>
+                    <span className="min-w-0 flex-1 space-y-1.5">
+                      <span className="block truncate text-sm font-semibold">{fullName}{student.matricule ? <span className="font-normal text-muted-foreground"> · {student.matricule}</span> : null}</span>
+                      <span className="flex flex-wrap gap-1.5">
+                        {chips.length === 0 ? <span className="text-xs text-muted-foreground">Aucune note</span> : chips.map((chip) => (
+                          <span key={chip.key} className="inline-flex items-baseline gap-1 rounded-md bg-muted px-2 py-0.5 text-xs tabular-nums">
+                            <span className="font-semibold">{chip.value}</span>
+                            {chip.day ? <span className="text-muted-foreground">{chip.day}</span> : null}
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 self-center text-muted-foreground" aria-hidden="true" />
+                  </Button>
+                );
+              })}
+            </div>
+          </section>
         ) : (
-          <Card data-tour="calc-averages" className="shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle>Moyennes de {subject.name}</CardTitle>
-              <CardDescription>
-                Consultez les résultats académiques de chaque élève.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="overflow-x-auto p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Élève</TableHead>
-                    <TableHead>Moyenne / 20</TableHead>
-                    <TableHead className="text-right">Détail</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {students.map((student) => (
-                    <TableRow key={student.id} >
-                      <TableCell className="font-medium px-2 py-2" pNone="true">
-                        <StudentName student={student} />
-                      </TableCell>
-                      <TableCell className="font-medium px-2 py-2" pNone="true">
-                        {formatAverage(averageByStudent.get(student.id))}
-                      </TableCell>
-                      <TableCell className="text-right px-2 py-2"  pNone="true">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="min-h-6"
-                          onClick={() => setDetailsStudentId(student.id)}
-                          aria-label={`Consulter les notes de ${formatPersonName({ lastName: student.lastName, firstName: student.firstName })}`}
-                        >
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <div data-tour="calc-averages" className="space-y-4">
+            {classStats ? <ClassStatsCard stats={classStats} values={averageValues} /> : null}
+            <AverageFilters
+              filter={averageFilter}
+              onChange={setAverageFilter}
+              counts={{ all: rankedRows.length, below: filterAverages(rankedRows, "below").length, missing: missingStudents.length }}
+            />
+            {visibleRows.length === 0 ? (
+              <EmptyState title="Aucun élève dans ce filtre" description="Choisissez « Tous » pour revoir la classe." classNameRendu="py-6" icon="none" />
+            ) : (
+              <div className="divide-y overflow-hidden rounded-lg border bg-card shadow-sm">
+                {visibleRows.map((row) => <AverageRow key={row.studentId} row={row} onOpen={() => setDetailsStudentId(row.studentId)} />)}
+              </div>
+            )}
+          </div>
         )}
         {editable && currentStep === 2 ? (
-          <div className="sticky bottom-0 space-y-2 border-t bg-background/95 py-3">
-            <Button type="button" className="min-h-6 w-full" onClick={() => setCurrentStep(3)}>
+          <div className={footerClass}>
+            <Button type="button" className="min-h-12 w-full text-sm font-semibold" onClick={() => setCurrentStep(3)}>
               Voir les moyennes par élève
             </Button>
           </div>
         ) : null}
         {editable && currentStep === 3 ? (
-          <div className="sticky bottom-0 space-y-2 border-t bg-background/95 py-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-6 w-full"
-              onClick={() => setCurrentStep(2)}
-            >
-              Revenir aux notes par élève
-            </Button>
-            <Button
-              type="button"
-              className="min-h-6 w-full"
-              data-tour="calc-validate"
-              disabled={validateMutation.isPending || !preparation.canFinalize}
-              onClick={() => setConfirmValidation(true)}
-            >
-              {validateMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : null}
-              Valider mes moyennes de {subject.name}
-            </Button>
+          <div className={cn(footerClass, "space-y-1")}>
+            <div className="grid grid-cols-[auto_1fr] gap-3">
+              <Button type="button" variant="outline" className="min-h-12 px-4 text-sm" aria-label="Revenir aux notes par élève" onClick={() => setCurrentStep(2)}>
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                className="min-h-12 text-sm font-semibold"
+                data-tour="calc-validate"
+                aria-label={`Valider mes moyennes de ${subject.name}`}
+                disabled={validateMutation.isPending || !preparation.canFinalize}
+                onClick={() => setConfirmValidation(true)}
+              >
+                {validateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Valider mes moyennes
+              </Button>
+            </div>
             {!preparation.canFinalize ? (
               <p className="text-center text-xs text-muted-foreground">
                 {preparation.missingGrades > 0 ? `${preparation.missingGrades} note(s) manquante(s) avant la validation.` : preparation.reasons.includes("ADJUSTMENTS_PENDING") ? `${preparation.pendingAdjustments ?? 0} bonus / malus en attente d’un devoir : rattachez-les ou annulez-les depuis Évaluations.` : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : "La validation est indisponible pour cette matière."}
               </p>
             ) : null}
-            <p className="text-center text-xs text-muted-foreground">
-              Après validation, les moyennes restent consultables mais ne sont
-              plus modifiables.
-            </p>
           </div>
         ) : null}
-        <AlertDialog open={confirmValidation} onOpenChange={setConfirmValidation}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Valider définitivement les moyennes de {subject.name} ?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Les moyennes de {students.length} élève{students.length > 1 ? "s" : ""} seront transmises à l’administration.
-                Ensuite, plus aucune note de {subject.name} ne pourra être ajoutée, modifiée ou supprimée pour cette période,
-                sauf correction approuvée par la direction.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="min-h-12">Vérifier encore</AlertDialogCancel>
-              <Button type="button" className="min-h-12" disabled={validateMutation.isPending} onClick={() => validateMutation.mutate()}>
-                {validateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                Valider définitivement
-              </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ValidationSheet
+          open={confirmValidation}
+          onOpenChange={setConfirmValidation}
+          subjectName={subject.name}
+          studentCount={students.length}
+          withAverage={averageValues.length}
+          missingStudents={missingStudents}
+          isPending={validateMutation.isPending}
+          onConfirm={() => validateMutation.mutate()}
+        />
         <StudentNotesDialog
           student={detailsStudent}
+          row={detailsRow}
+          position={detailsIndex}
+          total={navRows.length}
+          rankedCount={averageValues.length}
+          onStep={stepStudent}
+          showResults={currentStep === 3}
           evaluations={evaluations}
           adjustments={adjustments}
           onOpenChange={(open) => !open && setDetailsStudentId(null)}
@@ -434,16 +354,16 @@ export default function CalculationPage() {
 const formatScore = (score: number) => score.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
 
 /** Relevé d'un élève : note retenue de chaque devoir ; « 14 (12 +2) » quand un bonus / malus s'y applique. */
-function studentScores(evaluations: EvaluationWithGrades[], studentId: string, adjustments: GradeAdjustment[]) {
-  if (evaluations.length === 0) return "-"
+function studentNoteChips(evaluations: EvaluationWithGrades[], studentId: string, adjustments: GradeAdjustment[]) {
   return evaluations.map((evaluation) => {
     const grade = evaluation.grades.find((item) => item.studentId === studentId)
-    if (!grade) return "-"
+    const day = evaluation.evaluationDate ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(new Date(`${evaluation.evaluationDate}T00:00:00`)) : ""
+    if (!grade) return { key: evaluation.id, day, value: "–" }
     const points = studentPointsOn(adjustments, evaluation.id, studentId)
-    if (points.length === 0) return formatScore(grade.score)
+    if (points.length === 0) return { key: evaluation.id, day, value: formatScore(grade.score) }
     const total = sumPoints(points)
-    return `${formatScore(retainedScore(grade.score, grade.maxScore, points))} (${formatScore(grade.score)} ${total >= 0 ? "+" : "−"}${formatScore(Math.abs(total))})`
-  }).join(" · ")
+    return { key: evaluation.id, day, value: `${formatScore(retainedScore(grade.score, grade.maxScore, points))} (${formatScore(grade.score)} ${total >= 0 ? "+" : "−"}${formatScore(Math.abs(total))})` }
+  })
 }
 
 function StudentName({ student }: { student: StudentItem }) {
@@ -455,16 +375,35 @@ function StudentName({ student }: { student: StudentItem }) {
 
 function StudentNotesDialog({
   student,
+  row,
+  position,
+  total,
+  rankedCount,
+  onStep,
+  showResults,
   evaluations,
   adjustments,
   onOpenChange,
 }: {
   student: StudentItem | null;
+  row: AverageRowData | null;
+  position: number;
+  total: number;
+  rankedCount: number;
+  onStep: (delta: 1 | -1) => void;
+  showResults: boolean;
   evaluations: EvaluationWithGrades[];
   adjustments: GradeAdjustment[];
   onOpenChange: (open: boolean) => void;
 }) {
   const studentAdjustments = adjustments.filter((item) => item.studentId === student?.id);
+  const series = student && showResults
+    ? studentEvaluationSeries(
+      evaluations.filter((evaluation) => evaluation.type === "scheduled"),
+      student.id,
+      (evaluationId, score, maxScore) => retainedScore(score, maxScore, studentPointsOn(adjustments, evaluationId, student.id)),
+    )
+    : [];
   const labelOf = new Map(evaluations.map((evaluation) => [evaluation.id, evaluation.label]));
   const scheduled = evaluations
     .filter((evaluation) => evaluation.type === "scheduled")
@@ -514,29 +453,18 @@ function StudentNotesDialog({
     };
   });
   return (
-    <Dialog open={Boolean(student)} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-lg p-0 sm:w-full gap-0">
-        <DialogHeader className="border-b px-5 py-5 text-left sm:px-6">
-          <DialogTitle>
-            Notes de{" "}
-            {student ? `${formatPersonName({ lastName: student.lastName, firstName: student.firstName })}` : "l’élève"}
-          </DialogTitle>
-          <DialogDescription>
-            Détail des notes retenues pour la moyenne.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-5 px-5 py-5 sm:grid-cols-2 sm:px-6">
-          <NotesList title="Devoirs" items={scheduled} empty="Aucune note de devoir." />
-          {/* Les notes spontanées n'apparaissent que si l'élève en a reçu. */}
-          {spontaneousScores.length > 0 || bonuses.length > 0 ? (
-            <div className="space-y-5">
-              {spontaneousScores.length > 0 ? <NotesList title="Notes spontanées sur 20" items={spontaneousScores} empty="" /> : null}
-              {bonuses.length > 0 ? <NotesList title="Bonus / malus" items={bonuses} empty="" /> : null}
-            </div>
-          ) : null}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <StudentSheet open={Boolean(student)} onOpenChange={onOpenChange} row={row} position={position} total={total} rankedCount={rankedCount} onStep={onStep} showResults={showResults} series={series}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <NotesList title="Devoirs" items={scheduled} empty="Aucune note de devoir." />
+        {/* Les notes spontanées n'apparaissent que si l'élève en a reçu. */}
+        {spontaneousScores.length > 0 || bonuses.length > 0 ? (
+          <div className="space-y-4">
+            {spontaneousScores.length > 0 ? <NotesList title="Notes spontanées sur 20" items={spontaneousScores} empty="" /> : null}
+            {bonuses.length > 0 ? <NotesList title="Bonus / malus" items={bonuses} empty="" /> : null}
+          </div>
+        ) : null}
+      </div>
+    </StudentSheet>
   );
 }
 
@@ -559,7 +487,7 @@ function NotesList({
 }) {
   return (
     <div>
-      <p className="mb-2 font-medium">{title}</p>
+      <p className="mb-1.5 text-sm font-semibold">{title}</p>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (

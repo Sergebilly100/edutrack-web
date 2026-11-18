@@ -898,8 +898,8 @@ export const teacherDashboardTourSteps: Step[] = [
   },
   {
     target: "[data-tour='teacher-dashboard-conduct']",
-    title: "Conduite à renseigner",
-    content: "Cette liste apparaît quand l'école ouvre la revue de conduite. Chaque ligne indique la classe et le nombre d'avis qu'il vous reste à saisir. Cliquez dessus pour les renseigner.",
+    title: "Votre liste À faire",
+    content: "Cette liste rassemble ce qui vous attend : corrections demandées par la direction, avis de conduite, notes manquantes et moyennes à valider. Elle n'apparaît que s'il y a quelque chose à faire. Touchez une ligne pour y aller directement.",
     placement: "top",
   },
   {
@@ -917,7 +917,7 @@ export const teacherDashboardTourSteps: Step[] = [
   {
     target: "[data-tour='teacher-dashboard-classes']",
     title: "Retrouver vos classes",
-    content: "Chaque classe ouvre l'espace de notes de la période scolaire active. La période en cours est indiquée en haut de ce bloc.",
+    content: "Chaque classe montre où en est la saisie des notes de la période active (indiquée dans le titre). Touchez une classe pour ouvrir ses notes.",
     placement: "top",
   },
 ]
@@ -1500,8 +1500,8 @@ export const teacherNotesTourSteps: AideStep[] = [
   },
   {
     target: "[data-tour='notes-context']",
-    title: "Choisir la classe et la période",
-    content: "Choisissez la classe que vous enseignez et la période de calcul. Toutes les actions en dessous concernent cette sélection.",
+    title: "Choisir la classe",
+    content: "Touchez une classe dans la liste, puis changez de classe d'un geste avec les pastilles du haut. La période se choisit sous les onglets. Toutes les actions en dessous concernent cette sélection.",
     placement: "bottom",
   },
   {

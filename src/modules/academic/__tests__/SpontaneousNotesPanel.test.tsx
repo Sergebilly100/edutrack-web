@@ -50,35 +50,59 @@ describe("SpontaneousNotesPanel", () => {
     vi.mocked(deleteEvaluation).mockResolvedValue({ deleted: true, deletedGrades: 1 })
   })
 
-  it("met en avant les bonus en attente et les rattache à un devoir", async () => {
-    renderPanel([adjustment("a1", 1, null), adjustment("a2", -2, "e1")])
-    expect(screen.getByText("1 en attente")).toBeInTheDocument()
-    expect(screen.getByText("En attente d’un devoir")).toBeInTheDocument()
-    expect(screen.getByText(/Sur « Devoir 1 »/)).toBeInTheDocument()
-    expect(screen.getByText(/Note sur 20 · coef\. 2/)).toBeInTheDocument()
+  it("ne montre rien quand le professeur n'a donné aucune note spontanée", () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SpontaneousNotesPanel classId="c1" gradingPeriodId="p1" evaluations={[devoir]} adjustments={[]} subjects={[]} students={students} isSubjectClosed={() => false} />
+      </QueryClientProvider>,
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
 
-    fireEvent.click(screen.getByRole("button", { name: "Rattacher à un devoir" }))
+  it("liste l'essentiel puis détaille au toucher, avec rattachement des bonus en attente", async () => {
+    renderPanel([adjustment("a1", 1, null), adjustment("a2", -2, "e1")])
+    expect(screen.getByText("1 en attente d’un devoir")).toBeInTheDocument()
+    // La liste ne montre ni la matière ni le contexte : ils sont dans le détail.
+    expect(screen.queryByText(/Sur « Devoir 1 »/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Rattacher à un devoir" })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: /Motif a1/ }))
+    const detail = await screen.findByRole("dialog", { name: "KONÉ Awa" })
+    expect(within(detail).getByText("Prochain devoir")).toBeInTheDocument()
+    fireEvent.click(within(detail).getByRole("button", { name: "Rattacher à un devoir" }))
     const sheet = await screen.findByRole("dialog", { name: "Rattacher à un devoir" })
     fireEvent.click(within(sheet).getByRole("radio", { name: /Devoir 1/ }))
     fireEvent.click(within(sheet).getByRole("button", { name: "Enregistrer le rattachement" }))
     await waitFor(() => expect(attachGradeAdjustment).toHaveBeenCalledWith("a1", "e1"))
   })
 
+  it("montre le contexte d'une note sur 20 dans le détail", async () => {
+    renderPanel([])
+    fireEvent.click(screen.getByRole("button", { name: /Exposé/ }))
+    const detail = await screen.findByRole("dialog", { name: "KONÉ Awa" })
+    expect(within(detail).getByText(/Note sur 20 · coef\. 2/)).toBeInTheDocument()
+    expect(within(detail).getByText("Exposé")).toBeInTheDocument()
+  })
+
   it("demande confirmation avant d’annuler un bonus ou de supprimer une note sur 20", async () => {
     renderPanel([adjustment("a1", 1, null)])
-    fireEvent.click(screen.getAllByRole("button", { name: "Annuler" })[0]!)
+    fireEvent.click(screen.getByRole("button", { name: /Motif a1/ }))
+    fireEvent.click(await screen.findByRole("button", { name: "Annuler" }))
     fireEvent.click(await screen.findByRole("button", { name: "Annuler le bonus / malus" }))
     await waitFor(() => expect(cancelGradeAdjustment).toHaveBeenCalledWith("a1"))
 
-    fireEvent.click(screen.getByRole("button", { name: "Supprimer" }))
+    fireEvent.click(await screen.findByRole("button", { name: /Exposé/ }))
+    fireEvent.click(await screen.findByRole("button", { name: "Supprimer" }))
     fireEvent.click(await screen.findByRole("button", { name: "Supprimer la note" }))
     await waitFor(() => expect(deleteEvaluation).toHaveBeenCalledWith("n1"))
   })
 
-  it("verrouille une ancienne note conservée sur la moyenne et une matière validée", () => {
+  it("verrouille une ancienne note conservée sur la moyenne et une matière validée", async () => {
     renderPanel([adjustment("legacy", 1, null, "average")], true)
-    expect(screen.getByText("Ancienne note, comptée sur la moyenne", { exact: false })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Annuler" })).not.toBeInTheDocument()
-    expect(screen.getAllByText("Ne se modifie plus").length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole("button", { name: /Motif legacy/ }))
+    const detail = await screen.findByRole("dialog", { name: "KONÉ Awa" })
+    expect(within(detail).getByText("Ancienne note, comptée sur la moyenne", { exact: false })).toBeInTheDocument()
+    expect(within(detail).queryByRole("button", { name: "Annuler" })).not.toBeInTheDocument()
+    expect(within(detail).getByText("Ne se modifie plus")).toBeInTheDocument()
   })
 })

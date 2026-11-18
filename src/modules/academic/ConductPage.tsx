@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
 import { EmptyState } from "@/shared/components/EmptyState"
-import { PageHeader } from "@/shared/components/PageHeader"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { cn } from "@/lib/utils"
 import { ConductDecisionPanel } from "./ConductDecisionWorkspace"
@@ -24,6 +24,8 @@ import {
 } from "./academic.api"
 
 const CONDUCT_MAX = 20
+/** Raccourcis de saisie en masse : ils remplissent le champ, le professeur reste libre d'une autre note. */
+const QUICK_NOTES = [10, 12, 14, 15, 16, 18]
 
 type ConductClassChoice = { classId: string; className: string; decides: boolean }
 
@@ -56,16 +58,16 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
       : "Donnez votre avis de conduite pour chaque élève de vos classes."
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* L'aide est déjà proposée par l'en-tête de l'espace d'enseignement. */}
-      <PageHeader title="Conduite" subtitle={subtitle} hideAide />
+      <p className="text-xs text-muted-foreground">{subtitle}</p>
       {choices.length === 0 ? <EmptyState title="Fenêtre de revue terminée" description="Les avis de conduite ne sont plus modifiables pour cette période." /> : null}
       {choices.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2" data-tour="conduct-filters">
-          <div className="space-y-2">
-            <Label>Classe</Label>
+        <div className="grid grid-cols-2 gap-2" data-tour="conduct-filters">
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Classe</Label>
             <Select value={selected?.classId ?? "none"} onValueChange={(value) => { setClassId(value === "none" ? "" : value); setGradingPeriodId("") }}>
-              <SelectTrigger className="min-h-12" aria-label="Classe"><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
+              <SelectTrigger className="min-h-12 text-sm font-semibold" aria-label="Classe"><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
               <SelectContent>
                 {choices.map((choice) => (
                   <SelectItem key={choice.classId} value={choice.classId}>{choice.className}{choice.decides ? " · note finale" : " · avis"}</SelectItem>
@@ -73,10 +75,10 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2">
-            <Label>Période</Label>
+          <div className="space-y-1">
+            <Label className="text-xs text-muted-foreground">Période</Label>
             <Select value={selectedPeriod?.gradingPeriodId ?? "none"} onValueChange={(value) => setGradingPeriodId(value === "none" ? "" : value)}>
-              <SelectTrigger className="min-h-12" aria-label="Période"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
+              <SelectTrigger className="min-h-12 text-sm font-semibold" aria-label="Période"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
               <SelectContent>
                 {periods.map((period) => (
                   <SelectItem key={period.gradingPeriodId} value={period.gradingPeriodId}>{period.gradingPeriodLabel}</SelectItem>
@@ -88,7 +90,7 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
       ) : null}
       {decisionScope ? (
         <>
-          <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+          <p className="rounded-lg border bg-muted/40 p-2.5 text-xs text-muted-foreground">
             Vous êtes professeur principal de cette classe : vous arrêtez la note finale à partir des avis de vos collègues.
           </p>
           <ConductDecisionPanel key={`${decisionScope.classId}-${decisionScope.gradingPeriodId}`} scope={decisionScope} />
@@ -115,6 +117,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
   const [drafts, setDrafts] = useState<Record<string, ConductDraft>>({})
   const [bulkNote, setBulkNote] = useState("")
   const [bulkObservation, setBulkObservation] = useState("")
+  const [rowFilter, setRowFilter] = useState<"all" | "todo" | "locked">("all")
   const selectedClassId = scope.classId
   const selectedPeriodId = scope.gradingPeriodId
   const selectedPeriod = scope
@@ -185,6 +188,11 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
     savedIds.forEach((id) => void queryClient.invalidateQueries({ queryKey: ["conduct-overview", id] }))
   }
 
+  const givenCount = students.filter((student) => student.input).length
+  const lockedCount = students.filter((student) => student.isLocked).length
+  const todoCount = students.filter((student) => !student.isLocked && !student.input).length
+  const visibleStudents = students.filter((student) =>
+    rowFilter === "todo" ? !student.isLocked && !student.input : rowFilter === "locked" ? student.isLocked : true)
   const availableStudents = (scopeQuery.data?.students ?? []).filter((student) => !student.isLocked)
   // « Tout sélectionner » vise d'abord les élèves sans avis : les avis déjà donnés ne sont pas écrasés par mégarde.
   const studentsWithoutInput = availableStudents.filter((student) => !student.input)
@@ -211,12 +219,20 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
   }
   return (
       <div className="space-y-4 ">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone="info">Revue ouverte</StatusBadge>
-          {selectedPeriod.pendingCount === 0
-            ? <StatusBadge tone="success">Aucun avis restant à renseigner</StatusBadge>
-            : <StatusBadge tone="warning">{selectedPeriod.pendingCount} avis à donner</StatusBadge>}
-        </div>
+        <section aria-label="Avancement des avis" className="space-y-2 rounded-lg border bg-card p-3 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold">Avis donnés</p>
+            <p className="text-sm font-semibold tabular-nums">{givenCount} / {students.length}</p>
+          </div>
+          <Progress value={students.length > 0 ? Math.round((givenCount / students.length) * 100) : 0} aria-label="Avis donnés" className="h-1.5" />
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge tone="info">Revue ouverte</StatusBadge>
+            {selectedPeriod.pendingCount === 0
+              ? <StatusBadge tone="success">Aucun avis restant à renseigner</StatusBadge>
+              : <StatusBadge tone="warning">{selectedPeriod.pendingCount} avis à donner</StatusBadge>}
+            {lockedCount > 0 ? <span className="text-xs text-muted-foreground">{lockedCount} note{lockedCount > 1 ? "s" : ""} finale{lockedCount > 1 ? "s" : ""} déjà arrêtée{lockedCount > 1 ? "s" : ""}</span> : null}
+          </div>
+        </section>
         {selectedClassId && selectedPeriodId ? scopeQuery.isLoading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Chargement des élèves…</p>
         ) : scopeQuery.isError ? (
@@ -227,9 +243,9 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
             description="Les avis sont accessibles dès l’ouverture de la revue de conduite."
           />
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-3">
             {availableStudents.length > 0 ? (
-              <div className="space-y-3 rounded-lg border p-3" data-tour="conduct-bulk">
+              <div className="space-y-2 rounded-lg border bg-card p-3 shadow-sm" data-tour="conduct-bulk">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Checkbox
@@ -239,7 +255,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                         ? bulkTargets.map((student) => student.studentId)
                         : [])}
                     />
-                    <p className="font-medium">Même note pour plusieurs élèves</p>
+                    <p className="text-sm font-semibold">Même note pour plusieurs élèves</p>
                     <StatusBadge tone={selectedStudentIds.length > 0 ? "info" : "neutral"} icon={null}>{selectedStudentIds.length} sélectionné{selectedStudentIds.length > 1 ? "s" : ""}</StatusBadge>
                   </div>
                   {selectedStudentIds.length === 0 ? <p className="text-xs text-muted-foreground">{studentsWithoutInput.length > 0
@@ -249,6 +265,15 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                   {selectedStudentIds.length > 0 ? <p className="text-xs text-muted-foreground">Les notes sont reportées dans les lignes; enregistrez ensuite avec le bouton du bas.</p> : null}
                 </div>
                 {selectedStudentIds.length > 0 ? (
+                  <div role="group" aria-label="Notes rapides" className="-mx-1 flex gap-2 overflow-x-auto px-1">
+                    {QUICK_NOTES.map((value) => (
+                      <Button key={value} type="button" variant="outline" aria-pressed={bulkNoteValue === value}
+                        className={cn("min-h-12 min-w-12 shrink-0 rounded-full px-4 text-sm font-semibold", bulkNoteValue === value && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")}
+                        onClick={() => setBulkNote(String(value))}>{value}</Button>
+                    ))}
+                  </div>
+                ) : null}
+                {selectedStudentIds.length > 0 ? (
                   <div className="grid grid-cols-[5.5rem_1fr] gap-2 sm:grid-cols-[6rem_1fr_auto] sm:items-end">
                     <div className="space-y-1"><Label htmlFor="bulk-conduct-note">Note / 20</Label><Input id="bulk-conduct-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-10" value={bulkNote} onChange={(event) => setBulkNote(event.target.value)} /></div>
                     <div className="space-y-1"><Label htmlFor="bulk-conduct-observation">Observation commune</Label><Input id="bulk-conduct-observation" placeholder="Optionnel" className="min-h-10" value={bulkObservation} onChange={(event) => setBulkObservation(event.target.value)} /></div>
@@ -257,7 +282,16 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                 ) : null}
               </div>
             ) : null}
-            {students.map((student) => {
+            {students.length > 0 ? (
+              <div role="group" aria-label="Filtrer les élèves" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+                {([["all", `Tous · ${students.length}`], ["todo", `À renseigner · ${todoCount}`], ["locked", `Arrêtées · ${lockedCount}`]] as const).map(([id, label]) => (
+                  <Button key={id} type="button" variant="outline" aria-pressed={rowFilter === id}
+                    className={cn("min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold", rowFilter === id && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")}
+                    onClick={() => setRowFilter(id)}>{label}</Button>
+                ))}
+              </div>
+            ) : null}
+            {visibleStudents.map((student) => {
               const draft = currentDraft(student)
               return <ConductInputRow
                 key={student.studentId}
@@ -324,13 +358,13 @@ function ConductInputRow({
 }) {
   return (
     <div className={cn(
-      "space-y-2 rounded-xl border p-3 transition-colors duration-150",
+      "space-y-1.5 rounded-lg border p-2.5 transition-colors duration-150",
       readOnly ? "border-border bg-muted/40" : dirty ? "border-sky-200 bg-sky-50/60" : existingInput ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50/60",
     )}>
       <div className="flex min-h-12 items-center gap-2">
         <Checkbox aria-label={`Sélectionner ${fullName}`} checked={selected} disabled={readOnly} onCheckedChange={(checked) => onSelectedChange(checked === true)} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{fullName}</p>
+          <p className="truncate text-sm font-semibold">{fullName}</p>
           {matricule ? <p className="text-xs text-muted-foreground">Matricule {matricule}</p> : null}
         </div>
         {readOnly ? <StatusBadge tone="neutral" icon={Lock}>Note finale arrêtée</StatusBadge>

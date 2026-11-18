@@ -53,7 +53,7 @@ describe("TeacherAveragesPage", () => {
   it("distingue une matière validée, une correction et une période clôturée", async () => {
     fetchScope.mockResolvedValue(scope([state({ status: "completed", calculationStarted: true, correctionStatus: "corrected", reasons: ["PERIOD_CLOSED", "SUBJECT_COMPLETED"], canStartCalculation: false })], true))
     renderPage()
-    expect(await screen.findByText(/Cette classe et cette période sont clôturées/)).toBeInTheDocument()
+    expect(await screen.findByText(/Classe et période clôturées/)).toBeInTheDocument()
     expect(screen.getByText("Réclamation : votre réponse est envoyée à la direction")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Consulter/ })).toHaveAttribute("href", "/academic/calculation?classId=c1&gradingPeriodId=p1&subjectId=s1")
   })

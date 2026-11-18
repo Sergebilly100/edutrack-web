@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { ArrowUpDown, CalendarClock, Link2, Loader2, Lock, Trash2, Undo2 } from "lucide-react"
+import { CalendarClock, ChevronRight, Link2, Loader2, Lock, Trash2, Undo2 } from "lucide-react"
 
 import {
   AlertDialog,
@@ -12,12 +12,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useToast } from "@/components/ui/use-toast"
 import { cn } from "@/lib/utils"
-import { EmptyState } from "@/shared/components/EmptyState"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { describePointsAdjustment, formatScoreFr } from "@/shared/lib/grade-points"
 import { statusToneText } from "@/shared/utils/status-tone"
@@ -49,6 +49,8 @@ type NoteRow =
 
 const formatDay = (value: string | null) =>
   value ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T00:00:00`)) : ""
+const formatFullDay = (value: string) =>
+  value ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${value}T00:00:00`)) : "–"
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : undefined)
 
 /**
@@ -61,6 +63,7 @@ export function SpontaneousNotesPanel({ classId, gradingPeriodId, evaluations, a
   const [showAll, setShowAll] = useState(false)
   const [attaching, setAttaching] = useState<GradeAdjustment | null>(null)
   const [removing, setRemoving] = useState<NoteRow | null>(null)
+  const [detail, setDetail] = useState<NoteRow | null>(null)
 
   const nameOf = useMemo(() => {
     const names = new Map(students.map((student) => [student.id, formatPersonName({ lastName: student.lastName, firstName: student.firstName })]))
@@ -83,7 +86,7 @@ export function SpontaneousNotesPanel({ classId, gradingPeriodId, evaluations, a
 
   const pending = rows.filter((row) => row.kind === "bonus" && adjustmentStatus(row.adjustment) === "pending")
   const others = rows.filter((row) => !pending.includes(row))
-  const visibleOthers = showAll ? others : others.slice(0, 5)
+  const visibleOthers = showAll ? others : others.slice(0, 4)
 
   const invalidate = () => invalidateAcademicReportScope(queryClient, classId, gradingPeriodId)
   const removeMutation = useMutation({
@@ -99,76 +102,79 @@ export function SpontaneousNotesPanel({ classId, gradingPeriodId, evaluations, a
     onError: (error) => toast({ title: "Suppression impossible", description: errorMessage(error), variant: "destructive" }),
   })
 
+  // Rien à montrer tant que le professeur n'a donné aucune note spontanée.
+  if (rows.length === 0) return null
+
+  const describe = (row: NoteRow) => {
+    const status = row.kind === "bonus" ? adjustmentStatus(row.adjustment) : null
+    const isPending = row.kind === "bonus" && status === "pending"
+    const context = row.kind === "grade" ? `Note sur 20 · coef. ${formatScoreFr(row.evaluation.coefficient)}`
+      : isPending ? "Prochain devoir"
+        : status === "average" ? "Ancienne note, comptée sur la moyenne"
+          : `Sur « ${evaluationLabel.get(row.adjustment.evaluationId ?? "") ?? "devoir"} »`
+    return {
+      context,
+      locked: status === "average" || isSubjectClosed(row.subjectId),
+      canAttach: row.kind === "bonus" && (isPending || status === "applied"),
+    }
+  }
+  const detailInfo = detail ? describe(detail) : null
+
   return (
-    <section aria-labelledby="spontaneous-notes-title" className="space-y-4 rounded-lg border bg-card p-3 shadow-sm md:p-5" data-tour="notes-spontaneous">
-      <div className="flex gap-2 border-b pb-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted"><ArrowUpDown className="h-4 w-4" aria-hidden="true" /></span>
-        <div className="min-w-0 space-y-1">
-          <h2 id="spontaneous-notes-title" className="flex flex-wrap items-center gap-2 font-semibold">
-            Notes spontanées
-            {pending.length > 0 ? <StatusBadge tone="warning">{pending.length} en attente</StatusBadge> : null}
-          </h2>
-          <p className="text-xs text-muted-foreground">Elles se donnent depuis la carte du cours. Un bonus / malus compte sur la note d’un devoir ; une note sur 20 compte comme un devoir.</p>
-        </div>
-      </div>
-
-      {rows.length === 0 ? (
-        <EmptyState
-          icon="none"
-          classNameRendu="py-2"
-          title="Aucune note spontanée"
-          description="Pendant un cours, ouvrez la carte du cours dans votre emploi du temps puis « Note spontanée »."
-        />
-      ) : null}
-
-      {pending.length > 0 ? (
-        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3 dark:bg-amber-950/30">
-          <p className="text-sm font-medium text-amber-900 dark:text-amber-200">En attente d’un devoir</p>
-          <p className="text-xs text-amber-900/80 dark:text-amber-200/80">Ils s’appliqueront au prochain devoir que vous programmerez. Rattachez-les ou annulez-les avant de calculer les moyennes.</p>
-          <ul className="space-y-2">
-            {pending.map((row) => (
-              <NoteItem
-                key={`${row.kind}-${row.id}-${row.studentId}`}
-                row={row}
-                studentName={nameOf(row.studentId)}
-                subjectName={subjectName.get(row.subjectId) ?? null}
-                context="Prochain devoir"
-                locked={isSubjectClosed(row.subjectId)}
-                onAttach={row.kind === "bonus" ? () => setAttaching(row.adjustment) : undefined}
-                onRemove={() => setRemoving(row)}
-              />
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {others.length > 0 ? (
-        <ul className="space-y-2">
-          {visibleOthers.map((row) => {
-            const status = row.kind === "bonus" ? adjustmentStatus(row.adjustment) : null
-            const context = row.kind === "grade" ? `Note sur 20 · coef. ${formatScoreFr(row.evaluation.coefficient)}`
-              : status === "average" ? "Ancienne note, comptée sur la moyenne"
-                : `Sur « ${evaluationLabel.get(row.adjustment.evaluationId ?? "") ?? "devoir"} »`
-            return (
-              <NoteItem
-                key={`${row.kind}-${row.id}-${row.studentId}`}
-                row={row}
-                studentName={nameOf(row.studentId)}
-                subjectName={subjectName.get(row.subjectId) ?? null}
-                context={context}
-                locked={status === "average" || isSubjectClosed(row.subjectId)}
-                onAttach={row.kind === "bonus" && status === "applied" ? () => setAttaching(row.adjustment) : undefined}
-                onRemove={() => setRemoving(row)}
-              />
-            )
-          })}
-        </ul>
-      ) : null}
-      {others.length > 5 ? (
-        <Button type="button" variant="ghost" className="min-h-12 w-full" onClick={() => setShowAll((value) => !value)}>
+    <section aria-labelledby="spontaneous-notes-title" className="space-y-2" data-tour="notes-spontaneous">
+      <h2 id="spontaneous-notes-title" className="flex flex-wrap items-center gap-2 text-base font-semibold tracking-tight">
+        Notes spontanées
+        {pending.length > 0 ? <StatusBadge tone="warning">{pending.length} en attente d’un devoir</StatusBadge> : null}
+      </h2>
+      <ul className="divide-y overflow-hidden rounded-lg border bg-card shadow-sm">
+        {[...pending, ...visibleOthers].map((row) => (
+          <NoteItem key={`${row.kind}-${row.id}-${row.studentId}`} row={row} studentName={nameOf(row.studentId)} onOpen={() => setDetail(row)} />
+        ))}
+      </ul>
+      {others.length > 4 ? (
+        <Button type="button" variant="ghost" className="min-h-12 w-full text-sm" onClick={() => setShowAll((value) => !value)}>
           {showAll ? "Afficher moins" : `Afficher les ${others.length} notes spontanées`}
         </Button>
       ) : null}
+
+      <Dialog open={Boolean(detail)} onOpenChange={(open) => { if (!open) setDetail(null) }}>
+        <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-lg">
+          {detail && detailInfo ? (
+            <>
+              <DialogHeader className="text-left">
+                <DialogTitle>{nameOf(detail.studentId)}</DialogTitle>
+                <DialogDescription>
+                  {detail.kind === "bonus"
+                    ? <span className={cn("font-semibold", statusToneText[describePointsAdjustment(detail.adjustment.points).tone])}>{describePointsAdjustment(detail.adjustment.points).text}</span>
+                    : <span className="font-semibold">{formatScoreFr(detail.score)}/{detail.maxScore}</span>}
+                  {" · "}{detail.kind === "bonus" ? "Bonus / malus" : "Note sur 20"}
+                </DialogDescription>
+              </DialogHeader>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted-foreground">Date</dt><dd>{formatFullDay(detail.date)}</dd>
+                {subjectName.get(detail.subjectId) ? <><dt className="text-muted-foreground">Matière</dt><dd>{subjectName.get(detail.subjectId)}</dd></> : null}
+                <dt className="text-muted-foreground">Compte sur</dt><dd>{detailInfo.context}</dd>
+                {detail.reason ? <><dt className="text-muted-foreground">Motif</dt><dd className="break-words">{detail.reason}</dd></> : null}
+              </dl>
+              {detailInfo.locked ? (
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Ne se modifie plus</p>
+              ) : (
+                <div className="grid gap-2">
+                  {detailInfo.canAttach && detail.kind === "bonus" ? (
+                    <Button type="button" variant="outline" className="min-h-12 w-full" onClick={() => { setAttaching(detail.adjustment); setDetail(null) }}>
+                      <Link2 className="mr-2 h-4 w-4" aria-hidden="true" />{detail.adjustment.evaluationId ? "Changer de devoir" : "Rattacher à un devoir"}
+                    </Button>
+                  ) : null}
+                  <Button type="button" variant="ghost" className="min-h-12 w-full text-destructive" onClick={() => { setRemoving(detail); setDetail(null) }}>
+                    {detail.kind === "bonus" ? <Undo2 className="mr-2 h-4 w-4" aria-hidden="true" /> : <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />}
+                    {detail.kind === "bonus" ? "Annuler" : "Supprimer"}
+                  </Button>
+                </div>
+              )}
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <AttachAdjustmentSheet
         adjustment={attaching}
@@ -200,48 +206,24 @@ export function SpontaneousNotesPanel({ classId, gradingPeriodId, evaluations, a
   )
 }
 
-function NoteItem({ row, studentName, subjectName, context, locked, onAttach, onRemove }: {
-  row: NoteRow
-  studentName: string
-  subjectName: string | null
-  context: string
-  locked: boolean
-  onAttach?: () => void
-  onRemove: () => void
-}) {
+/** Ligne essentielle : valeur, élève, date et motif. Le détail et les actions s'ouvrent au toucher. */
+function NoteItem({ row, studentName, onOpen }: { row: NoteRow; studentName: string; onOpen: () => void }) {
   const points = row.kind === "bonus" ? describePointsAdjustment(row.adjustment.points) : null
   return (
-    <li className="rounded-lg border bg-background p-3">
-      <div className="flex items-start gap-3">
+    <li>
+      <Button type="button" variant="ghost" className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-none px-3 py-2 text-left font-normal" onClick={onOpen}>
         <span className={cn(
-          "flex h-10 min-w-[3.5rem] shrink-0 items-center justify-center rounded-md px-2 text-sm font-semibold tabular-nums",
+          "flex h-9 min-w-[3.25rem] shrink-0 items-center justify-center rounded-md px-2 text-sm font-semibold tabular-nums",
           points ? cn("bg-muted", statusToneText[points.tone]) : "bg-blue-50 text-blue-800 dark:bg-blue-950/40 dark:text-blue-200",
         )}>
           {points ? points.text : `${formatScoreFr(row.kind === "grade" ? row.score : 0)}/20`}
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{studentName}</p>
-          <p className="text-xs text-muted-foreground">
-            {formatDay(row.date)}{subjectName ? ` · ${subjectName}` : ""} · {context}
-          </p>
-          {row.reason ? <p className="mt-1 break-words text-sm">{row.reason}</p> : null}
-        </div>
-      </div>
-      {locked ? (
-        <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Ne se modifie plus</p>
-      ) : (
-        <div className="mt-2 grid gap-2 sm:flex sm:flex-wrap">
-          {onAttach ? (
-            <Button type="button" variant="outline" className="min-h-12 w-full sm:w-auto" onClick={onAttach}>
-              <Link2 className="mr-2 h-4 w-4" aria-hidden="true" />{row.kind === "bonus" && row.adjustment.evaluationId ? "Changer de devoir" : "Rattacher à un devoir"}
-            </Button>
-          ) : null}
-          <Button type="button" variant="ghost" className="min-h-12 w-full text-destructive sm:w-auto" onClick={onRemove}>
-            {row.kind === "bonus" ? <Undo2 className="mr-2 h-4 w-4" aria-hidden="true" /> : <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />}
-            {row.kind === "bonus" ? "Annuler" : "Supprimer"}
-          </Button>
-        </div>
-      )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{studentName}</span>
+          <span className="block truncate text-xs text-muted-foreground">{formatDay(row.date)}{row.reason ? ` · ${row.reason}` : ""}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Button>
     </li>
   )
 }

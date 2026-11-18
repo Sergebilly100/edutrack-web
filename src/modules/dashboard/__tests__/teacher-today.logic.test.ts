@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest"
+
+import type { ClassProgress } from "@/modules/academic/teacher-class-progress.logic"
+import { buildTeacherTodo, formatStartsIn, getCourseStatus } from "../teacher-today.logic"
+
+const progress = (overrides: Partial<ClassProgress>): ClassProgress => ({
+  state: "in-progress", entered: 22, expected: 24, missing: 2, percent: 92, subjectNames: ["Anglais"], ...overrides,
+})
+
+describe("buildTeacherTodo", () => {
+  it("classe les corrections avant la conduite, les notes manquantes puis les validations", () => {
+    const todo = buildTeacherTodo({
+      claims: [{ id: "c1", classId: "k1", className: "3ème A", subjectName: "Anglais", studentName: null, gradingPeriodId: "p1" }],
+      conduct: [{ classId: "k2", className: "4ème A", gradingPeriodId: "p1", gradingPeriodLabel: "Trimestre 3", pendingCount: 3 }],
+      classes: [
+        { classId: "k3", className: "6ème A", periodId: "p1", periodLabel: "Trimestre 3", progress: progress({ state: "to-validate", missing: 0 }) },
+        { classId: "k1", className: "3ème A", periodId: "p1", periodLabel: "Trimestre 3", progress: progress({}) },
+      ],
+    })
+    expect(todo.map((item) => item.tone)).toEqual(["danger", "warning", "warning", "info"])
+    expect(todo[0]).toMatchObject({ title: "Anglais · 3ème A", subtitle: "Toute la classe · vérifiez la note" })
+    expect(todo[0]!.href).toBe("/academic/notes?tab=evaluations&classId=k1&gradingPeriodId=p1&claimId=c1")
+    expect(todo[2]).toMatchObject({ title: "2 notes manquantes · 3ème A" })
+    expect(todo[3]).toMatchObject({ title: "Valider les moyennes · 6ème A", subtitle: "Anglais · Trimestre 3" })
+  })
+
+  it("n'ajoute rien pour une classe validée ou non chargée", () => {
+    const todo = buildTeacherTodo({
+      claims: [], conduct: [{ classId: "k", className: "A", gradingPeriodId: "p", gradingPeriodLabel: "T1", pendingCount: 0 }],
+      classes: [
+        { classId: "k1", className: "A", periodId: "p", periodLabel: "T1", progress: progress({ state: "validated", missing: 0 }) },
+        { classId: "k2", className: "B", periodId: "p", periodLabel: "T1", progress: null },
+      ],
+    })
+    expect(todo).toEqual([])
+  })
+
+  it("accorde au singulier", () => {
+    const [item] = buildTeacherTodo({ claims: [], conduct: [], classes: [{ classId: "k", className: "A", periodId: "p", periodLabel: "T1", progress: progress({ missing: 1 }) }] })
+    expect(item!.title).toBe("1 note manquante · A")
+  })
+})
+
+describe("formatStartsIn", () => {
+  const now = new Date("2026-11-18T10:20:00.000Z")
+  it("exprime les délais courts en minutes", () => {
+    expect(formatStartsIn(new Date("2026-11-18T10:45:00.000Z"), now)).toBe("dans 25 min")
+  })
+  it("passe en heures au-delà d'une heure", () => {
+    expect(formatStartsIn(new Date("2026-11-18T11:25:00.000Z"), now)).toBe("dans 1 h 05")
+    expect(formatStartsIn(new Date("2026-11-18T12:20:00.000Z"), now)).toBe("dans 2 h")
+  })
+})
+
+describe("getCourseStatus", () => {
+  const now = new Date("2026-11-18T10:00:00.000Z")
+  const slot = (start: string, end: string, attendance_status?: "absent") => ({ start_at: start, end_at: end, attendance_status })
+  it("distingue terminé, absent, en cours, prochain et à venir", () => {
+    expect(getCourseStatus(slot("2026-11-18T08:00:00Z", "2026-11-18T09:00:00Z"), now, null, "a").label).toBe("Terminé")
+    expect(getCourseStatus(slot("2026-11-18T08:00:00Z", "2026-11-18T09:00:00Z", "absent"), now, null, "a").label).toBe("Absent")
+    expect(getCourseStatus(slot("2026-11-18T09:30:00Z", "2026-11-18T10:30:00Z"), now, null, "a").label).toBe("En cours")
+    expect(getCourseStatus(slot("2026-11-18T11:00:00Z", "2026-11-18T12:00:00Z"), now, "a", "a").label).toBe("Prochain")
+    expect(getCourseStatus(slot("2026-11-18T13:00:00Z", "2026-11-18T14:00:00Z"), now, "a", "b").label).toBe("À venir")
+  })
+})

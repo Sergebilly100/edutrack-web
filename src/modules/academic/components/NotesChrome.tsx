@@ -1,0 +1,105 @@
+import { ChevronRight, Zap } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
+import { ClassProgressRow } from "@/modules/dashboard/components/TeacherTodayParts"
+import { EmptyState } from "@/shared/components/EmptyState"
+import { periodStateLabel } from "../period-state"
+import { pickPriorityAction } from "../teacher-class-progress.logic"
+import type { TeacherClassProgressRow } from "../useTeacherClassProgress"
+
+type PeriodOption = { id: string; label: string; notesEntryOpen: boolean; conductReviewOpen: boolean; isClosed: boolean; isCompleted: boolean; closedClassIds?: string[]; correctionClassIds?: string[] }
+
+/** Choix de la période, partagé par Évaluations et Moyennes. */
+export function PeriodPicker({ periods, periodId, classId, onChange }: { periods: PeriodOption[]; periodId: string; classId: string; onChange: (periodId: string) => void }) {
+  const active = periods.find((period) => period.id === periodId)
+  return (
+    <Select value={periodId || "none"} onValueChange={(value) => onChange(value === "none" ? "" : value)}>
+      <SelectTrigger className="min-h-12 w-full rounded-lg bg-background text-sm font-semibold sm:w-auto sm:min-w-[16rem]" aria-label="Période">
+        <SelectValue placeholder="Choisir une période">
+          {active ? `${active.label}${periodStateLabel(active, classId)}` : "Choisir une période"}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {periods.map((period) => (
+          <SelectItem key={period.id} value={period.id} disabled={!period.notesEntryOpen && !period.conductReviewOpen && !period.isClosed}>
+            {period.label}{periodStateLabel(period, classId)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+/** Changer de classe d'un geste, sans repasser par une liste. */
+export function ClassChips({ classes, classId, onChange }: { classes: Array<{ id: string; name: string }>; classId: string; onChange: (classId: string) => void }) {
+  if (classes.length < 2) return null
+  return (
+    <div role="group" aria-label="Classes" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      {classes.map((item) => {
+        const active = item.id === classId
+        return (
+          <Button
+            key={item.id}
+            type="button"
+            variant="outline"
+            aria-pressed={active}
+            className={cn(
+              "min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold",
+              active && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200",
+            )}
+            onClick={() => onChange(item.id)}
+          >
+            {item.name}
+          </Button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Accueil d'un onglet de Notes quand plusieurs classes existent : la priorité, puis chaque classe. */
+export function ClassesHome({ rows, isLoading, onOpen }: {
+  rows: TeacherClassProgressRow[]
+  isLoading: boolean
+  onOpen: (row: TeacherClassProgressRow, tab: "evaluations" | "moyennes") => void
+}) {
+  const priority = pickPriorityAction(rows)
+  return (
+    <div className="space-y-4" data-tour="notes-context">
+      {priority ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal rounded-lg border-amber-200 bg-amber-50 px-3 py-2 text-left font-normal text-amber-900 hover:bg-amber-100 hover:text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
+          onClick={() => onOpen(priority.row, priority.tab)}
+        >
+          <Zap className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">À traiter en priorité</span>
+            <span className="block text-xs">{priority.row.className}{priority.row.progress?.subjectNames.length ? ` · ${priority.row.progress.subjectNames.join(", ")}` : ""} : {priority.label}</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </Button>
+      ) : null}
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-semibold tracking-tight">Mes classes</h2>
+        <p className="text-xs text-muted-foreground">{rows.length} classe{rows.length > 1 ? "s" : ""}</p>
+      </div>
+      {isLoading && rows.every((row) => !row.progress) ? <div className="space-y-2"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div> : null}
+      {rows.length === 0 && !isLoading ? <EmptyState title="Aucune classe attribuée" description="Demandez à la direction de vérifier vos affectations." classNameRendu="py-6" /> : null}
+      <div className="space-y-3">
+        {rows.map((row) => (
+          <ClassProgressRow
+            key={row.classId}
+            row={row}
+            className="rounded-lg border bg-card shadow-sm"
+            onOpen={() => onOpen(row, row.progress?.state === "to-validate" ? "moyennes" : "evaluations")}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}

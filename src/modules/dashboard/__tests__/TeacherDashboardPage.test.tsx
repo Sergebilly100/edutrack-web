@@ -4,11 +4,12 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { navigateMock, scheduleMock, contextMock, claimsMock } = vi.hoisted(() => ({
+const { navigateMock, scheduleMock, contextMock, claimsMock, scopeMock } = vi.hoisted(() => ({
   navigateMock: vi.fn(),
   scheduleMock: vi.fn(),
   contextMock: vi.fn(),
   claimsMock: vi.fn(),
+  scopeMock: vi.fn(),
 }))
 
 vi.mock("react-router-dom", async () => {
@@ -26,6 +27,7 @@ vi.mock("@/modules/academic/academic.api", () => ({
   // Réclamations de bulletin confiées au professeur (aucune par défaut).
   TEACHER_CLAIMS_QUERY_KEY: ["academic", "teacher-claims"],
   listTeacherReportCardClaims: () => claimsMock(),
+  fetchEvaluationsScope: () => scopeMock(),
 }))
 
 vi.mock("@/shared/api/client", () => ({
@@ -53,6 +55,14 @@ describe("TeacherDashboardPage", () => {
       permissions: [], accessToken: null,
     })
     claimsMock.mockResolvedValue([])
+    scopeMock.mockResolvedValue({
+      preparation: [{
+        subjectId: "subject-1", subjectName: "Mathématiques", status: "in_progress", calculationStarted: false, noEvaluation: false,
+        correctionStatus: null, evaluationCount: 2, expectedGrades: 24, enteredGrades: 22, missingGrades: 2, reasons: [],
+        canStartCalculation: false, canRecalculate: false, canFinalize: false,
+      }],
+      periodState: { isClosed: false },
+    })
     scheduleMock.mockResolvedValue([{
       id: "slot-1", class_id: "class-1", class_name: "6ème A", subject_name: "Mathématiques", room_id: "room-1", room_name: "A1",
       start_at: "2099-01-01T08:00:00.000Z", end_at: "2099-01-01T09:00:00.000Z",
@@ -75,7 +85,7 @@ describe("TeacherDashboardPage", () => {
       reason: "Note de 8 au lieu de 18", decidedAt: "2026-10-15T08:00:00.000Z", phase: "before",
     }])
     renderWithClient(<TeacherDashboardPage />)
-    expect(await screen.findByRole("heading", { name: "Corrections demandées" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "À faire" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: /Anglais · 6ème A/ }))
     expect(navigateMock).toHaveBeenCalledWith("/academic/notes?tab=evaluations&classId=class-1&gradingPeriodId=period-1&claimId=claim-1")
   })
@@ -90,6 +100,18 @@ describe("TeacherDashboardPage", () => {
     expect(navigateMock).toHaveBeenCalledWith("/academic/notes?classId=class-1&gradingPeriodId=period-1")
     fireEvent.click(screen.getAllByRole("button", { name: /6ème A/ })[1])
     expect(navigateMock).toHaveBeenCalledWith("/academic/notes?classId=class-1&gradingPeriodId=period-1")
+  })
+
+  it("résume l'avancement de chaque classe et liste les notes manquantes à faire", async () => {
+    renderWithClient(<TeacherDashboardPage />)
+
+    expect(await screen.findByRole("heading", { name: "À faire" })).toBeInTheDocument()
+    expect(screen.getByText("2 notes manquantes · 6ème A")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Mes classes · 1er trimestre" })).toBeInTheDocument()
+    expect(screen.getByText("Notes 22/24 · saisie en cours")).toBeInTheDocument()
+    expect(screen.getByRole("progressbar", { name: "Notes saisies en 6ème A" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /2 notes manquantes · 6ème A/ }))
+    expect(navigateMock).toHaveBeenCalledWith("/academic/notes?tab=evaluations&classId=class-1&gradingPeriodId=period-1")
   })
 
   it("ouvre T2 pour la saisie pendant la revue de T1", async () => {

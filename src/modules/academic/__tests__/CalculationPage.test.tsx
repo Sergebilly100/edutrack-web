@@ -1,6 +1,6 @@
 import { type ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -54,8 +54,8 @@ describe("CalculationPage", () => {
 
     expect(await screen.findByText("Notes de Mathématiques")).toBeInTheDocument()
     // Le relevé montre la note elle-même, pas seulement leur nombre.
-    expect(screen.getByRole("cell", { name: "16" })).toBeInTheDocument()
-    expect(screen.queryByText("Moyenne / 20")).not.toBeInTheDocument()
+    expect(within(screen.getByRole("button", { name: "Consulter les notes de KONÉ Awa" })).getByText("16")).toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "Résumé de la classe" })).not.toBeInTheDocument()
     expect(screen.queryByText("Conduite en masse")).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
     expect(await screen.findByText("Notes de KONÉ Awa")).toBeInTheDocument()
@@ -63,8 +63,8 @@ describe("CalculationPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Voir les moyennes par élève" }))
 
-    expect(await screen.findByText("Moyenne / 20")).toBeInTheDocument()
-    expect(screen.getByText("15,50")).toBeInTheDocument()
+    expect(await screen.findByRole("region", { name: "Résumé de la classe" })).toBeInTheDocument()
+    expect(screen.getAllByText("15,50").length).toBeGreaterThan(0)
     expect(screen.getByRole("button", { name: "Valider mes moyennes de Mathématiques" })).toBeInTheDocument()
     // Les moyennes sont recalculées à chaque note : plus de bouton de recalcul trompeur.
     expect(screen.queryByRole("button", { name: "Recalculer les moyennes" })).not.toBeInTheDocument()
@@ -77,12 +77,14 @@ describe("CalculationPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Voir les moyennes par élève" }))
     fireEvent.click(await screen.findByRole("button", { name: "Valider mes moyennes de Mathématiques" }))
 
-    expect(await screen.findByRole("alertdialog", { name: "Valider définitivement les moyennes de Mathématiques ?" })).toBeInTheDocument()
-    expect(markSubjectCompleted).not.toHaveBeenCalled()
+    expect(await screen.findByRole("dialog", { name: "Valider définitivement les moyennes de Mathématiques ?" })).toBeInTheDocument()
+    // Rien n'est envoyé tant que la relecture n'est pas cochée.
+    expect(screen.getByRole("button", { name: "Valider définitivement" })).toBeDisabled()
     fireEvent.click(screen.getByRole("button", { name: "Vérifier encore" }))
     expect(markSubjectCompleted).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole("button", { name: "Valider mes moyennes de Mathématiques" }))
+    fireEvent.click(await screen.findByRole("checkbox", { name: /J’ai relu les moyennes/ }))
     fireEvent.click(await screen.findByRole("button", { name: "Valider définitivement" }))
     await waitFor(() => expect(markSubjectCompleted).toHaveBeenCalledWith({ classId: "c1", subjectId: "s1", gradingPeriodId: "p1", status: "completed" }))
   })
@@ -110,7 +112,7 @@ describe("CalculationPage", () => {
     })
     renderWithClient(<CalculationPage />)
     // Relevé : 16 + 2 = 18 retenu.
-    expect(await screen.findByRole("cell", { name: "18 (16 +2)" })).toBeInTheDocument()
+    expect(within(await screen.findByRole("button", { name: "Consulter les notes de KONÉ Awa" })).getByText("18 (16 +2)")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
     expect(await screen.findByText("Notes spontanées sur 20")).toBeInTheDocument()
     expect(screen.getByText("Justificatif : Exposé")).toBeInTheDocument()
@@ -124,7 +126,7 @@ describe("CalculationPage", () => {
     fetchScope.mockResolvedValue({ ...scopeInProgress, completion: [{ ...scopeInProgress.completion[0], status: "completed" }], preparation: [{ ...scopeInProgress.preparation[0], status: "completed", canRecalculate: false, canFinalize: false, reasons: ["SUBJECT_COMPLETED"] }] })
     renderWithClient(<CalculationPage />)
 
-    expect(await screen.findByText("Moyenne / 20")).toBeInTheDocument()
+    expect(await screen.findByRole("region", { name: "Résumé de la classe" })).toBeInTheDocument()
     expect(screen.getByText("Cette matière est validée. Les moyennes et le détail des notes restent consultables.")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
     expect(await screen.findByText("Notes de KONÉ Awa")).toBeInTheDocument()
@@ -139,7 +141,27 @@ describe("CalculationPage", () => {
 
     await screen.findByText("Notes de Mathématiques")
     fireEvent.click(screen.getByRole("button", { name: "Voir les moyennes par élève" }))
-    expect(await screen.findByText("Moyenne / 20")).toBeInTheDocument()
+    expect(await screen.findByRole("region", { name: "Résumé de la classe" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Définir la conduite de KONÉ Awa" })).not.toBeInTheDocument()
+  })
+
+  it("réserve la moyenne et le rang à l'étape Moyennes et termine sur le dernier élève", async () => {
+    renderWithClient(<CalculationPage />)
+    fireEvent.click(await screen.findByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
+    const detail = await screen.findByRole("dialog", { name: /Notes de KONÉ Awa/ })
+    // Étape 2 : le détail des notes seul.
+    expect(within(detail).queryByText("Moyenne")).not.toBeInTheDocument()
+    expect(within(detail).queryByText("Rang")).not.toBeInTheDocument()
+    // Un seul élève : le bouton du pied de fiche termine.
+    fireEvent.click(within(detail).getByRole("button", { name: "Terminer" }))
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Notes de KONÉ Awa/ })).not.toBeInTheDocument())
+
+    // Étape 3 : moyenne, rang et notes par devoir.
+    fireEvent.click(screen.getByRole("button", { name: "Voir les moyennes par élève" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
+    const detail3 = await screen.findByRole("dialog", { name: /Notes de KONÉ Awa/ })
+    expect(within(detail3).getByText("Moyenne")).toBeInTheDocument()
+    expect(within(detail3).getByText("Rang")).toBeInTheDocument()
+    expect(within(detail3).getByRole("region", { name: "Notes par devoir" })).toBeInTheDocument()
   })
 })

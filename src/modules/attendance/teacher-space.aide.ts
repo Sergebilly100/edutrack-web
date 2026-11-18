@@ -25,7 +25,7 @@ export const teacherDashboardAide: AidePage = {
       id: "notes-classe",
       titre: "Comment saisir les notes d'une de mes classes ?",
       etapes: [
-        "Descendez jusqu'à « Mes classes et périodes ».",
+        "Descendez jusqu'à « Mes classes » : chaque classe montre où en est la saisie.",
         "Cliquez sur la classe voulue.",
         "L'espace de notes s'ouvre sur la période en cours.",
       ],
@@ -34,7 +34,7 @@ export const teacherDashboardAide: AidePage = {
       id: "avis-conduite",
       titre: "Comment renseigner les avis de conduite ?",
       etapes: [
-        "Repérez le bloc « Conduite à renseigner » : il n'apparaît que si la revue est ouverte.",
+        "Repérez la liste « À faire » : une ligne d'avis de conduite n'apparaît que si la revue est ouverte.",
         "Cliquez sur la ligne de la classe : elle indique le nombre d'avis restants.",
         "Saisissez une note et une observation pour chaque élève.",
       ],
@@ -52,7 +52,7 @@ export const teacherDashboardAide: AidePage = {
   bonASavoir: [
     "Les cours listés sont ceux de l'emploi du temps : ils sont placés par la direction.",
     "Une journée sans cours affiche « Journée libre ».",
-    "Le bloc « Conduite à renseigner » disparaît quand la revue est terminée.",
+    "Les avis de conduite disparaissent de la liste « À faire » quand la revue est terminée.",
   ],
 }
 
@@ -170,7 +170,7 @@ export const teacherNotesAide: AidePage = {
       id: "programmer-evaluation",
       titre: "Comment programmer une évaluation ?",
       etapes: [
-        "Dans « Évaluations », choisissez la classe et la période.",
+        "Dans « Évaluations », touchez la classe voulue ; la période se choisit sous les onglets.",
         "Cliquez sur « Programmer une évaluation ».",
         "Choisissez la date, puis la matière et, si besoin, le créneau de cours.",
         "Donnez un libellé, par exemple « Devoir surveillé n°1 », et un coefficient.",
@@ -181,11 +181,11 @@ export const teacherNotesAide: AidePage = {
       id: "saisir-notes",
       titre: "Comment saisir les notes d'une évaluation ?",
       etapes: [
-        "Touchez l'évaluation : sa carte est verte si toutes les notes sont saisies, orange s'il en manque.",
-        "Saisissez les notes : ligne verte enregistrée, orange sans note, bleue modifiée mais non enregistrée.",
+        "Touchez « Saisir les notes » : le badge indique « Notes à saisir » ou « Toutes notées ».",
+        "Saisissez les notes : une coche indique une note enregistrée, une ligne bleutée une note non enregistrée.",
         "Entrée enregistre la ligne et passe à l'élève suivant ; le bouton du bas enregistre tout.",
-        "Touchez l'onglet « Sans note » pour n'afficher que les élèves à noter.",
-        "La saisie ouvre le jour de l'évaluation : avant, la carte indique « À venir ».",
+        "Touchez « À saisir » pour n'afficher que les élèves à noter.",
+        "La saisie ouvre le jour de l'évaluation : avant, la carte indique « Programmée ».",
         "Utilisez « Effacer » pour retirer une note.",
       ],
     },
@@ -268,7 +268,7 @@ export const teacherNotesAide: AidePage = {
     "Le coefficient d'une évaluation pondère cette évaluation, sans changer celui de la matière.",
     "Après validation, les moyennes d'une matière ne se modifient plus : seule une correction demandée par la direction les rouvre.",
     "Une classe et une période clôturées restent consultables, mais plus modifiables.",
-    "Une note spontanée sur 20 compte comme un devoir ; un bonus / malus compte sur la note de son devoir. Retrouvez-les dans le détail de l'élève.",
+    "Une note spontanée sur 20 compte comme un devoir ; un bonus / malus compte sur la note de son devoir. Elles s'affichent sous « Notes spontanées » (seulement si vous en avez donné) : touchez une ligne pour le détail.",
   ],
 }
 

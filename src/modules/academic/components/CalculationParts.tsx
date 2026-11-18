@@ -1,0 +1,259 @@
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Loader2, Lock } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from "recharts"
+
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
+import { Progress } from "@/components/ui/progress"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { cn } from "@/lib/utils"
+import { StatusBadge } from "@/shared/components/StatusBadge"
+import { formatScoreFr } from "@/shared/lib/grade-points"
+import { averageDistribution, formatRank, PASS_MARK, type AverageFilter, type ClassStats, type EvaluationPoint } from "../averages-overview.logic"
+
+export const formatAverage = (average: number | null | undefined) =>
+  average === null || average === undefined ? "–" : average.toFixed(2).replace(".", ",")
+
+const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
+
+/** Trois segments : Notes saisies, Notes par élève, Moyennes. L'étape courante est en gras. */
+export function CalculationSteps({ current }: { current: 2 | 3 }) {
+  const steps = [
+    { label: "Notes saisies", done: true, active: false },
+    { label: "Notes par élève", done: current === 3, active: current === 2 },
+    { label: "Moyennes", done: false, active: current === 3 },
+  ]
+  return (
+    <ol data-tour="calc-steps" className="grid grid-cols-3 gap-2" aria-label="Étapes de calcul">
+      {steps.map((step) => (
+        <li key={step.label} aria-current={step.active ? "step" : undefined} className="space-y-1">
+          <span className={cn("block h-1 rounded-full", step.done || step.active ? "bg-blue-600" : "bg-muted")} />
+          <span className={cn("flex items-center gap-1 text-xs", step.active ? "font-semibold text-foreground" : "text-muted-foreground")}>
+            {step.done ? <Check className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden="true" /> : null}
+            <span className="truncate">{step.label}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="truncate text-xs text-muted-foreground">{label}</p>
+      <p className="text-lg font-semibold tabular-nums">{value}</p>
+    </div>
+  )
+}
+
+/** Résumé de la classe : chiffres clés, répartition par tranche, taux d'admis. */
+export function ClassStatsCard({ stats, values }: { stats: ClassStats; values: number[] }) {
+  const buckets = averageDistribution(values)
+  return (
+    <section aria-label="Résumé de la classe" className="space-y-3 rounded-lg border bg-card p-4 shadow-sm">
+      <div className="grid grid-cols-4 gap-2">
+        <Stat label="Classe" value={formatAverage(stats.mean)} />
+        <Stat label="Médiane" value={formatAverage(stats.median)} />
+        <Stat label="Max" value={formatAverage(stats.max)} />
+        <Stat label="Min" value={formatAverage(stats.min)} />
+      </div>
+      <div className="h-28" role="img" aria-label={`Répartition des moyennes : ${buckets.map((bucket) => `${bucket.count} entre ${bucket.label}`).join(", ")}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={buckets} margin={{ top: 16, right: 4, bottom: 0, left: 4 }}>
+            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+            <Bar dataKey="count" radius={4} isAnimationActive={false} label={{ position: "top", fontSize: 11, className: "fill-foreground font-semibold" }}>
+              {buckets.map((bucket) => <Cell key={bucket.label} className={bucket.belowPass ? "fill-red-600" : "fill-blue-600"} />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Admis (≥ {PASS_MARK}) : <span className="font-semibold text-foreground">{stats.passCount} / {stats.count}</span> · {stats.passPercent} %
+      </p>
+    </section>
+  )
+}
+
+export function AverageFilters({ filter, onChange, counts }: { filter: AverageFilter; onChange: (filter: AverageFilter) => void; counts: { all: number; below: number; missing: number } }) {
+  const chips: Array<{ id: AverageFilter; label: string }> = [
+    { id: "all", label: `Tous · ${counts.all}` },
+    { id: "below", label: `< ${PASS_MARK} · ${counts.below}` },
+    { id: "missing", label: `Sans note · ${counts.missing}` },
+  ]
+  return (
+    <div role="group" aria-label="Filtrer les élèves" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+      {chips.map((chip) => (
+        <Button
+          key={chip.id}
+          type="button"
+          variant="outline"
+          aria-pressed={filter === chip.id}
+          className={cn("min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold", filter === chip.id && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")}
+          onClick={() => onChange(chip.id)}
+        >
+          {chip.label}
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+export type AverageRowData = { studentId: string; fullName: string; matricule: string | null; average: number | null; rank: number | null }
+
+export function AverageRow({ row, onOpen }: { row: AverageRowData; onOpen: () => void }) {
+  const failing = row.average !== null && row.average < PASS_MARK
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      aria-label={`Consulter les notes de ${row.fullName}`}
+      className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-2.5 text-left font-normal"
+      onClick={onOpen}
+    >
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-200" aria-hidden="true">{initialsOf(row.fullName)}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold">{row.fullName}</span>
+        {row.matricule ? <span className="block text-xs text-muted-foreground">{row.matricule}</span> : null}
+      </span>
+      {row.average === null ? <StatusBadge tone="warning" icon={null}>Sans note</StatusBadge> : (
+        <>
+          <Progress value={(row.average / 20) * 100} aria-hidden="true" className={cn("h-1.5 w-10 shrink-0 max-[419px]:hidden", failing && "[&>div]:bg-red-600")} />
+          {row.rank !== null ? <span className="w-8 shrink-0 text-right text-xs text-muted-foreground">{formatRank(row.rank)}</span> : null}
+          <span className={cn("w-14 shrink-0 text-right text-base font-semibold tabular-nums", failing && "text-red-700 dark:text-red-300")}>{formatAverage(row.average)}</span>
+        </>
+      )}
+    </Button>
+  )
+}
+
+/** Feuille de validation : ce qui sera transmis, l'avertissement de verrouillage, la relecture à cocher. */
+export function ValidationSheet({ open, onOpenChange, subjectName, studentCount, withAverage, missingStudents, isPending, onConfirm }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  subjectName: string
+  studentCount: number
+  withAverage: number
+  missingStudents: string[]
+  isPending: boolean
+  onConfirm: () => void
+}) {
+  const [reviewed, setReviewed] = useState(false)
+  return (
+    <Sheet open={open} onOpenChange={(next) => { if (!next) setReviewed(false); onOpenChange(next) }}>
+      <SheetContent side="bottom" className="max-h-[92dvh] space-y-3 overflow-y-auto rounded-t-2xl p-4">
+        <SheetHeader className="text-left">
+          <SheetTitle className="text-base">Valider définitivement les moyennes de {subjectName} ?</SheetTitle>
+          <SheetDescription className="text-xs">{studentCount} élève{studentCount > 1 ? "s" : ""}, transmis à l’administration.</SheetDescription>
+        </SheetHeader>
+        <ul className="divide-y rounded-lg bg-muted/50 px-3 text-sm">
+          <li className="flex items-center gap-2 py-2.5"><Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /><span className="font-semibold">{withAverage} moyenne{withAverage > 1 ? "s" : ""} calculée{withAverage > 1 ? "s" : ""}</span></li>
+          <li className="flex items-center gap-2 py-2.5"><Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /><span className="font-semibold">Toutes les notes sont saisies</span></li>
+          {missingStudents.length > 0 ? (
+            <li className="space-y-1 py-2.5">
+              <span className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />{missingStudents.length} élève{missingStudents.length > 1 ? "s" : ""} sans moyenne</span>
+              <span className="block pl-6 text-xs text-muted-foreground">{missingStudents.join(", ")}</span>
+            </li>
+          ) : null}
+        </ul>
+        <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>Après validation, plus aucune note de {subjectName} ne peut être ajoutée, modifiée ou supprimée pour cette période. Toute correction passe par une <strong>demande à la direction</strong>, avec motif.</p>
+        </div>
+        <div className="flex min-h-12 items-center gap-3">
+          <Checkbox id="validation-reviewed" checked={reviewed} onCheckedChange={(checked) => setReviewed(checked === true)} />
+          <Label htmlFor="validation-reviewed" className="text-sm font-normal">J’ai relu les moyennes{missingStudents.length > 0 ? " et les élèves sans moyenne" : ""}.</Label>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Button type="button" variant="outline" className="min-h-12 text-sm font-semibold" onClick={() => onOpenChange(false)}>Vérifier encore</Button>
+          <Button type="button" className="min-h-12 text-sm font-semibold" disabled={!reviewed || isPending} onClick={onConfirm}>
+            {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Valider définitivement
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+const shortDay = (value: string) => (value ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T00:00:00`)) : "")
+
+/** Les notes de l'élève devoir après devoir, face à la moyenne de la classe au même devoir. */
+function EvaluationChart({ series }: { series: EvaluationPoint[] }) {
+  if (series.length === 0) return null
+  const data = series.map((point) => ({ ...point, day: shortDay(point.date), classAverage: point.classAverage ?? 0 }))
+  return (
+    <section aria-label="Notes par devoir" className="space-y-2 rounded-lg border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Notes par devoir</h3>
+        <p className="flex items-center gap-3 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-600" aria-hidden="true" />Élève</span>
+          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-200" aria-hidden="true" />Classe</span>
+        </p>
+      </div>
+      <div className="h-32" role="img" aria-label={`Notes de l'élève : ${series.map((point) => `${formatScoreFr(point.student)} le ${shortDay(point.date)}`).join(", ")}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 16, right: 4, bottom: 0, left: 4 }}>
+            <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+            <Bar dataKey="student" radius={4} isAnimationActive={false} label={{ position: "top", fontSize: 11, className: "fill-foreground font-semibold", formatter: (value: unknown) => formatScoreFr(Number(value)) }}>
+              {data.map((point) => <Cell key={point.id} className="fill-blue-600" />)}
+            </Bar>
+            <Bar dataKey="classAverage" radius={4} isAnimationActive={false}>
+              {data.map((point) => <Cell key={point.id} className="fill-blue-200" />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Fiche d'un élève. À l'étape 2 : le détail des notes seul. À l'étape 3 (`showResults`) :
+ * moyenne, rang et courbe des devoirs en plus. Le pied de fiche enchaîne les élèves.
+ */
+export function StudentSheet({ open, onOpenChange, row, position, total, rankedCount, onStep, showResults, series, children }: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  row: AverageRowData | null
+  position: number
+  total: number
+  rankedCount: number
+  onStep: (delta: 1 | -1) => void
+  showResults: boolean
+  series: EvaluationPoint[]
+  children: ReactNode
+}) {
+  const isLast = position >= total - 1
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="flex max-h-[92dvh] flex-col gap-0 rounded-t-2xl p-0">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <div className="flex items-center gap-2 pr-8">
+            <Button type="button" variant="outline" size="icon" className="h-12 w-12" aria-label="Élève précédent" disabled={position <= 0} onClick={() => onStep(-1)}><ChevronLeft className="h-4 w-4" /></Button>
+            <Button type="button" variant="outline" size="icon" className="h-12 w-12" aria-label="Élève suivant" disabled={isLast} onClick={() => onStep(1)}><ChevronRight className="h-4 w-4" /></Button>
+            <span className="text-sm text-muted-foreground">{position + 1} / {total}</span>
+          </div>
+          <SheetHeader className="text-left">
+            <SheetTitle className="text-lg">Notes de {row?.fullName ?? "l’élève"}</SheetTitle>
+            <SheetDescription className="text-sm">{row?.matricule ? `${row.matricule} · ` : ""}{showResults ? "Moyenne, rang et détail des notes." : "Détail des notes retenues."}</SheetDescription>
+          </SheetHeader>
+          {showResults && row && row.average !== null ? (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Moyenne</p><p className="text-2xl font-semibold tabular-nums">{formatScoreFr(row.average)}<span className="text-sm font-normal text-muted-foreground"> /20</span></p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Rang</p><p className="text-2xl font-semibold">{row.rank !== null ? formatRank(row.rank) : "–"}<span className="text-sm font-normal text-muted-foreground"> /{rankedCount}</span></p></div>
+            </div>
+          ) : null}
+          {showResults ? <EvaluationChart series={series} /> : null}
+          {children}
+        </div>
+        <div className="grid grid-cols-2 gap-3 border-t bg-background p-4">
+          <Button type="button" variant="outline" className="min-h-12 text-sm font-semibold" onClick={() => onOpenChange(false)}>Fermer</Button>
+          <Button type="button" className="min-h-12 gap-1 text-sm font-semibold" onClick={() => (isLast ? onOpenChange(false) : onStep(1))}>
+            {isLast ? "Terminer" : <>Élève suivant<ChevronRight className="h-4 w-4" aria-hidden="true" /></>}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}

@@ -91,8 +91,7 @@ describe("EvaluationGradesDialog", () => {
 
   it("colore chaque élève comme l’appel et affiche le matricule", () => {
     renderDialog()
-    expect(screen.getByText("1 notée")).toBeInTheDocument()
-    expect(screen.getByText("1 sans note")).toBeInTheDocument()
+    expect(screen.getByText("1 / 2 notes saisies")).toBeInTheDocument()
     expect(screen.getByTestId("grade-row-s-awa")).toHaveAttribute("data-state", "graded")
     expect(screen.getByTestId("grade-row-s-yao")).toHaveAttribute("data-state", "missing")
     expect(screen.getByText("Matricule MAT-002")).toBeInTheDocument()
@@ -104,8 +103,8 @@ describe("EvaluationGradesDialog", () => {
 
   it("filtre les élèves sans note", () => {
     renderDialog()
-    expect(screen.getByRole("tab", { name: "Toute la classe (2)" })).toHaveAttribute("data-state", "active")
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Sans note (1)" }))
+    expect(screen.getByRole("button", { name: "Tous · 2" })).toHaveAttribute("aria-pressed", "true")
+    fireEvent.click(screen.getByRole("button", { name: "À saisir · 1" }))
     expect(screen.queryByTestId("grade-row-s-awa")).not.toBeInTheDocument()
     expect(screen.getByTestId("grade-row-s-yao")).toBeInTheDocument()
   })

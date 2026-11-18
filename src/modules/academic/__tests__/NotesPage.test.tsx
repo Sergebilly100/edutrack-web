@@ -96,12 +96,12 @@ describe("NotesPage", () => {
       </MemoryRouter>,
     )
 
-    await screen.findByText("Évaluations programmées")
+    await screen.findByRole("heading", { name: "Terminées" })
     fireEvent.click(screen.getByRole("button", { name: "Programmer une évaluation" }))
     expect(screen.getByLabelText("Date de l’évaluation")).toBeRequired()
     fireEvent.click(screen.getByRole("button", { name: "Close" }))
-    expect(screen.getByText("Évaluations programmées")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /Aller aux moyennes/ })).toHaveAttribute("href", "/academic/notes?tab=moyennes&classId=c1&gradingPeriodId=p1")
+    expect(screen.getByRole("heading", { name: "Terminées" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Calculer et valider les moyennes/ })).toHaveAttribute("href", "/academic/notes?tab=moyennes&classId=c1&gradingPeriodId=p1")
     expect(screen.queryByRole("heading", { name: "Calculer et valider par matière" })).not.toBeInTheDocument()
     expect(fetchScope).toHaveBeenCalledWith("c1", "p1")
   })
@@ -157,7 +157,7 @@ describe("NotesPage", () => {
     renderAcademicPage()
     await screen.findByText("Devoir 1")
     fireEvent.click(screen.getByRole("button", { name: /Devoir 1/ }))
-    expect(screen.getByRole("dialog", { name: "Saisie des notes" })).toBeInTheDocument()
+    expect(screen.getByRole("dialog", { name: "Devoir 1" })).toBeInTheDocument()
     expect(screen.getByRole("spinbutton", { name: "Note de KONÉ Awa" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Close" }))
     fireEvent.click(screen.getByRole("button", { name: /Devoir 2/ }))
@@ -176,7 +176,8 @@ describe("NotesPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Devoir 1/ }))
     const input = screen.getByRole("spinbutton", { name: "Note de KONÉ Awa" })
     expect(input).toBeEnabled()
-    expect(screen.getByRole("button", { name: "Aucune note à enregistrer" })).toBeDisabled()
+    // Aucune saisie en attente : le bouton principal sert à passer à l’élève suivant.
+    expect(screen.getByRole("button", { name: "Suivant" })).toBeEnabled()
     fireEvent.change(input, { target: { value: "14" } })
     expect(screen.getByRole("button", { name: "Enregistrer 1 note" })).toBeEnabled()
   })
@@ -197,7 +198,7 @@ describe("NotesPage", () => {
     })
     renderAcademicPage()
 
-    const link = await screen.findByRole("link", { name: /Aller aux moyennes/ })
+    const link = await screen.findByRole("link", { name: /Calculer et valider les moyennes/ })
     expect(link).toHaveAttribute("href", "/academic/notes?tab=moyennes&classId=c1&gradingPeriodId=p1")
     expect(markSubjectCompleted).not.toHaveBeenCalled()
     expect(screen.queryByRole("alertdialog", { name: "Passer au calcul des moyennes ?" })).not.toBeInTheDocument()
@@ -280,8 +281,8 @@ describe("NotesPage", () => {
       </MemoryRouter>,
     )
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() })
-    fireEvent.click(await screen.findByRole("combobox", { name: "Classe enseignée" }))
-    fireEvent.click(await screen.findByRole("option", { name: "5ème B · 5ème" }))
+    // Plusieurs classes et aucune choisie : l'accueil liste les classes avec leur avancement.
+    fireEvent.click(await screen.findByRole("button", { name: /5ème B/ }))
     await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("classId=c2"))
   })
 

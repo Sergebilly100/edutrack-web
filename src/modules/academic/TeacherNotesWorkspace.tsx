@@ -16,6 +16,8 @@ import ConductPage from "./ConductPage"
 import NotesPage from "./NotesPage"
 import TeacherAveragesPage from "./TeacherAveragesPage"
 import { TeacherClaimsPanel } from "./components/TeacherClaimsPanel"
+import { PeriodPicker } from "./components/NotesChrome"
+import { useNotesSelection } from "./useNotesSelection"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 
@@ -30,6 +32,7 @@ export default function TeacherNotesWorkspace() {
   // L'ancien onglet « Décisions » est fusionné dans « Conduite » (décision de Serge, nov. 2026).
   const rawTab = searchParams.get("tab")
   const requestedTab = (rawTab === "decisions" ? "conduite" : rawTab) as NotesTab | null
+  const selection = useNotesSelection()
   const workspaceQuery = useQuery({
     queryKey: ["conduct", "decision-workspace"],
     queryFn: fetchConductDecisionWorkspace,
@@ -91,9 +94,7 @@ export default function TeacherNotesWorkspace() {
       className="!mb-4 !mt-0"
     />
     <div className="flex items-center justify-between gap-3 !mt-0">
-      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        Espace d’enseignement
-      </p>
+      <h1 className="text-2xl font-semibold tracking-tight">Notes</h1>
       <div className="flex shrink-0 items-center gap-2">
         <AideButton />
         <TeacherNotificationBell />
@@ -109,11 +110,14 @@ export default function TeacherNotesWorkspace() {
       })
     }}>
       <TabsList aria-label="Sections de Notes" data-tour="notes-tabs" className={`grid h-auto w-full gap-1 p-1 ${canConduct ? "grid-cols-3" : "grid-cols-2"}`}>
-        <TabsTrigger ref={evaluationsTabRef} value="evaluations" className="min-h-12 px-1 text-xs sm:text-sm">Évaluations</TabsTrigger>
-        <TabsTrigger value="moyennes" className="min-h-12 px-1 text-xs sm:text-sm">Moyennes</TabsTrigger>
-        {canConduct ? <TabsTrigger value="conduite" className="min-h-12 gap-1 px-1 text-xs sm:text-sm">Conduite<ActionBadge count={conductPendingCount} label={`${conductPendingCount} action(s) de conduite à faire`} /></TabsTrigger> : null}
+        <TabsTrigger ref={evaluationsTabRef} value="evaluations" className="min-h-12 px-1 text-[13px] font-semibold">Évaluations</TabsTrigger>
+        <TabsTrigger value="moyennes" className="min-h-12 px-1 text-[13px] font-semibold">Moyennes</TabsTrigger>
+        {canConduct ? <TabsTrigger value="conduite" className="min-h-12 gap-1 px-1 text-[13px] font-semibold">Conduite<ActionBadge count={conductPendingCount} label={`${conductPendingCount} action(s) de conduite à faire`} /></TabsTrigger> : null}
       </TabsList>
     </Tabs>
+    {tab !== "conduite" && selection.periods.length > 0 ? (
+      <PeriodPicker periods={selection.periods} periodId={selection.periodId} classId={selection.classId} onChange={selection.setPeriodId} />
+    ) : null}
     {verifyingReview && !teacherActionsQuery.isError ? <p role="status">Vérification de la fenêtre de revue…</p> : null}
     {requestedTab === "conduite" && teacherActionsQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de vérifier la fenêtre de revue. <Button type="button" variant="outline" className="min-h-12" onClick={() => void teacherActionsQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
     {requestedTab === "conduite" && workspaceQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de vérifier vos décisions de conduite. Vos avis restent accessibles.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void workspaceQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}

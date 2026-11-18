@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { CalendarClock, Loader2, Pencil, Trash2 } from "lucide-react"
+import { CalendarClock, Check, ChevronLeft, ChevronRight, Loader2, Pencil, Trash2 } from "lucide-react"
 
 import {
   AlertDialog,
@@ -16,13 +16,13 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Progress } from "@/components/ui/progress"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { useToast } from "@/components/ui/use-toast"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { isCivilDate } from "@/shared/lib/date-validation"
 import { cn } from "@/lib/utils"
-import { formatPersonName } from "@/shared/utils/person-name"
+import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
 import type { StudentItem } from "@/modules/students/students.api"
 import { deleteEvaluation, updateEvaluation, upsertEvaluationGrade, type EvaluationWithGrades, type GradeAdjustment } from "../academic.api"
 import { describePointsAdjustment, formatScoreFr, retainedScore } from "@/shared/lib/grade-points"
@@ -71,6 +71,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [activeId, setActiveId] = useState<string | null>(null)
 
   const editable = isEvaluationEditable(evaluation.evaluationDate)
   const entryOpen = isGradeEntryOpen(evaluation.evaluationDate)
@@ -159,6 +160,15 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
     if (next) inputRefs.current.get(next.id)?.focus()
   }
 
+  // Précédent / Suivant : même déplacement que la touche Entrée, utile sur le clavier tactile.
+  const focusStep = (delta: 1 | -1) => {
+    const index = visibleStudents.findIndex((student) => student.id === activeId)
+    const target = visibleStudents[index === -1 ? (delta === 1 ? 0 : visibleStudents.length - 1) : index + delta]
+    if (target) inputRefs.current.get(target.id)?.focus()
+  }
+
+  const isLastStudent = visibleStudents.length > 0 && visibleStudents[visibleStudents.length - 1]!.id === activeId
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>, studentId: string) => {
     if (event.key !== "Enter") return
     event.preventDefault()
@@ -176,10 +186,9 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
       topNone="top-[54%]"
     >
       <DialogHeader className="border-b px-5 py-4 text-left sm:px-6">
-        <DialogTitle>Saisie des notes</DialogTitle>
+        <DialogTitle>{evaluation.label}</DialogTitle>
         <DialogDescription>
-          <span className="block font-medium text-foreground">{evaluation.label}</span>
-          {evaluationContextLabel(evaluation)}
+          {evaluationContextLabel(evaluation)} · sur {GRADE_MAX}
         </DialogDescription>
         {!readOnly ? <div className="flex flex-wrap items-center gap-2 pt-2">
           {editable ? <Button type="button" variant="outline" className="min-h-12" onClick={() => setEditOpen(true)}><Pencil className="mr-2 h-4 w-4" />Modifier l’évaluation</Button> : null}
@@ -194,22 +203,18 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
           <p>La saisie des notes ouvre le jour de l’évaluation, le {formatDate(evaluation.evaluationDate)}.</p>
         </div>
       ) : null}
-      {/* Compteurs : même lecture que l'appel des élèves (vert saisi, ambre à saisir). */}
       {entryOpen || readOnly ? <div className="space-y-3 border-b px-5 py-3 sm:px-6" aria-live="polite">
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge tone="success">{counts.graded} notée{counts.graded > 1 ? "s" : ""}</StatusBadge>
-        {counts.missing > 0
-          ? <StatusBadge tone="warning">{counts.missing} sans note</StatusBadge>
-          : <StatusBadge tone="success">Toutes saisies</StatusBadge>}
-        {counts.dirty > 0 ? <StatusBadge tone="info">{counts.dirty} non enregistrée{counts.dirty > 1 ? "s" : ""}</StatusBadge> : null}
-      </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold">{counts.graded} / {counts.total} notes saisies</p>
+          {counts.dirty > 0 ? <StatusBadge tone="info">{counts.dirty} non enregistrée{counts.dirty > 1 ? "s" : ""}</StatusBadge>
+            : counts.missing === 0 && counts.total > 0 ? <StatusBadge tone="success">Toutes saisies</StatusBadge> : null}
+        </div>
+        <Progress value={counts.total > 0 ? Math.round((counts.graded / counts.total) * 100) : 0} aria-label="Notes saisies" className="h-2" />
         {counts.missing > 0 && counts.graded > 0 ? (
-          <Tabs value={missingOnly ? "missing" : "all"} onValueChange={(value) => setMissingOnly(value === "missing")}>
-            <TabsList aria-label="Élèves affichés" className="grid h-auto w-full grid-cols-2">
-              <TabsTrigger value="all" className="min-h-12">Toute la classe ({counts.total})</TabsTrigger>
-              <TabsTrigger value="missing" className="min-h-12">Sans note ({counts.missing})</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <div role="group" aria-label="Élèves affichés" className="flex gap-2">
+            <Button type="button" variant="outline" aria-pressed={!missingOnly} className={cn("min-h-12 rounded-full px-4 text-sm font-semibold", !missingOnly && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")} onClick={() => setMissingOnly(false)}>Tous · {counts.total}</Button>
+            <Button type="button" variant="outline" aria-pressed={missingOnly} className={cn("min-h-12 rounded-full px-4 text-sm font-semibold", missingOnly && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")} onClick={() => setMissingOnly(true)}>À saisir · {counts.missing}</Button>
+          </div>
         ) : null}
       </div> : null}
 
@@ -230,17 +235,20 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
             const retained = studentAdjustments.length > 0 && parsedValue !== null
               ? retainedScore(parsedValue, GRADE_MAX, studentAdjustments.map((adjustment) => adjustment.points))
               : null
+            const initials = formatInitials(student)
             return <div
               key={student.id}
               data-testid={`grade-row-${student.id}`}
               data-state={dirty ? "dirty" : saved !== undefined ? "graded" : "missing"}
               className={cn(
-                "flex min-h-[52px] flex-wrap items-center gap-2 rounded-xl border px-3 py-2 transition-colors duration-150 sm:flex-nowrap",
-                dirty ? "border-sky-200 bg-sky-50/60" : saved !== undefined ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50/60",
+                "flex min-h-14 flex-wrap items-center gap-3 rounded-lg border bg-card px-3 py-2 shadow-sm transition-colors duration-150 sm:flex-nowrap",
+                dirty && "border-sky-300 bg-sky-50/60 dark:bg-sky-950/30",
+                activeId === student.id && "border-blue-600 bg-blue-50 dark:bg-blue-950/40",
               )}
             >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-200" aria-hidden="true">{initials}</span>
               <div className="min-w-0 flex-1">
-                <Label htmlFor={inputId} className={cn("block truncate text-sm font-medium", !dirty && (saved !== undefined ? "text-green-800" : "text-amber-800"))}>{fullName}</Label>
+                <Label htmlFor={inputId} className="block truncate text-sm font-semibold">{fullName}</Label>
                 {student.matricule ? <span className="block text-xs text-muted-foreground">Matricule {student.matricule}</span> : null}
                 {studentAdjustments.length > 0 ? (
                   <span className="mt-1 flex flex-wrap gap-1">
@@ -256,6 +264,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
                 ) : null}
               </div>
               <div className="flex items-center gap-2">
+                {saved !== undefined && !dirty ? <Check className="h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" /> : null}
                 <Input
                   id={inputId}
                   ref={(node) => { if (node) inputRefs.current.set(student.id, node); else inputRefs.current.delete(student.id) }}
@@ -268,8 +277,10 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
                   min={0}
                   max={GRADE_MAX}
                   step={0.25}
-                  className="min-h-12 w-24 bg-background"
+                  placeholder="–"
+                  className="h-12 w-20 bg-background text-center text-lg font-semibold"
                   value={value}
+                  onFocus={() => setActiveId(student.id)}
                   onChange={(event) => {
                     const next = event.target.value
                     setDrafts((current) => {
@@ -283,18 +294,17 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
                   }}
                   onKeyDown={(event) => onKeyDown(event, student.id)}
                 />
-                <span className="text-sm text-muted-foreground">/ {GRADE_MAX}</span>
-                {retained !== null ? (
-                  <span className="text-sm font-semibold tabular-nums" data-testid={`retained-${student.id}`}>
-                    → {formatScoreFr(retained)} <span className="font-normal text-muted-foreground">retenu</span>
-                  </span>
-                ) : null}
                 {saved !== undefined && !inputsLocked ? (
                   <Button type="button" variant="ghost" className="min-h-12 px-3" disabled={busy} aria-label={`Effacer la note de ${fullName}`} onClick={() => rowMutation.mutate({ studentId: student.id, score: null })}>
                     Effacer
                   </Button>
                 ) : null}
               </div>
+              {retained !== null ? (
+                <p className="w-full text-sm font-semibold tabular-nums" data-testid={`retained-${student.id}`}>
+                  → {formatScoreFr(retained)} <span className="font-normal text-muted-foreground">retenu</span>
+                </p>
+              ) : null}
               {invalid ? <p className="w-full text-xs text-destructive">Note entre 0 et {GRADE_MAX}.</p> : null}
             </div>
           })}
@@ -302,11 +312,23 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
       </div>
 
       {!inputsLocked ? (
-        <DialogFooter className="border-t bg-background px-5 py-3 sm:px-6">
-          <Button type="button" className="min-h-12 w-full sm:w-auto" disabled={pendingEntries.length === 0 || busy} onClick={() => bulkMutation.mutate(pendingEntries)}>
-            {bulkMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            {pendingEntries.length > 0 ? `Enregistrer ${pendingEntries.length} note${pendingEntries.length > 1 ? "s" : ""}` : "Aucune note à enregistrer"}
-          </Button>
+        <DialogFooter className="flex-col gap-2 border-t bg-background px-5 py-3 sm:flex-col sm:space-x-0 sm:px-6">
+          <div className="grid grid-cols-[auto_1fr] gap-3">
+            <Button type="button" variant="outline" className="min-h-12 gap-1 px-4 text-sm" onClick={() => focusStep(-1)}>
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />Précédent
+            </Button>
+            {pendingEntries.length > 0 ? (
+              <Button type="button" className="min-h-12 text-sm font-semibold" disabled={busy} onClick={() => bulkMutation.mutate(pendingEntries)}>
+                {bulkMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {`Enregistrer ${pendingEntries.length} note${pendingEntries.length > 1 ? "s" : ""}`}
+              </Button>
+            ) : (
+              <Button type="button" className="min-h-12 gap-1 text-sm font-semibold" onClick={() => (isLastStudent ? requestClose() : focusStep(1))}>
+                {isLastStudent ? "Terminer" : <>Suivant<ChevronRight className="h-4 w-4" aria-hidden="true" /></>}
+              </Button>
+            )}
+          </div>
+          <p className="text-center text-xs text-muted-foreground">Entrée = élève suivant · enregistrez ensuite les notes saisies</p>
         </DialogFooter>
       ) : <div />}
     </DialogContent>

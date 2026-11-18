@@ -10,6 +10,7 @@ vi.mock("@/modules/academic/academic.api", () => ({
   // Réclamations de bulletin confiées au professeur (aucune par défaut).
   TEACHER_CLAIMS_QUERY_KEY: ["academic", "teacher-claims"],
   listTeacherReportCardClaims: () => Promise.resolve([]),
+  fetchTeacherAcademicContext: () => Promise.resolve({ classes: [], gradingPeriods: [] }),
 }))
 vi.mock("@/modules/academic/NotesPage", () => ({ default: () => <div>Évaluations disponibles</div> }))
 vi.mock("@/modules/academic/TeacherAveragesPage", () => ({ default: () => <div>Moyennes disponibles</div> }))

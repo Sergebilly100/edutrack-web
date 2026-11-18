@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearchParams } from "react-router-dom"
-import { Loader2, Lock } from "lucide-react"
+import { ChevronRight, Loader2, Lock } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
@@ -139,7 +139,7 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
               <h2 className="font-semibold">{overview.student.fullName}</h2>
               {overview.finalGrade ? <StatusBadge tone="success">{overview.finalGrade.note}/20 arrêtée</StatusBadge> : <StatusBadge tone="warning">À décider</StatusBadge>}
             </div>
-            <p className="text-sm text-muted-foreground">{overview.inputSummary.submittedCount}/{overview.inputSummary.expectedCount} avis de professeurs reçus. Les avis manquants ne bloquent pas la décision, mais arrêter la note les verrouille.</p>
+            <p className="text-sm text-muted-foreground">{overview.inputSummary.submittedCount}/{overview.inputSummary.expectedCount} avis de professeurs reçus</p>
             {overview.teacherInputs.length ? (
               <ul className="divide-y rounded-lg border">
                 {overview.teacherInputs.map((input) => (
@@ -178,17 +178,16 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
                 </ul>
               </div>
             ) : null}
-            <div className="space-y-2 border-t pt-4">
-              <Label htmlFor="conduct-final-note">Note finale / 20</Label>
-              <div className="flex flex-wrap items-center gap-3">
-                <Input id="conduct-final-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} className="min-h-12 w-28" value={note} onChange={(event) => { setNote(event.target.value); setJustSaved(false) }} disabled={scope.isClosed || !scope.reviewOpen} />
-                <Button type="button" className="min-h-12" onClick={requestSave} disabled={!canSave || saveMutation.isPending}>{saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{overview.finalGrade ? "Corriger la note" : "Arrêter la note"}</Button>
+            <div className="space-y-3 border-t pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label htmlFor="conduct-final-note" className="text-sm font-semibold">Note finale / 20</Label>
                 {inputsAverage !== null && !scope.isClosed && scope.reviewOpen ? (
-                  <Button type="button" variant="ghost" className="min-h-12" onClick={() => { setNote(String(inputsAverage)); setJustSaved(false) }}>
+                  <Button type="button" variant="outline" className="min-h-12 rounded-full px-4 text-sm" onClick={() => { setNote(String(inputsAverage)); setJustSaved(false) }}>
                     Reprendre la moyenne des avis ({formatNote(inputsAverage)}/20)
                   </Button>
                 ) : null}
               </div>
+              <Input id="conduct-final-note" type="number" inputMode="decimal" min={0} max={20} step={0.5} placeholder="/20" className="h-14 text-center text-2xl font-semibold" value={note} onChange={(event) => { setNote(event.target.value); setJustSaved(false) }} disabled={scope.isClosed || !scope.reviewOpen} />
               <AlertDialog open={confirmLock} onOpenChange={setConfirmLock}>
                 <AlertDialogContent>
                   <AlertDialogHeader>
@@ -206,15 +205,27 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              {justSaved && nextPendingStudent ? (
-                <Button type="button" variant="outline" className="min-h-12" onClick={() => { setStudentId(nextPendingStudent.id); setNote(""); setJustSaved(false) }}>
-                  Élève suivant à décider : {nextPendingStudent.fullName}
-                </Button>
-              ) : null}
             </div>
           </>
         ) : null}
   </>
+  // Actions du dossier : élève suivant à gauche, décision à droite, toujours au même endroit.
+  const followingStudent = nextPendingStudent ?? roster[currentIndex + 1]
+  const actions = overview && studentId ? (
+    <div className="grid grid-cols-2 gap-3">
+      {followingStudent ? (
+        <Button type="button" variant="outline" className="min-h-12 gap-1 text-sm font-semibold" aria-label={`Élève suivant${nextPendingStudent ? " à décider" : ""} : ${followingStudent.fullName}`}
+          onClick={() => { setStudentId(followingStudent.id); setNote(""); setJustSaved(false) }}>
+          Élève suivant<ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      ) : (
+        <Button type="button" variant="outline" className="min-h-12 text-sm font-semibold" onClick={() => setStudentId("")}>Fermer</Button>
+      )}
+      <Button type="button" className="min-h-12 text-sm font-semibold" onClick={requestSave} disabled={!canSave || saveMutation.isPending}>
+        {saveMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{overview.finalGrade ? "Corriger la note" : "Arrêter la note"}
+      </Button>
+    </div>
+  ) : null
   return <div className="min-w-0 space-y-4">
   <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3"><strong>{scope.className}</strong><StatusBadge tone="neutral" icon={null}>{scope.gradingPeriodLabel}</StatusBadge>{scope.isClosed ? <StatusBadge tone="neutral" icon={Lock}>Revue clôturée, lecture seule</StatusBadge> : !scope.reviewOpen ? <StatusBadge tone="neutral">Revue à venir</StatusBadge> : scope.pendingCount === 0 ? <StatusBadge tone="success">Toutes les notes sont arrêtées</StatusBadge> : <StatusBadge tone="warning">{scope.pendingCount} note{scope.pendingCount > 1 ? "s" : ""} à arrêter</StatusBadge>}</div>
   {rosterQuery.isLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des élèves…</p> : null}
@@ -246,18 +257,21 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
           )
         })}
       </div>
-      {isDesktop ? <section aria-label="Dossier de conduite" className="min-w-0 space-y-4 rounded-lg border bg-card p-4">{dossier}</section> : null}
+      {isDesktop ? <section aria-label="Dossier de conduite" className="min-w-0 space-y-4 rounded-lg border bg-card p-4">{dossier}{actions}</section> : null}
     </div>
   ) : null}
   {/* Sur mobile, le dossier s'ouvre par-dessus la liste : plus besoin de faire défiler. */}
   {!isDesktop ? (
     <Sheet open={Boolean(studentId)} onOpenChange={(open) => { if (!open) setStudentId("") }}>
-      <SheetContent side="bottom" className="max-h-[90dvh] space-y-4 overflow-y-auto rounded-t-lg">
-        <SheetHeader className="text-left">
-          <SheetTitle>Dossier de conduite</SheetTitle>
-          <SheetDescription>Avis des professeurs et note finale.</SheetDescription>
-        </SheetHeader>
-        {dossier}
+      <SheetContent side="bottom" className="flex max-h-[92dvh] flex-col gap-0 rounded-t-2xl p-0">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <SheetHeader className="text-left">
+            <SheetTitle>Dossier de conduite</SheetTitle>
+            <SheetDescription>Avis des professeurs et note finale.</SheetDescription>
+          </SheetHeader>
+          {dossier}
+        </div>
+        {actions ? <div className="border-t bg-background p-4">{actions}</div> : null}
       </SheetContent>
     </Sheet>
   ) : null}
