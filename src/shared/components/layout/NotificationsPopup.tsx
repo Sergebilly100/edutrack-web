@@ -25,7 +25,7 @@ export function NotificationsBellButton({ unreadCount, onClick, label, className
       size="icon"
       aria-label={unreadCount > 0 ? `${label} (${unreadCount} non lue${unreadCount > 1 ? "s" : ""})` : label}
       onClick={onClick}
-      className={cn("relative min-h-12 min-w-12", className)}
+      className={cn("relative min-h-10 min-w-10", className)}
     >
       <Bell className="h-4 w-4" aria-hidden="true" />
       {unreadCount > 0 ? (
