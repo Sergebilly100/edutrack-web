@@ -33,6 +33,14 @@ describe("results.model", () => {
     expect(summaries[1]).toMatchObject({ average: 16.5, provisional: true, evaluationCount: 1 })
   })
 
+  it("n'affiche plus « provisoire » quand toutes les matières de la période en cours sont validées", () => {
+    const validated: StudentYearResults = {
+      ...results,
+      periods: results.periods.map((period) => (period.id === "t2" ? { ...period, isValidated: true } : period)),
+    }
+    expect(summarizePeriods(validated)[1]).toMatchObject({ average: 16.5, provisional: false })
+  })
+
   it("donne la raison courte quand la moyenne est indisponible, sans jamais mettre 0", () => {
     const empty: StudentYearResults = { ...results, evaluations: [], averages: [], conduct: [] }
     const [first] = summarizePeriods(empty)

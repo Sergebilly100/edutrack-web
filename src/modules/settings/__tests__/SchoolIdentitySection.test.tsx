@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   setSealRemoveWhite: vi.fn(),
   deleteSchoolSeal: vi.fn(),
   fetchSealImage: vi.fn(),
+  fetchLogoImage: vi.fn(),
   fetchLegacySealImage: vi.fn(),
   deleteLegacySeal: vi.fn(),
   uploadSchoolLogo: vi.fn(),
@@ -48,6 +49,7 @@ beforeEach(() => {
   api.fetchSchoolIdentity.mockResolvedValue(EMPTY)
   api.previewSchoolImage.mockResolvedValue(new Blob(["png"], { type: "image/png" }))
   api.fetchSealImage.mockResolvedValue(new Blob(["png"], { type: "image/png" }))
+  api.fetchLogoImage.mockResolvedValue(new Blob(["png"], { type: "image/png" }))
   api.fetchLegacySealImage.mockResolvedValue(new Blob(["png"], { type: "image/png" }))
   URL.createObjectURL = vi.fn(() => "blob:preview")
   URL.revokeObjectURL = vi.fn()
@@ -137,7 +139,7 @@ describe("Identité visuelle des documents", () => {
   })
 
   it("sans permission : aperçu visible mais aucun bouton d’action ni zone de dépôt", async () => {
-    api.fetchSchoolIdentity.mockResolvedValue({ logo: { url: "https://cdn.test/logo.png", fileName: "logo.png", mime: "image/png", sizeBytes: 1000, width: 100, height: 100, updatedAt: null }, seal: SAVED_SEAL, legacy: { stamp: false, signature: false } })
+    api.fetchSchoolIdentity.mockResolvedValue({ logo: { fileName: "logo.png", mime: "image/png", sizeBytes: 1000, width: 100, height: 100, updatedAt: null }, seal: SAVED_SEAL, legacy: { stamp: false, signature: false } })
     renderSection(false)
     const seal = await sealRegion()
     const logo = await logoRegion()
@@ -174,7 +176,7 @@ describe("Identité visuelle des documents", () => {
 
 describe("Logo", () => {
   it("même parcours aperçu puis confirmation, sans option fond blanc", async () => {
-    api.uploadSchoolLogo.mockResolvedValue({ ...EMPTY, logo: { url: "https://cdn.test/l.png", fileName: "logo.png", mime: "image/png", sizeBytes: 1000, width: 400, height: 400, updatedAt: "2026-11-07T10:00:00.000Z" } })
+    api.uploadSchoolLogo.mockResolvedValue({ ...EMPTY, logo: { fileName: "logo.png", mime: "image/png", sizeBytes: 1000, width: 400, height: 400, updatedAt: "2026-11-07T10:00:00.000Z" } })
     const { container } = renderSection()
     const region = await logoRegion()
     pickFile(container, region, new File(["x"], "logo.png", { type: "image/png" }))
@@ -206,7 +208,7 @@ describe("Logo", () => {
   })
 
   it("logo enregistré : Remplacer et Supprimer visibles", async () => {
-    api.fetchSchoolIdentity.mockResolvedValue({ ...EMPTY, logo: { url: "https://cdn.test/l.png", fileName: "logo-flamboyants.png", mime: "image/png", sizeBytes: 128 * 1024, width: 400, height: 400, updatedAt: "2026-11-04T10:00:00.000Z" } })
+    api.fetchSchoolIdentity.mockResolvedValue({ ...EMPTY, logo: { fileName: "logo-flamboyants.png", mime: "image/png", sizeBytes: 128 * 1024, width: 400, height: 400, updatedAt: "2026-11-04T10:00:00.000Z" } })
     renderSection()
     const region = await logoRegion()
     expect(await within(region).findByText("logo-flamboyants.png")).toBeInTheDocument()

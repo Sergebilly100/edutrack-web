@@ -76,6 +76,13 @@ function DecisionControls({
     ) : <span className="text-sm text-muted-foreground">À valider</span>
   }
 
+  // Aucune décision sans moyenne générale annuelle : c'est elle qui fonde le passage.
+  if (decision.annualAverage === null || decision.annualAverage === undefined) {
+    return decision.finalDecision
+      ? <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">{decisionLabels[decision.finalDecision]}</Badge>
+      : <span className="text-sm text-amber-800">Moyenne annuelle indisponible</span>
+  }
+
   const studentName = formatPersonName({ lastName: decision.studentLastName, firstName: decision.studentFirstName })
   // Retour Serge (14/11) : le niveau suivant suit la décision (exclusion : aucun ; redoublement :
   // niveau actuel ; admission : niveau déjà choisi, sinon à choisir), comme la décision automatique.
@@ -260,7 +267,7 @@ export default function ClassDecisionsPage() {
   // Retour Serge (14/11) : avancement visible et filtre « à valider » pour finir la campagne.
   const allDecisions = query.data?.decisions ?? []
   const validatedCount = allDecisions.filter((decision) => decision.finalDecision !== null).length
-  const missingAverageCount = allDecisions.filter((decision) => decision.finalDecision === null && (decision.generalAverage === null || decision.generalAverage === undefined)).length
+  const missingAverageCount = allDecisions.filter((decision) => decision.finalDecision === null && (decision.annualAverage === null || decision.annualAverage === undefined)).length
   const visibleDecisions = allDecisions.filter((decision) => statusFilter === "all"
     || (statusFilter === "validated" ? decision.finalDecision !== null : decision.finalDecision === null))
   const progress = allDecisions.length === 0 ? 0 : Math.round((validatedCount / allDecisions.length) * 100)
@@ -293,19 +300,19 @@ export default function ClassDecisionsPage() {
     },
     { accessorKey: "className", header: "Classe" },
     {
-      accessorKey: "generalAverage",
-      header: "Moyenne générale",
-      cell: ({ row }) => row.original.generalAverage === null || row.original.generalAverage === undefined
-        ? <span className="text-sm text-muted-foreground">Non calculée</span>
-        : <span className="font-medium tabular-nums">{formatGeneralAverage(row.original.generalAverage)}</span>,
+      accessorKey: "annualAverage",
+      header: "Moyenne annuelle",
+      cell: ({ row }) => row.original.annualAverage === null || row.original.annualAverage === undefined
+        ? <div><span className="text-sm text-muted-foreground">Non disponible</span>{row.original.annualAverageMissingReason ? <p className="text-xs text-amber-800">{row.original.annualAverageMissingReason}</p> : null}</div>
+        : <span className="font-medium tabular-nums">{formatGeneralAverage(row.original.annualAverage)}</span>,
     },
-    {
-      id: "suggestion",
-      header: "Suggestion",
-      cell: ({ row }) => row.original.suggestedDecision
-        ? <Badge variant="outline">{decisionLabels[row.original.suggestedDecision]}</Badge>
-        : <span className="text-sm text-muted-foreground">Saisie manuelle</span>,
-    },
+    // {
+    //   id: "suggestion",
+    //   header: "Suggestion",
+    //   cell: ({ row }) => row.original.suggestedDecision
+    //     ? <Badge variant="outline">{decisionLabels[row.original.suggestedDecision]}</Badge>
+    //     : <span className="text-sm text-muted-foreground">Saisie manuelle</span>,
+    // },
     {
       id: "status",
       header: "Statut",
@@ -321,9 +328,9 @@ export default function ClassDecisionsPage() {
       cell: ({ row }) => <div><p className="font-medium">{formatPersonName({ lastName: row.original.studentLastName, firstName: row.original.studentFirstName })}</p><p className="text-xs text-muted-foreground">{[row.original.studentMatricule, row.original.className].filter(Boolean).join(" · ")}</p></div>,
     },
     {
-      accessorKey: "generalAverage",
-      header: "Moyenne générale",
-      cell: ({ row }) => <span className="font-medium tabular-nums">{formatGeneralAverage(row.original.generalAverage)}</span>,
+      accessorKey: "annualAverage",
+      header: "Moyenne annuelle",
+      cell: ({ row }) => <span className="font-medium tabular-nums">{formatGeneralAverage(row.original.annualAverage)}</span>,
     },
     {
       id: "proposedDecision",
@@ -332,7 +339,7 @@ export default function ClassDecisionsPage() {
         <div className="space-y-1"><Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">{decisionLabels[row.original.proposedDecision]}</Badge><p className="text-xs text-muted-foreground">{row.original.proposedNextLevelName ?? "Sans niveau suivant"}</p></div>
       ) : row.original.blockingReason === "ALREADY_RE_ENROLLED"
         ? <Badge variant="outline">Déjà réinscrit</Badge>
-        : <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200">Moyenne en attente</Badge>,
+        : <Badge variant="outline" className="bg-amber-50 text-amber-800 border-amber-200">Moyenne annuelle en attente</Badge>,
     },
   ]
 
@@ -429,7 +436,7 @@ export default function ClassDecisionsPage() {
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {allDecisions.length - validatedCount} à valider
-                  {missingAverageCount > 0 ? ` · dont ${missingAverageCount} sans moyenne générale` : ""}
+                  {missingAverageCount > 0 ? ` · dont ${missingAverageCount} sans moyenne annuelle` : ""}
                 </p>
               </div>
               <Progress value={progress} aria-label={`Décisions validées : ${progress} %`} className="h-2" />
@@ -475,7 +482,7 @@ export default function ClassDecisionsPage() {
                   ) : null}
                 </DialogTitle>
                 <DialogDescription>
-                  Les règles seront appliquées aux élèves du niveau sélectionné (basé sur la moyenne générale)
+                  Les règles seront appliquées aux élèves du niveau sélectionné (basé sur la moyenne générale annuelle)
                   {classFilter !== ALL_FILTER ? " et de la classe filtrée" : ""}
                   .
                 </DialogDescription>
@@ -580,7 +587,7 @@ export default function ClassDecisionsPage() {
                         variant="outline"
                         className="bg-amber-50 text-amber-800 border-amber-200"
                       >
-                        {bulkPreview.pendingCount} moyenne(s) en attente
+                        {bulkPreview.pendingCount} moyenne(s) annuelle(s) en attente
                       </Badge>
                     ) : null}
                     {(bulkPreview.lockedCount ?? 0) > 0 ? (
@@ -610,14 +617,14 @@ export default function ClassDecisionsPage() {
                           {[item.studentMatricule, item.className].filter(Boolean).join(" · ")}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                          Moyenne : {formatGeneralAverage(item.generalAverage)}
+                          Moyenne annuelle : {formatGeneralAverage(item.annualAverage)}
                         </p>
                         <p className="text-sm">
                           {item.isEligible && item.proposedDecision
                             ? `${decisionLabels[item.proposedDecision]} · ${item.proposedNextLevelName ?? "Sans niveau suivant"}`
                             : item.blockingReason === "ALREADY_RE_ENROLLED"
                               ? "Déjà réinscrit : décision figée"
-                              : "Moyenne générale en attente"}
+                              : "Moyenne annuelle en attente"}
                         </p>
                       </div>
                     )}
@@ -625,7 +632,7 @@ export default function ClassDecisionsPage() {
                   {!bulkPreview.canApply ? (
                     <p className="text-sm text-amber-800">
                       La validation reste bloquée tant que toutes les moyennes
-                      générales du périmètre ne sont pas finalisées.
+                      annuelles du périmètre ne sont pas disponibles.
                     </p>
                   ) : null}
                 </div>
@@ -690,8 +697,8 @@ export default function ClassDecisionsPage() {
                     {decision.className}, {decision.currentLevelName}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Moyenne générale :{" "}
-                    {formatGeneralAverage(decision.generalAverage)}
+                    Moyenne annuelle :{" "}
+                    {formatGeneralAverage(decision.annualAverage)}
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground">

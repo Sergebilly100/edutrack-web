@@ -48,7 +48,8 @@ export function summarizePeriods(results: StudentYearResults): PeriodSummary[] {
       rank: general?.rank ?? null,
       rankTied: general?.rankTied === true,
       evaluationCount,
-      provisional: average !== null && period.isCurrent,
+      // Provisoire : période en cours dont les matières ne sont pas toutes validées (la date seule ne suffit pas).
+      provisional: average !== null && period.isCurrent && period.isValidated !== true,
       unavailableReason: average !== null ? null : evaluationCount === 0 ? "0 note publiée" : "moyenne non calculée",
     }
   })

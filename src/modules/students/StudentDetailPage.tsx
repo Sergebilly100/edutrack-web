@@ -350,7 +350,10 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                           <div className="flex flex-wrap items-center gap-2"><strong className="text-base">{year.schoolYearLabel}</strong><span className="text-muted-foreground">· {year.className}</span><Badge variant="outline">{year.enrollmentStatus ? enrollmentStatusLabel[year.enrollmentStatus] : "Classe historique"}</Badge>{year.schoolYearStatus === "active" ? <Badge>Année active</Badge> : null}</div>
-                          <p className="mt-1 text-sm text-muted-foreground">Décision : {year.decision}</p>
+                          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                            <span>Moyenne annuelle : <strong className="text-foreground">{typeof year.annualAverage === "number" ? `${year.annualAverage.toFixed(2)}/20` : "non disponible"}</strong></span>
+                            <span>Décision de fin d’année : <Badge variant="outline" className="ml-1 text-sm font-semibold text-foreground">{year.decision}</Badge></span>
+                          </p>
                         </div>
                         <p className="text-sm text-muted-foreground">Année consultée</p>
                       </div>

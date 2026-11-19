@@ -32,7 +32,7 @@ const decision = {
   studentMatricule: "MAT-001",
   className: "6ème A",
   currentLevelName: "6ème",
-  generalAverage: 14.5,
+  annualAverage: 14.5,
   suggestedDecision: null,
   finalDecision: "repeat" as const,
   nextLevelId: null,
@@ -126,7 +126,7 @@ describe("ClassDecisionsPage", () => {
       schoolYear: { id: "year-1", label: "09/2026 - 06/2027", endDate: "2027-06-30", endOfYearReviewStartDate: "2027-05-31" },
       decisions: [
         { ...decision, currentLevelId: "level-6" },
-        { ...decision, studentId: "student-2", studentFirstName: "Koffi", studentLastName: "Yao", finalDecision: null, generalAverage: null, validatedAt: null, currentLevelId: "level-6" },
+        { ...decision, studentId: "student-2", studentFirstName: "Koffi", studentLastName: "Yao", finalDecision: null, annualAverage: null, validatedAt: null, currentLevelId: "level-6" },
       ],
       levels: [{ id: "level-1", name: "5ème", orderIndex: 2 }],
       classes: [{ id: "class-1", name: "6ème A", levelId: "level-1" }],
@@ -134,10 +134,13 @@ describe("ClassDecisionsPage", () => {
     renderPage()
     const progress = await screen.findByRole("region", { name: "Avancement des décisions" })
     expect(progress).toHaveTextContent("1 / 2 décisions validées")
-    expect(progress).toHaveTextContent("1 à valider · dont 1 sans moyenne générale")
+    expect(progress).toHaveTextContent("1 à valider · dont 1 sans moyenne annuelle")
 
     fireEvent.click(screen.getByRole("button", { name: "À valider" }))
     await waitFor(() => expect(screen.queryAllByText("KONÉ Aminata")).toHaveLength(0))
     expect(screen.getAllByText("YAO Koffi").length).toBeGreaterThan(0)
+    // Pas de décision possible sans moyenne annuelle : aucun bouton Valider pour cet élève.
+    expect(screen.getAllByText("Moyenne annuelle indisponible : décision impossible").length).toBeGreaterThan(0)
+    expect(screen.queryByRole("combobox", { name: /Décision finale de YAO Koffi/ })).not.toBeInTheDocument()
   })
 })

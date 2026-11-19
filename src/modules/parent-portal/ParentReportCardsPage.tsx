@@ -26,6 +26,8 @@ import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/
 import { ParentStudentSelector } from "./ParentStudentSelector"
 import { formatAverageFr } from "./parent.utils"
 
+const YEAR_END_DECISION_LABELS = { promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" } as const
+
 export default function ParentReportCardsPage() {
   const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -178,6 +180,8 @@ export default function ParentReportCardsPage() {
                   <CardHeader className="pb-2">
                     <CardDescription>{card.periodLabel} · {card.schoolYearLabel}</CardDescription>
                     <CardTitle className="text-2xl font-bold">{formatAverageFr(card.generalAverage)}/20</CardTitle>
+                    {typeof card.annualAverage === "number" ? <p className="text-sm font-medium">Moyenne annuelle : {formatAverageFr(card.annualAverage)}/20</p> : null}
+                    {card.yearEndDecision ? <p className="text-sm font-semibold">Décision de fin d’année : <Badge variant={card.yearEndDecision === "promoted" ? "success" : "outline"} className="ml-1 text-sm">{YEAR_END_DECISION_LABELS[card.yearEndDecision]}</Badge></p> : null}
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <Badge variant="outline" aria-label={`Rang : ${formatStudentRank(card.rank, card.rankTied) ?? "non renseigné"} sur ${card.classHeadcount}`}>Rang {formatStudentRankWithHeadcount(card.rank, card.classHeadcount, card.rankTied) ?? "-"}</Badge>

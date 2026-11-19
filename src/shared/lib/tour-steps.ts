@@ -1485,7 +1485,7 @@ export const endOfYearTourSteps: AideStep[] = [
   {
     target: "[data-tour='end-year-table']",
     title: "Décider élève par élève",
-    content: "Chaque ligne affiche la moyenne générale et une suggestion. Choisissez « Admis(e) », « Redouble » ou « Exclu(e) », le niveau suivant, puis cliquez sur « Valider ». « Mettre à jour » corrige une décision déjà validée. Une moyenne en attente signale qu'il manque des notes.",
+    content: "Chaque ligne affiche la moyenne annuelle (moyenne des périodes) et une suggestion. Choisissez « Admis(e) », « Redouble » ou « Exclu(e) », le niveau suivant, puis cliquez sur « Valider ». « Mettre à jour » corrige une décision déjà validée. Une moyenne annuelle en attente signale qu'il manque des notes : la décision est alors impossible.",
     placement: "top",
   },
 ]

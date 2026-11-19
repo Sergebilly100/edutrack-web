@@ -78,6 +78,6 @@ export const validationsAide: AidePage = {
   bonASavoir: [
     "Les heures en attente ne sont pas comptées dans les salaires : traitez-les avant de calculer le mois.",
     "Un cours sanctionné n'est pas comptabilisé : le professeur doit se justifier à l'administration.",
-    "Le chiffre entre parenthèses dans chaque onglet donne le nombre de cas à traiter.",
+    "(cours ≤ X min) indique la durée maximale possible pour un cours court. Cela vous aide à prendre la bonne décision.",
   ],
 }

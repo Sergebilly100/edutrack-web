@@ -110,6 +110,8 @@ export type StudentAcademicSummary = {
     className: string
     enrollmentStatus: EnrollmentStatus | null
     decision: string
+    /** Moyenne générale annuelle, null tant qu'elle n'est pas disponible. */
+    annualAverage?: number | null
     financialStatus: "settled" | "remaining_due" | "not_configured" | "unavailable"
     remainingDue: number | null
     totalDue: number | null

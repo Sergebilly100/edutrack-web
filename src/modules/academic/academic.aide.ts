@@ -326,7 +326,7 @@ export const reportCardsAide: AidePage = {
   prerequis: [
     "La période doit être en revue : sinon la génération est indisponible.",
     "Chaque matière doit être clôturée et validée, et chaque élève doit avoir une moyenne générale.",
-    "La note de conduite finale de chaque élève doit être arrêtée dans le menu « Conduite ».",
+    "La conduite finale de chaque élève est arrêtée (menu « Conduite »). Dernière période : les décisions de fin d'année de la classe aussi.",
   ],
   taches: [
     {
@@ -455,7 +455,7 @@ export const endOfYearAide: AidePage = {
     "Cette page valide la décision de chaque élève à la fin de l'année : admis, redoublant ou exclu, avec son niveau suivant. Ces décisions servent ensuite à la réinscription.",
   prerequis: [
     "Le menu n'apparaît qu'à la date d'ouverture réglée dans Structure scolaire.",
-    "Les moyennes générales des élèves doivent être calculées pour obtenir une suggestion.",
+    "La moyenne générale annuelle (moyenne des périodes) doit être disponible : sans elle, aucune décision n'est possible pour l'élève.",
   ],
   taches: [
     {
@@ -463,7 +463,7 @@ export const endOfYearAide: AidePage = {
       titre: "Comment valider la décision d'un élève ?",
       etapes: [
         "Filtrez par niveau et par classe.",
-        "Lisez la moyenne générale et la suggestion.",
+        "Lisez la moyenne annuelle et la suggestion.",
         "Choisissez « Admis(e) », « Redouble » ou « Exclu(e) ».",
         "Choisissez le niveau suivant, puis cliquez sur « Valider ».",
       ],

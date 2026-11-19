@@ -473,7 +473,7 @@ export type SchoolImageMeta = {
 }
 
 export type SchoolIdentity = {
-  logo: (SchoolImageMeta & { url: string }) | null
+  logo: SchoolImageMeta | null
   seal: (SchoolImageMeta & { removeWhite: boolean }) | null
   /** Anciennes images séparées (toujours lisibles, supprimables). */
   legacy: { stamp: boolean; signature: boolean }
@@ -544,6 +544,12 @@ export const fetchSealImage = async (variant: "processed" | "original" = "proces
     params: { variant },
     responseType: "blob",
   })
+  return response.data
+}
+
+/** Lecture authentifiée du logo (stockage privé) : le navigateur reçoit un Blob. */
+export const fetchLogoImage = async (): Promise<Blob> => {
+  const response = await apiClient.get<Blob>(`${IDENTITY_BASE}/logo/image`, { responseType: "blob" })
   return response.data
 }
 

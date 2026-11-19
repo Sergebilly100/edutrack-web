@@ -249,6 +249,10 @@ export type ParentReportCardSummary = {
   schoolYearId: string
   schoolYearLabel: string
   generalAverage: number
+  /** Moyenne générale annuelle (bulletin de dernière période uniquement, sinon null). */
+  annualAverage?: number | null
+  /** Décision de fin d'année (bulletin de dernière période uniquement, sinon null). */
+  yearEndDecision?: "promoted" | "repeat" | "expelled" | null
   rank: number
   /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
   rankTied?: boolean
@@ -387,6 +391,10 @@ export type ParentLatestReportCard = {
   periodLabel: string
   schoolYearLabel: string
   generalAverage: number
+  /** Moyenne générale annuelle (bulletin de dernière période uniquement, sinon null). */
+  annualAverage?: number | null
+  /** Décision de fin d'année (bulletin de dernière période uniquement, sinon null). */
+  yearEndDecision?: "promoted" | "repeat" | "expelled" | null
   rank: number
   /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
   rankTied?: boolean

@@ -699,6 +699,10 @@ export type ReportCardSummary = {
   studentName: string
   studentMatricule: string | null
   generalAverage: number
+  /** Moyenne annuelle figée (bulletins de dernière période uniquement). */
+  annualAverage?: number | null
+  /** Décision de fin d'année (dernière période uniquement). */
+  yearEndDecision?: "promoted" | "repeat" | "expelled" | null
   rank: number
   /** Rang partagé avec un autre élève de la classe (« ex æquo »). */
   rankTied?: boolean

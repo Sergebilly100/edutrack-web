@@ -264,7 +264,8 @@ export default function ParentDashboardPage() {
                   Bulletin du {overviewQuery.data.latestPublishedReportCard.periodLabel} disponible
                 </span>
                 <span className="block truncate text-xs text-blue-800/80 dark:text-blue-200/80" aria-label={`Moyenne ${formatAverageFr(overviewQuery.data.latestPublishedReportCard.generalAverage)} sur 20, rang ${formatStudentRank(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "non renseigné"} sur ${overviewQuery.data.latestPublishedReportCard.classHeadcount}`}>
-                  Moyenne {formatAverageFr(overviewQuery.data.latestPublishedReportCard.generalAverage)}/20 · rang{" "}
+                  Moyenne {formatAverageFr(overviewQuery.data.latestPublishedReportCard.generalAverage)}/20
+                  {typeof overviewQuery.data.latestPublishedReportCard.annualAverage === "number" ? ` · annuelle ${formatAverageFr(overviewQuery.data.latestPublishedReportCard.annualAverage)}/20` : ""}{overviewQuery.data.latestPublishedReportCard.yearEndDecision ? ` · ${{ promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" }[overviewQuery.data.latestPublishedReportCard.yearEndDecision]}` : ""} · rang{" "}
                   {formatStudentRankWithHeadcount(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.classHeadcount, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "-"}
                 </span>
               </span>

@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
-import { GradeChip, SectionCard, Sparkline, TabSkeleton, ToneBadge } from "@/modules/students/profile/components/profile-shared"
+import { GradeChip, SectionCard, Sparkline, TabSkeleton, ToneBadge, YEAR_END_DECISION_TONE } from "@/modules/students/profile/components/profile-shared"
 import { formatAverage, formatScore, formatShortDate } from "@/modules/students/profile/profile.helpers"
 import {
   buildSubjectRows, filterEvaluations, listSubjects, shortPeriodLabel, summarizePeriods, visiblePeriods,
@@ -86,6 +86,20 @@ export function ResultsTab({ studentId, schoolYearId, schoolYearLabel, headcount
               </div>
             )
           })}
+          <div>
+            <dt className="text-sm text-muted-foreground">Moyenne annuelle</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{typeof results.annualAverage === "number" ? formatAverage(results.annualAverage) : "—"}</dd>
+            {typeof results.annualAverage === "number" ? null : <p className="text-xs text-muted-foreground">après la dernière période</p>}
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Décision de fin d’année</dt>
+            <dd className="mt-1">
+              {results.decision && results.decisionLabel
+                ? <ToneBadge tone={YEAR_END_DECISION_TONE[results.decision]} className="px-3 py-1 text-base">{results.decisionLabel}</ToneBadge>
+                : <span className="text-2xl font-semibold">—</span>}
+            </dd>
+            {results.decision ? null : <p className="text-xs text-muted-foreground">pas encore prise</p>}
+          </div>
           <div>
             <dt className="text-sm text-muted-foreground">Conduite</dt>
             <dd className="text-2xl font-semibold tabular-nums">{latestConduct ? formatScore(conductByPeriod.get(latestConduct.period.id) ?? 0) : "—"}</dd>

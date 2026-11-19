@@ -189,7 +189,12 @@ export type HistoricalStudentProfile = StudentDetail & {
 export type StudentYearResults = {
   studentId: string
   schoolYearId: string
-  periods: Array<{ id: string; label: string; startDate: string; endDate: string; isCurrent: boolean; isFuture: boolean }>
+  /** Moyenne générale annuelle (moyenne des périodes), null tant qu'elle n'est pas disponible. */
+  annualAverage?: number | null
+  /** Décision de fin d'année prise pour l'élève (null tant qu'elle n'est pas validée). */
+  decision?: "promoted" | "repeat" | "expelled" | null
+  decisionLabel?: string | null
+  periods: Array<{ id: string; label: string; startDate: string; endDate: string; isCurrent: boolean; isFuture: boolean; isValidated?: boolean }>
   evaluations: Array<{
     id: string; gradingPeriodId: string; periodLabel: string; subjectName: string | null; label: string;
     evaluationDate: string | null; teacherName: string | null; score: number; maxScore: number; coefficient: number;

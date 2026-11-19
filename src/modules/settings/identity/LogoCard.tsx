@@ -11,7 +11,8 @@ import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useToast } from "@/components/ui/use-toast"
 
-import { deleteSchoolLogo, importSchoolLogoFromUrl, uploadSchoolLogo, type SchoolIdentity } from "../settings.api"
+import { deleteSchoolLogo, fetchLogoImage, importSchoolLogoFromUrl, uploadSchoolLogo, type SchoolIdentity } from "../settings.api"
+import { AuthImage } from "./AuthImage"
 import { ConfirmDeleteButton } from "./ConfirmDeleteButton"
 import { ImageDropzone } from "./ImageDropzone"
 import { extractApiErrorMessage, formatDimensions, formatFileSize, formatImportDate, imageTypeLabel } from "./school-image.utils"
@@ -152,7 +153,7 @@ export function LogoCard({ identity, canManage, onIdentityChange }: LogoCardProp
         ) : logo && !replacing ? (
           <div className="flex flex-wrap items-start gap-4">
             <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border border-border bg-checkerboard">
-              <img src={logo.url} alt="Logo de l'établissement" className="h-full w-full object-contain" />
+              <AuthImage queryKey={["settings", "logo-image", logo.updatedAt]} fetchBlob={fetchLogoImage} alt="Logo de l'établissement" className="h-full w-full object-contain" />
             </div>
             <div className="min-w-0 flex-1 space-y-3">
               <div>

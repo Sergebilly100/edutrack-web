@@ -197,6 +197,7 @@ export default function ReportCardsPage() {
   const allStudentsAveraged = readinessForClass !== undefined && readinessForClass.studentsWithGeneralAverage >= readinessForClass.headcount && readinessForClass.headcount > 0
   const allStudentsHaveConduct = readinessForClass !== undefined && readinessForClass.studentsWithFinalConduct >= readinessForClass.headcount && readinessForClass.headcount > 0
   const hasGeneratedCards = cardsQuery.data?.some(card => card.status === "generated") === true
+  const hasAnnualAverage = cardsQuery.data?.some(card => typeof card.annualAverage === "number") === true
   const classClosed = selectedPeriod?.closedClassIds?.includes(classId) === true
   // Une classe dont une réclamation a rouvert les bulletins peut les régénérer même si la période reste finalisée.
   const generationAvailable = Boolean(selectedPeriod?.bulletinGenerationAvailable) || isClassUnderCorrection(selectedPeriod, classId)
@@ -461,6 +462,8 @@ export default function ReportCardsPage() {
                       <TableHead>Rang</TableHead>
                       <TableHead>Élève</TableHead>
                       <TableHead>Moyenne</TableHead>
+                      {hasAnnualAverage ? <TableHead>Moyenne annuelle</TableHead> : null}
+                      {hasAnnualAverage ? <TableHead>Décision</TableHead> : null}
                       <TableHead>Statut</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
@@ -473,6 +476,8 @@ export default function ReportCardsPage() {
                         </TableCell>
                         <TableCell className="font-medium"><p>{card.studentName}</p>{card.studentMatricule ? <p className="text-xs font-normal text-muted-foreground">{card.studentMatricule}</p> : null}</TableCell>
                         <TableCell>{card.generalAverage.toFixed(2)}/20</TableCell>
+                        {hasAnnualAverage ? <TableCell className="font-medium">{typeof card.annualAverage === "number" ? `${card.annualAverage.toFixed(2)}/20` : "-"}</TableCell> : null}
+                        {hasAnnualAverage ? <TableCell>{card.yearEndDecision ? <Badge variant="outline" className="font-semibold">{{ promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" }[card.yearEndDecision]}</Badge> : "-"}</TableCell> : null}
                         <TableCell>
                           {card.status === "published" ? (
                             <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
@@ -539,7 +544,7 @@ function PublishOneButton({ cardId, onDone }: { cardId: string; onDone: () => Pr
       await onDone()
       toast({ title: "Bulletin publié" })
     },
-    onError: () => toast({ title: "Publication impossible", variant: "destructive" }),
+    onError: (error) => toast({ title: "Publication impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive", duration: 6000 }),
   })
 
   return (

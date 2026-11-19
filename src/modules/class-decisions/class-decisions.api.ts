@@ -22,7 +22,10 @@ export type ClassDecision = {
   className: string
   currentLevelId: string
   currentLevelName: string
-  generalAverage: number | null
+  /** Moyenne générale ANNUELLE (moyenne des périodes) : base de la décision de passage. */
+  annualAverage: number | null
+  /** Motif quand la moyenne annuelle n'est pas encore disponible. */
+  annualAverageMissingReason?: string | null
   suggestedDecision: ClassDecisionValue | null
   finalDecision: ClassDecisionValue | null
   nextLevelId: string | null
@@ -49,7 +52,7 @@ export type BulkClassDecisionPreviewItem = ClassDecision & {
   proposedNextLevelName: string | null
   isEligible: boolean
   /** ALREADY_RE_ENROLLED : élève déjà inscrit l'année suivante, décision figée. */
-  blockingReason: "GENERAL_AVERAGE_PENDING" | "ALREADY_RE_ENROLLED" | null
+  blockingReason: "ANNUAL_AVERAGE_PENDING" | "ALREADY_RE_ENROLLED" | null
 }
 
 export type BulkClassDecisionsPreview = {

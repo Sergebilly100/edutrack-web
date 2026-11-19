@@ -15,6 +15,8 @@ const TONE_CLASSES: Record<Tone, string> = {
   neutral: "bg-muted text-foreground",
 }
 
+export const YEAR_END_DECISION_TONE: Record<"promoted" | "repeat" | "expelled", Tone> = { promoted: "success", repeat: "warning", expelled: "danger" }
+
 export function ToneBadge({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
   return (
     <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", TONE_CLASSES[tone], className)}>
