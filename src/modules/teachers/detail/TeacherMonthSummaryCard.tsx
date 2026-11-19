@@ -72,7 +72,7 @@ export function TeacherMonthSummaryCard({ teacherId, canViewAttendance, canViewS
 
   return (
     <Card className="h-full" data-tour="teacher-detail-salary" aria-busy={attendanceQuery.isLoading}>
-      <CardHeader className="space-y-1">
+      <CardHeader className="space-y-1 border-none">
         <CardTitle className="text-lg">Synthèse du mois en cours</CardTitle>
         <p className="text-sm text-muted-foreground">
           {formatMonthLabel(month)}

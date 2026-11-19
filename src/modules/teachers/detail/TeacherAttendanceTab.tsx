@@ -158,8 +158,9 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
       <Card data-tour="teacher-detail-presence-table">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
           <CardTitle className="text-lg">Détail des présences</CardTitle>
+
           {sortedRows.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
               <Select
                 value={activeDate}
                 onValueChange={(value) => {
@@ -178,10 +179,6 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          ) : null}
-          {sortedRows.length > 0 ? (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
               <Button
                 type="button"
                 size="sm"
