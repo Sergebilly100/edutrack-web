@@ -48,6 +48,8 @@ export type SchoolConfigData = {
     activeSchoolYear: string | null
     canEditSmsTemplate: boolean
     allowTeacherQrSkip: boolean
+    /** Minutes de retard tolérées au pointage enseignant (statut « en retard », heures courtes). */
+    teacherLateToleranceMinutes: number
     evaluationGraceDays: number
     evaluationLateDays: number
   }
@@ -182,6 +184,10 @@ const parseConfigEnvelope = (value: unknown): SchoolConfigData => {
       allowTeacherQrSkip: Boolean(
         schoolRaw.allowTeacherQrSkip ?? schoolRaw.allow_teacher_qr_skip
       ),
+      teacherLateToleranceMinutes: asNumber(
+        schoolRaw.teacherLateToleranceMinutes ?? schoolRaw.teacher_late_tolerance_minutes,
+        15
+      ),
       evaluationGraceDays: asNumber(schoolRaw.evaluationGraceDays ?? schoolRaw.evaluation_grace_days, 7),
       evaluationLateDays: asNumber(schoolRaw.evaluationLateDays ?? schoolRaw.evaluation_late_days, 14),
     },
@@ -211,6 +217,7 @@ const parseSchoolInfo = (value: unknown): SchoolConfigData["school"] => {
     activeSchoolYear: asNullableString(payload.activeSchoolYear ?? payload.active_school_year),
     canEditSmsTemplate: false,
     allowTeacherQrSkip: false,
+    teacherLateToleranceMinutes: asNumber(payload.teacherLateToleranceMinutes ?? payload.teacher_late_tolerance_minutes, 15),
     evaluationGraceDays: asNumber(payload.evaluationGraceDays ?? payload.evaluation_grace_days, 7),
     evaluationLateDays: asNumber(payload.evaluationLateDays ?? payload.evaluation_late_days, 14),
   }
@@ -235,7 +242,6 @@ export type SchoolSmsFeatureSettings = {
   use_real_hours: boolean
   geo_check_enabled: boolean
   checkout_tolerance_minutes: number
-  late_arrival_tolerance_minutes: number
 }
 
 export const fetchSchoolConfig = async (): Promise<SchoolConfigData> => {
@@ -339,17 +345,12 @@ export const updateParentAlertSettings = async (input: {
   return response.data
 }
 
-export type RealHoursConfig = {
-  checkoutToleranceMinutes: number
-  lateArrivalToleranceMinutes: number
-}
-
 export const updateRealHoursConfig = async (
-  config: RealHoursConfig
-): Promise<{ success: true } & RealHoursConfig> => {
-  const response = await apiClient.patch<{ success: true } & RealHoursConfig>(
+  checkoutToleranceMinutes: number
+): Promise<{ success: true; checkoutToleranceMinutes: number }> => {
+  const response = await apiClient.patch<{ success: true; checkoutToleranceMinutes: number }>(
     "/school/settings/real-hours-config",
-    config
+    { checkoutToleranceMinutes }
   )
   return response.data
 }
@@ -362,6 +363,7 @@ export const updateSchoolInfo = async (payload: {
   /** Seul le retrait (null) est accepté par l'API : tout nouveau logo passe par l'import. */
   logoUrl?: null
   allowTeacherQrSkip?: boolean
+  teacherLateToleranceMinutes?: number
   evaluationGraceDays?: number
   evaluationLateDays?: number
 }): Promise<void> => {
@@ -373,6 +375,9 @@ export const updateSchoolInfo = async (payload: {
     ...(payload.logoUrl !== undefined ? { logoUrl: payload.logoUrl } : {}),
     ...(payload.allowTeacherQrSkip !== undefined
       ? { allowTeacherQrSkip: payload.allowTeacherQrSkip }
+      : {}),
+    ...(payload.teacherLateToleranceMinutes !== undefined
+      ? { teacherLateToleranceMinutes: payload.teacherLateToleranceMinutes }
       : {}),
     ...(payload.evaluationGraceDays !== undefined ? { evaluationGraceDays: payload.evaluationGraceDays } : {}),
     ...(payload.evaluationLateDays !== undefined ? { evaluationLateDays: payload.evaluationLateDays } : {}),

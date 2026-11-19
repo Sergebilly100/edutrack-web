@@ -37,7 +37,7 @@ export const RULES: RuleDefinition[] = [
   },
   {
     subjectType: "teacher", signalType: "lateness", label: "Retards professeur",
-    description: "Définissez quand un pointage est en retard, puis à partir de combien de retards suivre le professeur.",
+    description: "À partir de combien de pointages en retard suivre le professeur. Le seuil de retard se règle dans Paramètres de l'école, section Pointage.",
     thresholdLabel: "Nombre de retards",
     defaults: { thresholdValue: null, periodDays: 30, isActive: false },
   },
@@ -47,17 +47,15 @@ export type RuleDraft = {
   thresholdValue: string
   periodDays: string
   isActive: boolean
-  lateMinutes: string
 }
 
 export const draftFrom = (definition: RuleDefinition, existing?: RiskAlertRule): RuleDraft => ({
   thresholdValue: String(existing?.thresholdValue ?? definition.defaults.thresholdValue ?? ""),
   periodDays: String(existing?.periodDays ?? definition.defaults.periodDays),
   isActive: existing?.isActive ?? definition.defaults.isActive,
-  lateMinutes: String(existing?.lateMinutes ?? 15),
 })
 
-export const draftFields = ["thresholdValue", "periodDays", "isActive", "lateMinutes"] as const
+export const draftFields = ["thresholdValue", "periodDays", "isActive"] as const
 
 export const draftsEqual = (left: RuleDraft, right: RuleDraft) =>
   draftFields.every((name) => left[name] === right[name])
@@ -68,7 +66,6 @@ export const ruleInputFrom = (definition: RuleDefinition, values: RuleDraft): Sa
   thresholdValue: Number(values.thresholdValue),
   periodDays: definition.signalType === "absences" ? Number(values.periodDays) : definition.defaults.periodDays,
   isActive: values.isActive,
-  ...(definition.signalType === "lateness" ? { lateMinutes: Number(values.lateMinutes) } : {}),
 })
 
 export const createRuleDraftSchema = (definition: RuleDefinition) =>
@@ -76,7 +73,6 @@ export const createRuleDraftSchema = (definition: RuleDefinition) =>
     thresholdValue: z.string(),
     periodDays: z.string(),
     isActive: z.boolean(),
-    lateMinutes: z.string(),
   }).superRefine((draft, context) => {
     const isLateness = definition.signalType === "lateness"
     const threshold = Number(draft.thresholdValue)
@@ -105,13 +101,6 @@ export const createRuleDraftSchema = (definition: RuleDefinition) =>
         context.addIssue({
           code: z.ZodIssueCode.custom, path: ["periodDays"],
           message: "La période des retards est fixée à 30 jours.",
-        })
-      }
-      const minutes = Number(draft.lateMinutes)
-      if (draft.lateMinutes.trim() === "" || !Number.isInteger(minutes) || minutes < 0) {
-        context.addIssue({
-          code: z.ZodIssueCode.custom, path: ["lateMinutes"],
-          message: "Saisissez une tolérance entière supérieure ou égale à 0 minute.",
         })
       }
     }

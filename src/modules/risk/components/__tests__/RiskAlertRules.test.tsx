@@ -52,25 +52,25 @@ describe("RiskAlertRules", () => {
     const financial = await editor("Situation financière en retard")
     expect(financial.queryByRole("spinbutton")).not.toBeInTheDocument()
     const lateness = await editor("Retards professeur")
-    expect(lateness.getAllByRole("spinbutton")).toHaveLength(2)
+    // Un seul champ : la tolérance de retard se règle dans les paramètres de l'école.
+    expect(lateness.getAllByRole("spinbutton")).toHaveLength(1)
+    expect(lateness.queryByLabelText("Tolérance en minutes")).not.toBeInTheDocument()
     expect(lateness.getByText("Sur les 30 derniers jours, période fixe.")).toBeInTheDocument()
     expect(screen.queryByText(/cache financier/)).not.toBeInTheDocument()
   })
 
-  it("requiert un seuil explicite et enregistre les minutes sur 30 jours", async () => {
+  it("requiert un seuil explicite et enregistre la règle sur 30 jours", async () => {
     renderRules()
     const scope = await editor("Retards professeur")
     expect(scope.getByLabelText("Nombre de retards")).toHaveValue(null)
-    expect(scope.getByLabelText("Tolérance en minutes")).toHaveValue(15)
     expect(scope.getByRole("status")).toHaveTextContent("À configurer")
     expect(save(scope)).toBeDisabled()
     fireEvent.change(scope.getByLabelText("Nombre de retards"), { target: { value: "4" } })
-    fireEvent.change(scope.getByLabelText("Tolérance en minutes"), { target: { value: "5" } })
     fireEvent.click(scope.getByRole("checkbox"))
     await waitFor(() => expect(save(scope)).toBeEnabled())
     fireEvent.click(save(scope))
     await waitFor(() => expect(saveRuleMock).toHaveBeenCalledWith({
-      subjectType: "teacher", signalType: "lateness", thresholdValue: 4, periodDays: 30, lateMinutes: 5, isActive: true,
+      subjectType: "teacher", signalType: "lateness", thresholdValue: 4, periodDays: 30, isActive: true,
     }))
     await waitFor(() => expect(scope.getByRole("status")).toHaveTextContent("Enregistré"))
     expect(save(scope)).toBeDisabled()
@@ -91,7 +91,7 @@ describe("RiskAlertRules", () => {
   it("explique le seuil manquant même lorsque le signal des retards est désactivé", async () => {
     renderRules()
     const scope = await editor("Retards professeur")
-    fireEvent.change(scope.getByLabelText("Tolérance en minutes"), { target: { value: "0" } })
+    fireEvent.change(scope.getByLabelText("Nombre de retards"), { target: { value: "0" } })
     expect(await scope.findByRole("alert")).toHaveTextContent("Saisissez un nombre entier de retards entre 1 et 999.")
     expect(scope.getByLabelText("Nombre de retards")).toHaveAttribute("aria-invalid", "true")
     expect(scope.getByRole("checkbox")).not.toBeChecked()
@@ -99,7 +99,8 @@ describe("RiskAlertRules", () => {
     fireEvent.change(scope.getByLabelText("Nombre de retards"), { target: { value: "2" } })
     await waitFor(() => expect(save(scope)).toBeEnabled())
     fireEvent.click(save(scope))
-    await waitFor(() => expect(saveRuleMock).toHaveBeenCalledWith(expect.objectContaining({ lateMinutes: 0, isActive: false })))
+    await waitFor(() => expect(saveRuleMock).toHaveBeenCalledWith(expect.objectContaining({ thresholdValue: 2, isActive: false })))
+    expect(saveRuleMock.mock.calls.at(-1)?.[0]).not.toHaveProperty("lateMinutes")
   })
 
   it("annule uniquement les modifications de la règle concernée", async () => {

@@ -658,6 +658,12 @@ export const settingsTourSteps: AideStep[] = [
     placement: "bottom",
   },
   {
+    target: "[data-tour='settings-teacher-late-tolerance']",
+    title: "Retard des enseignants",
+    content: "Nombre de minutes de retard tolérées au pointage. Au-delà, l'enseignant est marqué « en retard » et le retard compte dans le suivi des professeurs. Avec les heures réelles, le cours passe aussi en heures courtes à valider.",
+    placement: "bottom",
+  },
+  {
     target: "[data-tour='settings-real-hours']",
     title: "Heures réelles - tolérance check-out",
     content: "Cette section contrôle la tolérance avant qu'une présence courte parte en validation. Par exemple, une tolérance de 5 minutes signifie qu'un cours terminé 5 minutes avant l'heure prévue est accepté sans validation manuelle. Si la fonctionnalité est désactivée, IvoirEdu doit l'activer pour vous.",
@@ -813,7 +819,7 @@ export const settingsTourSteps: AideStep[] = [
   {
     target: "[data-tour='settings-risk-teacher']",
     title: "Les signaux sur les professeurs",
-    content: "La « tolérance du pointage » fixe à partir de combien de minutes un pointage compte comme en retard : elle s'applique aux prochains pointages, même si le signal est désactivé. Le nombre de retards sur 30 jours alimente « Professeurs à suivre ». Les signaux sont recalculés au plus tard dans 15 minutes.",
+    content: "Le seuil de retard d'un pointage se règle dans Paramètres de l'école, section Pointage (« Retard des enseignants »). Ici, le nombre de retards sur 30 jours alimente « Professeurs à suivre ». Les signaux sont recalculés au plus tard dans 15 minutes.",
     placement: "top",
   },
   {

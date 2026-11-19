@@ -235,7 +235,7 @@ export default function OnboardingFeesPage() {
 
               {registrationAmount && totalAmount && registration > total ? (
                 <p className="text-sm text-destructive" role="alert">
-                  Le montant à verser à l’inscription ne peut pas dépasser le montant annuel.
+                  Le montant minimum à verser à l’inscription ne peut pas dépasser le montant annuel.
                 </p>
               ) : null}
 

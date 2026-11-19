@@ -18,6 +18,13 @@ describe("mise à jour partielle de l’école", () => {
     expect(apiClient.patch).toHaveBeenCalledWith("/permissions/config/school", expect.objectContaining({ address: "Rue des écoles, Abidjan" }))
   })
 
+  it("transmet seule la tolérance de retard des enseignants", async () => {
+    await updateSchoolInfo({ teacherLateToleranceMinutes: 7 })
+    const [url, payload] = vi.mocked(apiClient.patch).mock.calls[0]
+    expect(url).toBe("/permissions/config/school")
+    expect(JSON.parse(JSON.stringify(payload))).toEqual({ teacherLateToleranceMinutes: 7 })
+  })
+
   it("ne contourne pas un refus de permission avec un deuxième endpoint", async () => {
     const error = { isAxiosError: true, response: { status: 403 } }
     vi.mocked(apiClient.patch).mockRejectedValueOnce(error)
@@ -34,6 +41,8 @@ describe("lectures école et administration séparées", () => {
     expect(apiClient.get).toHaveBeenCalledTimes(1)
     expect(config.school.canEditSmsTemplate).toBe(true)
     expect(config.school.allowTeacherQrSkip).toBe(true)
+    // Sans valeur reçue : tolérance historique de 15 min.
+    expect(config.school.teacherLateToleranceMinutes).toBe(15)
     expect(config.users).toEqual([])
     expect(config.positions).toEqual([])
   })

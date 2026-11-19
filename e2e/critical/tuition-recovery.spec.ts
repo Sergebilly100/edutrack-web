@@ -67,7 +67,7 @@ test("C12 : caisse avec tuition.edit seul, configuration persistée puis même p
   // Audit T12 (C5) : libellé « Montant total de scolarité annuel » ; montant d'inscription désormais demandé.
   await expect(page.getByLabel("Montant total de scolarité annuel", { exact: true })).toHaveValue("")
   await page.getByLabel("Montant total de scolarité annuel", { exact: true }).fill("120000")
-  await page.getByLabel("Montant à verser à l’inscription", { exact: true }).fill("25000")
+  await page.getByLabel("Montant minimum à verser à l’inscription", { exact: true }).fill("25000")
   await page.getByLabel("Date seuil", { exact: true }).fill(new Date().toISOString().slice(0, 10))
   await page.getByLabel("Cumul attendu", { exact: true }).fill("120000")
   const saved = page.waitForResponse((result) => result.url().includes("/tuition-plans/levels/") && result.request().method() === "PUT")

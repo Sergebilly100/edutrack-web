@@ -323,7 +323,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tuition-registration">Montant à verser à l’inscription</Label>
+              <Label htmlFor="tuition-registration">Montant minimum à verser à l’inscription</Label>
               <div className="relative">
                 <Input
                   id="tuition-registration"

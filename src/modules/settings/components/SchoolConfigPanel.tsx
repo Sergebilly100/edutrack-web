@@ -77,7 +77,6 @@ const normalizePhoneInput = (value: string) => value.replace(/\D/g, "").slice(0,
 const smsPriceSchema = z.object({
   smsUnitPriceFcfa: z.number().int().min(1).max(50000),
   checkoutToleranceMinutes: z.number().int().min(0).max(30),
-  lateArrivalToleranceMinutes: z.number().int().min(0).max(30),
 })
 type SmsPriceFormValues = z.infer<typeof smsPriceSchema>
 
@@ -89,7 +88,7 @@ function RealHoursToleranceField({
   help,
 }: {
   control: Control<SmsPriceFormValues>
-  name: "checkoutToleranceMinutes" | "lateArrivalToleranceMinutes"
+  name: "checkoutToleranceMinutes"
   id: string
   label: string
   help: string
@@ -174,7 +173,6 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     defaultValues: {
       smsUnitPriceFcfa: smsFeatureQuery.data?.sms_unit_price_fcfa ?? 0,
       checkoutToleranceMinutes: smsFeatureQuery.data?.checkout_tolerance_minutes ?? 5,
-      lateArrivalToleranceMinutes: smsFeatureQuery.data?.late_arrival_tolerance_minutes ?? 5,
     },
   })
 
@@ -185,23 +183,16 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     smsPriceForm.reset({
       smsUnitPriceFcfa: smsFeatureQuery.data.sms_unit_price_fcfa ?? 0,
       checkoutToleranceMinutes: smsFeatureQuery.data.checkout_tolerance_minutes ?? 5,
-      lateArrivalToleranceMinutes: smsFeatureQuery.data.late_arrival_tolerance_minutes ?? 5,
     }, { keepDirtyValues: true })
   }, [smsFeatureQuery.data, smsPriceForm])
 
-  const realHoursDirty =
-    smsPriceForm.formState.dirtyFields.checkoutToleranceMinutes === true ||
-    smsPriceForm.formState.dirtyFields.lateArrivalToleranceMinutes === true
+  const realHoursDirty = smsPriceForm.formState.dirtyFields.checkoutToleranceMinutes === true
 
   const saveRealHoursConfigMutation = useMutation({
-    mutationFn: (values: SmsPriceFormValues) =>
-      updateRealHoursConfig({
-        checkoutToleranceMinutes: values.checkoutToleranceMinutes,
-        lateArrivalToleranceMinutes: values.lateArrivalToleranceMinutes,
-      }),
+    mutationFn: (values: SmsPriceFormValues) => updateRealHoursConfig(values.checkoutToleranceMinutes),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["settings", "sms-feature"] })
-      toast({ title: "Tolérances heures réelles sauvegardées" })
+      toast({ title: "Tolérance check-out sauvegardée" })
     },
     onError: (error) => {
       toast({
@@ -215,6 +206,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
   const [maxAdminPositions, setMaxAdminPositions] = useState("0")
   const [addressDraft, setAddressDraft] = useState("")
   const [allowTeacherQrSkipDraft, setAllowTeacherQrSkipDraft] = useState(false)
+  const [teacherLateToleranceDraft, setTeacherLateToleranceDraft] = useState("15")
   const [evaluationGraceDraft, setEvaluationGraceDraft] = useState('7')
   const [evaluationLateDraft, setEvaluationLateDraft] = useState('14')
   const [pendingQrSkipState, setPendingQrSkipState] = useState<boolean | null>(null)
@@ -227,6 +219,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     setMaxAdminPositions(String(schoolConfigQuery.data.limits.maxAdminPositions))
     setAddressDraft(schoolConfigQuery.data.school.address ?? "")
     setAllowTeacherQrSkipDraft(Boolean(schoolConfigQuery.data.school.allowTeacherQrSkip))
+    setTeacherLateToleranceDraft(String(schoolConfigQuery.data.school.teacherLateToleranceMinutes))
     setEvaluationGraceDraft(String(schoolConfigQuery.data.school.evaluationGraceDays))
     setEvaluationLateDraft(String(schoolConfigQuery.data.school.evaluationLateDays))
   }, [schoolConfigQuery.data])
@@ -274,6 +267,15 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     onSettled: () => {
       setPendingQrSkipState(null)
     },
+  })
+
+  const saveTeacherLateToleranceMutation = useMutation({
+    mutationFn: () => updateSchoolInfo({ teacherLateToleranceMinutes: Number(teacherLateToleranceDraft) }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY })
+      toast({ title: "Tolérance de retard enregistrée" })
+    },
+    onError: () => toast({ title: "Impossible de sauvegarder la tolérance de retard", variant: "destructive" }),
   })
 
   const saveEvaluationDelaysMutation = useMutation({
@@ -638,6 +640,11 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
 
   const maxPositions = schoolConfigQuery.data?.limits.maxAdminPositions ?? 0
   const positionsUsagePct = maxPositions > 0 ? Math.min(100, Math.round((positions.length / maxPositions) * 100)) : 0
+  const teacherLateToleranceValid =
+    teacherLateToleranceDraft.trim() !== "" &&
+    Number.isInteger(Number(teacherLateToleranceDraft)) &&
+    Number(teacherLateToleranceDraft) >= 0 &&
+    Number(teacherLateToleranceDraft) <= 60
   const evaluationDelaysFilled = evaluationGraceDraft.trim() !== "" && evaluationLateDraft.trim() !== ""
   const evaluationDelaysInvalid = evaluationDelaysFilled && Number(evaluationGraceDraft) >= Number(evaluationLateDraft)
 
@@ -749,6 +756,50 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                 </p>
               </div>
             </div>
+            <div className="rounded-xl border border-border bg-card p-5 shadow-sm" data-tour="settings-teacher-late-tolerance">
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-medium">Retard des enseignants</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Au-delà de ce nombre de minutes après le début du cours, le pointage de l&apos;enseignant est « en retard »
+                    et le retard compte dans le suivi des professeurs (Règles de risque).
+                    Avec les heures réelles, le cours passe aussi en « Heures courtes » à valider.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="teacher-late-tolerance-minutes">Tolérance de retard (minutes)</Label>
+                    <Input
+                      id="teacher-late-tolerance-minutes"
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={60}
+                      className="min-h-12 w-32"
+                      value={teacherLateToleranceDraft}
+                      onChange={(event) => setTeacherLateToleranceDraft(event.target.value)}
+                    />
+                  </div>
+                  <OfflineGuard>
+                    <Button
+                      type="button"
+                      className="min-h-12"
+                      disabled={
+                        saveTeacherLateToleranceMutation.isPending ||
+                        !teacherLateToleranceValid ||
+                        Number(teacherLateToleranceDraft) === school?.teacherLateToleranceMinutes
+                      }
+                      onClick={() => saveTeacherLateToleranceMutation.mutate()}
+                    >
+                      {saveTeacherLateToleranceMutation.isPending ? "Enregistrement…" : "Enregistrer"}
+                    </Button>
+                  </OfflineGuard>
+                </div>
+                <p className={cn("text-xs", teacherLateToleranceValid ? "text-muted-foreground" : "text-destructive")}>
+                  Entier entre 0 et 60. S&apos;applique aux prochains pointages ; les pointages déjà enregistrés gardent leur statut.
+                </p>
+              </div>
+            </div>
         {canManageSchoolSettings ? (
           <section
             data-tour="settings-real-hours"
@@ -762,7 +813,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
               <div>
                 <h2 className="text-sm font-semibold">Heures réelles</h2>
                 <p className="text-xs text-muted-foreground">
-                  Un cours passe en « Heures courtes » (à valider par la direction) quand le temps effectué est inférieur au temps prévu, au-delà de ces tolérances.
+                  Un cours passe en « Heures courtes » (à valider par la direction) quand le prof arrive après la tolérance de retard de l&apos;école (section Pointage ci-dessus) ou termine avant la fin du cours au-delà de la tolérance check-out.
                 </p>
               </div>
               <Badge variant={smsFeatureQuery.data?.use_real_hours ? "default" : "outline"}>
@@ -774,15 +825,8 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
               <Form {...smsPriceForm}>
                 <form
                   onSubmit={smsPriceForm.handleSubmit((values) => saveRealHoursConfigMutation.mutate(values))}
-                  className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
+                  className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end"
                 >
-                  <RealHoursToleranceField
-                    control={smsPriceForm.control}
-                    name="lateArrivalToleranceMinutes"
-                    id="late-arrival-tolerance-minutes"
-                    label="Tolérance de retard (minutes)"
-                    help="Retard à l'arrivée accepté sans incidence. Au-delà, le cours passe en heures courtes."
-                  />
                   <RealHoursToleranceField
                     control={smsPriceForm.control}
                     name="checkoutToleranceMinutes"
@@ -793,7 +837,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                   {saveRealHoursConfigMutation.isSuccess && !smsPriceForm.formState.isDirty ? (
                     <div className="flex items-center gap-2 text-green-600 animate-in fade-in duration-300">
                       <CheckCircle className="h-4 w-4" />
-                      <span className="text-sm font-medium">Tolérances sauvegardées</span>
+                      <span className="text-sm font-medium">Tolérance sauvegardée</span>
                     </div>
                   ) : (
                     <OfflineGuard>
@@ -809,7 +853,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                           ? "Sauvegarde..."
                           : realHoursDirty
                             ? "Sauvegarder"
-                            : "Tolérances à jour"}
+                            : "Tolérance à jour"}
                       </Button>
                     </OfflineGuard>
                   )}
@@ -817,7 +861,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
               </Form>
             ) : (
               <ContextualHelp title="Heures réelles désactivées" tone="warning">
-                Les tolérances de retard et de check-out sont ignorées tant que les heures réelles ne sont pas activées par IvoirEdu. <br />
+                La tolérance check-out est ignorée tant que les heures réelles ne sont pas activées par IvoirEdu. <br />
                 Les heures courtes sont alors considérées comme des présences normales et validées automatiquement.
               </ContextualHelp>
             )}

@@ -258,7 +258,7 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await director.getByRole("link", { name: "Configurer les frais" }).click()
     await expect(director.getByRole("combobox", { name: "Niveau", exact: true })).toContainText(noPlanLevel)
     await director.getByLabel("Montant total de scolarité annuel", { exact: true }).fill("120000")
-    await director.getByLabel("Montant à verser à l’inscription", { exact: true }).fill("25000")
+    await director.getByLabel("Montant minimum à verser à l’inscription", { exact: true }).fill("25000")
     await director.getByLabel("Date seuil", { exact: true }).fill(new Date().toISOString().slice(0, 10))
     await director.getByLabel("Cumul attendu", { exact: true }).fill("120000")
     const savedPlan = director.waitForResponse((response) => response.url().includes("/tuition-plans/levels/") && response.request().method() === "PUT")

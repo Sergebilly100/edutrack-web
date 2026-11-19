@@ -11,7 +11,6 @@ export type RiskAlertRule = {
   thresholdValue: number
   periodDays: number
   isActive: boolean
-  lateMinutes?: number | null
 }
 
 export type SaveRiskAlertRuleInput = {
@@ -20,7 +19,6 @@ export type SaveRiskAlertRuleInput = {
   thresholdValue: number
   periodDays: number
   isActive: boolean
-  lateMinutes?: number | null
 }
 
 export const fetchRiskAlertRules = async (): Promise<RiskAlertRule[]> => {
@@ -34,12 +32,10 @@ export const saveRiskAlertRule = async ({
   thresholdValue,
   periodDays,
   isActive,
-  lateMinutes,
 }: SaveRiskAlertRuleInput): Promise<void> => {
   await apiClient.put(`/risk/rules/${subjectType}/${signalType}`, {
     thresholdValue,
     periodDays,
     isActive,
-    ...(lateMinutes !== undefined ? { lateMinutes } : {}),
   })
 }

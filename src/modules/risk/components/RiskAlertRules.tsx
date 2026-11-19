@@ -75,7 +75,7 @@ function RuleEditor({ definition, existing }: { definition: RuleDefinition; exis
   }, [definition, existing, form, isDirty, saveMutation.isPending])
 
   const numericField = (
-    name: "thresholdValue" | "periodDays" | "lateMinutes",
+    name: "thresholdValue" | "periodDays",
     label: string,
     hint: string,
     showHint = true,
@@ -85,7 +85,7 @@ function RuleEditor({ definition, existing }: { definition: RuleDefinition; exis
         <FormLabel className="text-foreground">{label}</FormLabel>
         <FormControl>
           <Input
-            {...field} type="number" min={name === "lateMinutes" ? 0 : 1}
+            {...field} type="number" min={1}
             max={name === "periodDays" ? 365 : name === "thresholdValue" ? 999 : undefined}
             step={name === "thresholdValue" && !isLateness ? "any" : 1}
             inputMode={name === "thresholdValue" && !isLateness ? "decimal" : "numeric"}
@@ -145,15 +145,8 @@ function RuleEditor({ definition, existing }: { definition: RuleDefinition; exis
           {definition.thresholdLabel ? (
             <div className="min-w-0 space-y-3">
               {isLateness ? (
-                <div className="grid gap-6 sm:grid-cols-2">
-                  <fieldset className="min-w-0 space-y-3">
-                    <legend className="mb-3 text-sm font-semibold">Tolérance du pointage</legend>
-                    {numericField("lateMinutes", "Tolérance en minutes", "Un pointage est en retard lorsque le nombre de minutes de retard dépasse cette tolérance.")}
-                    <p className="max-w-prose text-sm leading-relaxed text-foreground">
-                      S'applique aux prochains pointages, même si le signal est désactivé. Les pointages déjà enregistrés conservent leur statut.
-                    </p>
-                  </fieldset>
-                  <fieldset className="min-w-0 space-y-3">
+                <div className="grid max-w-3xl gap-6">
+                  <fieldset className="min-w-0 space-y-3 sm:max-w-sm">
                     <legend className="mb-3 text-sm font-semibold">Signal sur le tableau de bord</legend>
                     {numericField("thresholdValue", "Nombre de retards", "Nombre requis pour enregistrer cette règle, même si le signal est désactivé.")}
                     <p className="text-sm font-medium">Sur les 30 derniers jours, période fixe.</p>
