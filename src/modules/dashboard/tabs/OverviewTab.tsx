@@ -13,7 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { formatFcfa, formatFcfaBalance, formatRate } from "@/shared/utils/formatting"
-import { formatHours } from "@/modules/dashboard/dashboard.helpers"
+import { formatHours, selectTodayCourses } from "@/modules/dashboard/dashboard.helpers"
+import { useMinuteClock } from "@/modules/dashboard/useMinuteClock"
 import { dashboardStatsQuery, financialSummaryQuery } from "@/modules/dashboard/dashboard.queries"
 import { describeStudentAttendance } from "@/modules/dashboard/student-attendance-copy"
 import type { fetchFinancialSummary } from "@/modules/finance/finance.api"
@@ -400,9 +401,12 @@ function RiskGroup({ title, total, rows }: { title: string; total: number; rows:
 
 function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date: string }) {
   const [showAll, setShowAll] = useState(false)
-  // Du cours le plus récent au plus ancien (comme la liste de l'onglet Présences).
-  const sortedCourses = useMemo(() => [...courses].sort((a, b) => b.startTime.localeCompare(a.startTime)), [courses])
-  const visibleCourses = showAll ? sortedCourses : sortedCourses.slice(0, 6)
+  // Au fil des heures : cours commencés, du plus ancien au plus récent ; « Afficher tout » = journée complète.
+  const now = useMinuteClock()
+  const { visible: visibleCourses, hiddenCount } = useMemo(
+    () => selectTodayCourses(courses, date, now, showAll),
+    [courses, date, now, showAll]
+  )
   const status = (course: DashboardCourseItem) => {
     if (course.status === "present" || course.status === "late" || course.status === "excused") return { label: course.status === "late" ? "Retard" : "Présent", className: "border-green-200 bg-green-50 text-green-700" }
     if (course.status === "absent") return { label: "Absent", className: "border-red-200 bg-red-50 text-red-700" }
@@ -422,7 +426,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
           </CardDescription>
         </div>
         <div>
-          {sortedCourses.length > 6 ? (
+          {showAll || hiddenCount > 0 ? (
             <Button
               type="button"
               variant="ghost"
@@ -431,7 +435,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
               aria-expanded={showAll}
               onClick={() => setShowAll((current) => !current)}
             >
-              {showAll ? "Afficher moins" : "Afficher tout"}
+              {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} à venir)`}
             </Button>
           ) : null}
           <Button asChild type="button" variant="ghost" size="sm" className="min-h-10 text-blue-700">
@@ -477,8 +481,10 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
         ) : (
           <EmptyState
             icon={UsersRound}
-            title="Aucun créneau aujourd’hui"
-            message="Les présences apparaîtront dès qu’un cours est planifié."
+            title={courses.length > 0 ? "Aucun cours n’a encore commencé" : "Aucun créneau aujourd’hui"}
+            message={courses.length > 0
+              ? "Les présences s’afficheront au fil de la journée. « Afficher tout » montre la journée complète."
+              : "Les présences apparaîtront dès qu’un cours est planifié."}
           />
         )}
       </CardContent>

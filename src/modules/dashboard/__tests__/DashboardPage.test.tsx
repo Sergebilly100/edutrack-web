@@ -161,7 +161,9 @@ function setAuth(role: "director" | "staff", permissions: PermissionKey[] = []) 
 const VALIDATIONS_PRIORITY = "Validations en attente"
 
 describe("DashboardPage", () => {
-  it("affiche tous les cours du jour puis revient aux six plus récents", async () => {
+  it("affiche les cours au fil des heures puis toute la journée avec « Afficher tout »", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-05-12T10:30:00"))
     getTodayAttendanceMock.mockResolvedValue({
       date: "2026-05-12",
       courses: Array.from({ length: 7 }, (_, index) => ({
@@ -176,18 +178,18 @@ describe("DashboardPage", () => {
     })
     renderWithQueryClient(<DashboardPage />)
 
-    // Du plus récent au plus ancien : les six derniers cours (Professeur 7 → 2), le plus ancien est replié.
-    expect(await screen.findByRole("button", { name: "Afficher tout" })).toBeInTheDocument()
-    expect(screen.getByText("Professeur 7")).toBeInTheDocument()
-    expect(screen.queryByText("Professeur 1")).not.toBeInTheDocument()
+    // 10h30 : seuls les cours de 7h à 10h ont commencé ; les trois suivants restent masqués.
+    expect(await screen.findByRole("button", { name: /Afficher tout \(3 à venir\)/ })).toBeInTheDocument()
+    expect(screen.getByText("Professeur 4")).toBeInTheDocument()
+    expect(screen.queryByText("Professeur 5")).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole("button", { name: "Afficher tout" }))
-    expect(await screen.findByText("Professeur 1")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: /Afficher tout/ }))
+    expect(await screen.findByText("Professeur 7")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Afficher moins" })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: "Afficher moins" }))
-    expect(screen.queryByText("Professeur 1")).not.toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Afficher tout" })).toBeInTheDocument()
+    expect(screen.queryByText("Professeur 7")).not.toBeInTheDocument()
+    vi.useRealTimers()
   })
 
   it("affiche les horaires exacts sans secondes dans les présences professeurs", async () => {
@@ -496,7 +498,7 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("option", { name: /trimestre 2.*à venir/i })).toHaveAttribute("aria-disabled", "true")
   })
 
-  it("trie les présences professeurs du cours le plus récent au plus ancien", async () => {
+  it("trie les présences professeurs du cours le plus ancien au plus récent", async () => {
     getTodayAttendanceMock.mockResolvedValue({
       date: "2026-05-12",
       courses: [
@@ -509,8 +511,8 @@ describe("DashboardPage", () => {
 
     const rows = await screen.findAllByRole("row")
     const attendanceRows = rows.filter((row) => /Présent|À pointer|Absent/.test(row.textContent ?? ""))
-    // 09:00 (Présent) → 08:00 (À pointer) → 07:00 (Absent) : l'heure prime sur le statut.
-    expect(attendanceRows.map((row) => /Absent|À pointer|Présent/.exec(row.textContent ?? "")?.[0])).toEqual(["Présent", "À pointer", "Absent"])
+    // 07:00 (Absent) → 08:00 (À pointer) → 09:00 (Présent) : chronologique, l'heure prime sur le statut.
+    expect(attendanceRows.map((row) => /Absent|À pointer|Présent/.exec(row.textContent ?? "")?.[0])).toEqual(["Absent", "À pointer", "Présent"])
     expect(screen.queryByRole("button", { name: "Contacter" })).not.toBeInTheDocument()
   })
 

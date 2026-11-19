@@ -8,6 +8,8 @@ export type NotificationPanelItem = {
   title: string
   message: string
   meta: string
+  /** Date et heure de l'alerte, déjà formatées (vide si inconnues). */
+  dateTime?: string
   tone: "warning" | "info" | "success" | "danger"
   targetHref?: string
   actionLabel?: string
@@ -97,7 +99,7 @@ export function NotificationsPanel({
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{notification.title}</p>
                     <p className="mt-1 text-sm leading-5 text-muted-foreground">{notification.message}</p>
-                    <p className="mt-2 text-xs font-medium text-muted-foreground">{notification.meta}</p>
+                    <p className="mt-2 text-xs font-medium text-muted-foreground">{notification.meta}{notification.dateTime ? ` · ${notification.dateTime}` : ""}</p>
                     {notification.targetHref && onNavigate ? (
                       <Button
                         type="button"

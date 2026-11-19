@@ -1,4 +1,5 @@
 import type { NotificationPanelItem } from "@/shared/components/layout/NotificationsPanel"
+import { formatDateTimeFr } from "@/shared/utils/formatting"
 import type { DashboardActionItem } from "./dashboard.api"
 
 export const DASHBOARD_ACTION_ROUTES: Record<string, { href: string; label: string }> = {
@@ -60,12 +61,20 @@ const ACTION_TITLES: Record<string, string> = {
   config_document_identity: "Identité visuelle des documents",
 }
 
+/** Horodatage Postgres (« 2026-11-19 10:23:45.123456+00 ») → texte « 19 nov. 2026 à 10:23 » (Abidjan) ; vide si illisible. */
+export const formatActionItemDate = (generatedAt: string | null | undefined): string => {
+  if (!generatedAt) return ""
+  const iso = generatedAt.trim().replace(" ", "T").replace(/(\.\d{3})\d+/, "$1").replace(/([+-]\d{2})$/, "$1:00")
+  return formatDateTimeFr(iso)
+}
+
 export const actionItemToNotification = (item: DashboardActionItem): NotificationPanelItem => {
   const route = DASHBOARD_ACTION_ROUTES[item.type] ?? { href: "/dashboard", label: "Consulter" }
   return {
     id: item.id,
     title: ACTION_TITLES[item.type] ?? "Action à traiter",
     message: item.message || "À traiter.",
+    dateTime: formatActionItemDate(item.generatedAt),
     meta: item.priority === "high" ? "Priorité haute" : item.priority === "medium" ? "Priorité moyenne" : "Priorité basse",
     tone: item.priority === "high" ? "danger" : item.priority === "medium" ? "warning" : "info",
     // Une note spontanée renvoie directement vers son évaluation (élève, classe, matière).

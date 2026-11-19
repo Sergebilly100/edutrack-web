@@ -76,6 +76,8 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
     rawStatus === "reset"
       ? rawStatus
       : "all";
+  const rawPayment = params.get("payment");
+  const payment = rawPayment === "late" || rawPayment === "up_to_date" ? rawPayment : "all";
   const search = params.get("q") ?? "";
   // Saisie locale instantanée ; l'URL (donc la requête) n'est mise à jour qu'après 300 ms de pause.
   const [searchInput, setSearchInput] = useState(search);
@@ -115,11 +117,12 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
       schoolYearId,
       kind,
       status,
+      payment,
       search,
       page,
     ],
     queryFn: () =>
-      listAgreementsRegister({ schoolYearId, kind, status, search, page }),
+      listAgreementsRegister({ schoolYearId, kind, status, payment, search, page }),
     enabled: Boolean(schoolYearId),
     placeholderData: keepPreviousData,
   });
@@ -184,7 +187,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
         ) : null}
       </div>
       {kind === "overrides" ? <OverridesSummary schoolYearId={schoolYearId} /> : null}
-      <div className="grid gap-3 rounded-lg border bg-muted/20 p-4 md:grid-cols-2">
+      <div className="grid gap-3 rounded-lg border bg-muted/20 p-4 md:grid-cols-3">
         <div className="relative">
           <Input
             className="min-h-12 pr-24"
@@ -232,6 +235,19 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
                 <SelectItem value="reset">Réinitialisés</SelectItem>
               </>
             )}
+          </SelectContent>
+        </Select>
+        <Select
+          value={payment}
+          onValueChange={(value) => set({ payment: value === "all" ? "" : value, page: "1" })}
+        >
+          <SelectTrigger className="min-h-12" aria-label="Situation de paiement" data-tour="finance-agreements-payment">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Tous les paiements</SelectItem>
+            <SelectItem value="late">En retard</SelectItem>
+            <SelectItem value="up_to_date">À jour</SelectItem>
           </SelectContent>
         </Select>
       </div>

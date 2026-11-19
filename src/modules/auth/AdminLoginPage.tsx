@@ -75,7 +75,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div className="relative min-h-screen overflow-hidden [color-scheme:dark] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -left-32 -top-32 h-[500px] w-[500px] rounded-full bg-blue-600/10 blur-[120px]" />
         <div className="absolute -bottom-24 right-0 h-[400px] w-[600px] rounded-full bg-indigo-600/10 blur-[140px]" />
@@ -116,11 +116,16 @@ export default function AdminLoginPage() {
                 <Input
                   id="identifier"
                   name="identifier"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="email ou téléphone"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   required
-                  className="h-11 border-white/10 bg-white/[0.07] text-white placeholder:text-white/25 focus-visible:border-indigo-500/70 focus-visible:ring-indigo-500/20"
+                  className="h-11 border-white/10 !bg-white/[0.07] text-white caret-white placeholder:text-white/25 focus-visible:border-indigo-500/70 focus-visible:ring-indigo-500/20 [&:-webkit-autofill]:[-webkit-text-fill-color:white] [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(30_41_59)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-out]"
                 />
               </div>
 
@@ -137,7 +142,7 @@ export default function AdminLoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="h-11 border-white/10 bg-white/[0.07] pr-11 text-white placeholder:text-white/25 focus-visible:border-indigo-500/70 focus-visible:ring-indigo-500/20"
+                    className="h-11 border-white/10 !bg-white/[0.07] pr-11 text-white caret-white placeholder:text-white/25 focus-visible:border-indigo-500/70 focus-visible:ring-indigo-500/20 [&:-webkit-autofill]:[-webkit-text-fill-color:white] [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(30_41_59)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-out]"
                   toggleClassName="text-white/30 hover:text-white/60"
                 />
               </div>

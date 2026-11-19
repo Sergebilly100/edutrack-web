@@ -1,3 +1,4 @@
+import { consumeActionItemsStale } from "@/shared/api/action-surface-freshness"
 import { apiClient as api } from "@/shared/api/client"
 import { getCurrentMonth, getPreviousMonth } from "@/shared/utils/month"
 import { asBoolean, asNullableString, asNumber, asString, isRecord } from "@/shared/utils/parsers"
@@ -805,7 +806,9 @@ export const getSMSLog = async (limit = 10): Promise<DashboardSmsItem[]> => {
 }
 
 export const getDashboardActionItems = async (): Promise<DashboardActionItem[]> => {
-  const response = await api.get<{ items?: unknown }>("/dashboard/action-items")
+  const response = await api.get<{ items?: unknown }>("/dashboard/action-items", {
+    params: consumeActionItemsStale() ? { fresh: 1 } : undefined,
+  })
   const payload = resolvePayload(response.data)
   const rows = isRecord(payload) ? firstNonEmptyArray<unknown>(payload.items, payload.data) : []
 

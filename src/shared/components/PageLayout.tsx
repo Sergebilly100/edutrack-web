@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
+import { MenuActionBanner } from "@/modules/dashboard/MenuActionBanner"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { PageHeader } from "@/shared/components/PageHeader"
 import { useAuthStore } from "@/shared/store/auth.store"
@@ -27,7 +28,7 @@ export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassN
       <div className="min-h-full bg-background">
         <OfflineIndicator offlineCapable={offlineCapable} />
         <PageHeader title={title} subtitle={subtitle} breadcrumb={breadcrumb} actions={actions} />
-        <main className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}>{children}</main>
+        <main className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}><MenuActionBanner />{children}</main>
       </div>
     )
   }

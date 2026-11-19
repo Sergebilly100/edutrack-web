@@ -79,7 +79,7 @@ describe('Réinscriptions', () => {
 
   it('affiche les statuts réels, la progression et ne propose l’action qu’à un candidat prêt', async () => {
     renderPage()
-    expect(await screen.findByRole('heading', { name: 'Campagne de réinscription → année 2026-2027' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Campagne de réinscription → année scolaire 2026-2027' })).toBeInTheDocument()
     expect(await screen.findByText('1 réinscrit sur 7 élèves attendus')).toBeInTheDocument()
     expect(screen.getByRole('table')).toHaveTextContent('Classe d’origine')
     expect(screen.getByRole('table')).toHaveTextContent('Décision de fin d’année')
@@ -134,7 +134,7 @@ describe('Réinscriptions', () => {
     }))
   })
 
-  it('regroupe les statuts à zéro tout en les gardant filtrables', async () => {
+  it('ne propose que les statuts qui concernent au moins un élève', async () => {
     mocks.listCandidates.mockResolvedValue({
       candidates: [{ ...candidate('confirmed', 're_enrolled'), finalDecision: null }],
       counts: { ...counts, decisionPending: 0, ready: 0, awaitingCashier: 0, awaitingDocuments: 0, blockedUnpaid: 0, reEnrolled: 1, excluded: 0, financialUnavailable: 0, toProcess: 0, confirmed: 1, all: 1 },
@@ -142,12 +142,10 @@ describe('Réinscriptions', () => {
     })
     renderPage()
     expect(await screen.findByRole('button', { name: 'Réinscrit : 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tous les élèves : 1' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Prêt à réinscrire : 0' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Autres statuts' })).not.toBeInTheDocument()
     expect(within(screen.getByRole('row', { name: 'Ouvrir le dossier de KONÉ Confirmed' })).getByText('Non renseignée')).toBeInTheDocument()
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Autres statuts' }), { key: 'ArrowDown' })
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Prêt à réinscrire : 0' }))
-    await waitFor(() => expect(mocks.listCandidates).toHaveBeenCalledWith(expect.objectContaining({ campaignStatus: 'ready' })))
-    expect(await screen.findByRole('button', { name: 'Prêt à réinscrire : 0' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('permet de filtrer directement par classe récente', async () => {

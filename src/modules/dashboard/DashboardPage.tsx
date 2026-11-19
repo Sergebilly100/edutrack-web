@@ -65,7 +65,9 @@ import {
   formatToday,
   hasCourseStartedFor15Minutes,
   isPresentLikeCourse,
+  selectTodayCourses,
 } from "./dashboard.helpers"
+import { useMinuteClock } from "./useMinuteClock"
 import { withMatricule } from "@/shared/utils/person-name"
 
 function DashboardSkeleton() {
@@ -98,22 +100,27 @@ export function TodayPresenceList({
   expanded: boolean
   date: string
 }) {
-  const now = new Date()
-  const sortedCourses = useMemo(() => {
-    return [...courses].sort((a, b) => {
-      const aTime = buildCourseDateTime(date, a.startTime)?.getTime() ?? 0
-      const bTime = buildCourseDateTime(date, b.startTime)?.getTime() ?? 0
-      return bTime - aTime
-    })
-  }, [courses, date])
-  const visibleCourses = expanded ? sortedCourses : sortedCourses.slice(0, 5)
+  const now = useMinuteClock()
+  const { visible: visibleCourses, total } = useMemo(
+    () => selectTodayCourses(courses, date, now, expanded),
+    [courses, date, now, expanded]
+  )
 
-  if (sortedCourses.length === 0) {
+  if (total === 0) {
     return (
       <EmptyState
         icon={emptyStateIcons.noCourses}
         title="Aucun créneau aujourd'hui"
         message="Aucun cours n'est planifié aujourd'hui. Vérifiez l'emploi du temps si une classe devait avoir cours."
+      />
+    )
+  }
+  if (visibleCourses.length === 0) {
+    return (
+      <EmptyState
+        icon={emptyStateIcons.noCourses}
+        title="Aucun cours n'a encore commencé"
+        message="Les présences s'afficheront au fil de la journée, à mesure que les cours débutent. « Afficher tout » montre la journée complète."
       />
     )
   }
@@ -421,7 +428,8 @@ export default function DashboardPage() {
     queryFn: getDashboardActionItems,
     enabled: isDirector || canViewValidations,
     staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
+    refetchInterval: 2 * 60_000,
+    refetchOnWindowFocus: true,
   })
   const resolveItemMutation = useMutation({
     mutationFn: resolveDashboardActionItem,

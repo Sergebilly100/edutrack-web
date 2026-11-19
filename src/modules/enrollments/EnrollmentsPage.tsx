@@ -2,7 +2,6 @@ import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
 import { useMemo, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ChevronDown,
   FileCheck2,
   Loader2,
   MoreHorizontal,
@@ -69,6 +68,15 @@ import {
   type ReEnrollmentCandidate,
 } from "./enrollments.api";
 import { enrollmentStatusLabel } from "./enrollments.helpers";
+
+/** « dossier_incomplete » : statut « dossier à compléter » ou pièces obligatoires manquantes (filtre côté serveur). */
+type DossierStatusFilter = Enrollment["status"] | "dossier_incomplete" | "all";
+const DOSSIER_STATUS_OPTIONS: ReadonlyArray<{ value: Exclude<DossierStatusFilter, "all">; label: string }> = [
+  { value: "pending_cashier", label: enrollmentStatusLabel.pending_cashier },
+  { value: "dossier_incomplete", label: "Dossier à compléter" },
+  { value: "confirmed", label: enrollmentStatusLabel.confirmed },
+  { value: "blocked_unpaid", label: enrollmentStatusLabel.blocked_unpaid },
+];
 
 const statusClassName: Record<Enrollment["status"], string> = {
   pending_cashier: "border-blue-200 bg-blue-50 text-blue-500",
@@ -160,7 +168,7 @@ export default function EnrollmentsPage() {
   const [page, setPage] = useState(1);
   const [dossierLevelId, setDossierLevelId] = useState("");
   const [dossierClassId, setDossierClassId] = useState("");
-  const [dossierStatus, setDossierStatus] = useState<Enrollment["status"] | "all">("all");
+  const [dossierStatus, setDossierStatus] = useState<DossierStatusFilter>("all");
   // Par défaut : date d'inscription décroissante (les plus récents d'abord), ordre stable fourni par l'API.
   const [dossierSort, setDossierSort] = useState<DossierSort>("date");
   const [dossierSortDescending, setDossierSortDescending] = useState(true);
@@ -243,7 +251,8 @@ export default function EnrollmentsPage() {
         schoolYearId: dossierYearId || undefined,
         levelId: dossierLevelId || undefined,
         classId: dossierClassId || undefined,
-        status: dossierStatus === "all" ? undefined : dossierStatus,
+        status: dossierStatus === "all" || dossierStatus === "dossier_incomplete" ? undefined : dossierStatus,
+        documents: dossierStatus === "dossier_incomplete" ? "incomplete" : undefined,
         ...(debouncedDossierSearch ? { search: debouncedDossierSearch } : {}),
       }),
     select: (data) => normalizeEnrollmentsListResponse(data, page, 20),
@@ -329,11 +338,9 @@ export default function EnrollmentsPage() {
     { status: "excluded", count: campaignCounts?.excluded ?? 0 },
     { status: "financial_unavailable", count: campaignCounts?.financialUnavailable ?? 0 },
   ];
+  // Seuls les états qui concernent au moins un élève sont proposés : un filtre à 0 n’aide pas à décider.
   const visibleCampaignCounters = campaignCounters.filter(({ status, count }) =>
     status === "all" || count > 0 || status === campaignStatus,
-  );
-  const otherCampaignCounters = campaignCounters.filter(({ status, count }) =>
-    status !== "all" && count === 0 && status !== campaignStatus,
   );
   const candidatesForbidden = axios.isAxiosError(candidatesQuery.error) && candidatesQuery.error.response?.status === 403;
   const dossierFilterClasses = (dossierClassesQuery.data?.classes ?? []).filter(
@@ -540,11 +547,11 @@ export default function EnrollmentsPage() {
               onValueChange={(value) => { setDossierClassId(value); updateDossierSearch(""); setPage(1) }} />
             <div className="space-y-2">
               <Label htmlFor="dossier-status-filter">Statut</Label>
-              <Select value={dossierStatus} onValueChange={(value) => { setDossierStatus(value as Enrollment["status"] | "all"); setPage(1) }}>
+              <Select value={dossierStatus} onValueChange={(value) => { setDossierStatus(value as DossierStatusFilter); setPage(1) }}>
                 <SelectTrigger id="dossier-status-filter" className="min-h-12"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les statuts</SelectItem>
-                  {Object.keys(statusClassName).map((status) => <SelectItem key={status} value={status}>{enrollmentStatusLabel[status as Enrollment["status"]]}</SelectItem>)}
+                  {DOSSIER_STATUS_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -730,15 +737,6 @@ export default function EnrollmentsPage() {
                     {campaignStatusLabels[status]} : {candidatesQuery.isLoading ? "…" : count}
                   </Button>
                 ))}
-                {otherCampaignCounters.length > 0 ? <DropdownMenu>
-                  <DropdownMenuTrigger asChild><Button type="button" variant="outline" className="min-h-8 gap-2 text-muted-foreground  rounded-2xl">Autres statuts <ChevronDown className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                    {otherCampaignCounters.map(({ status, count }) => <DropdownMenuItem key={status}
-                      onSelect={() => { setCampaignStatus(status); setCandidatePage(1) }}>
-                      {campaignStatusLabels[status]} : {count}
-                    </DropdownMenuItem>)}
-                  </DropdownMenuContent>
-                </DropdownMenu> : null}
               </div>
             </div>
             {!targetYear ? <Alert><AlertDescription>{candidatesQuery.data?.targetSchoolYear?.status === "closed"

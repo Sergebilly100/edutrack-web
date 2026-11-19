@@ -126,3 +126,26 @@ export const toDashboardSalaryRow = (
     salaryRowStatus: item.status,
   }
 }
+
+/**
+ * Présences professeurs du jour : par défaut, seuls les cours déjà commencés sont montrés, du plus ancien
+ * au plus récent (la liste grandit au fil de la journée) ; `showAll` donne toute la journée dans le même ordre.
+ * Un cours dont l'heure est illisible reste visible plutôt que d'être caché par erreur.
+ */
+export const selectTodayCourses = (
+  courses: DashboardCourseItem[],
+  date: string,
+  now: Date,
+  showAll: boolean
+): { visible: DashboardCourseItem[]; total: number; hiddenCount: number } => {
+  const startOf = (course: DashboardCourseItem) => buildCourseDateTime(date, course.startTime)?.getTime() ?? null
+  const sorted = [...courses].sort((a, b) =>
+    (startOf(a) ?? 0) - (startOf(b) ?? 0) || a.endTime.localeCompare(b.endTime))
+  const visible = showAll
+    ? sorted
+    : sorted.filter((course) => {
+        const startsAt = startOf(course)
+        return startsAt === null || startsAt <= now.getTime()
+      })
+  return { visible, total: sorted.length, hiddenCount: sorted.length - visible.length }
+}

@@ -92,7 +92,7 @@ export default function StudentHistoryDirectoryPage() {
                 <SelectTrigger id="records-year-filter" className="min-h-12"><SelectValue placeholder="Toutes les années" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Toutes les années</SelectItem>
-                  {(yearsQuery.data ?? []).filter((year) => year.status !== "draft").map((year) => <SelectItem key={year.id} value={year.id}>{year.label}</SelectItem>)}
+                  {(yearsQuery.data ?? []).filter((year) => year.status !== "draft" && year.status !== "active").map((year) => <SelectItem key={year.id} value={year.id}>{year.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div> : null}

@@ -550,7 +550,7 @@ export async function withdrawTuitionOverride(payload: { studentId: string; scho
 
 export type AgreementStatus = "active" | "withdrawn" | "replaced" | "reset"
 export type AgreementRegisterEntry = { id: string; kind: "override" | "schedule"; status: AgreementStatus; student_id: string; school_year_id: string; student_name: string; matricule: string | null; class_name: string; level_name: string; discount_amount: number; override_total_amount: number; active_discount_amount: number; plan_total_amount: number; total_paid: number; remaining_due: number; financial_status: "late" | "up_to_date" | null; created_at: string; created_by_name: string | null; withdrawn_at: string | null; step_count: number; schedule_total_amount: number; next_due_date: string | null }
-export type AgreementRegisterFilter = { schoolYearId: string; kind: "overrides" | "schedules"; search?: string; studentId?: string; classId?: string; levelId?: string; from?: string; to?: string; status?: AgreementStatus | "all"; page?: number; limit?: number }
+export type AgreementRegisterFilter = { schoolYearId: string; kind: "overrides" | "schedules"; search?: string; studentId?: string; classId?: string; levelId?: string; from?: string; to?: string; status?: AgreementStatus | "all"; payment?: "late" | "up_to_date" | "all"; page?: number; limit?: number }
 export type AgreementAuditEvent = { id: string; action: string; actor_role: string; actor_name: string | null; created_at: string; payload_before: Record<string, unknown> | null; payload_after: Record<string, unknown> }
 export type AgreementDetail = { agreement: AgreementRegisterEntry & { reason: string; withdrawal_reason: string | null; schedule_steps?: TuitionScheduleStep[] }; events: AgreementAuditEvent[] }
 
@@ -561,7 +561,7 @@ const parseAgreementEntry = (value: unknown): AgreementRegisterEntry => {
 }
 
 export async function listAgreementsRegister(input: AgreementRegisterFilter): Promise<{ entries: AgreementRegisterEntry[]; pagination: CashJournalPagination }> {
-  const response = await apiClient.get("/finance/agreements", { params: { school_year_id: input.schoolYearId, kind: input.kind, search: input.search || undefined, student_id: input.studentId, class_id: input.classId, level_id: input.levelId, from: input.from, to: input.to, status: input.status ?? "all", page: input.page ?? 1, limit: input.limit ?? 20 } })
+  const response = await apiClient.get("/finance/agreements", { params: { school_year_id: input.schoolYearId, kind: input.kind, search: input.search || undefined, student_id: input.studentId, class_id: input.classId, level_id: input.levelId, from: input.from, to: input.to, status: input.status ?? "all", payment: input.payment && input.payment !== "all" ? input.payment : undefined, page: input.page ?? 1, limit: input.limit ?? 20 } })
   const payload = record(response.data); const pagination = record(payload.pagination)
   return { entries: (Array.isArray(payload.entries) ? payload.entries : []).map(parseAgreementEntry), pagination: { page: asNumber(pagination.page, 1), limit: asNumber(pagination.limit, input.limit ?? 20), total: asNumber(pagination.total), totalPages: asNumber(pagination.totalPages, 1) } }
 }

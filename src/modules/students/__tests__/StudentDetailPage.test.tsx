@@ -219,4 +219,84 @@ describe("StudentDetailPage loading errors", () => {
     expect(screen.getByRole("tab", { name: "Infos parents" })).toBeInTheDocument()
     expect(mocks.getCurrentProfile).not.toHaveBeenCalled()
   })
+
+  it("explique clairement qu'un élève sans année antérieure n'a pas encore d'historique", async () => {
+    mocks.getHistoricalProfile.mockResolvedValue({
+      id: studentId, firstName: "Awa", lastName: "Koné", matricule: "MAT-1", birthDate: null,
+      className: "6e A", classId: "class-1", isActive: true, parentPhone: "0700000000", parentEmail: null,
+      parentPhone2: null, parentName: "M. Koné", parentName2: null, note: null, createdAt: "2023-01-01T00:00:00Z",
+      absenceSummary: { total: 0, excused: 0, thisMonth: 0, thisWeek: 0 },
+      recentAbsences: [], documents: [], parentSms: [],
+      activeSchoolYear: { id: "year-active", label: "2026-2027" },
+      latestConfirmedSchoolYear: null,
+      confirmedInActiveYear: true,
+    })
+    mocks.getAcademicSummary.mockResolvedValue({
+      student: { id: studentId, firstName: "Awa", lastName: "Koné", matricule: "MAT-1" },
+      years: [{ schoolYearId: "year-active", schoolYearLabel: "2026-2027", schoolYearStatus: "active", startDate: "2026-09-01", endDate: "2027-06-30", className: "6e A", enrollmentStatus: "confirmed", decision: "En cours", financialStatus: "remaining_due", totalDue: null, discountAmount: null, confirmedPaid: null, remainingDue: null, currency: "FCFA" }],
+    })
+    renderHistoricalPage()
+    expect(await screen.findByText("Aucun historique scolaire")).toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: "Dossier" })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Année scolaire consultée")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Voir le profil de l’année en cours" })).toBeInTheDocument()
+    expect(screen.queryByText(/introuvable dans le dossier/)).not.toBeInTheDocument()
+  })
+
+  it("retombe sur la dernière année passée quand le lien vise l'année en cours", async () => {
+    mocks.getHistoricalProfile.mockResolvedValue({
+      id: studentId, firstName: "Awa", lastName: "Koné", matricule: "MAT-1", birthDate: null,
+      className: "6e A", classId: "class-1", isActive: true, parentPhone: "0700000000", parentEmail: null,
+      parentPhone2: null, parentName: "M. Koné", parentName2: null, note: null, createdAt: "2023-01-01T00:00:00Z",
+      absenceSummary: { total: 0, excused: 0, thisMonth: 0, thisWeek: 0 },
+      recentAbsences: [], documents: [], parentSms: [],
+      activeSchoolYear: { id: "year-active", label: "2026-2027" },
+      latestConfirmedSchoolYear: null,
+      confirmedInActiveYear: true,
+    })
+    mocks.getAcademicSummary.mockResolvedValue({
+      student: { id: studentId, firstName: "Awa", lastName: "Koné", matricule: "MAT-1" },
+      years: [{ schoolYearId: "year-active", schoolYearLabel: "2026-2027", schoolYearStatus: "active", startDate: "2026-09-01", endDate: "2027-06-30", className: "6e A", enrollmentStatus: "confirmed", decision: "En cours", financialStatus: "remaining_due", totalDue: null, discountAmount: null, confirmedPaid: null, remainingDue: null, currency: "FCFA" }, { schoolYearId: "year-2025", schoolYearLabel: "2025-2026", schoolYearStatus: "closed", startDate: "2026-09-01", endDate: "2027-06-30", className: "6e A", enrollmentStatus: "confirmed", decision: "En cours", financialStatus: "remaining_due", totalDue: null, discountAmount: null, confirmedPaid: null, remainingDue: null, currency: "FCFA" }],
+    })
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={[`/students/${studentId}/history?year=year-active`]}>
+          <Routes><Route path="/students/:studentId/history" element={<StudentDetailPage mode="historical" />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText(/n’est pas un historique/)).toBeInTheDocument()
+    expect(screen.getByText(/Voici la dernière année disponible : 2025-2026/)).toBeInTheDocument()
+    expect(screen.queryByText(/introuvable dans le dossier/)).not.toBeInTheDocument()
+  })
+
+  it("masque « Historique scolaire » dans le profil quand l'élève n'a pas d'année antérieure", async () => {
+    mocks.getCurrentProfile.mockResolvedValue({
+      id: studentId, firstName: "Awa", lastName: "Koné", matricule: "MAT-1", birthDate: null,
+      className: "6e A", classId: "class-1", isActive: true, parentPhone: null, parentEmail: null,
+      parentPhone2: null, parentName: null, parentName2: null, note: null, createdAt: "2026-01-01T00:00:00Z",
+      absenceSummary: { total: 0, excused: 0, thisMonth: 0, thisWeek: 0 },
+      recentAbsences: [], documents: [], parentSms: [],
+      activeSchoolYear: { id: "year-active", label: "2026-2027" },
+    })
+    mocks.getAcademicSummary.mockResolvedValue({ student: { id: studentId }, years: [{ schoolYearId: "year-active", schoolYearLabel: "2026-2027", schoolYearStatus: "active", startDate: "2025-09-01", endDate: "2026-06-30", className: "6e A", enrollmentStatus: "confirmed", decision: "Admis(e)", financialStatus: "remaining_due", totalDue: null, discountAmount: null, confirmedPaid: null, remainingDue: null, currency: "FCFA" }] })
+    renderPage()
+    await screen.findByText("Année en cours")
+    await waitFor(() => expect(mocks.getAcademicSummary).toHaveBeenCalled())
+    expect(screen.queryByRole("button", { name: "Historique scolaire" })).not.toBeInTheDocument()
+  })
+
+  it("affiche « Historique scolaire » dans le profil quand une année antérieure existe", async () => {
+    mocks.getCurrentProfile.mockResolvedValue({
+      id: studentId, firstName: "Awa", lastName: "Koné", matricule: "MAT-1", birthDate: null,
+      className: "6e A", classId: "class-1", isActive: true, parentPhone: null, parentEmail: null,
+      parentPhone2: null, parentName: null, parentName2: null, note: null, createdAt: "2026-01-01T00:00:00Z",
+      absenceSummary: { total: 0, excused: 0, thisMonth: 0, thisWeek: 0 },
+      recentAbsences: [], documents: [], parentSms: [],
+      activeSchoolYear: { id: "year-active", label: "2026-2027" },
+    })
+    mocks.getAcademicSummary.mockResolvedValue({ student: { id: studentId }, years: [{ schoolYearId: "year-2025", schoolYearLabel: "2025-2026", schoolYearStatus: "closed", startDate: "2025-09-01", endDate: "2026-06-30", className: "6e A", enrollmentStatus: "confirmed", decision: "Admis(e)", financialStatus: "remaining_due", totalDue: null, discountAmount: null, confirmedPaid: null, remainingDue: null, currency: "FCFA" }] })
+    renderPage()
+    expect(await screen.findByRole("button", { name: "Historique scolaire" })).toBeInTheDocument()
+  })
 })

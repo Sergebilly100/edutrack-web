@@ -89,9 +89,11 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
   const academicSummaryQuery = useQuery({
     queryKey: ["students", studentId, "academic-history"],
     queryFn: () => getStudentAcademicSummary(studentId),
-    enabled: historical && hasStudent,
+    // Aussi dans le profil courant : le bouton « Historique scolaire » n'y apparaît que s'il existe un historique.
+    enabled: hasStudent,
   })
-  const academicYears = academicSummaryQuery.data?.years ?? []
+  // L'année en cours se consulte dans le profil courant : l'historique ne liste que les années passées.
+  const academicYears = (academicSummaryQuery.data?.years ?? []).filter((year) => year.schoolYearStatus !== "active")
   const profile = studentQuery.data
   const preferredYearId = profile && "confirmedInActiveYear" in profile && profile.confirmedInActiveYear
     ? profile.activeSchoolYear?.id
@@ -99,8 +101,15 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
   const defaultYear = academicYears.find((year) => year.schoolYearId === preferredYearId)
     ?? academicYears.find((year) => year.enrollmentStatus === "confirmed")
     ?? academicYears[0]
-  const selectedYearId = selectedSchoolYearId ?? defaultYear?.schoolYearId ?? ""
+  // Une année demandée par lien mais absente de l'historique (année en cours, ou inconnue) : on retombe sur l'année par défaut.
+  const requestedYear = academicYears.find((year) => year.schoolYearId === selectedSchoolYearId) ?? null
+  const selectedYearId = requestedYear?.schoolYearId ?? defaultYear?.schoolYearId ?? ""
   const selectedYear = academicYears.find((year) => year.schoolYearId === selectedYearId) ?? null
+  const hasNoHistory = historical && academicSummaryQuery.isSuccess && academicYears.length === 0
+  const noYearTitle = hasNoHistory ? "Aucun historique" : "Choisissez une année"
+  const noYearDescription = (what: string) => hasNoHistory
+    ? "Cet élève n’a aucune année scolaire antérieure dans IvoirEdu. L’année en cours se consulte dans son profil."
+    : what
 
   const selectHistoricalYear = (value: string) => {
     setSelectedSchoolYearId(value)
@@ -218,6 +227,17 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
     )
   }
 
+  // Historique : on attend la liste des années avant d'afficher quoi que ce soit (pas de page complète puis masquée).
+  if (historical && academicSummaryQuery.isLoading) {
+    return (
+      <div className="space-y-4 p-4 md:p-6" role="status" aria-label="Chargement du dossier historique">
+        <Skeleton className="h-10 w-52" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    )
+  }
+
   const student = studentQuery.data
   const latestConfirmedSchoolYear = "latestConfirmedSchoolYear" in student ? student.latestConfirmedSchoolYear : null
   // Le redoublant dépend de l’inscription : en archive, seulement pour la dernière année confirmée.
@@ -236,6 +256,28 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
   const missingCount = enrollmentDocumentsQuery.isSuccess ? countMissingMandatoryDocuments(enrollmentDocumentsQuery.data) : 0
   const publishedCount = reportCardsQuery.isSuccess ? yearCards.length : 0
 
+  // Aucune année antérieure : seule la zone d'information est affichée (pas d'onglets ni de pastilles sans objet).
+  if (hasNoHistory) {
+    return (
+      <PageLayout
+        title={`Dossier historique ${studentLabel.toLowerCase()}`}
+        subtitle=""
+        actions={<Button variant="outline" onClick={() => navigate(returnTo)}><BackIcon className="mr-2 h-4 w-4" />Retour</Button>}
+      >
+        <section aria-label="Historique scolaire indisponible" className="mx-auto max-w-2xl">
+          <EmptyState
+            icon={Archive}
+            title="Aucun historique scolaire"
+            description={`${formatPersonName({ lastName: student.lastName, firstName: student.firstName })} n’a aucune année scolaire antérieure enregistrée dans IvoirEdu. L’année en cours se consulte dans son profil.`}
+          />
+          <div className="mt-4 flex justify-center">
+            <Button className="min-h-12" onClick={() => navigate(`/students/${studentId}`)}>Voir le profil de l’année en cours</Button>
+          </div>
+        </section>
+      </PageLayout>
+    )
+  }
+
   return (
     <>
       <TourGuide steps={studentDetailTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
@@ -248,7 +290,9 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
               "confirmedInActiveYear" in student && student.confirmedInActiveYear
                 ? <Button className="min-h-10" onClick={() => navigate(`/students/${studentId}`)}>Voir l’année active</Button>
                 : null
-            ) : <Button className="min-h-10" onClick={() => navigate(`/students/${studentId}/history`)}>Historique scolaire</Button>}
+            ) : academicYears.length > 0
+              ? <Button className="min-h-10" onClick={() => navigate(`/students/${studentId}/history`)}>Historique scolaire</Button>
+              : null}
             <Button variant="outline" onClick={() => navigate(returnTo)}>
               <BackIcon className="mr-2 h-4 w-4" />
               Retour
@@ -285,12 +329,12 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
                 <div className="space-y-2">
                   <div className="flex justify-end"><Badge variant="outline" className="gap-1.5 rounded-md px-2.5 py-1"><Archive className="h-3.5 w-3.5" aria-hidden="true" />Lecture seule</Badge></div>
                   <Label htmlFor="student-school-year">Année scolaire consultée</Label>
-                  <Select value={selectedYearId} onValueChange={selectHistoricalYear}>
+                  <Select value={selectedYearId} onValueChange={selectHistoricalYear} disabled={hasNoHistory}>
                     <SelectTrigger id="student-school-year" data-tour="student-detail-year" className="min-h-12 w-full bg-background">
-                      <SelectValue placeholder="Choisir une année scolaire" />
+                      <SelectValue placeholder={hasNoHistory ? "Aucune année antérieure" : "Choisir une année scolaire"} />
                     </SelectTrigger>
                     <SelectContent>
-                      {academicYears.map((year) => <SelectItem key={year.schoolYearId} value={year.schoolYearId}>{year.schoolYearLabel} · {year.className}{year.schoolYearStatus === "active" ? " · Active" : ""}</SelectItem>)}
+                      {academicYears.map((year) => <SelectItem key={year.schoolYearId} value={year.schoolYearId}>{year.schoolYearLabel} · {year.className}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -313,8 +357,8 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
             </div>
           ) : null}
 
-          {historical && selectedSchoolYearId && !selectedYear && academicSummaryQuery.isSuccess ? (
-            <Alert variant="destructive" className="mt-4"><AlertDescription>Cette année scolaire est introuvable dans le dossier de cet élève. Choisissez une année disponible.</AlertDescription></Alert>
+          {historical && selectedSchoolYearId && !requestedYear && academicSummaryQuery.isSuccess ? (
+            <Alert className="mt-4"><AlertDescription>L’année demandée n’est pas un historique (année en cours ou absente du dossier). Voici la dernière année disponible : {selectedYear?.schoolYearLabel}.</AlertDescription></Alert>
           ) : null}
 
           {student.historicalSources?.length ? (
@@ -342,14 +386,14 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
               <div className="space-y-3 p-4 sm:p-5">
                 {academicSummaryQuery.isLoading ? <Skeleton className="h-24 w-full" /> : null}
                 {academicSummaryQuery.isError ? <QueryErrorState title="Historique indisponible" message="Impossible de charger les années scolaires." onRetry={() => void academicSummaryQuery.refetch()} /> : null}
-                {academicSummaryQuery.data && academicYears.length === 0 ? <EmptyState title="Aucune année scolaire" description="Ce dossier ne contient pas encore d’année scolaire à consulter." /> : null}
+                {academicSummaryQuery.data && academicYears.length === 0 ? <EmptyState title="Aucune année antérieure" description="Ce dossier n’a pas encore d’historique : l’année en cours se consulte dans le profil de l’élève." /> : null}
                 {academicYears.filter((year) => year.schoolYearId === selectedYear?.schoolYearId).map((year) => {
                   const hasFinancialData = [year.totalDue, year.confirmedPaid, year.remainingDue].some((value) => value !== null)
                   return (
                     <article key={year.schoolYearId} className="border-t pt-4 first:border-t-0 first:pt-0">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div>
-                          <div className="flex flex-wrap items-center gap-2"><strong className="text-base">{year.schoolYearLabel}</strong><span className="text-muted-foreground">· {year.className}</span><Badge variant="outline">{year.enrollmentStatus ? enrollmentStatusLabel[year.enrollmentStatus] : "Classe historique"}</Badge>{year.schoolYearStatus === "active" ? <Badge>Année active</Badge> : null}</div>
+                          <div className="flex flex-wrap items-center gap-2"><strong className="text-base">{year.schoolYearLabel}</strong><span className="text-muted-foreground">· {year.className}</span><Badge variant="outline">{year.enrollmentStatus ? enrollmentStatusLabel[year.enrollmentStatus] : "Classe historique"}</Badge></div>
                           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                             <span>Moyenne annuelle : <strong className="text-foreground">{typeof year.annualAverage === "number" ? `${year.annualAverage.toFixed(2)}/20` : "non disponible"}</strong></span>
                             <span>Décision de fin d’année : <Badge variant="outline" className="ml-1 text-sm font-semibold text-foreground">{year.decision}</Badge></span>
@@ -401,7 +445,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
             </TabsList>
 
             <TabsContent value="activity" className="space-y-4">
-              {historical && !selectedYear ? <EmptyState title="Choisissez une année" description="La chronologie annuelle s’affichera pour l’année sélectionnée." /> : (
+              {historical && !selectedYear ? <EmptyState title={noYearTitle} description={noYearDescription("La chronologie annuelle s’affichera pour l’année sélectionnée.")} /> : (
                 <ActivityTab
                   items={feed}
                   todos={todos}
@@ -435,14 +479,14 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
               <TabsContent value="results" className="space-y-4">
                 {yearId && resultsYearLabel
                   ? <ResultsTab studentId={student.id} schoolYearId={yearId} schoolYearLabel={resultsYearLabel} headcountByPeriodLabel={headcountByPeriodLabel} />
-                  : <EmptyState title="Choisissez une année" description="Les notes de l’année sélectionnée s’afficheront ici." />}
+                  : <EmptyState title={noYearTitle} description={noYearDescription("Les notes de l’année sélectionnée s’afficheront ici.")} />}
               </TabsContent>
             ) : null}
 
             {canViewReportCards ? (
               <TabsContent value="report-cards" className="space-y-4">
                 {historical && !selectedYear
-                  ? <EmptyState title="Choisissez une année" description="Les bulletins publiés apparaîtront pour l’année sélectionnée." />
+                  ? <EmptyState title={noYearTitle} description={noYearDescription("Les bulletins publiés apparaîtront pour l’année sélectionnée.")} />
                   : <ReportCardsTab studentId={student.id} schoolYearId={yearId ?? null} className={className} canViewResults={canViewEvaluations} />}
               </TabsContent>
             ) : null}

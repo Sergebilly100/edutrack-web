@@ -24,6 +24,7 @@ import {
   getTodayAttendance,
   resolveDashboardActionItem,
 } from "@/modules/dashboard/dashboard.api"
+import { markActionItemsStale } from "@/shared/api/action-surface-freshness"
 
 describe("dashboard.api", () => {
   it("conserve les motifs et les nombres de retards enseignants fournis par l’API", async () => {
@@ -136,8 +137,19 @@ describe("dashboard.api", () => {
     expect(items).toEqual([
       expect.objectContaining({ type: "salary_pending", priority: "medium", referenceId: null }),
     ])
-    expect(getMock).toHaveBeenCalledWith("/dashboard/action-items")
+    expect(getMock).toHaveBeenCalledWith("/dashboard/action-items", { params: undefined })
     expect(postMock).toHaveBeenCalledWith(`/dashboard/action-items/${items[0]!.id}/resolve`)
+  })
+
+  it("demande un calcul frais au serveur une seule fois après une action de l'utilisateur", async () => {
+    getMock.mockResolvedValue({ data: { items: [] } })
+    markActionItemsStale()
+
+    await getDashboardActionItems()
+    await getDashboardActionItems()
+
+    expect(getMock).toHaveBeenNthCalledWith(1, "/dashboard/action-items", { params: { fresh: 1 } })
+    expect(getMock).toHaveBeenNthCalledWith(2, "/dashboard/action-items", { params: undefined })
   })
 
   it("normalizes dashboard stats financial fields", async () => {

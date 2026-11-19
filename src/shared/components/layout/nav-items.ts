@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react"
 
 import {
   AdminIcon,
-  AttendanceIcon,
   DashboardIcon,
   RoomIcon,
   SalaryIcon,
@@ -12,7 +11,7 @@ import {
   TeachersIcon,
   ClassIcon,
 } from "@/shared/components/icons"
-import { Building2, ClipboardCheck, ClipboardList, FileCheck2, GraduationCap, HandCoins, History, Landmark, LayoutDashboard, MessageSquareCode, NotebookPen, ReceiptText, ScrollText, Settings2, TrendingUp, User, UsersRound, WalletCards } from "lucide-react"
+import { BookText, Building2, CalendarCheck, ClipboardCheck, Coins, FilePenLine, HandCoins, Handshake, History, Landmark, MessageSquareCode, MessageSquareWarning, NotebookPen, Presentation, ReceiptText, ScrollText, Scale, Settings2, Smartphone, Sun, Tag, TrendingUp, User, UserCog, UserPlus, WalletCards } from "lucide-react"
 import { FINANCE_PATHS } from "@/modules/finance/finance.routes"
 
 import { isStaffRole, type AuthRole, type PermissionKey } from "@/shared/store/auth.store"
@@ -55,7 +54,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Inscriptions",
     href: "/enrollments",
-    icon: FileCheck2,
+    icon: UserPlus,
     group: "Vie scolaire",
     roles: ["director", "staff"],
     requiredPermissions: ["enrollments.view"],
@@ -119,7 +118,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Conduite",
     href: "/academic/conduct",
-    icon: ClipboardCheck,
+    icon: Scale,
     group: "Académique",
     roles: ["director", "staff"],
     requiredPermissions: ["conduct.finalize"],
@@ -137,7 +136,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Réclamations de bulletins",
     href: "/academic/report-card-claims",
-    icon: FileCheck2,
+    icon: MessageSquareWarning,
     group: "Académique",
     roles: ["director", "staff"],
     requiredAnyPermissions: ["report_cards.view", "report_cards.publish"],
@@ -146,7 +145,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Fin d’année",
     href: "/end-of-year",
-    icon: GraduationCap,
+    icon: CalendarCheck,
     group: "Académique",
     roles: ["director", "staff"],
     requiredPermissions: ["class_decisions.view"],
@@ -156,7 +155,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Vue financière",
     href: FINANCE_PATHS.dashboard,
-    icon: LayoutDashboard,
+    icon: WalletCards,
     group: "Finance",
     section: "Vue d’ensemble",
     roles: ["director", "staff"],
@@ -186,7 +185,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Journal de caisse",
     href: FINANCE_PATHS.journal,
-    icon: ClipboardList,
+    icon: BookText,
     group: "Finance",
     section: "Encaissement",
     roles: ["director", "staff"],
@@ -206,7 +205,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Accords & ajustements",
     href: FINANCE_PATHS.agreements,
-    icon: ClipboardList,
+    icon: Handshake,
     group: "Finance",
     section: "Ajustements",
     roles: ["director", "staff"],
@@ -226,7 +225,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Abonnements parents",
     href: "/subscriptions",
-    icon: UsersRound,
+    icon: Smartphone,
     group: "Abonnements",
     roles: ["director", "staff"],
     requiredPermissions: ["subscriptions.view"],
@@ -265,7 +264,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Aujourd’hui",
     href: "/dashboard",
-    icon: DashboardIcon,
+    icon: Sun,
     group: "Enseignement",
     roles: ["teacher"],
     mobileVisible: true,
@@ -273,7 +272,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Mes cours",
     href: "/attendance",
-    icon: AttendanceIcon,
+    icon: Presentation,
     group: "Enseignement",
     roles: ["teacher"],
     mobileVisible: true,
@@ -281,7 +280,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Notes",
     href: "/academic/notes",
-    icon: NotebookPen,
+    icon: FilePenLine,
     group: "Enseignement",
     roles: ["teacher"],
     mobileVisible: true,
@@ -314,7 +313,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Plans & tarifs",
     href: "/admin/plans",
-    icon: ReceiptText,
+    icon: Tag,
     group: "Plateforme",
     roles: ["super_admin"],
     mobileVisible: true,
@@ -338,7 +337,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Revenus SMS",
     href: "/admin/revenuSms",
-    icon: HandCoins,
+    icon: Coins,
     group: "Plateforme",
     roles: ["super_admin"],
     mobileVisible: true,
@@ -354,7 +353,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     label: "Mon compte",
     href: "/admin/account",
-    icon: User,
+    icon: UserCog,
     group: "Compte",
     roles: ["super_admin"],
     mobileVisible: false,

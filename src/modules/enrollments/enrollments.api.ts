@@ -203,6 +203,8 @@ export async function listEnrollments(params: {
   levelId?: string
   classId?: string
   status?: EnrollmentStatus
+  /** `incomplete` : dossiers à compléter (statut « dossier à compléter » ou pièces obligatoires manquantes). */
+  documents?: "incomplete"
   search?: string
 } = {}): Promise<EnrollmentsListResponse> {
   const requestedPage = params.page ?? 1
@@ -216,6 +218,7 @@ export async function listEnrollments(params: {
       ...(params.levelId ? { level_id: params.levelId } : {}),
       ...(params.classId ? { class_id: params.classId } : {}),
       ...(params.status ? { status: params.status } : {}),
+      ...(params.documents ? { documents: params.documents } : {}),
       ...(params.search?.trim() ? { search: params.search.trim() } : {}),
     },
   })

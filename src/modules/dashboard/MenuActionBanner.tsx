@@ -1,0 +1,91 @@
+import { useInRouterContext, useLocation } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
+import { BellRing } from "lucide-react"
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { fetchConductDecisionWorkspace } from "@/modules/academic/academic.api"
+import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
+import { ACTION_BADGE_TARGETS, useActionBadges } from "@/modules/dashboard/action-badges"
+import { getPendingValidationCount } from "@/modules/validations/validations.api"
+import { NAV_ITEMS } from "@/shared/components/layout/nav-items"
+import { isStaffRole } from "@/shared/store/auth.store"
+import { useAuthStore } from "@/shared/store/auth.store"
+
+const VALIDATIONS_HREF = "/validations"
+const CONDUCT_HREF = "/academic/conduct"
+
+/** Pages de menu qui portent une pastille : seules elles chargent des données pour le bandeau. */
+const BANNER_PATHS: ReadonlySet<string> = new Set([
+  VALIDATIONS_HREF,
+  CONDUCT_HREF,
+  ...Object.values(ACTION_BADGE_TARGETS).map((target) => target.href),
+])
+
+const plural = (count: number, singular: string, pluralForm = `${singular}s`) => `${count} ${count > 1 ? pluralForm : singular}`
+
+/** Libellé du menu qui porte la pastille (même texte que dans la barre latérale). */
+const menuLabelFor = (href: string): string =>
+  NAV_ITEMS.find((item) => item.href === href && item.roles.includes("director"))?.label ?? "ce menu"
+
+/**
+ * Bandeau d'explication de la pastille du menu : à quoi sert-elle et quoi faire.
+ * Mêmes sources que la pastille (une seule vérité) ; il disparaît avec elle dès que l'action est faite.
+ */
+export function useMenuActionLines(pathname: string): string[] {
+  const role = useAuthStore((state) => state.user?.role)
+  const canSeeStaffAlerts = role === "director" || isStaffRole(role)
+  const actionBadges = useActionBadges()
+  const validationsQuery = useQuery({
+    queryKey: ["validations", "pending", "count", "sidebar"],
+    queryFn: getPendingValidationCount,
+    staleTime: 5 * 60_000,
+    refetchInterval: 5 * 60_000,
+    enabled: canSeeStaffAlerts && pathname === VALIDATIONS_HREF,
+  })
+  const conductQuery = useQuery({
+    queryKey: ["conduct", "decision-workspace"],
+    queryFn: () => fetchConductDecisionWorkspace(),
+    refetchInterval: 60_000,
+    enabled: canSeeStaffAlerts && pathname === CONDUCT_HREF,
+  })
+  if (pathname === VALIDATIONS_HREF) {
+    const total = validationsQuery.data?.total ?? 0
+    return total > 0 ? [`${plural(total, "pointage")} de professeurs attend${total > 1 ? "ent" : ""} votre décision (valider ou rejeter).`] : []
+  }
+  if (pathname === CONDUCT_HREF) {
+    const count = getConductReminderCount(conductQuery.data)
+    return count > 0 ? [`${plural(count, "décision")} de conduite à finaliser avant la génération des bulletins.`] : []
+  }
+  return actionBadges.detailsByHref[pathname] ?? []
+}
+
+function MenuActionBannerContent({ pathname }: { pathname: string }) {
+  const lines = useMenuActionLines(pathname)
+  if (lines.length === 0) return null
+  const label = menuLabelFor(pathname)
+  return (
+    <Alert variant="warning" role="status" data-testid="menu-action-banner">
+      <BellRing className="h-4 w-4" aria-hidden="true" />
+      <div>
+        <AlertTitle>{plural(lines.length, "action attendue")} dans « {label} »</AlertTitle>
+        <AlertDescription>
+          <p>La pastille orange du menu indique ce qui attend votre intervention. Elle disparaît dès que c’est fait.</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+        </AlertDescription>
+      </div>
+    </Alert>
+  )
+}
+
+function RoutedMenuActionBanner() {
+  const { pathname } = useLocation()
+  return BANNER_PATHS.has(pathname) ? <MenuActionBannerContent pathname={pathname} /> : null
+}
+
+/** À placer en tête d'une page de menu : n'affiche rien hors routeur, hors rôle direction / personnel ou sans action en attente. */
+export function MenuActionBanner() {
+  const inRouter = useInRouterContext()
+  const role = useAuthStore((state) => state.user?.role)
+  if (!inRouter || !(role === "director" || isStaffRole(role))) return null
+  return <RoutedMenuActionBanner />
+}

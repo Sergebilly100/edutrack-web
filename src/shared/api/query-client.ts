@@ -2,6 +2,8 @@ import { MutationCache, QueryClient } from "@tanstack/react-query"
 import type { QueryKey } from "@tanstack/react-query"
 import { del, get, set } from "idb-keyval"
 
+import { markActionItemsStale } from "./action-surface-freshness"
+
 const QUERY_CACHE_STORAGE_KEY = "edutrack-query-cache-v1"
 const QUERY_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000
 const QUERY_CACHE_SAVE_DEBOUNCE_MS = 750
@@ -79,6 +81,7 @@ const refreshActionSurfaces = (): void => {
   // Regroupe les mutations rapprochées (sélection groupée, mutations en chaîne) en un seul rechargement.
   actionSurfaceTimer = setTimeout(() => {
     actionSurfaceTimer = null
+    markActionItemsStale()
     for (const queryKey of ACTION_SURFACE_QUERY_KEYS) void queryClient.invalidateQueries({ queryKey })
   }, 300)
 }

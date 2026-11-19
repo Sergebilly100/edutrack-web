@@ -30,7 +30,8 @@ export function NotificationButton({ count = 0, className }: NotificationButtonP
     queryKey: ["dashboard", "action-items"],
     queryFn: getDashboardActionItems,
     staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
+    refetchInterval: 2 * 60_000,
+    refetchOnWindowFocus: true,
     retry: false,
     enabled: queryEnabled,
   })

@@ -26,6 +26,8 @@ import {
   type TodayStudentAbsenceItem,
 } from "@/modules/dashboard/DashboardPage"
 import { withMatricule } from "@/shared/utils/person-name"
+import { selectTodayCourses } from "@/modules/dashboard/dashboard.helpers"
+import { useMinuteClock } from "@/modules/dashboard/useMinuteClock"
 
 const QUERY_STALE_TIME = 3 * 60_000
 const TODAY_REFETCH_INTERVAL = 5 * 60_000
@@ -147,7 +149,11 @@ export function AttendanceTab({
       .slice(0, 5)
   }, [riskStudentsQuery.data])
 
-  const canToggleTodayPresence = (todayQuery.data?.courses.length ?? 0) > 5
+  const nowClock = useMinuteClock()
+  // « Afficher tout » n'a d'intérêt que s'il reste des cours à venir (ou masqués) aujourd'hui.
+  const canToggleTodayPresence = showAllTodayPresence || selectTodayCourses(
+    todayQuery.data?.courses ?? [], todayQuery.data?.date ?? "", nowClock, false
+  ).hiddenCount > 0
   const canToggleTodayStudentAbsences = todayStudentAbsenceItems.length > 6
 
   const riskTeachersLink = `/teachers?filter=risk&month=${currentMonth}`
