@@ -6,11 +6,19 @@ export type TeacherDayState<T extends TimedCourse> =
   | { kind: "finished"; count: number }
   | { kind: "free" }
 
-export function getTeacherDayState<T extends TimedCourse>(schedules: T[], now: Date): TeacherDayState<T> {
+/**
+ * `isFinished` : cours que le prof a déjà terminé (fin de cours enregistrée),
+ * même avant l'heure de fin prévue. Il n'est plus « en cours ».
+ */
+export function getTeacherDayState<T extends TimedCourse>(
+  schedules: T[],
+  now: Date,
+  isFinished: (schedule: T) => boolean = () => false,
+): TeacherDayState<T> {
   if (schedules.length === 0) return { kind: "free" }
 
   const current = schedules.find((schedule) =>
-    now >= new Date(schedule.start_at) && now <= new Date(schedule.end_at)
+    now >= new Date(schedule.start_at) && now <= new Date(schedule.end_at) && !isFinished(schedule)
   )
   if (current) return { kind: "current", schedule: current }
 

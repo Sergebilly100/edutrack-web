@@ -62,6 +62,10 @@ describe("getCourseStatus", () => {
     expect(getCourseStatus(slot("2026-11-18T11:00:00Z", "2026-11-18T12:00:00Z"), now, "a", "a").label).toBe("Prochain")
     expect(getCourseStatus(slot("2026-11-18T13:00:00Z", "2026-11-18T14:00:00Z"), now, "a", "b").label).toBe("À venir")
   })
+
+  it("affiche « Terminé » pour un cours terminé avant l'heure de fin prévue", () => {
+    expect(getCourseStatus(slot("2026-11-18T09:30:00Z", "2026-11-18T10:30:00Z"), now, null, "a", "done", true).label).toBe("Terminé")
+  })
 })
 
 describe("getRollCallState", () => {

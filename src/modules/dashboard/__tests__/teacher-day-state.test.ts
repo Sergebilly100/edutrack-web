@@ -48,3 +48,17 @@ describe("getTeacherDayState", () => {
       .toEqual({ kind: "current", schedule: current })
   })
 })
+
+describe("getTeacherDayState · cours terminé avant l'heure", () => {
+  it("ne présente plus comme en cours un cours terminé par le prof, et passe au suivant", () => {
+    const ongoing = course("09:00", "10:00")
+    const later = course("11:00", "12:00")
+    expect(getTeacherDayState([ongoing, later], at("09:40"), (schedule) => schedule === ongoing))
+      .toEqual({ kind: "next", schedule: later })
+  })
+
+  it("annonce la journée terminée si c'était le dernier cours", () => {
+    const ongoing = course("09:00", "10:00")
+    expect(getTeacherDayState([ongoing], at("09:40"), () => true)).toEqual({ kind: "finished", count: 1 })
+  })
+})

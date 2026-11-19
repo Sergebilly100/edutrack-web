@@ -235,6 +235,7 @@ export type SchoolSmsFeatureSettings = {
   use_real_hours: boolean
   geo_check_enabled: boolean
   checkout_tolerance_minutes: number
+  late_arrival_tolerance_minutes: number
 }
 
 export const fetchSchoolConfig = async (): Promise<SchoolConfigData> => {
@@ -338,12 +339,17 @@ export const updateParentAlertSettings = async (input: {
   return response.data
 }
 
-export const updateRealHoursConfig = async (
+export type RealHoursConfig = {
   checkoutToleranceMinutes: number
-): Promise<{ success: true; checkoutToleranceMinutes: number }> => {
-  const response = await apiClient.patch<{ success: true; checkoutToleranceMinutes: number }>(
+  lateArrivalToleranceMinutes: number
+}
+
+export const updateRealHoursConfig = async (
+  config: RealHoursConfig
+): Promise<{ success: true } & RealHoursConfig> => {
+  const response = await apiClient.patch<{ success: true } & RealHoursConfig>(
     "/school/settings/real-hours-config",
-    { checkoutToleranceMinutes }
+    config
   )
   return response.data
 }

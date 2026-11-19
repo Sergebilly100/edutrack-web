@@ -116,11 +116,13 @@ export function getCourseStatus(
   nextId: string | null,
   id: string,
   rollCall: RollCallState = "upcoming",
+  finished = false,
 ): CourseStatus {
   if (schedule.attendance_status === "absent") return { label: "Absent", tone: "danger" }
   if (rollCall === "to-do" && now > new Date(schedule.end_at)) return { label: "Appel à faire", tone: "warning" }
   if (rollCall === "closed") return { label: "Appel non fait", tone: "neutral" }
-  if (now > new Date(schedule.end_at)) return { label: "Terminé", tone: "success" }
+  // Fin de cours enregistrée avant l'heure prévue : le cours est terminé.
+  if (finished || now > new Date(schedule.end_at)) return { label: "Terminé", tone: "success" }
   if (now >= new Date(schedule.start_at)) return { label: "En cours", tone: "info" }
   return id === nextId ? { label: "Prochain", tone: "info" } : { label: "À venir", tone: "neutral" }
 }

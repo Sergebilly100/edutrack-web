@@ -163,8 +163,10 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
   const [manualQrCode, setManualQrCode] = useState("")
   const [qrWarning, setQrWarning] = useState<string | null>(null)
   const [qrValidated, setQrValidated] = useState(false)
-  // Scan de fin déjà enregistré côté serveur : inutile de le redemander.
-  const [endQrScanned, setEndQrScanned] = useState(() => Boolean(attendance?.room_scan_end_at))
+  // Le scan de fin ne vaut que pour cette ouverture : s'il n'est pas suivi de
+  // « Terminer le cours » avant fermeture, le prof doit scanner à nouveau
+  // (la fin de cours doit correspondre à un scan fait au même moment).
+  const [endQrScanned, setEndQrScanned] = useState(false)
   const [studentStatuses, setStudentStatuses] = useState<Map<string, StudentRollCallStatus>>(
     new Map()
   )
@@ -184,7 +186,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
       setStudentStatuses(new Map())
       setShowRollCallPrompt(false)
       setCheckInScheduled(false)
-      setEndQrScanned(Boolean(attendance?.room_scan_end_at))
+      setEndQrScanned(false)
       setStep(resolveInitialStep({
         editRollCall: false,
         flowState: rollCallStore.getFlowState(slot.id, attendanceDate),

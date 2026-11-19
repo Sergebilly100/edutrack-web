@@ -25,7 +25,7 @@ import {
 
 const CONDUCT_MAX = 20
 /** Raccourcis de saisie en masse : ils remplissent le champ, le professeur reste libre d'une autre note. */
-const QUICK_NOTES = [10, 12, 14, 15, 16, 18]
+const QUICK_NOTES = [14, 15, 16, 17]
 
 type ConductClassChoice = { classId: string; className: string; decides: boolean }
 
@@ -269,7 +269,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                   <div role="group" aria-label="Notes rapides" className="-mx-1 flex gap-2 overflow-x-auto px-1">
                     {QUICK_NOTES.map((value) => (
                       <Button key={value} type="button" variant="outline" aria-pressed={bulkNoteValue === value}
-                        className={cn("min-h-12 min-w-12 shrink-0 rounded-full px-4 text-sm font-semibold", bulkNoteValue === value && "border-foreground bg-muted text-foreground hover:bg-muted")}
+                        className={cn("min-h-10 min-w-12 shrink-0 rounded-full px-4 text-sm font-semibold", bulkNoteValue === value && "border-foreground bg-muted text-foreground hover:bg-muted")}
                         onClick={() => setBulkNote(String(value))}>{value}</Button>
                     ))}
                   </div>

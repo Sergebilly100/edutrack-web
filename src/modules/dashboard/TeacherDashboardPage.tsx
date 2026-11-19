@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { fetchConductTeacherActions, fetchTeacherAcademicContext, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import { useTeacherClassProgress } from "@/modules/academic/useTeacherClassProgress"
+import { useRollCallStore } from "@/shared/store/rollCall.store"
 import TeacherNotificationsPanel from "@/modules/attendance/components/TeacherNotificationsPanel"
 import { teacherScheduleApi } from "@/modules/attendance/attendance.api"
 import { fetchTeacherSchedule } from "@/modules/schedule/schedule.api"
@@ -64,9 +65,15 @@ export default function TeacherDashboardPage() {
     refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval: 60_000,
   })
   const progress = useTeacherClassProgress(academicQuery.data)
+  const closedCourses = useRollCallStore((state) => state.closed)
 
   const schedules = scheduleQuery.data ?? []
-  const dayState = getTeacherDayState(schedules, now)
+  // Cours terminés par le prof (fin enregistrée côté serveur ou envoyée depuis cet appareil),
+  // même avant l'heure de fin prévue : ils ne sont plus « en cours ».
+  const checkedOut = new Set((attendanceQuery.data ?? []).filter((entry) => entry.checked_out_at).map((entry) => entry.schedule_id))
+  const isFinished = (schedule: (typeof schedules)[number]) =>
+    checkedOut.has(schedule.id) || closedCourses[`${schedule.id}:${businessDate}`] != null
+  const dayState = getTeacherDayState(schedules, now, isFinished)
   const focusSchedule = dayState.kind === "current" || dayState.kind === "next" ? dayState.schedule : null
   const currentPeriod = academicQuery.data?.gradingPeriods.find((period) => period.notesEntryOpen)
   const notesUrl = focusSchedule && currentPeriod
@@ -135,7 +142,7 @@ export default function TeacherDashboardPage() {
         {showSummary ? (
           <PlanningSection
             schedules={schedules}
-            statusOf={(schedule) => getCourseStatus(schedule, now, focusSchedule?.id ?? null, schedule.id, attendanceQuery.isSuccess ? rollCallOf(schedule) : "upcoming")}
+            statusOf={(schedule) => getCourseStatus(schedule, now, focusSchedule?.id ?? null, schedule.id, attendanceQuery.isSuccess ? rollCallOf(schedule) : "upcoming", isFinished(schedule))}
             highlightId={focusSchedule?.id ?? null}
             onOpenPlanning={goPlanning}
           />

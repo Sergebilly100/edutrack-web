@@ -64,7 +64,7 @@ import { Badge } from "@/components/ui/badge"
 import { OfflineGuard } from "@/shared/components/OfflineGuard"
 import { ContextualHelp } from "@/shared/components/ContextualHelp"
 import { zodResolver } from "@hookform/resolvers/zod/dist/zod.js"
-import { useForm } from "react-hook-form"
+import { useForm, type Control } from "react-hook-form"
 import { z } from "zod"
 
 import { SchoolIdentitySection } from "../identity/SchoolIdentitySection"
@@ -77,8 +77,48 @@ const normalizePhoneInput = (value: string) => value.replace(/\D/g, "").slice(0,
 const smsPriceSchema = z.object({
   smsUnitPriceFcfa: z.number().int().min(1).max(50000),
   checkoutToleranceMinutes: z.number().int().min(0).max(30),
+  lateArrivalToleranceMinutes: z.number().int().min(0).max(30),
 })
 type SmsPriceFormValues = z.infer<typeof smsPriceSchema>
+
+function RealHoursToleranceField({
+  control,
+  name,
+  id,
+  label,
+  help,
+}: {
+  control: Control<SmsPriceFormValues>
+  name: "checkoutToleranceMinutes" | "lateArrivalToleranceMinutes"
+  id: string
+  label: string
+  help: string
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="space-y-2">
+          <Label htmlFor={id}>{label}</Label>
+          <FormControl>
+            <Input
+              id={id}
+              inputMode="numeric"
+              maxLength={2}
+              placeholder="5"
+              {...field}
+              onChange={(event) => field.onChange(Number(event.target.value.replace(/\D/g, "")))}
+              value={String(field.value)}
+            />
+          </FormControl>
+          <FormMessage />
+          <p className="text-xs text-muted-foreground">{help} Entier entre 0 et 30.</p>
+        </FormItem>
+      )}
+    />
+  )
+}
 
 export default function SchoolConfigPanel({ section = "all" }: { section?: "all" | "general" | "personnel" | "academic" }) {
   const queryClient = useQueryClient()
@@ -134,6 +174,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     defaultValues: {
       smsUnitPriceFcfa: smsFeatureQuery.data?.sms_unit_price_fcfa ?? 0,
       checkoutToleranceMinutes: smsFeatureQuery.data?.checkout_tolerance_minutes ?? 5,
+      lateArrivalToleranceMinutes: smsFeatureQuery.data?.late_arrival_tolerance_minutes ?? 5,
     },
   })
 
@@ -144,14 +185,23 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     smsPriceForm.reset({
       smsUnitPriceFcfa: smsFeatureQuery.data.sms_unit_price_fcfa ?? 0,
       checkoutToleranceMinutes: smsFeatureQuery.data.checkout_tolerance_minutes ?? 5,
+      lateArrivalToleranceMinutes: smsFeatureQuery.data.late_arrival_tolerance_minutes ?? 5,
     }, { keepDirtyValues: true })
   }, [smsFeatureQuery.data, smsPriceForm])
 
+  const realHoursDirty =
+    smsPriceForm.formState.dirtyFields.checkoutToleranceMinutes === true ||
+    smsPriceForm.formState.dirtyFields.lateArrivalToleranceMinutes === true
+
   const saveRealHoursConfigMutation = useMutation({
-    mutationFn: (values: SmsPriceFormValues) => updateRealHoursConfig(values.checkoutToleranceMinutes),
+    mutationFn: (values: SmsPriceFormValues) =>
+      updateRealHoursConfig({
+        checkoutToleranceMinutes: values.checkoutToleranceMinutes,
+        lateArrivalToleranceMinutes: values.lateArrivalToleranceMinutes,
+      }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["settings", "sms-feature"] })
-      toast({ title: "Tolérance heures réelles sauvegardée" })
+      toast({ title: "Tolérances heures réelles sauvegardées" })
     },
     onError: (error) => {
       toast({
@@ -712,7 +762,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
               <div>
                 <h2 className="text-sm font-semibold">Heures réelles</h2>
                 <p className="text-xs text-muted-foreground">
-                  Tolérance appliquée au check-out avant qu&apos;une présence courte passe en validation.
+                  Un cours passe en « Heures courtes » (à valider par la direction) quand le temps effectué est inférieur au temps prévu, au-delà de ces tolérances.
                 </p>
               </div>
               <Badge variant={smsFeatureQuery.data?.use_real_hours ? "default" : "outline"}>
@@ -724,36 +774,26 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
               <Form {...smsPriceForm}>
                 <form
                   onSubmit={smsPriceForm.handleSubmit((values) => saveRealHoursConfigMutation.mutate(values))}
-                  className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-end"
+                  className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
                 >
-                  <FormField
+                  <RealHoursToleranceField
+                    control={smsPriceForm.control}
+                    name="lateArrivalToleranceMinutes"
+                    id="late-arrival-tolerance-minutes"
+                    label="Tolérance de retard (minutes)"
+                    help="Retard à l'arrivée accepté sans incidence. Au-delà, le cours passe en heures courtes."
+                  />
+                  <RealHoursToleranceField
                     control={smsPriceForm.control}
                     name="checkoutToleranceMinutes"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <Label htmlFor="checkout-tolerance-minutes">Tolérance check-out (minutes)</Label>
-                        <FormControl>
-                          <Input
-                            id="checkout-tolerance-minutes"
-                            inputMode="numeric"
-                            maxLength={2}
-                            placeholder="5"
-                            {...field}
-                            onChange={(event) => field.onChange(Number(event.target.value.replace(/\D/g, "")))}
-                            value={field.value === 0 ? "" : String(field.value)}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                        <p className="text-xs text-muted-foreground">
-                          Entier entre 0 et 30. Une présence plus courte part en validation.
-                        </p>
-                      </FormItem>
-                    )}
+                    id="checkout-tolerance-minutes"
+                    label="Tolérance fin de cours (minutes)"
+                    help="Fin de cours anticipée acceptée sans incidence. Au-delà, le cours passe en heures courtes."
                   />
                   {saveRealHoursConfigMutation.isSuccess && !smsPriceForm.formState.isDirty ? (
                     <div className="flex items-center gap-2 text-green-600 animate-in fade-in duration-300">
                       <CheckCircle className="h-4 w-4" />
-                      <span className="text-sm font-medium">Tolérance sauvegardée</span>
+                      <span className="text-sm font-medium">Tolérances sauvegardées</span>
                     </div>
                   ) : (
                     <OfflineGuard>
@@ -761,15 +801,15 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                         type="submit"
                         disabled={
                           saveRealHoursConfigMutation.isPending ||
-                          !smsPriceForm.formState.dirtyFields.checkoutToleranceMinutes ||
+                          !realHoursDirty ||
                           !smsPriceForm.formState.isValid
                         }
                       >
                         {saveRealHoursConfigMutation.isPending
                           ? "Sauvegarde..."
-                          : smsPriceForm.formState.dirtyFields.checkoutToleranceMinutes
+                          : realHoursDirty
                             ? "Sauvegarder"
-                            : "Tolérance à jour"}
+                            : "Tolérances à jour"}
                       </Button>
                     </OfflineGuard>
                   )}
@@ -777,7 +817,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
               </Form>
             ) : (
               <ContextualHelp title="Heures réelles désactivées" tone="warning">
-                La valeur de tolérance existe mais elle est ignorée tant que les heures réelles ne sont pas activées par IvoirEdu. <br />
+                Les tolérances de retard et de check-out sont ignorées tant que les heures réelles ne sont pas activées par IvoirEdu. <br />
                 Les heures courtes sont alors considérées comme des présences normales et validées automatiquement.
               </ContextualHelp>
             )}

@@ -45,7 +45,8 @@ const formatTime = (time: string) => {
 const getStatus = (
   slot: ScheduleSlot,
   attendance: TeacherAttendance | undefined,
-  now: Date
+  now: Date,
+  closed = false
 ): CourseStatus => {
   const courseDateKey = slot.date
   if (!courseDateKey) return "upcoming"
@@ -56,7 +57,8 @@ const getStatus = (
   const hasCheckIn =
     attendance?.status === "present" || attendance?.status === "late"
 
-  if (hasCheckIn && now >= end) return "done"
+  // Fin de cours enregistrée (serveur ou cet appareil) : terminé, même avant l'heure de fin.
+  if (hasCheckIn && (closed || now >= end)) return "done"
   if (now >= startWindow && now < start) return "starting_soon"
   if (now >= start && now <= end) return "now"
   if (now > end) return "missed"
@@ -66,7 +68,6 @@ const getStatus = (
 export default function CourseCard({ slot, attendance, onStartCourse, onEditRollCall, onAddSpontaneousGrade, tourAnchors = false }: CourseCardProps) {
   const studentLabels = useStudentLabels()
   const now = new Date()
-  const status = getStatus(slot, attendance, now)
 
   const courseDateKey = slot.date ?? ""
   const end = courseDateKey ? toDateTime(courseDateKey, slot.end_time) : new Date(0)
@@ -82,6 +83,7 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
   // sans attendre que le serveur renvoie `checked_out_at`.
   const locallyClosed = useRollCallStore((s) => s.isClosed(slot.id, courseDateKey))
   const courseClosed = Boolean(attendance?.checked_out_at) || locallyClosed
+  const status = getStatus(slot, attendance, now, courseClosed)
   const rollCallCompleted = Boolean(attendance?.student_rollcall_done) // Indique que le prof a validé le pointage (bouton "Terminer le cours" affiché) - même si le cours n'est pas officiellement "terminé" côté API (checked_out_at non rempli) parce qu'on est dans le flow ready_to_finish_without_rollcall par exemple
 
   const flowState = useRollCallStore((s) => s.getFlowState(slot.id, courseDateKey)) // "rollcall_pending", "checkin_qr_done", "ready_to_finish_without_rollcall", "ready_to_finish"
