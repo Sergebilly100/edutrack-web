@@ -4,33 +4,60 @@ import type { DashboardCourseItem } from "@/modules/dashboard/dashboard.api"
 import { selectTodayCourses } from "@/modules/dashboard/dashboard.helpers"
 import { formatActionItemDate } from "@/modules/dashboard/dashboard-action-notifications"
 
-const course = (id: string, startTime: string): DashboardCourseItem =>
-  ({ id, startTime, endTime: "23:59:00" }) as DashboardCourseItem
+const course = (id: string, startTime: string, endTime = "23:59:00"): DashboardCourseItem =>
+  ({ id, startTime, endTime }) as DashboardCourseItem
 
-const courses = [course("c-13", "13:00:00"), course("c-07", "07:00:00"), course("c-10", "10:00:00"), course("c-08", "08:00:00")]
+// Journée type : un cours d'une heure à 7h, 8h, 10h, 12h, 14h et 16h (données volontairement désordonnées).
+const courses = [
+  course("c-16", "16:00:00", "17:00:00"),
+  course("c-07", "07:00:00", "08:00:00"),
+  course("c-12", "12:00:00", "13:00:00"),
+  course("c-10", "10:00:00", "11:00:00"),
+  course("c-14", "14:00:00", "15:00:00"),
+  course("c-08", "08:00:00", "09:00:00"),
+]
+const at = (time: string) => new Date(`2026-05-12T${time}`)
 
 describe("selectTodayCourses", () => {
-  it("ne montre que les cours commencés, du plus ancien au plus récent", () => {
-    const result = selectTodayCourses(courses, "2026-05-12", new Date("2026-05-12T10:00:00"), false)
-    expect(result.visible.map((item) => item.id)).toEqual(["c-07", "c-08", "c-10"])
-    expect(result.hiddenCount).toBe(1)
-    expect(result.total).toBe(4)
+  it("à 12h, montre l'extrait de 10h à 14h, sans les cours de 7h, 8h ni 16h", () => {
+    const result = selectTodayCourses(courses, "2026-05-12", at("12:00:00"), false)
+    expect(result.visible.map((item) => item.id)).toEqual(["c-10", "c-12", "c-14"])
+    expect(result.hiddenCount).toBe(3)
+    expect(result.total).toBe(6)
   })
 
-  it("« Afficher tout » donne toute la journée dans le même ordre", () => {
-    const result = selectTodayCourses(courses, "2026-05-12", new Date("2026-05-12T10:00:00"), true)
-    expect(result.visible.map((item) => item.id)).toEqual(["c-07", "c-08", "c-10", "c-13"])
+  it("fait glisser l'extrait avec l'heure : les cours dépassés sortent, les suivants entrent", () => {
+    expect(selectTodayCourses(courses, "2026-05-12", at("08:30:00"), false).visible.map((item) => item.id))
+      .toEqual(["c-07", "c-08", "c-10"])
+    expect(selectTodayCourses(courses, "2026-05-12", at("14:30:00"), false).visible.map((item) => item.id))
+      .toEqual(["c-12", "c-14", "c-16"])
+  })
+
+  it("aux bornes : un cours fini pile 2 h avant sort, un cours débutant pile 2 h après entre", () => {
+    const result = selectTodayCourses(courses, "2026-05-12", at("10:00:00"), false)
+    // c-08 finit à 9h (> 8h) → visible ; c-07 finit à 8h (= borne) → masqué ; c-12 commence à 12h (= borne) → visible.
+    expect(result.visible.map((item) => item.id)).toEqual(["c-08", "c-10", "c-12"])
+  })
+
+  it("garde un long cours commencé tôt tant qu'il n'est pas terminé depuis plus de 2 h", () => {
+    const result = selectTodayCourses([course("long", "07:00:00", "11:00:00")], "2026-05-12", at("12:30:00"), false)
+    expect(result.visible.map((item) => item.id)).toEqual(["long"])
+  })
+
+  it("« Afficher tout » donne toute la journée du plus ancien au plus récent", () => {
+    const result = selectTodayCourses(courses, "2026-05-12", at("12:00:00"), true)
+    expect(result.visible.map((item) => item.id)).toEqual(["c-07", "c-08", "c-10", "c-12", "c-14", "c-16"])
     expect(result.hiddenCount).toBe(0)
   })
 
-  it("avant le premier cours, rien n'est montré et tout est à venir", () => {
-    const result = selectTodayCourses(courses, "2026-05-12", new Date("2026-05-12T06:00:00"), false)
+  it("tôt le matin, rien n'est montré si aucun cours ne tombe dans l'extrait", () => {
+    const result = selectTodayCourses(courses, "2026-05-12", at("04:00:00"), false)
     expect(result.visible).toEqual([])
-    expect(result.hiddenCount).toBe(4)
+    expect(result.hiddenCount).toBe(6)
   })
 
   it("garde visible un cours dont l'heure est illisible", () => {
-    const result = selectTodayCourses([course("sans-heure", "")], "2026-05-12", new Date("2026-05-12T06:00:00"), false)
+    const result = selectTodayCourses([course("sans-heure", "")], "2026-05-12", at("06:00:00"), false)
     expect(result.visible.map((item) => item.id)).toEqual(["sans-heure"])
   })
 })

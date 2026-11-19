@@ -127,10 +127,15 @@ export const toDashboardSalaryRow = (
   }
 }
 
+/** Demi-largeur de l'extrait « Présences professeurs aujourd'hui » : 2 h avant et 2 h après l'heure actuelle. */
+export const TODAY_COURSES_WINDOW_MS = 2 * 60 * 60 * 1000
+
 /**
- * Présences professeurs du jour : par défaut, seuls les cours déjà commencés sont montrés, du plus ancien
- * au plus récent (la liste grandit au fil de la journée) ; `showAll` donne toute la journée dans le même ordre.
- * Un cours dont l'heure est illisible reste visible plutôt que d'être caché par erreur.
+ * Présences professeurs du jour : par défaut, un extrait centré sur l'heure actuelle (ex. à 12h, les cours
+ * de 10h à 14h). Un cours y figure s'il chevauche la fenêtre [maintenant − 2 h ; maintenant + 2 h] : il se
+ * termine après le début de la fenêtre et commence au plus tard à sa fin. La fenêtre glisse avec l'heure, les
+ * cours trop anciens sortent et les suivants entrent. `showAll` donne toute la journée, du plus ancien au plus
+ * récent. Un cours dont l'heure est illisible reste visible plutôt que d'être caché par erreur.
  */
 export const selectTodayCourses = (
   courses: DashboardCourseItem[],
@@ -138,14 +143,18 @@ export const selectTodayCourses = (
   now: Date,
   showAll: boolean
 ): { visible: DashboardCourseItem[]; total: number; hiddenCount: number } => {
-  const startOf = (course: DashboardCourseItem) => buildCourseDateTime(date, course.startTime)?.getTime() ?? null
+  const timeOf = (time: string) => buildCourseDateTime(date, time)?.getTime() ?? null
   const sorted = [...courses].sort((a, b) =>
-    (startOf(a) ?? 0) - (startOf(b) ?? 0) || a.endTime.localeCompare(b.endTime))
+    (timeOf(a.startTime) ?? 0) - (timeOf(b.startTime) ?? 0) || a.endTime.localeCompare(b.endTime))
+  const windowStart = now.getTime() - TODAY_COURSES_WINDOW_MS
+  const windowEnd = now.getTime() + TODAY_COURSES_WINDOW_MS
   const visible = showAll
     ? sorted
     : sorted.filter((course) => {
-        const startsAt = startOf(course)
-        return startsAt === null || startsAt <= now.getTime()
+        const startsAt = timeOf(course.startTime)
+        if (startsAt === null) return true
+        const endsAt = timeOf(course.endTime) ?? startsAt
+        return endsAt > windowStart && startsAt <= windowEnd
       })
   return { visible, total: sorted.length, hiddenCount: sorted.length - visible.length }
 }

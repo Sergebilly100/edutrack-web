@@ -119,8 +119,8 @@ export function TodayPresenceList({
     return (
       <EmptyState
         icon={emptyStateIcons.noCourses}
-        title="Aucun cours n'a encore commencé"
-        message="Les présences s'afficheront au fil de la journée, à mesure que les cours débutent. « Afficher tout » montre la journée complète."
+        title="Aucun cours en ce moment"
+        message="Aucun cours entre 2 h avant et 2 h après l'heure actuelle. « Afficher tout » montre la journée complète."
       />
     )
   }

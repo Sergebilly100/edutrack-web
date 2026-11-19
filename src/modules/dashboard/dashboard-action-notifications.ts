@@ -36,7 +36,7 @@ export const CONFIG_ACTION_TYPES: readonly string[] = Object.keys(DASHBOARD_ACTI
 const ACTION_TITLES: Record<string, string> = {
   teacher_absences_high: "Absences profs élevées",
   salary_pending: "Salaires à terminer",
-  validations_pending: "Validations en attente",
+  validations_pending: "Validations horaires en attente",
   spontaneous_grade_high: "Note spontanée importante",
   report_card_claim_action: "Réclamation de bulletin",
   commission_overdue: "Reversement com. en retard",

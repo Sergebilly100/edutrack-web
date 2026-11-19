@@ -401,7 +401,7 @@ function RiskGroup({ title, total, rows }: { title: string; total: number; rows:
 
 function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date: string }) {
   const [showAll, setShowAll] = useState(false)
-  // Au fil des heures : cours commencés, du plus ancien au plus récent ; « Afficher tout » = journée complète.
+  // Extrait glissant autour de l'heure actuelle (± 2 h) ; « Afficher tout » = journée complète.
   const now = useMinuteClock()
   const { visible: visibleCourses, hiddenCount } = useMemo(
     () => selectTodayCourses(courses, date, now, showAll),
@@ -435,7 +435,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
               aria-expanded={showAll}
               onClick={() => setShowAll((current) => !current)}
             >
-              {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} à venir)`}
+              {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} autres)`}
             </Button>
           ) : null}
           <Button asChild type="button" variant="ghost" size="sm" className="min-h-10 text-blue-700">
@@ -481,9 +481,9 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
         ) : (
           <EmptyState
             icon={UsersRound}
-            title={courses.length > 0 ? "Aucun cours n’a encore commencé" : "Aucun créneau aujourd’hui"}
+            title={courses.length > 0 ? "Aucun cours en ce moment" : "Aucun créneau aujourd’hui"}
             message={courses.length > 0
-              ? "Les présences s’afficheront au fil de la journée. « Afficher tout » montre la journée complète."
+              ? "Aucun cours entre 2 h avant et 2 h après l’heure actuelle. « Afficher tout » montre la journée complète."
               : "Les présences apparaîtront dès qu’un cours est planifié."}
           />
         )}

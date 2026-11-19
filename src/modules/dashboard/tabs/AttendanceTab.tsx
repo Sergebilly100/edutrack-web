@@ -150,7 +150,7 @@ export function AttendanceTab({
   }, [riskStudentsQuery.data])
 
   const nowClock = useMinuteClock()
-  // « Afficher tout » n'a d'intérêt que s'il reste des cours à venir (ou masqués) aujourd'hui.
+  // « Afficher tout » n'a d'intérêt que si des cours du jour sont hors de l'extrait (± 2 h autour de maintenant).
   const canToggleTodayPresence = showAllTodayPresence || selectTodayCourses(
     todayQuery.data?.courses ?? [], todayQuery.data?.date ?? "", nowClock, false
   ).hiddenCount > 0

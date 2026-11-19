@@ -178,10 +178,12 @@ describe("DashboardPage", () => {
     })
     renderWithQueryClient(<DashboardPage />)
 
-    // 10h30 : seuls les cours de 7h à 10h ont commencé ; les trois suivants restent masqués.
-    expect(await screen.findByRole("button", { name: /Afficher tout \(3 à venir\)/ })).toBeInTheDocument()
-    expect(screen.getByText("Professeur 4")).toBeInTheDocument()
-    expect(screen.queryByText("Professeur 5")).not.toBeInTheDocument()
+    // 10h30 : extrait de 8h30 à 12h30 → cours de 8h à 12h ; ceux de 7h et 13h restent masqués.
+    expect(await screen.findByRole("button", { name: /Afficher tout \(2 autres\)/ })).toBeInTheDocument()
+    expect(screen.getByText("Professeur 2")).toBeInTheDocument()
+    expect(screen.getByText("Professeur 6")).toBeInTheDocument()
+    expect(screen.queryByText("Professeur 1")).not.toBeInTheDocument()
+    expect(screen.queryByText("Professeur 7")).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole("button", { name: /Afficher tout/ }))
     expect(await screen.findByText("Professeur 7")).toBeInTheDocument()
@@ -193,6 +195,9 @@ describe("DashboardPage", () => {
   })
 
   it("affiche les horaires exacts sans secondes dans les présences professeurs", async () => {
+    // 8h : le cours de 7h30 est dans l'extrait (± 2 h autour de l'heure actuelle).
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-05-12T08:00:00"))
     getTodayAttendanceMock.mockResolvedValue({
       date: "2026-05-12", presentCount: 0,
       courses: [{
@@ -204,6 +209,7 @@ describe("DashboardPage", () => {
     renderWithQueryClient(<DashboardPage />)
     expect(await screen.findByText("07:30 – 08:30")).toBeInTheDocument()
     expect(screen.queryByText("07:30:00 – 08:30:00")).not.toBeInTheDocument()
+    vi.useRealTimers()
   })
   beforeEach(() => {
     vi.clearAllMocks()
@@ -499,6 +505,9 @@ describe("DashboardPage", () => {
   })
 
   it("trie les présences professeurs du cours le plus ancien au plus récent", async () => {
+    // 9h : les trois cours (7h, 8h, 9h) sont dans l'extrait glissant.
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-05-12T09:00:00"))
     getTodayAttendanceMock.mockResolvedValue({
       date: "2026-05-12",
       courses: [
@@ -514,6 +523,7 @@ describe("DashboardPage", () => {
     // 07:00 (Absent) → 08:00 (À pointer) → 09:00 (Présent) : chronologique, l'heure prime sur le statut.
     expect(attendanceRows.map((row) => /Absent|À pointer|Présent/.exec(row.textContent ?? "")?.[0])).toEqual(["Absent", "À pointer", "Présent"])
     expect(screen.queryByRole("button", { name: "Contacter" })).not.toBeInTheDocument()
+    vi.useRealTimers()
   })
 
   it("affiche uniquement les validations en attente dans les actions prioritaires", async () => {
