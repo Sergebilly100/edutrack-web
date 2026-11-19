@@ -85,3 +85,15 @@ describe("getRollCallState", () => {
     expect(buildTeacherTodo({ ...base, rollCalls: [item("closed")] })).toEqual([])
   })
 })
+
+describe("liens de la liste À faire", () => {
+  it("ouvre la conduite déjà filtrée sur « À renseigner »", () => {
+    const [item] = buildTeacherTodo({ claims: [], classes: [], conduct: [{ classId: "c1", className: "6e A", gradingPeriodId: "p1", gradingPeriodLabel: "T1", pendingCount: 3 }] })
+    expect(item?.href).toContain("tab=conduite")
+    expect(item?.href).toContain("&filter=todo")
+  })
+  it("ouvre la saisie du devoir le plus en retard", () => {
+    const [item] = buildTeacherTodo({ claims: [], conduct: [], classes: [{ classId: "c1", className: "6e A", periodId: "p1", periodLabel: "T1", progress: progress({}), oldestPending: { id: "ev9" } }] })
+    expect(item?.href).toContain("&evaluationId=ev9")
+  })
+})

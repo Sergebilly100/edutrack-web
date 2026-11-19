@@ -99,7 +99,7 @@ describe("contexte de la classe prioritaire", () => {
   })
   it("retient le devoir passé le plus ancien dont des notes manquent", () => {
     const result = oldestPendingEvaluation([evaluation("Devoir 2", "2026-11-12", 20), evaluation("Devoir 1", "2026-11-05", 22, 2), evaluation("Devoir 3", "2026-11-12", 10)], preparation, today)
-    expect(result).toEqual({ label: "Devoir 2", daysSince: 6 })
+    expect(result).toEqual({ id: "Devoir 2", label: "Devoir 2", daysSince: 6 })
   })
   it("ignore les devoirs à venir, complets ou sans matière préparée", () => {
     expect(oldestPendingEvaluation([evaluation("Futur", "2026-11-25", 0), evaluation("Complet", "2026-11-05", 24)], preparation, today)).toBeNull()
@@ -112,7 +112,7 @@ describe("contexte de la classe prioritaire", () => {
     expect(daysUntilPeriodEnd("", today)).toBeNull()
   })
   it("liste les éléments pertinents et marque l'urgence à une semaine de la fin", () => {
-    const calm = describePriorityContext({ oldestPending: { label: "Devoir 2", daysSince: 6 }, periodEndDate: "2026-12-20" }, 2, today)
+    const calm = describePriorityContext({ oldestPending: { id: "Devoir 2", label: "Devoir 2", daysSince: 6 }, periodEndDate: "2026-12-20" }, 2, today)
     expect(calm).toEqual({ details: ["« Devoir 2 » non noté depuis 6 j", "2 autres classes à traiter"], urgent: false })
     const urgent = describePriorityContext({ oldestPending: null, periodEndDate: "2026-11-23" }, 1, today)
     expect(urgent).toEqual({ details: ["fin de période dans 5 j", "1 autre classe à traiter"], urgent: true })

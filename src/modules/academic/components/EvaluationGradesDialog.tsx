@@ -250,8 +250,8 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
         <Progress value={counts.total > 0 ? Math.round((counts.graded / counts.total) * 100) : 0} aria-label="Notes saisies" className="h-2" />
         {counts.missing > 0 && counts.graded > 0 ? (
           <div role="group" aria-label="Élèves affichés" className="flex gap-2">
-            <Button type="button" variant="outline" aria-pressed={!missingOnly} className={cn("min-h-12 rounded-full px-4 text-sm font-semibold", !missingOnly && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")} onClick={() => setMissingOnly(false)}>Tous · {counts.total}</Button>
-            <Button type="button" variant="outline" aria-pressed={missingOnly} className={cn("min-h-12 rounded-full px-4 text-sm font-semibold", missingOnly && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")} onClick={() => setMissingOnly(true)}>À saisir · {counts.missing}</Button>
+            <Button type="button" variant="outline" aria-pressed={!missingOnly} className={cn("h-9 min-h-9 rounded-full px-3 text-xs font-semibold", !missingOnly && "border-foreground bg-muted text-foreground hover:bg-muted")} onClick={() => setMissingOnly(false)}>Tous · {counts.total}</Button>
+            <Button type="button" variant="outline" aria-pressed={missingOnly} className={cn("h-9 min-h-9 rounded-full px-3 text-xs font-semibold", missingOnly && "border-foreground bg-muted text-foreground hover:bg-muted")} onClick={() => setMissingOnly(true)}>À saisir · {counts.missing}</Button>
           </div>
         ) : null}
       </div> : null}

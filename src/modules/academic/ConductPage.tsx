@@ -111,13 +111,14 @@ const parseConductNote = (value: string): number | null => {
 }
 
 function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
+  const [searchParams] = useSearchParams()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, ConductDraft>>({})
   const [bulkNote, setBulkNote] = useState("")
   const [bulkObservation, setBulkObservation] = useState("")
-  const [rowFilter, setRowFilter] = useState<"all" | "todo" | "locked">("all")
+  const [rowFilter, setRowFilter] = useState<"all" | "todo" | "locked">(searchParams.get("filter") === "todo" ? "todo" : "all")
   const selectedClassId = scope.classId
   const selectedPeriodId = scope.gradingPeriodId
   const selectedPeriod = scope
@@ -268,7 +269,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                   <div role="group" aria-label="Notes rapides" className="-mx-1 flex gap-2 overflow-x-auto px-1">
                     {QUICK_NOTES.map((value) => (
                       <Button key={value} type="button" variant="outline" aria-pressed={bulkNoteValue === value}
-                        className={cn("min-h-12 min-w-12 shrink-0 rounded-full px-4 text-sm font-semibold", bulkNoteValue === value && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")}
+                        className={cn("min-h-12 min-w-12 shrink-0 rounded-full px-4 text-sm font-semibold", bulkNoteValue === value && "border-foreground bg-muted text-foreground hover:bg-muted")}
                         onClick={() => setBulkNote(String(value))}>{value}</Button>
                     ))}
                   </div>
@@ -283,10 +284,10 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
               </div>
             ) : null}
             {students.length > 0 ? (
-              <div role="group" aria-label="Filtrer les élèves" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+              <div role="group" aria-label="Filtrer les élèves" className="grid grid-cols-3 gap-2">
                 {([["all", `Tous · ${students.length}`], ["todo", `À renseigner · ${todoCount}`], ["locked", `Arrêtées · ${lockedCount}`]] as const).map(([id, label]) => (
                   <Button key={id} type="button" variant="outline" aria-pressed={rowFilter === id}
-                    className={cn("min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold", rowFilter === id && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")}
+                    className={cn("h-9 min-h-9 min-w-0 shrink rounded-full px-2 text-xs font-semibold", rowFilter === id && "border-foreground bg-muted text-foreground hover:bg-muted")}
                     onClick={() => setRowFilter(id)}>{label}</Button>
                 ))}
               </div>
@@ -359,7 +360,6 @@ function ConductInputRow({
   return (
     <div className={cn(
       "space-y-1.5 rounded-lg border p-2.5 transition-colors duration-150",
-      readOnly ? "border-border bg-muted/40" : dirty ? "border-sky-200 bg-sky-50/60" : existingInput ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50/60",
     )}>
       <div className="flex min-h-12 items-center gap-2">
         <Checkbox aria-label={`Sélectionner ${fullName}`} checked={selected} disabled={readOnly} onCheckedChange={(checked) => onSelectedChange(checked === true)} />

@@ -48,8 +48,8 @@ export function ClassChips({ classes, classId, onChange }: { classes: Array<{ id
             variant="outline"
             aria-pressed={active}
             className={cn(
-              "min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold",
-              active && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200",
+              "min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold",
+              active && "border-foreground bg-muted text-foreground hover:bg-muted",
             )}
             onClick={() => onChange(item.id)}
           >

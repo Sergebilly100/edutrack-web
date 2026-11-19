@@ -109,7 +109,7 @@ const DAY_MS = 86_400_000
 const daysBetween = (from: string, to: string): number =>
   Math.round((new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) / DAY_MS)
 
-export type OldestPending = { label: string; daysSince: number }
+export type OldestPending = { id: string; label: string; daysSince: number }
 
 /**
  * Le devoir passé qui attend ses notes depuis le plus longtemps. Effectif attendu d'un devoir : celui de sa matière
@@ -129,7 +129,7 @@ export function oldestPendingEvaluation(
       return evaluation.grades.length + (evaluation.statuses?.length ?? 0) < students
     })
     .sort((left, right) => left.evaluationDate!.localeCompare(right.evaluationDate!))[0]
-  return pending ? { label: pending.label, daysSince: Math.max(0, daysBetween(pending.evaluationDate!, today)) } : null
+  return pending ? { id: pending.id, label: pending.label, daysSince: Math.max(0, daysBetween(pending.evaluationDate!, today)) } : null
 }
 
 /** Jours restants avant la fin de la période (0 le dernier jour) ; null si la période est passée ou inconnue. */

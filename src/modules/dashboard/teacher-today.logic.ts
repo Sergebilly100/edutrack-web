@@ -39,7 +39,7 @@ type RollCallInput = { id: string; className: string; subjectName: string; state
 
 type ClaimInput = { id: string; classId: string; className: string; subjectName: string; studentName: string | null; gradingPeriodId: string }
 type ConductInput = { classId: string; className: string; gradingPeriodId: string; gradingPeriodLabel: string; pendingCount: number }
-type ClassInput = { classId: string; className: string; periodId: string; periodLabel: string; progress: ClassProgress | null }
+type ClassInput = { classId: string; className: string; periodId: string; periodLabel: string; progress: ClassProgress | null; oldestPending?: { id: string } | null }
 
 const notesUrl = (classId: string, periodId: string, extra = "") =>
   `/academic/notes?tab=evaluations&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(periodId)}${extra}`
@@ -70,7 +70,7 @@ export function buildTeacherTodo(input: { claims: ClaimInput[]; conduct: Conduct
     tone: "warning",
     title: `${action.pendingCount} avis de conduite · ${action.className}`,
     subtitle: `${action.gradingPeriodLabel} · à renseigner`,
-    href: `/academic/notes?tab=conduite&classId=${encodeURIComponent(action.classId)}&gradingPeriodId=${encodeURIComponent(action.gradingPeriodId)}`,
+    href: `/academic/notes?tab=conduite&classId=${encodeURIComponent(action.classId)}&gradingPeriodId=${encodeURIComponent(action.gradingPeriodId)}&filter=todo`,
   }))
   const missing: TodoItem[] = []
   const toValidate: TodoItem[] = []
@@ -83,7 +83,7 @@ export function buildTeacherTodo(input: { claims: ClaimInput[]; conduct: Conduct
         tone: "warning",
         title: `${progress.missing} ${plural(progress.missing, "note manquante", "notes manquantes")} · ${item.className}`,
         subtitle: `${progress.subjectNames.join(", ")} · saisie à compléter`,
-        href: notesUrl(item.classId, item.periodId),
+        href: notesUrl(item.classId, item.periodId, item.oldestPending ? `&evaluationId=${encodeURIComponent(item.oldestPending.id)}` : ""),
       })
     }
     if (progress.state === "to-validate") {

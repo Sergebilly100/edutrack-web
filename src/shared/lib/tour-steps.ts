@@ -897,16 +897,16 @@ export const teacherDashboardTourSteps: Step[] = [
     placement: "bottom-end",
   },
   {
-    target: "[data-tour='teacher-dashboard-conduct']",
-    title: "Votre liste À faire",
-    content: "Cette liste rassemble ce qui vous attend : corrections demandées par la direction, avis de conduite, notes manquantes et moyennes à valider. Elle n'apparaît que s'il y a quelque chose à faire. Touchez une ligne pour y aller directement.",
-    placement: "top",
-  },
-  {
     target: "[data-tour='teacher-dashboard-course']",
     title: "Préparer ou ouvrir un cours",
     content: "Cette carte montre le cours en cours ou le prochain. Ouvrez-le pour faire l'appel. Une fois la journée finie, elle propose de consulter le planning.",
     placement: "bottom",
+  },
+  {
+    target: "[data-tour='teacher-dashboard-conduct']",
+    title: "Votre liste À faire",
+    content: "Cette liste rassemble ce qui vous attend : corrections demandées par la direction, avis de conduite, notes manquantes et moyennes à valider. Elle n'apparaît que s'il y a quelque chose à faire. Touchez une ligne pour y aller directement.",
+    placement: "top",
   },
   {
     target: "[data-tour='teacher-dashboard-today']",
@@ -1500,8 +1500,8 @@ export const teacherNotesTourSteps: AideStep[] = [
   },
   {
     target: "[data-tour='notes-context']",
-    title: "Choisir la classe",
-    content: "Touchez une classe dans la liste, puis changez de classe d'un geste avec les pastilles du haut. La période se choisit sous les onglets. Toutes les actions en dessous concernent cette sélection.",
+    title: "La sélection en cours",
+    content: "Cette zone rappelle la classe et la période dont vous consultez les notes.",
     placement: "bottom",
   },
   {

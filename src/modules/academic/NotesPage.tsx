@@ -54,7 +54,8 @@ export default function NotesPage() {
   const showClassesHome = !classId && teacherClasses.length > 1
   const classProgress = useTeacherClassProgress(contextQuery.data, { periodId: gradingPeriodId, enabled: showClassesHome })
   const [createOpen, setCreateOpen] = useState(false)
-  const [selectedEvaluationId, setSelectedEvaluationId] = useState<string | null>(null)
+  // Un lien « À faire » peut ouvrir directement la saisie d'un devoir (?evaluationId=…).
+  const [selectedEvaluationId, setSelectedEvaluationId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("evaluationId"))
   const [draft, setDraft] = useState({ label: "", lessonSlotId: "", subjectId: "", coefficient: "1", evaluationDate: "" })
 
   const scopeEnabled = Boolean(classId) && Boolean(gradingPeriodId)
@@ -195,7 +196,7 @@ export default function NotesPage() {
             ) : null}
             <div className="grid grid-cols-3 gap-2" aria-label="Résumé des évaluations">
               <Counter label="À saisir" value={groups.counts.toEnter} tone="text-amber-800 dark:text-amber-200" />
-              <Counter label="À venir" value={groups.counts.upcoming} tone="text-blue-700 dark:text-blue-300" />
+              <Counter label="À venir" value={groups.counts.upcoming} tone="text-foreground" />
               <Counter label="Terminées" value={groups.counts.finished} tone="text-foreground" />
             </div>
             {(scopeQuery.data?.completion ?? []).filter((item) => item.status === "completed" || correctionBySubject.has(item.subjectId)).map((item) => <p key={item.subjectId} className="text-sm text-muted-foreground">{item.subjectName} : {item.status === "completed" ? "Validée, saisie clôturée" : "Correction ouverte, saisie autorisée"}{correctionBySubject.has(item.subjectId) ? ` · ${teacherClaimStatusLabel(correctionBySubject.get(item.subjectId)!)}` : ""}</p>)}
@@ -236,7 +237,7 @@ export default function NotesPage() {
               isSubjectClosed={isSubjectClosed}
             />
 
-            <Button asChild variant="outline" className="min-h-10 w-full justify-between rounded-lg text-sm">
+            <Button asChild className="min-h-12 w-full justify-between rounded-lg text-sm font-semibold shadow-sm">
               <Link to={`/academic/notes?tab=moyennes&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(gradingPeriodId)}`}>
                 Calculer et valider les moyennes <ArrowRight className="h-4 w-4" />
               </Link>

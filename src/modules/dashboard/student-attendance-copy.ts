@@ -30,9 +30,9 @@ export function describeStudentAttendance(stats: DashboardStatsStudentAttendance
         : `${totalAbsences} ${plural(totalAbsences, "absence", "absences")}`
     )
   }
-  if (courses.notHeld > 0) {
-    parts.push(`${courses.notHeld} ${plural(courses.notHeld, "cours non assuré", "cours non assurés")} (professeur absent)`)
-  }
+  // if (courses.notHeld > 0) {
+  //   parts.push(`${courses.notHeld} ${plural(courses.notHeld, "cours non assuré", "cours non assurés")} (professeur absent)`)
+  // }
 
   if (heldOrExpected === 0) parts.unshift("Aucun cours assuré aujourd’hui")
 

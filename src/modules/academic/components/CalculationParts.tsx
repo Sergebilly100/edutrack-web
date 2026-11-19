@@ -90,7 +90,7 @@ export function AverageFilters({ filter, onChange, counts }: { filter: AverageFi
           type="button"
           variant="outline"
           aria-pressed={filter === chip.id}
-          className={cn("min-h-12 shrink-0 rounded-full px-4 text-sm font-semibold", filter === chip.id && "border-blue-600 bg-blue-50 text-blue-700 hover:bg-blue-50 dark:bg-blue-950/50 dark:text-blue-200")}
+          className={cn("h-9 min-h-9 min-w-0 shrink rounded-full px-2 text-xs font-semibold", filter === chip.id && "border-foreground bg-muted text-foreground hover:bg-muted")}
           onClick={() => onChange(chip.id)}
         >
           {chip.label}
