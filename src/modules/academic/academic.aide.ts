@@ -394,7 +394,7 @@ export const reportCardsAide: AidePage = {
 export const reportCardClaimsAide: AidePage = {
   id: "report-card-claims",
   espace: ESPACE,
-  titre: "Réclamations de bulletins",
+  titre: "Réclamation de moyennes",
   chemins: ["/academic/report-card-claims"],
   roles: ["director", "staff"],
   requires: ["report_cards.view", "report_cards.publish"],

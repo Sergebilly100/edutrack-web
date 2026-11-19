@@ -38,6 +38,7 @@ import { ActionBadge, actionBadgeId } from "@/shared/components/ActionBadge"
 import { fetchConductDecisionWorkspace } from "@/modules/academic/academic.api"
 import { getConductReminderCount, getOpenConductScopes } from "@/modules/academic/conduct-navigation"
 import { useEndOfYearReviewStatus } from "@/modules/class-decisions/useEndOfYearReviewStatus"
+import { ADMIN_LOGIN_PATH, SCHOOL_LOGIN_PATH } from "@/shared/lib/login-path"
 import { LogoutOfflineGuardDialog } from "@/shared/components/LogoutOfflineGuardDialog"
 import { OfflineQueueBadge } from "@/shared/components/OfflineQueueBadge"
 import { NavSections } from "@/shared/components/layout/NavSections"
@@ -212,12 +213,14 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
   }
 
   const performLogout = async ({ keepOfflineQueue }: LogoutExecutorOptions): Promise<void> => {
+    // Le portail est déterminé AVANT la purge du store (le rôle disparaît avec lui).
+    const loginPath = role === "super_admin" ? ADMIN_LOGIN_PATH : SCHOOL_LOGIN_PATH
     try {
       await logoutApi()
     } finally {
       clearSession({ keepOfflineQueue })
       queryClient.clear()
-      navigate("/login", { replace: true })
+      navigate(loginPath, { replace: true })
     }
   }
 

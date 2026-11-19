@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { logout } from "@/modules/auth/auth.api"
 import { cn } from "@/lib/utils"
+import { ADMIN_LOGIN_PATH, SCHOOL_LOGIN_PATH } from "@/shared/lib/login-path"
 import { LogoutIcon, UserIcon } from "@/shared/components/icons"
 import { LogoutOfflineGuardDialog } from "@/shared/components/LogoutOfflineGuardDialog"
 import {
@@ -47,12 +48,13 @@ export function UserMenu({ collapsed = false }: UserMenuProps) {
   )
 
   const performLogout = async ({ keepOfflineQueue }: LogoutExecutorOptions) => {
+    const loginPath = user?.role === "super_admin" ? ADMIN_LOGIN_PATH : SCHOOL_LOGIN_PATH
     try {
       await logout()
     } finally {
       logoutStore({ keepOfflineQueue })
       queryClient.clear()
-      navigate("/login", { replace: true })
+      navigate(loginPath, { replace: true })
     }
   }
 

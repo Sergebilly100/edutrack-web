@@ -13,6 +13,7 @@ import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
 import { fetchConductTeacherActions, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
 import { ActionBadge } from "@/shared/components/ActionBadge"
+import { LoginRedirect } from "@/shared/components/LoginRedirect"
 import { useAutoSync } from "@/shared/hooks/useAutoSync"
 import { useRestoreSession } from "@/shared/hooks/useRestoreSession"
 import { queryCacheRestorePromise } from "@/shared/api/query-client"
@@ -214,7 +215,7 @@ function RoleRedirect() {
   const permissions = useAuthStore((state) => state.permissions)
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.mustChangePassword) {
@@ -396,7 +397,7 @@ function AttendanceRoute() {
   const user = useAuthStore((state) => state.user)
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.mustChangePassword) {
@@ -413,7 +414,7 @@ function AttendanceRoute() {
 function DashboardEntryRoute() {
   const user = useAuthStore((state) => state.user)
 
-  if (!user) return <Navigate to="/login" replace />
+  if (!user) return <LoginRedirect />
   if (user.mustChangePassword) return <Navigate to="/account/first-login-password" replace />
   if (user.role === "super_admin") return <Navigate to="/admin" replace />
   if (user.role === "teacher") return <TeacherShell element={<DashboardRoute />} />
@@ -425,7 +426,7 @@ function OnboardingRoute() {
   const user = useAuthStore((state) => state.user)
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.role !== "director") return <RoleRedirect />
@@ -438,7 +439,7 @@ function NonTeacherShellRoute() {
   const location = useLocation()
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.mustChangePassword) {
@@ -460,7 +461,7 @@ export function TeacherAcademicShellRoute() {
   const user = useAuthStore((state) => state.user)
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.mustChangePassword) {
@@ -478,7 +479,7 @@ function AccountRoute() {
   const user = useAuthStore((state) => state.user)
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.mustChangePassword) {
@@ -500,7 +501,7 @@ function AideRoute() {
   const user = useAuthStore((state) => state.user)
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.mustChangePassword) {
@@ -518,7 +519,7 @@ function FirstLoginPasswordRoute() {
   const user = useAuthStore((state) => state.user)
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (!user.mustChangePassword) {
@@ -567,7 +568,7 @@ export function PermissionRoute({
   })
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.role === "super_admin") {

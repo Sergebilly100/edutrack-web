@@ -89,11 +89,27 @@ describe("TeacherAttendanceTab", () => {
     renderTab()
     await screen.findByText("Heures prévues")
     expect(getTeacherMonthlyAttendance).toHaveBeenCalledWith("t1", "2026-11")
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" })
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Mois analysé" }), { key: "Enter" })
     const options = await screen.findAllByRole("option")
     fireEvent.click(options[1])
     await screen.findByText("Heures prévues")
     expect(vi.mocked(getTeacherMonthlyAttendance).mock.calls.some(([, month]) => month === "2026-10")).toBe(true)
+  })
+
+  it("filtre le tableau par date dans le mois et recalcule les compteurs", async () => {
+    const rows = [row(3, "absent"), row(3, "present", { startTime: "10:00:00" }), row(5, "absent")]
+    vi.mocked(getTeacherMonthlyAttendance).mockResolvedValue({ month: "2026-11", summary: { hoursPlanned: 3, hoursDone: 1 }, rows } as never)
+    renderTab()
+    await screen.findByRole("button", { name: "Tous (3)" })
+
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Filtrer par date" }), { key: "Enter" })
+    const options = await screen.findAllByRole("option")
+    expect(options.map((option) => option.textContent)).toEqual(["Toutes les dates", formatShortDate("2026-11-05"), formatShortDate("2026-11-03")])
+    fireEvent.click(options[2])
+
+    expect(await screen.findByRole("button", { name: "Tous (2)" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Absent (1)" })).toBeInTheDocument()
+    expect(screen.getByText(/1 – 2 sur 2 créneaux/)).toBeInTheDocument()
   })
 
   it("propose de réessayer en cas d'erreur", async () => {

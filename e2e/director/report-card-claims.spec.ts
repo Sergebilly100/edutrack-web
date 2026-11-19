@@ -64,7 +64,7 @@ test("la direction autorise une correction publiée et voit la matière réouver
 
   await loginAsDirectorUI(page)
   await page.goto(`/academic/report-card-claims?schoolYearId=${yearId}&gradingPeriodId=${periodId}&classId=${classId}&subjectId=${subjectId}`)
-  await expect(page.getByRole("heading", { name: "Réclamations de bulletins" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Réclamation de moyennes" })).toBeVisible()
   await expect(page.getByText("Autorisation exceptionnelle requise")).toBeVisible()
   await expect(page.getByText("Élève concerné : Aya Test")).toBeVisible()
   await expect(page.getByText(/retirera tous les bulletins publiés/)).toBeVisible()

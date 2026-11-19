@@ -38,8 +38,8 @@ export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnte
 }) {
   const details = [`${formatTime(schedule.start_at)} – ${formatTime(schedule.end_at)}`, schedule.room_name].filter(Boolean).join(" · ")
   return (
-    <Card className="border-0 bg-blue-700 text-white shadow-sm" data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
-      <CardContent className="space-y-4 p-5">
+    <Card className="border-0 bg-blue-600 text-white shadow-sm" data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
+      <CardContent className="space-y-4 p-3">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm font-medium text-white">
             <span>{kind === "current" ? "Cours en cours" : "Prochain cours"}</span>

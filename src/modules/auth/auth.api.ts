@@ -1,4 +1,4 @@
-import { apiClient as api } from '@/shared/api/client';
+import { apiClient as api, beginLogout, endLogout } from '@/shared/api/client';
 import { buildTenantContextHeaders } from '@/shared/tenancy/tenant-host';
 import type { PermissionKey } from '@/shared/store/auth.store';
 
@@ -49,7 +49,14 @@ export const loginAdmin = async (
 // La route de logout est la même pour les enseignants et les admins, car elle se contente de supprimer le token côté serveur et de faire du cleanup côté client
 // la redirection après logout est gérée côté client dans le store auth.store.ts, et elle redirige vers la page de login classique pour les enseignants et les admins
 export const logout = async (): Promise<void> => {
-  await api.post("/auth/logout");
+  // Attend un éventuel refresh en vol et bloque les nouveaux (voir beginLogout) :
+  // sinon le cookie refresh_token peut être reposé après l'effacement du logout.
+  await beginLogout();
+  try {
+    await api.post("/auth/logout");
+  } finally {
+    endLogout();
+  }
 };
 
 type PermissionsMeResponse = {

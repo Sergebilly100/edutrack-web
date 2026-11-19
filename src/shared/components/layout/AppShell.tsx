@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from "react"
 import { RefreshCw } from "lucide-react"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 
+import { LoginRedirect } from "@/shared/components/LoginRedirect"
+
 import { Button } from "@/components/ui/button"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { OfflineQueueBadge } from "@/shared/components/OfflineQueueBadge"
@@ -59,7 +61,7 @@ export function AppShell({ children }: AppShellProps) {
   }, [isDashboardRoute])
 
   if (!user) {
-    return <Navigate to="/login" replace />
+    return <LoginRedirect />
   }
 
   if (user.role === "teacher") {

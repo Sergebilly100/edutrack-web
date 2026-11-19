@@ -40,10 +40,12 @@ const FILTER_ORDER = ["absent", "not_marked", "present", "late", "excused"] as c
 const ALWAYS_SHOWN = new Set<string>(["absent", "not_marked", "present"])
 
 const NONE = "—"
+const ALL_DATES = "all"
 
 export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacherId: string; canViewAttendance: boolean }) {
   const [month, setMonth] = useState(getCurrentMonth())
   const [statusFilter, setStatusFilter] = useState<string>("all")
+  const [dateFilter, setDateFilter] = useState<string>(ALL_DATES)
   const [page, setPage] = useState(1)
   const monthOptions = useMemo(() => getMonthOptions(), [])
   const studentLabels = useStudentLabels()
@@ -71,6 +73,7 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
           setMonth(value || getCurrentMonth())
           setPage(1)
           setStatusFilter("all")
+          setDateFilter(ALL_DATES)
         }}
       >
         <SelectTrigger className="min-h-10 w-56" aria-labelledby="teacher-month-label">
@@ -115,12 +118,16 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
   const data = query.data
   const breakdown = computeHoursBreakdown(data.rows, data.summary, new Date())
   const sortedRows = sortAttendanceRows([...data.rows], businessToday())
-  const counts = sortedRows.reduce<Record<string, number>>((acc, row) => {
+  // Dates proposées : celles du mois qui ont au moins un créneau (déjà triées du plus récent au plus ancien).
+  const dateOptions = Array.from(new Set(sortedRows.map((row) => row.date)))
+  const activeDate = dateOptions.includes(dateFilter) ? dateFilter : ALL_DATES
+  const dateRows = activeDate === ALL_DATES ? sortedRows : sortedRows.filter((row) => row.date === activeDate)
+  const counts = dateRows.reduce<Record<string, number>>((acc, row) => {
     acc[row.attendanceStatus] = (acc[row.attendanceStatus] ?? 0) + 1
     return acc
   }, {})
   const filters = FILTER_ORDER.filter((status) => ALWAYS_SHOWN.has(status) || (counts[status] ?? 0) > 0)
-  const filteredRows = statusFilter === "all" ? sortedRows : sortedRows.filter((row) => row.attendanceStatus === statusFilter)
+  const filteredRows = statusFilter === "all" ? dateRows : dateRows.filter((row) => row.attendanceStatus === statusFilter)
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
   const firstIndex = (currentPage - 1) * PAGE_SIZE
@@ -152,6 +159,28 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
           <CardTitle className="text-lg">Détail des présences</CardTitle>
           {sortedRows.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={activeDate}
+                onValueChange={(value) => {
+                  setDateFilter(value || ALL_DATES)
+                  setStatusFilter("all")
+                  setPage(1)
+                }}
+              >
+                <SelectTrigger className="min-h-10 w-44" aria-label="Filtrer par date">
+                  <SelectValue placeholder="Toutes les dates" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_DATES}>Toutes les dates</SelectItem>
+                  {dateOptions.map((date) => (
+                    <SelectItem key={date} value={date}>{formatShortDate(date)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+          {sortedRows.length > 0 ? (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
               <Button
                 type="button"
@@ -161,7 +190,7 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
                 className="min-h-10 rounded-2xl"
                 onClick={() => { setStatusFilter("all"); setPage(1) }}
               >
-                Tous ({sortedRows.length})
+                Tous ({dateRows.length})
               </Button>
               {filters.map((status) => (
                 <Button

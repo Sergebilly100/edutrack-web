@@ -3,6 +3,7 @@ import type { AxiosError, InternalAxiosRequestConfig } from "axios"
 
 import { queryClient } from "@/shared/api/query-client"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
+import { getLoginPathForPathname } from "@/shared/lib/login-path"
 import { useAuthStore } from "@/shared/store/auth.store"
 export class ApiError extends Error {
   readonly status?: number
@@ -55,8 +56,36 @@ type RetryableRequestConfig = InternalAxiosRequestConfig & {
 }
 
 let refreshPromise: Promise<string | null> | null = null
+let isLogoutInProgress = false
+
+/**
+ * À appeler AVANT la requête POST /auth/logout.
+ *
+ * Un refresh en vol renvoie un nouveau cookie refresh_token (rotation). Si le
+ * logout part pendant ce temps, sa réponse efface le cookie puis la réponse du
+ * refresh le repose : l'utilisateur déconnecté est rétabli au rechargement.
+ * On attend donc la fin du refresh en cours (le logout enverra ainsi le cookie
+ * le plus récent) et on bloque tout nouveau refresh jusqu'à `endLogout()`.
+ */
+export const beginLogout = async (): Promise<void> => {
+  isLogoutInProgress = true
+  if (refreshPromise) {
+    try {
+      await refreshPromise
+    } catch {
+      // Un refresh en échec ne bloque pas la déconnexion.
+    }
+  }
+}
+
+export const endLogout = (): void => {
+  isLogoutInProgress = false
+}
 
 const requestTokenRefresh = async (): Promise<string | null> => {
+  if (isLogoutInProgress) {
+    throw new Error("Déconnexion en cours")
+  }
   if (!refreshPromise) {
     refreshPromise = (async () => {
       const authState = useAuthStore.getState()
@@ -86,8 +115,11 @@ const requestTokenRefresh = async (): Promise<string | null> => {
 }
 
 const redirectToSessionExpired = (): void => {
+  // Déconnexion volontaire en cours : la navigation vers la page de connexion
+  // est gérée par l'appelant, pas de redirection « session expirée ».
+  if (isLogoutInProgress) return
   const isParentPortal = window.location.pathname.startsWith("/parent")
-  const isAlreadyOnParentLogin = window.location.pathname.startsWith("/parent/login")
+  const isAlreadyOnLogin = window.location.pathname === getLoginPathForPathname(window.location.pathname)
   const hasSessionExpiredReason = new URLSearchParams(window.location.search).get("reason") === "session_expired"
   if (isParentPortal) {
     useParentAuthStore.getState().logout()
@@ -99,12 +131,10 @@ const redirectToSessionExpired = (): void => {
     authState.logout({ keepOfflineQueue: true })
   }
   queryClient.clear()
-  if (isAlreadyOnParentLogin && hasSessionExpiredReason) {
+  if (isAlreadyOnLogin && hasSessionExpiredReason) {
     return
   }
-  window.location.href = isParentPortal
-    ? "/parent/login?reason=session_expired"
-    : "/login?reason=session_expired"
+  window.location.href = `${getLoginPathForPathname(window.location.pathname)}?reason=session_expired`
 }
 
 const redirectToMaintenance = (message?: string): void => {

@@ -412,7 +412,7 @@ export default function ReportCardClaimsPage() {
     action={(claimsQuery.data ?? []).length ? undefined : { label: "Nouvelle réclamation", onClick: openCreate }}
     classNameRendu="py-10 [&>button]:min-h-12" />
 
-  return <PageLayout title="Réclamations de bulletins" subtitle="Signalez une note à vérifier : le professeur est prévenu et la correction est suivie jusqu’au bulletin."
+  return <PageLayout title="Réclamation de moyennes" subtitle="Signalez une moyenne à vérifier : le professeur est prévenu et la correction est suivie jusqu’à la mise à jour du bulletin."
     actions={<><Button asChild variant="outline" className="min-h-10"><Link to="/academic/report-cards"><ArrowLeft className="mr-2 h-4 w-4" />Retour aux bulletins</Link></Button>
       <Button className="min-h-10" onClick={openCreate}><Plus className="mr-2 h-4 w-4" />Nouvelle réclamation</Button></>}>
 

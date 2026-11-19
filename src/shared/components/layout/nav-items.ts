@@ -134,7 +134,7 @@ export const NAV_ITEMS: NavItem[] = [
     mobileVisible: false,
   },
   {
-    label: "Réclamations de bulletins",
+    label: "Réclamation de moyennes",
     href: "/academic/report-card-claims",
     icon: MessageSquareWarning,
     group: "Académique",

@@ -320,16 +320,27 @@ describe("ValidationsPage", () => {
         expect(screen.getAllByText("Sciences")).toHaveLength(2)
       })
     })
-    it("affiche les compteurs avertissements/sanctions du prof", async () => {
+    it("affiche les compteurs avertissements/sanctions du prof dans l'historique, pas dans À traiter", async () => {
       getPendingValidationsMock.mockResolvedValue(emptyGroups)
       fetchMissingEndScansMock.mockResolvedValue([
-        makeEndScanTeacher({ warningCount: 2, sanctionCount: 1 }),
+        makeEndScanTeacher({
+          warningCount: 2,
+          sanctionCount: 1,
+          sessions: [
+            { ...makeEndScanTeacher().sessions[0], endScanAction: null },
+            { ...makeEndScanTeacher().sessions[0], attendanceId: "att-5", endScanAction: "warned" },
+          ],
+        }),
       ])
-      
-      render(<ValidationsPage />, { wrapper })
 
+      render(<ValidationsPage />, { wrapper })
       clickTab(/scan de fin/i)
 
+      await waitFor(() => expect(screen.getAllByText("M. Diallo").length).toBeGreaterThan(0))
+      expect(screen.queryByText(/2 avertissements/i)).not.toBeInTheDocument()
+      expect(screen.queryByText(/1 sanction/i)).not.toBeInTheDocument()
+
+      openHistoryView()
       await waitFor(() => {
         expect(screen.getByText(/2 avertissements/i)).toBeInTheDocument()
         expect(screen.getByText(/1 sanction/i)).toBeInTheDocument()

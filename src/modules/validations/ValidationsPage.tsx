@@ -1204,12 +1204,12 @@ export default function ValidationsPage() {
                     <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-900">
                       {isTodo ? countEligibleSessions(teacher) : filteredSessions.length} cours
                     </Badge>
-                    {teacher.warningCount > 0 ? (
+                    {!isTodo && teacher.warningCount > 0 ? (
                       <Badge variant="outline" className="border-orange-200 bg-orange-50 text-orange-700">
                         {teacher.warningCount} avertissement{teacher.warningCount > 1 ? "s" : ""}
                       </Badge>
                     ) : null}
-                    {teacher.sanctionCount > 0 ? (
+                    {!isTodo && teacher.sanctionCount > 0 ? (
                       <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
                         {teacher.sanctionCount} sanction{teacher.sanctionCount > 1 ? "s" : ""}
                       </Badge>
