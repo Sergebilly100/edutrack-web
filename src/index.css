@@ -137,7 +137,7 @@
 }
 
 @layer components {
-  input:not([type="checkbox"]):not([type="radio"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([data-surface="dark"]),
   textarea,
   [role="combobox"] {
     background-color: hsl(var(--control-bg)) !important;

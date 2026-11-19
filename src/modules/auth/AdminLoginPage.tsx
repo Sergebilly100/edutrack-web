@@ -126,6 +126,7 @@ export default function AdminLoginPage() {
                   onChange={(e) => setIdentifier(e.target.value)}
                   required
                   className="h-11 border-white/10 !bg-white/[0.07] text-white caret-white placeholder:text-white/25 focus-visible:border-indigo-500/70 focus-visible:ring-indigo-500/20 [&:-webkit-autofill]:[-webkit-text-fill-color:white] [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(30_41_59)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-out]"
+                  data-surface="dark"
                 />
               </div>
 
@@ -144,6 +145,7 @@ export default function AdminLoginPage() {
                     required
                     className="h-11 border-white/10 !bg-white/[0.07] pr-11 text-white caret-white placeholder:text-white/25 focus-visible:border-indigo-500/70 focus-visible:ring-indigo-500/20 [&:-webkit-autofill]:[-webkit-text-fill-color:white] [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(30_41_59)] [&:-webkit-autofill]:[transition:background-color_9999s_ease-out]"
                   toggleClassName="text-white/30 hover:text-white/60"
+                  data-surface="dark"
                 />
               </div>
 
