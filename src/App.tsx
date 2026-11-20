@@ -3,6 +3,7 @@ import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams, useSe
 import { useQuery } from "@tanstack/react-query"
 import axios from "axios"
 
+import { toast } from "@/components/ui/use-toast"
 import { getSmsFeatureSettings } from "@/modules/subscriptions/subscriptions.api"
 import { FINANCE_PATHS, getFinancePathFromLegacyTab } from "@/modules/finance/finance.routes"
 import { useEndOfYearReviewStatus } from "@/modules/class-decisions/useEndOfYearReviewStatus"
@@ -604,7 +605,15 @@ export function PermissionRoute({
   }
 
   const fallback = user.role === "teacher" ? "/dashboard" : allowed[0]?.href ?? "/dashboard"
-  return <Navigate to={fallback} replace />
+  return <ForbiddenRedirect to={fallback} />
+}
+
+/** Adresse non autorisée : retour à une page permise, avec un message (pas de renvoi silencieux). */
+function ForbiddenRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    toast({ title: "Vous n'avez pas accès à cette page", description: "Demandez à la direction de vous donner l'accès si vous en avez besoin." })
+  }, [])
+  return <Navigate to={to} replace />
 }
 
 function RecordsLegacyRoute() {
