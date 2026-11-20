@@ -25,13 +25,13 @@ describe("describeStudentAttendance", () => {
     expect(result.detail).toBe("Appel fait pour 0/4 cours")
   })
 
-  it("tous les cours non assurés : dit que les professeurs sont absents, pas les élèves", () => {
+  it("tous les cours non assurés : pas de taux, jamais « 0% » (texte court)", () => {
     const result = describeStudentAttendance(stats({ courses: { total: 2, rollcallDone: 0, notHeld: 2, pending: 0 } }))
     expect(result.value).toBe("—")
-    expect(result.detail).toBe("Aucun cours assuré aujourd’hui · 2 cours non assurés (professeur absent)")
+    expect(result.detail).toBe("Aucun cours assuré aujourd’hui")
   })
 
-  it("taux mesuré avec absences justifiées et cours non assuré nommés à part", () => {
+  it("taux mesuré avec absences justifiées ; les cours non assurés ne comptent pas dans l'appel", () => {
     const result = describeStudentAttendance(stats({
       rate: 90,
       present: 27,
@@ -41,7 +41,7 @@ describe("describeStudentAttendance", () => {
     }))
     expect(result).toEqual({
       value: "90%",
-      detail: "Appel fait pour 3/4 cours · 3 absences dont 1 justifiée · 1 cours non assuré (professeur absent)",
+      detail: "Appel fait pour 3/4 cours · 3 absences dont 1 justifiée",
     })
   })
 })

@@ -9,7 +9,8 @@ const plural = (count: number, singular: string, pluralForm: string) => (count >
  * Le taux ne porte que sur les élèves effectivement appelés : sans appel, on
  * affiche « — » et non « 0 % » (un 0 % ferait croire que les élèves sont
  * absents alors que c'est l'appel qui manque, souvent parce que le
- * professeur est absent). Les cours non assurés sont nommés à part.
+ * professeur est absent). Les cours non assurés sortent du dénominateur ; le détail
+ * n'est pas écrit sur la carte (texte trop long, décision de Serge).
  */
 export function describeStudentAttendance(stats: DashboardStatsStudentAttendance): { value: string; detail: string } {
   const { courses } = stats
@@ -30,9 +31,6 @@ export function describeStudentAttendance(stats: DashboardStatsStudentAttendance
         : `${totalAbsences} ${plural(totalAbsences, "absence", "absences")}`
     )
   }
-  // if (courses.notHeld > 0) {
-  //   parts.push(`${courses.notHeld} ${plural(courses.notHeld, "cours non assuré", "cours non assurés")} (professeur absent)`)
-  // }
 
   if (heldOrExpected === 0) parts.unshift("Aucun cours assuré aujourd’hui")
 

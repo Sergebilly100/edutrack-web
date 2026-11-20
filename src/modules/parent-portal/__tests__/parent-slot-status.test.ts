@@ -27,7 +27,8 @@ describe("parentSlotStatusMeta", () => {
     for (const status of ["not_held", "not_recorded"] as const) {
       expect(parentSlotStatusMeta[status].label).not.toMatch(/absent|présent/i)
     }
-    expect(parentSlotStatusMeta.not_held.label).toBe("Cours non assuré")
+    // Libellé court pour le mobile ; l'Aide du portail l'explique (« le professeur était absent »).
+    expect(parentSlotStatusMeta.not_held.label).toBe("Non assuré")
     expect(parentSlotStatusMeta.not_recorded.label).toBe("Appel non fait")
     expect(parentSlotStatusMeta.excused.label).toBe("Absence justifiée")
   })
