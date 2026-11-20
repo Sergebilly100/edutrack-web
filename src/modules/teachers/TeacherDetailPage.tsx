@@ -200,6 +200,12 @@ export default function TeacherDetailPage() {
               >
                 <TabsTrigger value="presences" className="min-h-11 gap-2">
                   Présences
+                  {absencesToWatch > 0 ? (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
+                      {absencesToWatch}
+                      <span className="sr-only"> absence(s) à regarder ce mois-ci</span>
+                    </span>
+                  ) : null}
                 </TabsTrigger>
                 {canManageTeacherDocuments ? <TabsTrigger value="documents" className="min-h-11">Documents</TabsTrigger> : null}
                 <TabsTrigger value="infos" className="min-h-11">Infos</TabsTrigger>
