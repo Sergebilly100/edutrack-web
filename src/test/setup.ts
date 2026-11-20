@@ -150,3 +150,9 @@ afterEach(() => {
 afterAll(() => {
   server.close()
 })
+
+// jsdom n'implémente pas scrollIntoView : Radix Select l'appelle après le rendu, parfois après la fin du
+// test, ce qui produisait une « Unhandled Rejection » et un code de sortie 1 même quand tous les tests passent.
+if (typeof Element !== "undefined" && typeof Element.prototype.scrollIntoView !== "function") {
+  Element.prototype.scrollIntoView = () => undefined
+}

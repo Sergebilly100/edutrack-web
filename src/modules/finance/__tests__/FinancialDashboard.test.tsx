@@ -212,6 +212,10 @@ describe("FinancialDashboard", () => {
     fireEvent.click(within(dialog).getByRole("combobox", { name: "Filtrer par classe" }))
     // Le filtre propose uniquement les classes présentes dans la tranche.
     await waitFor(() => expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Toutes les classes", "6e A", "5e B"]))
+    // Comme dans un navigateur : un premier Échap ferme la liste des classes, le second ferme la fenêtre.
+    // (Ce test ne passait avant que parce que jsdom, sans scrollIntoView, faisait planter la liste.)
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
     fireEvent.keyDown(dialog, { key: "Escape" })
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
   })

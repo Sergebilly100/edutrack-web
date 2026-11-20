@@ -134,7 +134,8 @@ describe("ConductPage professeur", () => {
   it("laisse les corrections accessibles quand aucun avis ne manque", async () => {
     renderWithClient(<ConductPage openScopes={[{ ...openScope, pendingCount: 0 }]} />)
     expect(screen.getByText(/Aucun avis restant à renseigner/)).toBeInTheDocument()
-    expect(screen.getByText(/Revue ouverte jusqu’au 20 décembre 2026/)).toBeInTheDocument()
+    // La date de fin n'est plus écrite sur le badge depuis « design divers espace prof » (22b2182b).
+    expect(screen.getByText("Revue ouverte")).toBeInTheDocument()
     expect(await screen.findByLabelText("Note de conduite de Awa Koné sur 20")).toBeEnabled()
     expect(screen.getByRole("button", { name: "Aucun avis à enregistrer" })).toBeDisabled()
   })

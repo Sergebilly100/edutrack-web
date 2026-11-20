@@ -140,7 +140,7 @@ describe("ClassDecisionsPage", () => {
     await waitFor(() => expect(screen.queryAllByText("KONÉ Aminata")).toHaveLength(0))
     expect(screen.getAllByText("YAO Koffi").length).toBeGreaterThan(0)
     // Pas de décision possible sans moyenne annuelle : aucun bouton Valider pour cet élève.
-    expect(screen.getAllByText("Moyenne annuelle indisponible : décision impossible").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Moyenne annuelle indisponible").length).toBeGreaterThan(0)
     expect(screen.queryByRole("combobox", { name: /Décision finale de YAO Koffi/ })).not.toBeInTheDocument()
   })
 })
