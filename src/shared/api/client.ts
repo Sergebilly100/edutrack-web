@@ -1,6 +1,7 @@
 import axios from "axios"
 import type { AxiosError, InternalAxiosRequestConfig } from "axios"
 
+import { friendlyApiMessage } from "@/shared/api/friendly-error"
 import { queryClient } from "@/shared/api/query-client"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { getLoginPathForPathname } from "@/shared/lib/login-path"
@@ -196,7 +197,7 @@ apiClient.interceptors.response.use(
       }
     }
 
-    const friendlyMessage = payload?.error ?? payload?.message ?? error.message
+    const friendlyMessage = friendlyApiMessage(payload?.error ?? payload?.message, error.message)
 
     return Promise.reject(
       new ApiError(friendlyMessage, {
