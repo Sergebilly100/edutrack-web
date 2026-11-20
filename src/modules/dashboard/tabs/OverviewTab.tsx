@@ -11,6 +11,9 @@ import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { useAuthStore } from "@/shared/store/auth.store"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { formatFcfa, formatFcfaBalance, formatRate } from "@/shared/utils/formatting"
 import { formatHours, selectTodayCourses } from "@/modules/dashboard/dashboard.helpers"
@@ -46,6 +49,9 @@ type DashboardPriorityAction = {
 
 type OverviewTabProps = {
   canViewAttendance: boolean
+  canViewAcademic: boolean
+  canViewStudentCounts: boolean
+  canViewTeacherCounts: boolean
   canViewTeachers: boolean
   canViewFinance: boolean
   historyData: DashboardHistoryPoint[]
@@ -96,6 +102,9 @@ function AttendanceHistoryTooltip({ active, payload }: TooltipContentProps) {
 
 export function OverviewTab({
   canViewAttendance,
+  canViewAcademic,
+  canViewStudentCounts,
+  canViewTeacherCounts,
   canViewTeachers,
   canViewFinance,
   historyData,
@@ -116,60 +125,120 @@ export function OverviewTab({
   const pilotage = pilotageQuery.data
   const watchItems = priorityActions
 
+  // Disposition adaptée aux droits : on n'affiche que les blocs autorisés, et les grilles se resserrent
+  // pour ne laisser aucun trou (un secrétariat à droits réduits n'a ni graphique vide, ni colonnes fantômes).
+  const kpiCount = (canViewAttendance ? 2 : 0) + (canViewStudentCounts ? 1 : 0) + (canViewTeacherCounts ? 1 : 0)
+  const showRisk = canViewStudentCounts || canViewTeachers
+  const showToday = canViewAttendance
+  const showFinance = canViewFinance
+
   return (
     <div className="space-y-4 sm:space-y-5">
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-4" data-tour="dashboard-stats">
-        <PilotageKpis
-          stats={statsQuery.data}
-          population={pilotage?.population}
-          todayDate={todayDate}
-          isLoading={pilotageQuery.isLoading || statsQuery.isLoading}
-        />
-      </section>
+      {kpiCount > 0 ? (
+        <section className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${KPI_COLUMNS[kpiCount]}`} data-tour="dashboard-stats">
+          <PilotageKpis
+            canViewAttendance={canViewAttendance}
+            canViewStudentCounts={canViewStudentCounts}
+            canViewTeacherCounts={canViewTeacherCounts}
+            stats={statsQuery.data}
+            population={pilotage?.population}
+            todayDate={todayDate}
+            isLoading={pilotageQuery.isLoading || statsQuery.isLoading}
+          />
+        </section>
+      ) : null}
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.8fr)] xl:items-start">
-        <AttendanceHistoryChart history={historyData} />
+        {canViewAttendance ? <AttendanceHistoryChart history={historyData} /> : <QuickAccess />}
         <WatchList items={watchItems} />
       </section>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.38fr)_minmax(22rem,0.82fr)] xl:items-start">
-        <AcademicProgress
-          levels={pilotage?.academic ?? []}
-          confirmedStudents={pilotage?.population.activeStudents}
-          isLoading={pilotageQuery.isLoading}
-          isError={pilotageQuery.isError}
-        />
-        <RiskSummary
-          risks={pilotage?.risks}
-          canViewTeachers={canViewTeachers}
-          schoolYearId={schoolYearId}
-          gradingPeriodId={gradingPeriodId}
-        />
-      </section>
+      {canViewAcademic || showRisk ? (
+        <section className={`grid grid-cols-1 gap-4 xl:items-start ${canViewAcademic && showRisk ? "xl:grid-cols-[minmax(0,1.38fr)_minmax(22rem,0.82fr)]" : "xl:grid-cols-1"}`}>
+          {canViewAcademic ? <AcademicProgress
+            levels={pilotage?.academic ?? []}
+            confirmedStudents={pilotage?.population.activeStudents ?? undefined}
+            isLoading={pilotageQuery.isLoading}
+            isError={pilotageQuery.isError}
+          /> : null}
+          {showRisk ? <RiskSummary
+            risks={pilotage?.risks}
+            canViewTeachers={canViewTeachers}
+            schoolYearId={schoolYearId}
+            gradingPeriodId={gradingPeriodId}
+          /> : null}
+        </section>
+      ) : null}
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.12fr)_minmax(21rem,0.88fr)] xl:items-start">
-        {canViewAttendance ? <TodaySchedule courses={todayCourses} date={todayDate} /> : null}
-        {canViewFinance ? (
-          <FinancialSnapshot
-            summary={financialQuery.data?.school ?? null}
-            levels={financialQuery.data?.levels ?? []}
-            isLoading={financialQuery.isLoading}
-            isError={financialQuery.isError}
-          />
-        ) : null}
-      </section>
+      {showToday || showFinance ? (
+        <section className={`grid grid-cols-1 gap-4 xl:items-start ${showToday && showFinance ? "xl:grid-cols-[minmax(0,1.12fr)_minmax(21rem,0.88fr)]" : "xl:grid-cols-1"}`}>
+          {showToday ? <TodaySchedule courses={todayCourses} date={todayDate} /> : null}
+          {showFinance ? (
+            <FinancialSnapshot
+              summary={financialQuery.data?.school ?? null}
+              levels={financialQuery.data?.levels ?? []}
+              isLoading={financialQuery.isLoading}
+              isError={financialQuery.isError}
+            />
+          ) : null}
+        </section>
+      ) : null}
     </div>
   )
 }
 
+const KPI_COLUMNS: Record<number, string> = { 1: "xl:grid-cols-1", 2: "xl:grid-cols-2", 3: "xl:grid-cols-3", 4: "xl:grid-cols-4" }
+
+/** Pour un profil à droits réduits (secrétariat) : les pages qui lui sont confiées, en un clic. */
+function QuickAccess() {
+  const role = useAuthStore((state) => state.user?.role)
+  const permissions = useAuthStore((state) => state.permissions)
+  const studentLabels = useStudentLabels()
+  if (!role || role === "director") return null
+  const items = getNavItemsByRole(role, permissions, studentLabels.plural).filter((item) => item.href !== "/dashboard")
+  if (items.length === 0) return null
+  return (
+    <Card role="region" aria-label="Vos accès" className="rounded-lg shadow-sm">
+      <CardHeader className="border-none p-5 pb-3">
+        <CardTitle className="text-lg">Vos accès</CardTitle>
+        <CardDescription>Les pages que la direction vous a confiées.</CardDescription>
+      </CardHeader>
+      <CardContent className="px-5 pb-5">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {items.map((item) => {
+            const Icon = item.icon
+            return (
+              <li key={item.href}>
+                <Link
+                  to={item.href}
+                  className="flex min-h-12 items-center gap-3 rounded-lg border px-4 text-sm font-medium transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </CardContent>
+    </Card>
+  )
+}
+
 function PilotageKpis({
+  canViewAttendance,
+  canViewStudentCounts,
+  canViewTeacherCounts,
   stats,
   population,
   todayDate,
   isLoading,
 }: {
+  canViewAttendance: boolean
+  canViewStudentCounts: boolean
+  canViewTeacherCounts: boolean
   stats: Awaited<ReturnType<typeof getDashboardStats>> | undefined
-  population: { activeStudents: number; activeTeachers: number; activeClasses: number } | undefined
+  population: { activeStudents: number | null; activeTeachers: number | null; activeClasses: number } | undefined
   todayDate: string
   isLoading: boolean
 }) {
@@ -180,10 +249,10 @@ function PilotageKpis({
 
   return (
     <>
-      <KpiCard label="Présence professeurs" value={formatRate(attendance)} detail={`${teacherPresent}/${teacherExpected} cours pointés`} href={`/teachers?tab=analyse&run=1&from=${todayDate}&to=${todayDate}`} isLoading={isLoading} />
-      <KpiCard label="Présence élèves" value={studentAttendance.value} detail={studentAttendance.detail} href={`/students?tab=absences&run=1&from=${todayDate}&to=${todayDate}&min_absences=1`} isLoading={isLoading} />
-      <KpiCard label="Élèves confirmés" value={population?.activeStudents ?? 0} detail="Effectif de l’année active" href="/students" icon={GraduationCap} isLoading={isLoading} />
-      <KpiCard label="Professeurs" value={population?.activeTeachers ?? 0} detail={`${population?.activeClasses ?? 0} classes actives`} href="/teachers" icon={UsersRound} isLoading={isLoading} />
+      {canViewAttendance ? <KpiCard label="Présence professeurs" value={formatRate(attendance)} detail={`${teacherPresent}/${teacherExpected} cours pointés`} href={`/teachers?tab=analyse&run=1&from=${todayDate}&to=${todayDate}`} isLoading={isLoading} /> : null}
+      {canViewAttendance ? <KpiCard label="Présence élèves" value={studentAttendance.value} detail={studentAttendance.detail} href={`/students?tab=absences&run=1&from=${todayDate}&to=${todayDate}&min_absences=1`} isLoading={isLoading} /> : null}
+      {canViewStudentCounts && population?.activeStudents !== null ? <KpiCard label="Élèves confirmés" value={population?.activeStudents ?? 0} detail="Effectif de l’année active" href="/students" icon={GraduationCap} isLoading={isLoading} /> : null}
+      {canViewTeacherCounts && population?.activeTeachers !== null ? <KpiCard label="Professeurs" value={population?.activeTeachers ?? 0} detail={`${population?.activeClasses ?? 0} classes actives`} href="/teachers" icon={UsersRound} isLoading={isLoading} /> : null}
     </>
   )
 }
@@ -327,7 +396,14 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
   schoolYearId?: string
   gradingPeriodId?: string
 }) {
-  const studentTotal = (risks?.studentAbsences ?? 0) + (risks?.studentGrades ?? 0) + (risks?.studentPayments ?? 0)
+  const studentRows = [
+    { label: "Absentéisme à surveiller", value: risks?.studentAbsences, href: studentRisksHref(schoolYearId, gradingPeriodId, "absences") },
+    { label: "Baisse de moyenne", value: risks?.studentGrades, href: studentRisksHref(schoolYearId, gradingPeriodId, "grades") },
+    { label: "Paiements en retard", value: risks?.studentPayments, href: studentRisksHref(schoolYearId, gradingPeriodId, "payments") },
+  ].filter((row): row is { label: string; value: number; href: string } => typeof row.value === "number")
+  const studentTotal = studentRows.reduce((sum, row) => sum + row.value, 0)
+  const showTeachers = canViewTeachers && typeof risks?.teachersAtRisk === "number"
+  if (risks && studentRows.length === 0 && !showTeachers) return null
   const studentHref = studentRisksHref(schoolYearId, gradingPeriodId)
   return (
     <Card data-tour="dashboard-risks" className="rounded-lg shadow-sm">
@@ -351,28 +427,8 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
         </Button>
       </CardHeader>
       <CardContent className="space-y-4 px-5 pb-5">
-        <RiskGroup
-          title="Élèves"
-          total={studentTotal}
-          rows={[
-            {
-              label: "Absentéisme à surveiller",
-              value: risks?.studentAbsences ?? 0,
-              href: studentRisksHref(schoolYearId, gradingPeriodId, "absences"),
-            },
-            {
-              label: "Baisse de moyenne",
-              value: risks?.studentGrades ?? 0,
-              href: studentRisksHref(schoolYearId, gradingPeriodId, "grades"),
-            },
-            {
-              label: "Paiements en retard",
-              value: risks?.studentPayments ?? 0,
-              href: studentRisksHref(schoolYearId, gradingPeriodId, "payments"),
-            },
-          ]}
-        />
-        {canViewTeachers ? (
+        {studentRows.length > 0 ? <RiskGroup title="Élèves" total={studentTotal} rows={studentRows} /> : null}
+        {showTeachers ? (
           <RiskGroup
             title="Professeurs"
             total={risks?.teachersAtRisk ?? risks?.teacherAbsences ?? 0}

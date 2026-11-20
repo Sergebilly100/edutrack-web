@@ -122,9 +122,9 @@ export type DashboardPilotageLevel = {
 }
 
 export type DashboardPilotage = {
-  population: { activeStudents: number; activeTeachers: number; activeClasses: number }
+  population: { activeStudents: number | null; activeTeachers: number | null; activeClasses: number }
   academic: DashboardPilotageLevel[]
-  risks: { studentAbsences: number; studentGrades: number; studentPayments: number; teacherAbsences: number; teacherLateness: number; teachersAtRisk: number }
+  risks: { studentAbsences: number | null; studentGrades: number | null; studentPayments: number | null; teacherAbsences: number | null; teacherLateness: number | null; teachersAtRisk: number | null }
 }
 
 export type DashboardSalaryStatus = "pending" | "paid" | "disputed" | "nothing_to_pay" | "Salaire fixe"
@@ -805,9 +805,10 @@ export const getSMSLog = async (limit = 10): Promise<DashboardSmsItem[]> => {
   return normalizeSmsLog(response.data)
 }
 
-export const getDashboardActionItems = async (): Promise<DashboardActionItem[]> => {
+export const getDashboardActionItems = async (options: { fresh?: boolean } = {}): Promise<DashboardActionItem[]> => {
   const response = await api.get<{ items?: unknown }>("/dashboard/action-items", {
-    params: consumeActionItemsStale() ? { fresh: 1 } : undefined,
+    // `fresh` : contourne le délai de grâce du serveur (ouverture de la page, ou action de l'utilisateur juste avant).
+    params: consumeActionItemsStale() || options.fresh ? { fresh: 1 } : undefined,
   })
   const payload = resolvePayload(response.data)
   const rows = isRecord(payload) ? firstNonEmptyArray<unknown>(payload.items, payload.data) : []

@@ -137,7 +137,8 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
     queryFn: getPendingValidationCount,
     staleTime: 5 * 60_000,
     refetchInterval: 5 * 60_000,
-    enabled: role === "director" || isStaffRole(role),
+    // Sans validations.view l'API répond 403 : la pastille n'a pas lieu d'être.
+    enabled: role === "director" || (isStaffRole(role) && permissions.includes("validations.view")),
   })
   const endOfYearStatusQuery = useEndOfYearReviewStatus()
   const conductQuery = useQuery({

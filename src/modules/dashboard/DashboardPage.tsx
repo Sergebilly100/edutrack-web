@@ -1,5 +1,5 @@
 import { toastError } from "@/shared/lib/error-toast"
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Bell, CheckCircle2, CircleX, ClipboardCheck, Flag, Info, MapPin, RefreshCw } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
@@ -278,6 +278,10 @@ export default function DashboardPage() {
 
   const canViewFinance = isDirector || permissions.includes("payments.view")
   const canViewTeachers = isDirector || permissions.includes("teachers.view")
+  const canViewAcademic = isDirector || permissions.includes("evaluations.view")
+  // Mêmes règles que l'API (`/dashboard/pilotage`) : élèves = students.view ou attendance.view, professeurs = teachers.view ou attendance.view.
+  const canViewStudentCounts = isDirector || permissions.includes("students.view") || permissions.includes("attendance.view")
+  const canViewTeacherCounts = isDirector || permissions.includes("teachers.view") || permissions.includes("attendance.view")
   const canViewAttendance = isDirector || permissions.includes("attendance.view")
   const canViewValidations = isDirector || permissions.includes("validations.view")
   const canViewSchedule = isDirector || permissions.includes("schedule.view")
@@ -300,6 +304,8 @@ export default function DashboardPage() {
     queryFn: getDashboardCounts,
     staleTime: QUERY_STALE_TIME,
     retry: false,
+    // Compte professeurs ET élèves : sans ces deux permissions, l'API répond 403 (et le chiffre ne doit pas s'afficher).
+    enabled: isDirector || (permissions.includes("teachers.view") && permissions.includes("students.view")),
   })
 
   const historyQuery = useQuery({
@@ -332,7 +338,7 @@ export default function DashboardPage() {
       const response = await apiClient.get<{ gradingPeriods?: Array<{ id: string; schoolYearId?: string; school_year_id?: string; label: string; orderIndex?: number; order_index?: number; startDate?: string; start_date?: string; endDate?: string; end_date?: string; notesEntryOpen?: boolean; conductReviewOpen?: boolean; isClosed?: boolean; isCurrent?: boolean; isCompleted?: boolean }> }>("/grading-periods")
       return (response.data.gradingPeriods ?? []).filter((period) => (period.schoolYearId ?? period.school_year_id) === schoolYearId)
     },
-    enabled: Boolean(schoolYearId),
+    enabled: Boolean(schoolYearId) && (isDirector || permissions.includes("school_years.view")),
     staleTime: QUERY_STALE_TIME,
     retry: false,
   })
@@ -423,9 +429,16 @@ export default function DashboardPage() {
 
   const lastRefreshLabel = lastRefreshedAt ? `Mis à jour : ${formatDateTimeFr(lastRefreshedAt)}` : "Actualise les données"
 
+  const firstActionItemsLoadRef = useRef(true)
   const actionItemsQuery = useQuery({
     queryKey: ["dashboard", "action-items"],
-    queryFn: getDashboardActionItems,
+    // Première lecture à l'ouverture de la page : calcul frais (sinon une décision apparue depuis moins de
+    // 1 à 3 minutes n'est pas listée). Les relectures automatiques gardent le délai de grâce du serveur.
+    queryFn: () => {
+      const fresh = firstActionItemsLoadRef.current
+      firstActionItemsLoadRef.current = false
+      return getDashboardActionItems({ fresh })
+    },
     enabled: isDirector || canViewValidations,
     staleTime: 60_000,
     refetchInterval: 2 * 60_000,
@@ -685,6 +698,9 @@ export default function DashboardPage() {
         <Suspense fallback={<DashboardSkeleton />}>
           <OverviewTab
             canViewAttendance={canViewAttendance}
+            canViewAcademic={canViewAcademic}
+            canViewStudentCounts={canViewStudentCounts}
+            canViewTeacherCounts={canViewTeacherCounts}
             canViewTeachers={canViewTeachers}
             canViewFinance={canViewFinance}
             historyData={historyQuery.data ?? []}

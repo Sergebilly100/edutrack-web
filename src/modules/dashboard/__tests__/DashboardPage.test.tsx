@@ -1,6 +1,6 @@
 import { type ReactNode } from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 
@@ -83,7 +83,7 @@ vi.mock("@/modules/dashboard/dashboard.api", () => {
     getDashboardCounts: () => getDashboardCountsMock(),
     getDashboardPilotage: () => getDashboardPilotageMock(),
     getDashboardStats: () => getDashboardStatsMock(),
-    getDashboardActionItems: () => getDashboardActionItemsMock(),
+    getDashboardActionItems: (options?: unknown) => getDashboardActionItemsMock(options),
     resolveDashboardActionItem: (id: string) => resolveDashboardActionItemMock(id),
     getNextWeekCoverageState: () => getNextWeekCoverageStateMock(),
     getSalarySummary: (month: string) => getSalarySummaryMock(month),
@@ -158,7 +158,7 @@ function setAuth(role: "director" | "staff", permissions: PermissionKey[] = []) 
   })
 }
 
-const VALIDATIONS_PRIORITY = "Validations en attente"
+const VALIDATIONS_PRIORITY = "Validations horaires en attente"
 
 describe("DashboardPage", () => {
   it("affiche les cours au fil des heures puis toute la journée avec « Afficher tout »", async () => {
@@ -456,6 +456,56 @@ describe("DashboardPage", () => {
     expect(fetchFinancialSummaryMock).not.toHaveBeenCalled()
   })
 
+  it("un staff sans permission ne voit aucun chiffre de paiements, de professeurs ni de moyennes (règle Q8)", async () => {
+    // L'API ne communique plus ces chiffres (null) : l'écran ne doit rien afficher à leur place.
+    getDashboardPilotageMock.mockResolvedValue({
+      population: { activeStudents: null, activeTeachers: null, activeClasses: 3 },
+      academic: [],
+      risks: { studentAbsences: null, studentGrades: null, studentPayments: null, teacherAbsences: null, teacherLateness: null, teachersAtRisk: null },
+    })
+    setAuth("staff", ["validations.view"])
+    renderWithQueryClient(<DashboardPage />)
+
+    expect(await screen.findByText("Bonjour, Staff Test")).toBeInTheDocument()
+    await screen.findByRole("link", { name: new RegExp(VALIDATIONS_PRIORITY) })
+    expect(screen.queryByText("Paiements en retard")).not.toBeInTheDocument()
+    expect(screen.queryByText("Absentéisme à surveiller")).not.toBeInTheDocument()
+    expect(screen.queryByText("Absences répétées")).not.toBeInTheDocument()
+    expect(screen.queryByText("Présence professeurs")).not.toBeInTheDocument()
+    expect(screen.queryByText("Présence élèves")).not.toBeInTheDocument()
+    expect(screen.queryByText("Élèves confirmés")).not.toBeInTheDocument()
+    expect(screen.queryByText("Professeurs")).not.toBeInTheDocument()
+    expect(screen.queryByText("Performance académique de la période")).not.toBeInTheDocument()
+  })
+
+  it("un staff sans accès aux présences voit ses accès rapides, pas un graphique vide", async () => {
+    setAuth("staff", ["students.view", "schedule.view"])
+    renderWithQueryClient(<DashboardPage />)
+
+    expect(await screen.findByText("Bonjour, Staff Test")).toBeInTheDocument()
+    const access = await screen.findByRole("region", { name: "Vos accès" })
+    expect(within(access).getByRole("link", { name: /Élèves/ })).toHaveAttribute("href", "/students")
+    expect(within(access).getByRole("link", { name: /Emploi du temps/ })).toHaveAttribute("href", "/schedule")
+    expect(within(access).queryByRole("link", { name: /Salaires/ })).not.toBeInTheDocument()
+    expect(screen.queryByText("Présence des professeurs, 7 derniers jours")).not.toBeInTheDocument()
+    expect(screen.queryByText("Aucune tendance de présence")).not.toBeInTheDocument()
+  })
+
+  it("à l'ouverture, demande un calcul frais des actions prioritaires (pas de décalage d'une à trois minutes)", async () => {
+    renderWithQueryClient(<DashboardPage />)
+
+    await screen.findByText("Actions prioritaires")
+    await waitFor(() => expect(getDashboardActionItemsMock).toHaveBeenCalled())
+    expect(getDashboardActionItemsMock.mock.calls[0]![0]).toEqual({ fresh: true })
+  })
+
+  it("le directeur garde le graphique de présence et n'a pas d'accès rapides", async () => {
+    renderWithQueryClient(<DashboardPage />)
+
+    expect(await screen.findByText("Présence des professeurs, 7 derniers jours")).toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "Vos accès" })).not.toBeInTheDocument()
+  })
+
   it("ne mélange pas la permission salaire avec les données financières", async () => {
     setAuth("staff", ["salary.view"])
     renderWithQueryClient(<DashboardPage />)
@@ -539,7 +589,7 @@ describe("DashboardPage", () => {
     const actions = await screen.findByText("Actions prioritaires")
     const actionCard = actions.closest("div[class*='rounded-lg']")
     expect(actionCard).toHaveTextContent("1 sujet")
-    expect(actionCard).toHaveTextContent("Validations en attente")
+    expect(actionCard).toHaveTextContent("Validations horaires en attente")
     expect(actionCard).toHaveTextContent("2")
     expect(actionCard).not.toHaveTextContent("Élèves à risque")
     expect(actionCard).not.toHaveTextContent("Professeurs à suivre")

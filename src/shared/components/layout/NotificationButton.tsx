@@ -28,7 +28,7 @@ export function NotificationButton({ count = 0, className }: NotificationButtonP
   const queryEnabled = user?.role === "director" && !isDashboardRoute
   const actionItemsQuery = useQuery({
     queryKey: ["dashboard", "action-items"],
-    queryFn: getDashboardActionItems,
+    queryFn: () => getDashboardActionItems(),
     staleTime: 60_000,
     refetchInterval: 2 * 60_000,
     refetchOnWindowFocus: true,

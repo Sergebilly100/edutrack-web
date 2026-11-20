@@ -59,7 +59,7 @@ export function useActionBadges(): ActionBadges {
   const role = useAuthStore((state) => state.user?.role)
   const query = useQuery({
     queryKey: ["dashboard", "action-items"],
-    queryFn: getDashboardActionItems,
+    queryFn: () => getDashboardActionItems(),
     staleTime: 60_000,
     refetchInterval: 2 * 60_000,
     refetchOnWindowFocus: true,
