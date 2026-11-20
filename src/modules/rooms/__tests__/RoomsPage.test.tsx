@@ -42,6 +42,7 @@ vi.mock("@/shared/components/TourGuide", () => ({
 }))
 
 import RoomsPage from "@/modules/rooms/RoomsPage"
+import { useAuthStore } from "@/shared/store/auth.store"
 import type { RoomListItem } from "@/modules/rooms/rooms.api"
 
 const createQueryClient = () =>
@@ -50,7 +51,7 @@ const createQueryClient = () =>
 const renderRoomsPage = (onboardingFocus = false) =>
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/rooms"]}>
         {onboardingFocus ? (
           <OnboardingContextProvider value={{ target: "/onboarding?step=3&school=A", focusStep: 3, schoolId: "A" }}>
             <RoomsPage />
@@ -76,6 +77,7 @@ const makeRoom = (overrides: Partial<RoomListItem> = {}): RoomListItem => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  useAuthStore.setState({ user: null })
 })
 
 describe("RoomsPage", () => {
@@ -120,6 +122,8 @@ describe("RoomsPage", () => {
   })
 
   it("garde le guide dans la page normale", async () => {
+    // L'aide de la page dépend de l'adresse (/rooms) et du rôle : sans eux le bouton n'existe pas.
+    useAuthStore.setState({ user: { id: "u", role: "director", schemaName: "s", tenantId: "t" } as never })
     listRoomsMock.mockResolvedValue([])
     renderRoomsPage()
     await screen.findByText(/^aucune salle$/i)

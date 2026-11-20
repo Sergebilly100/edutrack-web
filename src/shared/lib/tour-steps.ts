@@ -760,20 +760,6 @@ export const settingsTourSteps: AideStep[] = [
     placement: "top",
   },
   {
-    target: "[data-tour='settings-tuition-negotiated']",
-    title: "Échéancier négocié",
-    content: "Pour un élève précis, remplace le plan de son niveau par un calendrier convenu avec le parent. Un motif est demandé. Les statuts financiers et les relances suivent alors cet accord.",
-    placement: "top",
-    requires: ["tuition.manage_student_schedule"],
-  },
-  {
-    target: "[data-tour='settings-tuition-adjust']",
-    title: "Ajustement individuel",
-    content: "Accorde une remise ou fixe un montant personnalisé pour un élève, avec un motif obligatoire. Le montant dû de l'élève est recalculé. Vous retrouvez tous ces accords dans le menu Finance, « Accords & ajustements ».",
-    placement: "top",
-    requires: ["tuition.grant_discount"],
-  },
-  {
     target: "[data-tour='settings-sms']",
     title: "Service Alertes Parents",
     content: "Ce bloc apparaît si votre école utilise la facturation des alertes parents. Définissez ici le tarif par élève/mois (en FCFA) facturé aux parents abonnés. La commission IvoirEdu est calculée automatiquement sur ce montant.",

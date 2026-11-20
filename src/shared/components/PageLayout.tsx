@@ -17,17 +17,19 @@ type PageLayoutProps = {
   // useOfflineMutation (queue + sync auto). Sinon le bandeau reste rouge
   // pour prévenir l'utilisateur que ses actions échoueront.
   offlineCapable?: boolean
+  /** Repère de visite guidée de l'en-tête (data-tour). */
+  tourId?: string
   children: ReactNode
 }
 
-export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassName, offlineCapable = false, children }: PageLayoutProps) {
+export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassName, offlineCapable = false, tourId, children }: PageLayoutProps) {
   const role = useAuthStore((state) => state.user?.role)
   // Espace professeur (et sessions hors personnel) : en-tête historique, hors périmètre de l'en-tête standard directeur / staff.
   if (role && role !== "teacher") {
     return (
       <div className="min-h-full bg-background">
         <OfflineIndicator offlineCapable={offlineCapable} />
-        <PageHeader title={title} subtitle={subtitle} breadcrumb={breadcrumb} actions={actions} />
+        <PageHeader title={title} subtitle={subtitle} breadcrumb={breadcrumb} actions={actions} tourId={tourId} />
         <main className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}><MenuActionBanner />{children}</main>
       </div>
     )

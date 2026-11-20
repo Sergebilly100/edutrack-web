@@ -363,6 +363,7 @@ export default function RoomsPage() {
       ) : null}
 
       <PageLayout
+        tourId="rooms-header"
         title="Salles & QR Codes"
         subtitle="Gérez les salles de classe et imprimez les QR codes pour le check-in professeur."
         actions={
