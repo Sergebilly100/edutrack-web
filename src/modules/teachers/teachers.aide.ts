@@ -67,6 +67,7 @@ export const teachersAide: AidePage = {
   ],
   bonASavoir: [
     "Un vacataire est payé à l'heure ; un permanent reçoit un salaire fixe par mois.",
+    "Pour un permanent, les heures faites et validées ne changent pas le salaire : elles présentent son heure réelle et son assiduité.",
     "Un professeur bloqué ne peut plus se connecter à l'application de pointage.",
     "Le mot de passe temporaire doit être changé par le professeur à sa première connexion.",
   ],

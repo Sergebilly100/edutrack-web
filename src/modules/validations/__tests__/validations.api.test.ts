@@ -36,6 +36,21 @@ describe("validations.api", () => {
   // ── getPendingValidations ─────────────────────────────────────────────────
 
   describe("getPendingValidations", () => {
+    it("lit le contrat du professeur (permanent ou teacher_type) et retombe sur vacataire sinon", async () => {
+      getMock.mockResolvedValueOnce({
+        data: {
+          gps_suspicious: [],
+          short_hours: [
+            { attendanceId: "a-1", teacherType: "permanent" },
+            { attendance_id: "a-2", teacher_type: "permanent" },
+            { attendanceId: "a-3" },
+          ],
+        },
+      })
+      const groups = await getPendingValidations()
+      expect(groups.short_hours.map((item) => item.teacherType)).toEqual(["permanent", "permanent", "vacataire"])
+    })
+
     it("normalise les deux groupes avec snake_case et camelCase", async () => {
       getMock.mockResolvedValueOnce({
         data: {

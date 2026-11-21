@@ -401,7 +401,7 @@ export const validationsTourSteps: Step[] = [
   {
     target: "[data-tour='validations-hours-info']",
     title: "Heures à valider : le principe",
-    content: "Ces professeurs ont terminé leur cours avant l'heure prévue. Pour chacun, choisissez « Accorder le prévu » (la durée complète du créneau) ou « Accorder l'effectué » (la durée réellement passée en classe). Le salaire du vacataire est recalculé.",
+    content: "Ces professeurs ont terminé leur cours avant l'heure prévue. Pour chacun, choisissez « Accorder le prévu » (la durée complète du créneau) ou « Accorder l'effectué » (la durée réellement passée en classe). Le salaire d'un vacataire est recalculé ; pour un permanent (salaire fixe), seules ses heures et son assiduité changent.",
     placement: "bottom",
   },
   {

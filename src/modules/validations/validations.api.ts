@@ -8,6 +8,12 @@ const asNullableNumber = (value: unknown): number | null => {
 }
 
 export type ValidationKind = "gps_suspicious" | "short_hours"
+
+/** Contrat du professeur : vacataire (payé à l'heure) ou permanent (salaire fixe). */
+export type TeacherContractType = "vacataire" | "permanent"
+
+const normalizeTeacherType = (value: unknown): TeacherContractType =>
+  value === "permanent" ? "permanent" : "vacataire"
 /** Critères affichés en badge : `late_sync` et `off_schedule` sont rangés dans « Présences suspectes ». */
 export type ValidationCriterion = ValidationKind | "late_sync" | "off_schedule"
 
@@ -16,6 +22,8 @@ export type PendingValidationItem = {
   teacherId: string
   teacherName: string
   teacherMatricule: string | null
+  /** Contrat : un permanent a un salaire fixe, ses heures n'ont pas d'impact financier. */
+  teacherType: TeacherContractType
   courseName: string
   className: string
   date: string
@@ -68,6 +76,7 @@ const normalizeItem = (value: unknown): PendingValidationItem => {
     teacherId: asString(row.teacherId ?? row.teacher_id),
     teacherName: asString(row.teacherName ?? row.teacher_name, "Enseignant"),
     teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
+    teacherType: normalizeTeacherType(row.teacherType ?? row.teacher_type),
     courseName: asString(row.courseName ?? row.course_name, "Cours"),
     className: asString(row.className ?? row.class_name, "Classe"),
     date: asString(row.date),
@@ -200,6 +209,8 @@ export type MissingEndScanTeacher = {
   teacherId: string
   teacherName: string
   teacherMatricule: string | null
+  /** Contrat : un permanent a un salaire fixe, ses heures n'ont pas d'impact financier. */
+  teacherType: TeacherContractType
   hourlyRate: number | null
   missingEndScanCount: number
   warningCount: number
@@ -244,6 +255,7 @@ const normalizeMissingEndScanTeacher = (value: unknown): MissingEndScanTeacher =
     teacherId: asString(row.teacherId ?? row.teacher_id),
     teacherName: asString(row.teacherName ?? row.teacher_name, "Enseignant"),
     teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
+    teacherType: normalizeTeacherType(row.teacherType ?? row.teacher_type),
     hourlyRate: asNullableNumber(row.hourlyRate ?? row.hourly_rate),
     missingEndScanCount: asNumber(row.missingEndScanCount ?? row.missing_end_scan_count),
     warningCount: asNumber(row.warningCount ?? row.warning_count),
@@ -317,6 +329,8 @@ export type ValidationHistoryItem = {
   teacherId: string
   teacherName: string
   teacherMatricule: string | null
+  /** Contrat : un permanent a un salaire fixe, ses heures n'ont pas d'impact financier. */
+  teacherType: TeacherContractType
   courseName: string
   className: string
   date: string
@@ -353,6 +367,7 @@ const normalizeHistoryItem = (value: unknown): ValidationHistoryItem => {
     teacherId: asString(row.teacherId ?? row.teacher_id),
     teacherName: asString(row.teacherName ?? row.teacher_name, "Enseignant"),
     teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
+    teacherType: normalizeTeacherType(row.teacherType ?? row.teacher_type),
     courseName: asString(row.courseName ?? row.course_name, "Cours"),
     className: asString(row.className ?? row.class_name, "Classe"),
     date: asString(row.date),

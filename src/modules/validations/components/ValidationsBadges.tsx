@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 
 import type {
   MissingEndScanSession,
+  TeacherContractType,
   ValidationCriterion,
   ValidationHistoryStatus,
   ValidationKind,
@@ -137,6 +138,19 @@ export function EndScanStatusBadge({ session }: { session: MissingEndScanSession
   return (
     <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
       Sanctionné
+    </Badge>
+  )
+}
+
+/**
+ * Rappelle qu'un professeur permanent a un salaire fixe : décider de ses heures n'a pas
+ * d'impact financier (heure réelle et assiduité seulement). Rien n'est affiché pour un vacataire.
+ */
+export function ContractBadge({ type }: { type: TeacherContractType }) {
+  if (type !== "permanent") return null
+  return (
+    <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-900" title="Salaire fixe : les heures n'ont pas d'impact financier">
+      Permanent · salaire fixe
     </Badge>
   )
 }

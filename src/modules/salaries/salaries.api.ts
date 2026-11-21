@@ -90,6 +90,9 @@ export type SalaryTeacherDetails = {
     absenceAmount: number | null
     hoursDoneSinceLastPayment: number
     isPartiallyPaid: boolean
+    /** Cours dont les heures attendent une décision de la direction (0 h en attendant). */
+    sessionsAwaitingDecision: number
+    hoursAwaitingDecision: number
   }
   payment: {
     paidAt: string | null
@@ -305,6 +308,8 @@ export const getTeacherSalaryDetails = async (
       absenceAmount: summary.absenceAmount === null ? null : asNumber(summary.absenceAmount, 0),
       hoursDoneSinceLastPayment: asNumber(summary.hoursDoneSinceLastPayment, 0),
       isPartiallyPaid: Boolean(summary.isPartiallyPaid),
+      sessionsAwaitingDecision: asNumber(summary.sessionsAwaitingDecision, 0),
+      hoursAwaitingDecision: asNumber(summary.hoursAwaitingDecision, 0),
     },
     payment: {
       paidAt: asNullableString(payment.paidAt),

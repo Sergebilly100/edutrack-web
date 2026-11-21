@@ -48,16 +48,23 @@ import {
   type MissingEndScanSession,
   type MissingEndScanTeacher,
   type PendingValidationItem,
+  type TeacherContractType,
   type ValidationHistoryItem,
 } from "./validations.api"
 import {
+  approveHoursImpact,
+  approvePresenceImpact,
   formatDate,
   formatFcfa,
   formatMinutes,
   formatTime,
   getEndScanStatus,
+  isPermanentTeacher,
   resolveGpsFilter,
   resolveShortHoursFilter,
+  sanctionToastDescription,
+  teacherMessageHint,
+  warnToastDescription,
   type EndScanStatus,
   type GpsHistoryFilter,
   type ShortHoursHistoryFilter,
@@ -75,6 +82,7 @@ import {
 import {
   EndScanStatusBadge,
   HistoryStatusBadge,
+  ContractBadge,
   KindBadges,
 } from "./components/ValidationsBadges"
 
@@ -266,7 +274,7 @@ export default function ValidationsPage() {
       if (data.failed === 0) {
         toast({
           title: `${data.success} présence(s) validée(s)`,
-          description: "Les salaires ont été recalculés.",
+          description: "Les heures effectuées sont à jour ; les salaires des vacataires sont recalculés.",
         })
       } else {
         toast({
@@ -346,8 +354,20 @@ export default function ValidationsPage() {
   })
 
   const endScanActionMutation = useMutation({
-    mutationFn: (input: { attendanceId: string; action: EndScanAction; reason: string; validatedHours?: number }) =>
-      applyEndScanAction(input),
+    mutationFn: (input: {
+      attendanceId: string
+      action: EndScanAction
+      reason: string
+      validatedHours?: number
+      /** Sert seulement au texte de confirmation (non envoyé à l'API). */
+      teacherType: TeacherContractType
+    }) =>
+      applyEndScanAction({
+        attendanceId: input.attendanceId,
+        action: input.action,
+        reason: input.reason,
+        validatedHours: input.validatedHours,
+      }),
     onSuccess: async (_, variables) => {
       setEndScanActionTarget(null)
       await Promise.all([
@@ -358,10 +378,8 @@ export default function ValidationsPage() {
       // Description différenciée selon que les heures ont été réduites ou non.
       const desc =
         variables.action === "warned"
-          ? variables.validatedHours !== undefined
-            ? "Le professeur a été averti. Le salaire reflète les heures effectivement créditées."
-            : "Le professeur a été averti. Son salaire reste intact."
-          : "Le cours ne sera pas comptabilisé. Le professeur doit se rendre à l'administration."
+          ? warnToastDescription(variables.teacherType, variables.validatedHours !== undefined)
+          : sanctionToastDescription(variables.teacherType)
       toast({ title: label, description: desc })
     },
   })
@@ -444,7 +462,7 @@ export default function ValidationsPage() {
   }
 
   const selectedAmount = useMemo(() => {
-    if (!rejectTarget?.hourlyRate) return null
+    if (!rejectTarget?.hourlyRate || isPermanentTeacher(rejectTarget.teacherType)) return null
     return formatFcfa(rejectTarget.hourlyRate * (rejectTarget.scheduleDurationMinutes / 60))
   }, [rejectTarget])
 
@@ -612,6 +630,7 @@ export default function ValidationsPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
+                    <ContractBadge type={item.teacherType} />
                   <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
                 </div>
                 <HistoryStatusBadge
@@ -677,7 +696,12 @@ export default function ValidationsPage() {
             <TableBody>
               {items.map((item) => (
                 <TableRow key={item.attendanceId}>
-                  <TableCell className="font-medium">{withMatricule(item.teacherName, item.teacherMatricule)}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {withMatricule(item.teacherName, item.teacherMatricule)}
+                      <ContractBadge type={item.teacherType} />
+                    </div>
+                  </TableCell>
                   <TableCell>{item.courseName} • {item.className}</TableCell>
                   <TableCell>{formatDate(item.date)}</TableCell>
                   <TableCell>{item.slotLabel ?? "-"}</TableCell>
@@ -752,6 +776,7 @@ export default function ValidationsPage() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
+                    <ContractBadge type={item.teacherType} />
                 <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
               </div>
               <KindBadges kinds={item.kinds} />
@@ -809,7 +834,12 @@ export default function ValidationsPage() {
           <TableBody>
             {items.map((item) => (
               <TableRow key={item.attendanceId}>
-                <TableCell className="font-medium">{withMatricule(item.teacherName, item.teacherMatricule)}</TableCell>
+                <TableCell className="font-medium">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {withMatricule(item.teacherName, item.teacherMatricule)}
+                      <ContractBadge type={item.teacherType} />
+                    </div>
+                  </TableCell>
                 <TableCell>{item.courseName} • {item.className}</TableCell>
                 <TableCell><KindBadges kinds={safeKinds(item)} /></TableCell>
                 <TableCell>{formatDate(item.date)}</TableCell>
@@ -867,8 +897,8 @@ export default function ValidationsPage() {
         {items.map((item) => {
           const plannedHours = item.scheduleDurationMinutes / 60
           const actualHours = (item.actualMinutes ?? 0) / 60
-          const plannedAmount = item.hourlyRate === null ? null : item.hourlyRate * plannedHours
-          const actualAmount = item.hourlyRate === null ? null : item.hourlyRate * actualHours
+          const plannedAmount = item.hourlyRate === null || isPermanentTeacher(item.teacherType) ? null : item.hourlyRate * plannedHours
+          const actualAmount = item.hourlyRate === null || isPermanentTeacher(item.teacherType) ? null : item.hourlyRate * actualHours
 
           return (
             <article
@@ -885,6 +915,7 @@ export default function ValidationsPage() {
                   />
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
+                    <ContractBadge type={item.teacherType} />
                     <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
                   </div>
                 </div>
@@ -964,8 +995,8 @@ export default function ValidationsPage() {
             {items.map((item) => {
               const plannedHours = item.scheduleDurationMinutes / 60
               const actualHours = (item.actualMinutes ?? 0) / 60
-              const plannedAmount = item.hourlyRate === null ? null : item.hourlyRate * plannedHours
-              const actualAmount = item.hourlyRate === null ? null : item.hourlyRate * actualHours
+              const plannedAmount = item.hourlyRate === null || isPermanentTeacher(item.teacherType) ? null : item.hourlyRate * plannedHours
+              const actualAmount = item.hourlyRate === null || isPermanentTeacher(item.teacherType) ? null : item.hourlyRate * actualHours
               return (
                 <TableRow
                   key={item.attendanceId}
@@ -978,7 +1009,12 @@ export default function ValidationsPage() {
                       aria-label={`Sélectionner ${withMatricule(item.teacherName, item.teacherMatricule)}`}
                     />
                   </TableCell>
-                  <TableCell className="font-medium">{withMatricule(item.teacherName, item.teacherMatricule)}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {withMatricule(item.teacherName, item.teacherMatricule)}
+                      <ContractBadge type={item.teacherType} />
+                    </div>
+                  </TableCell>
                   <TableCell>{item.courseName} • {item.className}</TableCell>
                   <TableCell><KindBadges kinds={safeKinds(item)} /></TableCell>
                   <TableCell>{formatDate(item.date)}</TableCell>
@@ -1450,7 +1486,7 @@ export default function ValidationsPage() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="hours" className={PANEL_CLASS}>
-            <div data-tour="validations-hours-info"><InfoBox>Ces professeurs ont terminé leur cours avant l'heure prévue. Choisissez les heures à accorder.</InfoBox></div>
+            <div data-tour="validations-hours-info"><InfoBox>Ces professeurs ont terminé leur cours avant l'heure prévue. Choisissez les heures à accorder : elles déterminent le salaire d'un vacataire. Pour un permanent (salaire fixe), elles comptent seulement dans son heure réelle et son assiduité.</InfoBox></div>
             <ValidationsViewSwitch label="Vue des heures à valider" value={hoursView} onChange={setHoursView} todoCount={groups.short_hours.length} />
             {hoursView === "todo" ? renderPendingView(groups.short_hours.length, "Les cours terminés trop tôt apparaîtront ici.", (
               <>
@@ -1491,7 +1527,12 @@ export default function ValidationsPage() {
           <DialogHeader>
             <DialogTitle>Confirmer l'accord d'heures</DialogTitle>
             <DialogDescription>
-              Cette action sera enregistrée dans le calcul de salaire de {withMatricule(approveShortHoursTarget?.item.teacherName ?? "", approveShortHoursTarget?.item.teacherMatricule)}.
+              {approveShortHoursTarget
+                ? approveHoursImpact(
+                    approveShortHoursTarget.item.teacherType,
+                    withMatricule(approveShortHoursTarget.item.teacherName, approveShortHoursTarget.item.teacherMatricule)
+                  )
+                : null}
             </DialogDescription>
           </DialogHeader>
           {approveShortHoursTarget ? (
@@ -1510,6 +1551,7 @@ export default function ValidationsPage() {
                 </div>
               </div>
               <p className="text-sm font-medium">Heures accordées : {approveShortHoursTarget.label}</p>
+              <p className="text-sm text-muted-foreground">{teacherMessageHint(approveShortHoursTarget.item.teacherType)}</p>
               {safeKinds(approveShortHoursTarget.item).length > 1 ? (
                 <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                   <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
@@ -1549,7 +1591,7 @@ export default function ValidationsPage() {
           <DialogHeader>
             <DialogTitle>Valider la présence de {withMatricule(approveTarget?.teacherName ?? "", approveTarget?.teacherMatricule)}</DialogTitle>
             <DialogDescription>
-              Les heures planifiées seront comptabilisées dans le salaire après confirmation.
+              {approveTarget ? approvePresenceImpact(approveTarget.teacherType) : null}
             </DialogDescription>
           </DialogHeader>
           {approveTarget ? (
@@ -1617,7 +1659,9 @@ export default function ValidationsPage() {
               <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 {selectedAmount ? `Montant planifié concerné : ${selectedAmount}. ` : ""}
-                Les heures refusées ne seront pas comptabilisées.
+                {rejectTarget && isPermanentTeacher(rejectTarget.teacherType)
+                  ? "Les heures refusées ne seront pas comptées dans les heures effectuées ni dans l'assiduité. Son salaire fixe ne change pas."
+                  : "Les heures refusées ne seront pas comptabilisées."}
                 {rejectTarget && safeKinds(rejectTarget).length > 1
                   ? " Ce refus s'applique à tous les critères déclenchés sur ce cours."
                   : ""}
@@ -1697,9 +1741,9 @@ export default function ValidationsPage() {
                         const plannedHours = session.scheduleDurationMinutes / 60
                         const estimatedHours = (session.estimatedDurationMinutes ?? 0) / 60
                         const plannedAmount =
-                          teacher.hourlyRate !== null ? formatFcfa(teacher.hourlyRate * plannedHours) : null
+                          teacher.hourlyRate !== null && !isPermanentTeacher(teacher.teacherType) ? formatFcfa(teacher.hourlyRate * plannedHours) : null
                         const estimatedAmount =
-                          teacher.hourlyRate !== null ? formatFcfa(teacher.hourlyRate * estimatedHours) : null
+                          teacher.hourlyRate !== null && !isPermanentTeacher(teacher.teacherType) ? formatFcfa(teacher.hourlyRate * estimatedHours) : null
                         return (
                           <>
                             <label
@@ -1766,10 +1810,13 @@ export default function ValidationsPage() {
                 <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                   <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
-                    {endScanActionTarget.teacher.hourlyRate !== null
+                    {endScanActionTarget.teacher.hourlyRate !== null && !isPermanentTeacher(endScanActionTarget.teacher.teacherType)
                       ? `Montant planifié concerné : ${formatFcfa(endScanActionTarget.teacher.hourlyRate * (endScanActionTarget.session.scheduleDurationMinutes / 60))}. `
                       : ""}
-                    Ce cours ne sera pas comptabilisé. Le professeur devra se rendre à l'administration pour justifier cette absence en vue d'un rattrapage.
+                    {isPermanentTeacher(endScanActionTarget.teacher.teacherType)
+                      ? "Ce cours ne sera pas compté dans ses heures effectuées ni dans son assiduité (salaire fixe inchangé). "
+                      : "Ce cours ne sera pas comptabilisé. "}
+                    Le professeur devra se rendre à l'administration pour justifier cette absence en vue d'un rattrapage.
                   </span>
                 </div>
               )}
@@ -1807,6 +1854,7 @@ export default function ValidationsPage() {
                         : "Scan de fin manquant - toléré avec avertissement"
                       : "Scan de fin manquant - sanctionné",
                   validatedHours,
+                  teacherType: endScanActionTarget.teacher.teacherType,
                 })
               }}
             >
@@ -1907,7 +1955,7 @@ export default function ValidationsPage() {
                     <ul className="list-disc pl-4 space-y-0.5">
                       <li>Ces sessions seront marquées « Toléré ».</li>
                       <li>{bulkWarnImpact.teacherCount > 1 ? "Les professeurs" : "Le professeur"} recevr{bulkWarnImpact.teacherCount > 1 ? "ont" : "a"} une notification par SMS et email.</li>
-                      <li>Aucun impact sur {bulkWarnImpact.teacherCount > 1 ? "leurs" : "son"} salaire{bulkWarnImpact.teacherCount > 1 ? "s" : ""}.</li>
+                      <li>Aucune heure n'est retirée : ni les salaires des vacataires ni les heures effectuées ne changent.</li>
                       <li>Les sanctions et tolérances déjà appliquées ne seront pas modifiées.</li>
                     </ul>
                   </div>

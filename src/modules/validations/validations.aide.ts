@@ -9,7 +9,7 @@ export const validationsAide: AidePage = {
   requires: ["validations.view"],
   visite: "validations",
   resume:
-    "Cette page rassemble les présences de professeurs qui attendent votre décision : cours trop courts, scan de fin oublié, pointage suspect. Tant qu'elles ne sont pas traitées, ces heures ne comptent pas dans les salaires.",
+    "Cette page rassemble les présences de professeurs qui attendent votre décision : cours trop courts, scan de fin oublié, pointage suspect. Tant qu'elles ne sont pas traitées, ces heures ne sont pas comptées : dans le salaire d'un vacataire, ou dans les heures effectuées et l'assiduité d'un permanent.",
   prerequis: [
     "L'onglet « Heures à valider » ne se remplit que si la fonction « Heures réelles » est activée par IvoirEdu pour votre école.",
     "Sans elle, les cours courts sont validés automatiquement et rien n'attend votre décision ici.",
@@ -23,7 +23,9 @@ export const validationsAide: AidePage = {
         "Ouvrez l'onglet « Heures à valider ».",
         "Repérez le professeur, avec la zone de recherche si besoin.",
         "Cliquez sur « Accorder le prévu » ou « Accorder l'effectué ».",
-        "Confirmez : le salaire du vacataire est recalculé.",
+        "Confirmez : le salaire d'un vacataire est recalculé.",
+        "Pour un permanent, le salaire fixe ne change pas : son assiduité est mise à jour.",
+        "Le professeur reçoit un message qui précise l'effet de votre décision.",
       ],
       requires: ["validations.approve"],
       reserve: "Réservé aux personnes qui peuvent valider les présences",
@@ -76,7 +78,8 @@ export const validationsAide: AidePage = {
     },
   ],
   bonASavoir: [
-    "Les heures en attente ne sont pas comptées dans les salaires : traitez-les avant de calculer le mois.",
+    "Les heures en attente ne sont pas comptées dans les salaires des vacataires : traitez-les avant de calculer le mois.",
+    "Un permanent a un salaire fixe : valider ou refuser ses heures n'a aucun impact financier. Cela change l'heure réelle présentée et son assiduité, et le message qu'il reçoit ne parle pas de paie.",
     "Un cours sanctionné n'est pas comptabilisé : le professeur doit se justifier à l'administration.",
     "(cours ≤ X min) indique la durée maximale possible pour un cours court. Cela vous aide à prendre la bonne décision.",
   ],

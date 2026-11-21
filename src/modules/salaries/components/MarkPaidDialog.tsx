@@ -15,6 +15,7 @@ import {
   getHoursRemainingToPay,
   validateHoursToPay,
 } from "@/modules/salaries/salaries.helpers"
+import { HoursAwaitingNotice } from "@/modules/salaries/components/HoursAwaitingNotice"
 import { DetailDialog } from "@/shared/components/DetailDialog"
 import { KeyFigure } from "@/shared/components/KeyFigure"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
@@ -33,11 +34,13 @@ export type MarkPaidDialogProps = {
   /** « septembre 2026 » : libellé du mois payé. */
   monthLabel: string
   isSubmitting: boolean
+  /** Le lien « Traiter les heures à valider » n'est proposé qu'avec la permission validations.view. */
+  canOpenValidations?: boolean
   /** Même charge utile qu'avant : heures à payer + notes. Peut être asynchrone. */
   onConfirm: (input: { hoursToPay: number; notes: string }) => void | Promise<void>
 }
 
-export function MarkPaidDialog({ open, onOpenChange, row, details, isLoading, isError, onRetry, monthLabel, isSubmitting, onConfirm }: MarkPaidDialogProps) {
+export function MarkPaidDialog({ open, onOpenChange, row, details, isLoading, isError, onRetry, monthLabel, isSubmitting, canOpenValidations = false, onConfirm }: MarkPaidDialogProps) {
   const [mode, setMode] = useState<PayMode>("all")
   const [hoursInput, setHoursInput] = useState("")
   const [notes, setNotes] = useState("")
@@ -122,6 +125,13 @@ export function MarkPaidDialog({ open, onOpenChange, row, details, isLoading, is
               <p className="text-sm text-muted-foreground">Taux horaire : {formatFcfa(hourlyRate)} / h</p>
             ) : null}
           </div>
+
+          <HoursAwaitingNotice
+            teacherType="vacataire"
+            sessions={details.summary.sessionsAwaitingDecision}
+            hours={details.summary.hoursAwaitingDecision}
+            canOpenValidations={canOpenValidations}
+          />
 
           {nothingToPay ? (
             <p className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">Rien à payer pour cette période.</p>

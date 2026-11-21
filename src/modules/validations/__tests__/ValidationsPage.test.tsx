@@ -294,6 +294,43 @@ describe("ValidationsPage", () => {
         expect(screen.getByText(/confirmer l'accord d'heures/i)).toBeInTheDocument()
       })
     })
+
+    it("vacataire : la modale d'accord d'heures parle du calcul du salaire et du montant", async () => {
+      getPendingValidationsMock.mockResolvedValue({
+        gps_suspicious: [],
+        short_hours: [makeShortHoursItem({ teacherType: "vacataire" })],
+      })
+      render(<ValidationsPage />, { wrapper })
+      clickTab(/heures à valider/i)
+
+      await waitFor(() => screen.getAllByRole("button", { name: /accorder 1h/i }))
+      fireEvent.click(screen.getAllByRole("button", { name: /accorder 1h/i })[0]!)
+
+      const dialog = await screen.findByRole("dialog")
+      expect(dialog).toHaveTextContent(/calcul du salaire de Mme Bah/i)
+      expect(dialog).toHaveTextContent(/FCFA/)
+      expect(dialog).toHaveTextContent(/effet sur sa paie/i)
+    })
+
+    it("permanent : aucun montant ni calcul de salaire, l'impact porte sur l'assiduité", async () => {
+      getPendingValidationsMock.mockResolvedValue({
+        gps_suspicious: [],
+        short_hours: [makeShortHoursItem({ teacherType: "permanent" })],
+      })
+      render(<ValidationsPage />, { wrapper })
+      clickTab(/heures à valider/i)
+
+      await waitFor(() => screen.getAllByRole("button", { name: /accorder 1h/i }))
+      expect(screen.getAllByText(/permanent · salaire fixe/i).length).toBeGreaterThan(0)
+      fireEvent.click(screen.getAllByRole("button", { name: /accorder 1h/i })[0]!)
+
+      const dialog = await screen.findByRole("dialog")
+      expect(dialog).toHaveTextContent(/salaire fixe ne change pas/i)
+      expect(dialog).toHaveTextContent(/assiduité/i)
+      expect(dialog).not.toHaveTextContent(/FCFA/)
+      expect(dialog).not.toHaveTextContent(/calcul du salaire/i)
+      expect(dialog).toHaveTextContent(/sans mention de salaire/i)
+    })
   })
 
   // ── Onglet scan de fin ────────────────────────────────────────────────────

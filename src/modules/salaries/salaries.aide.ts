@@ -69,7 +69,7 @@ export const salariesAide: AidePage = {
   bonASavoir: [
     "Les mois à venir sont fermés : les présences n'y sont pas encore enregistrées.",
     "Relancez le calcul après toute présence modifiée ou validée, sinon les montants sont périmés.",
-    "Une fiche grisée signifie qu'il n'y a rien à payer ce mois-ci.",
-    "Une fois payé, un salaire apparaît dans l'historique du professeur.",
+    "Une fiche grisée signifie qu'il n'y a rien à payer ce mois-ci. Une fois payé, un salaire apparaît dans l'historique du professeur.",
+    "HAV signifie « Heures à valider » : ce sont des présences qui n'ont pas encore été validées par le directeur ou le responsable de la paie. Elles ne sont pas comptabilisées dans les calculs des vacataires. Au moment de marquer payé, une alerte vous prévient : pour un vacataire, ces heures deviendront un complément à payer ; pour un permanent, le paiement ne change pas.",
   ],
 }

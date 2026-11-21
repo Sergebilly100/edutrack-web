@@ -42,7 +42,7 @@ const ALWAYS_SHOWN = new Set<string>(["absent", "not_marked", "present"])
 const NONE = "—"
 const ALL_DATES = "all"
 
-export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacherId: string; canViewAttendance: boolean }) {
+export function TeacherAttendanceTab({ teacherId, teacherType, canViewAttendance }: { teacherId: string; teacherType: "vacataire" | "permanent"; canViewAttendance: boolean }) {
   const [month, setMonth] = useState(getCurrentMonth())
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [dateFilter, setDateFilter] = useState<string>(ALL_DATES)
@@ -143,6 +143,14 @@ export function TeacherAttendanceTab({ teacherId, canViewAttendance }: { teacher
   return (
     <div className="space-y-4">
       {monthSelector}
+
+      <Alert data-testid="teacher-hours-contract-note">
+        <AlertDescription>
+          {teacherType === "permanent"
+            ? "Professeur permanent : son salaire est fixe. Ces heures présentent son heure réelle et son assiduité, elles ne modifient pas le montant payé."
+            : "Professeur vacataire : il est payé à l'heure. Seules les heures faites et validées entrent dans son salaire."}
+        </AlertDescription>
+      </Alert>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-tour="teacher-detail-month-summary">
         {summaryCards.map((card) => (

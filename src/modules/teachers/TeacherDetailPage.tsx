@@ -178,7 +178,7 @@ export default function TeacherDetailPage() {
             ) : null}
 
             <div className="grid gap-4 xl:grid-cols-[360px_minmax(0,1fr)]">
-              <TeacherMonthSummaryCard teacherId={teacher.id} canViewAttendance={canViewAttendance} canViewSalary={canViewSalary} />
+              <TeacherMonthSummaryCard teacherId={teacher.id} teacherType={teacher.type} canViewAttendance={canViewAttendance} canViewSalary={canViewSalary} />
               <div data-tour="teacher-detail-weekly-schedule" className="min-w-0">
                 <TeacherWeekScheduleCard teacherId={teacher.id} />
               </div>
@@ -212,7 +212,7 @@ export default function TeacherDetailPage() {
               </TabsList>
 
               <TabsContent value="presences">
-                <TeacherAttendanceTab teacherId={teacher.id} canViewAttendance={canViewAttendance} />
+                <TeacherAttendanceTab teacherId={teacher.id} teacherType={teacher.type} canViewAttendance={canViewAttendance} />
               </TabsContent>
               {canManageTeacherDocuments ? (
                 <TabsContent value="documents">

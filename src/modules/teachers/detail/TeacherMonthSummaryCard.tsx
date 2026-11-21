@@ -10,7 +10,7 @@ import { formatDecimalHours } from "@/shared/utils/time"
 
 import { computeHoursBreakdown, describeHoursBreakdown, salaryStatusTone, type HoursBreakdown } from "./teacher-detail.helpers"
 
-type Props = { teacherId: string; canViewAttendance: boolean; canViewSalary: boolean }
+type Props = { teacherId: string; teacherType: "vacataire" | "permanent"; canViewAttendance: boolean; canViewSalary: boolean }
 
 function DistributionBar({ breakdown }: { breakdown: HoursBreakdown }) {
   const { planned, done, absence, pending, remaining } = breakdown
@@ -53,7 +53,8 @@ function Line({ label, value, dot, valueClassName }: { label: string; value: Rea
   )
 }
 
-export function TeacherMonthSummaryCard({ teacherId, canViewAttendance, canViewSalary }: Props) {
+export function TeacherMonthSummaryCard({ teacherId, teacherType, canViewAttendance, canViewSalary }: Props) {
+  const isPermanent = teacherType === "permanent"
   const month = getCurrentMonth()
   const attendanceQuery = useQuery({
     queryKey: ["teacher", teacherId, "monthly-attendance", month],
@@ -107,13 +108,18 @@ export function TeacherMonthSummaryCard({ teacherId, canViewAttendance, canViewS
                 ) : null}
                 <Line label="Restantes" dot="bg-slate-400" value={formatDecimalHours(breakdown.remaining)} />
               </div>
+              <p className="mt-2 text-sm text-muted-foreground" data-testid="teacher-hours-impact">
+                {isPermanent
+                  ? "Salaire fixe : ces heures mesurent l'assiduité et l'heure réelle présentée, elles ne changent pas le montant payé."
+                  : "Payé à l'heure : seules les heures faites (et validées) entrent dans le salaire du mois."}
+              </p>
             </div>
           )
         ) : null}
 
         {canViewSalary ? (
           <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">Statut salaire</span>
+            <span className="text-muted-foreground">{isPermanent ? "Statut du salaire fixe" : "Statut salaire"}</span>
             {salaryQuery.isLoading ? (
               <Skeleton className="h-6 w-24" />
             ) : salaryLabel ? (

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { SalaryTableSkeleton } from "@/modules/salaries/components/SalaryTableSkeleton"
+import { HoursAwaitingNotice } from "@/modules/salaries/components/HoursAwaitingNotice"
 import { MarkPaidDialog } from "@/modules/salaries/components/MarkPaidDialog"
 import { SalaryDetailsDialog } from "@/modules/salaries/components/SalaryDetailsDialog"
 import {
@@ -915,7 +916,10 @@ export default function SalariesPage() {
                   <p className="text-sm font-semibold">
                     {validationCountQuery.data?.total ?? 0} présence(s) en attente de validation (HAV)
                   </p>
-                  <p className="text-sm">Les heures concernées ne sont pas encore comptabilisées. les HAV ne sont pas encore pris en compte pour les calculs.</p>
+                  <p className="text-sm">
+                    Pour les vacataires, ces heures ne sont pas encore dans les salaires : traitez-les avant de payer le mois. Les permanents
+                    ont un salaire fixe, ces heures n'y changent rien : elles comptent seulement dans leur assiduité.
+                  </p>
                 </div>
               </div>
               <Button asChild variant="outline" className="min-h-[48px] border-amber-300 bg-white">
@@ -1463,6 +1467,7 @@ export default function SalariesPage() {
         }}
         monthLabel={formatMonthLabel(payTargetMonth)}
         isSubmitting={markPaidMutation.isPending}
+        canOpenValidations={canViewValidations}
         onConfirm={async ({ hoursToPay, notes }) => {
           // Vacataire : salaryRecordId est garanti non-null (openMarkPaidDialog l'assure via le fallback compute).
           if (!selectedSalaryRow?.salaryRecordId) return
@@ -1539,6 +1544,14 @@ export default function SalariesPage() {
                 <p className="text-xs text-muted-foreground">Aucun paiement précédent enregistré sur cette période.</p>
               )}
             </div>
+            {payDialogDetails ? (
+              <HoursAwaitingNotice
+                teacherType="permanent"
+                sessions={payDialogDetails.summary.sessionsAwaitingDecision}
+                hours={payDialogDetails.summary.hoursAwaitingDecision}
+                canOpenValidations={canViewValidations}
+              />
+            ) : null}
             {payDialogDetails?.summary.status === "paid" ? (
               <p className="text-xs text-red-700">
                 Ce mois est déjà payé. Le système bloque les doublons de paiement mensuel.
@@ -1733,6 +1746,15 @@ export default function SalariesPage() {
               <strong>{formatMonthLabel(selectedMonth)}</strong>. Les heures restantes à payer seront automatiquement soldées.
             </DialogDescription>
           </DialogHeader>
+          {canViewValidations && (validationCountQuery.data?.total ?? 0) > 0 ? (
+            <div role="status" className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>
+                {validationCountQuery.data?.total ?? 0} présence(s) attendent encore une validation d'heures dans l'école. Ces heures ne sont pas dans
+                les montants soldés ici : validées plus tard, elles deviendront un complément à payer.
+              </p>
+            </div>
+          ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setBulkPayDialogOpen(false)}>
               Annuler
@@ -1799,6 +1821,7 @@ export default function SalariesPage() {
               {bulkPermanentSelection.selectedCount} permanent{bulkPermanentSelection.selectedCount > 1 ? "s" : ""} vont être marqué
               {bulkPermanentSelection.selectedCount > 1 ? "s" : ""} comme payé{bulkPermanentSelection.selectedCount > 1 ? "s" : ""} pour{" "}
               <strong>{formatMonthLabel(selectedMonth)}</strong>. Le montant mensuel fixe sera enregistré comme payé.
+              Les validations d'heures en attente ne changent pas ces montants : elles n'influencent que l'assiduité.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

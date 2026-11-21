@@ -17,9 +17,9 @@ const row = (over: Record<string, unknown>) => ({
   validationStatus: null, hoursPlanned: 1, hoursDone: 0, ...over,
 })
 
-const renderCard = (props: { canViewAttendance: boolean; canViewSalary: boolean }) => {
+const renderCard = (props: { canViewAttendance: boolean; canViewSalary: boolean; teacherType?: "vacataire" | "permanent" }) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={client}><TeacherMonthSummaryCard teacherId="t1" {...props} /></QueryClientProvider>)
+  return render(<QueryClientProvider client={client}><TeacherMonthSummaryCard teacherId="t1" teacherType="vacataire" {...props} /></QueryClientProvider>)
 }
 
 describe("TeacherMonthSummaryCard", () => {
@@ -64,5 +64,22 @@ describe("TeacherMonthSummaryCard", () => {
     vi.mocked(getTeacherMonthlyAttendance).mockRejectedValue(new Error("x"))
     renderCard({ canViewAttendance: true, canViewSalary: false })
     expect(await screen.findByRole("button", { name: /Réessayer/ })).toBeInTheDocument()
+  })
+
+  it("permanent : explique que le salaire fixe ne change pas (assiduité, heure réelle)", async () => {
+    vi.mocked(getTeacherMonthlyAttendance).mockResolvedValue({
+      month: "2026-11", summary: { hoursPlanned: 2, hoursDone: 0 }, rows: [row({}), row({ date: "2026-11-20", attendanceStatus: "not_marked" })],
+    } as never)
+    renderCard({ canViewAttendance: true, canViewSalary: true, teacherType: "permanent" })
+    expect(await screen.findByTestId("teacher-hours-impact")).toHaveTextContent(/salaire fixe.*assiduité/i)
+    expect(await screen.findByText("Statut du salaire fixe")).toBeInTheDocument()
+  })
+
+  it("vacataire : seules les heures faites et validées entrent dans le salaire", async () => {
+    vi.mocked(getTeacherMonthlyAttendance).mockResolvedValue({
+      month: "2026-11", summary: { hoursPlanned: 2, hoursDone: 0 }, rows: [row({}), row({ date: "2026-11-20", attendanceStatus: "not_marked" })],
+    } as never)
+    renderCard({ canViewAttendance: true, canViewSalary: false })
+    expect(await screen.findByTestId("teacher-hours-impact")).toHaveTextContent(/payé à l'heure/i)
   })
 })
