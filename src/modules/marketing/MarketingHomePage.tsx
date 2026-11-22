@@ -12,7 +12,7 @@ const FEATURES = [
       </svg>
     ),
     title: "Pointage des enseignants",
-    text: "Chaque présence est enregistrée, horodatée et associée à un cours planifié. Le calcul des heures est automatique et incontestable.",
+    text: "Chaque cours est pointé en trois étapes : arrivée dans l'application, scan du QR code de la salle, appel des élèves. Les heures sont horodatées et la direction les valide avant la paie.",
   },
   {
     icon: (
@@ -23,7 +23,38 @@ const FEATURES = [
       </svg>
     ),
     title: "Suivi des élèves",
-    text: "Appel par classe, historique complet des présences et statistiques de fréquentation accessibles en un clic.",
+    text: "Appel par classe, justification des absences et historique complet de chaque élève, de l'inscription à la fin d'année.",
+  },
+  {
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M9 11l3 3L22 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    ),
+    title: "Notes, conduite et bulletins",
+    text: "Les professeurs saisissent leurs notes depuis leur téléphone. Moyennes par période et moyenne annuelle calculées pour vous, bulletins en PDF aux couleurs de l'école, réclamations de moyennes suivies jusqu'à la décision.",
+  },
+  {
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+        <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="2"/>
+        <path d="M19 8v6M22 11h-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+      </svg>
+    ),
+    title: "Inscriptions et dossiers",
+    text: "Inscription et réinscription, documents demandés par niveau, accords de paiement avant la caisse. Importez vos listes existantes depuis Excel, avec un aperçu avant validation.",
+  },
+  {
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" strokeWidth="2"/>
+        <path d="M2 10h20" stroke="currentColor" strokeWidth="2"/>
+      </svg>
+    ),
+    title: "Finance et recouvrement",
+    text: "Encaissements en espèces, mobile money ou virement, reçus, journal de caisse exportable, suivi des impayés par classe et relances automatiques aux parents.",
   },
   {
     icon: (
@@ -32,7 +63,7 @@ const FEATURES = [
       </svg>
     ),
     title: "Espace parents",
-    text: "Les parents consultent les présences en temps réel, l'emploi du temps et reçoivent des notifications SMS ou e-mail à chaque absence.",
+    text: "Les parents consultent absences, emploi du temps, notes, bulletins publiés et situation de paiement. Ils reçoivent un SMS à chaque absence de leur enfant, et des notifications sur leur téléphone s'ils les activent.",
   },
   {
     icon: (
@@ -44,7 +75,7 @@ const FEATURES = [
       </svg>
     ),
     title: "Tableau de bord directeur",
-    text: "Vue d'ensemble de l'établissement : taux de présence, heures effectuées, alertes, salaires, emplois du temps - tout centralisé.",
+    text: "Vue d'ensemble : présences du jour, alertes, décisions en attente, recouvrement. Le personnel n'a accès qu'aux écrans que vous lui autorisez.",
   },
   {
     icon: (
@@ -53,7 +84,7 @@ const FEATURES = [
       </svg>
     ),
     title: "Calcul automatique des salaires",
-    text: "Les heures réellement effectuées alimentent directement la paie vacataire. Fini les calculs manuels et les erreurs.",
+    text: "Les heures réellement effectuées et validées alimentent directement la paie des professeurs. Fiche de salaire exportable, fini les calculs manuels.",
   },
   {
     icon: (
@@ -61,8 +92,8 @@ const FEATURES = [
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
       </svg>
     ),
-    title: "Import Excel & hors-ligne",
-    text: "Importez vos données existantes en un clic. L'application fonctionne même sans connexion et se synchronise automatiquement.",
+    title: "Fonctionne sans connexion",
+    text: "Le pointage et l'appel marchent même sans réseau : les actions sont gardées sur le téléphone et envoyées dès que la connexion revient. Si le serveur en refuse une, l'application vous le montre.",
   },
 ] as const
 
@@ -73,11 +104,23 @@ const PROBLEMS = [
   },
   {
     title: "Absences non signalées à temps",
-    text: "Les parents découvrent les absences de leurs enfants plusieurs semaines/mois après les faits. La confiance des familles s'érode.",
+    text: "Les parents découvrent les absences de leurs enfants plusieurs semaines après les faits. La confiance des familles s'érode.",
   },
   {
     title: "Aucune traçabilité, aucune preuve",
     text: "En cas de contestation, l'établissement n'a aucun historique fiable.",
+  },
+  {
+    title: "Notes et bulletins calculés à la main",
+    text: "Moyennes recalculées sur tableur, erreurs de report, bulletins retardés et réclamations difficiles à trancher.",
+  },
+  {
+    title: "Frais de scolarité sans suivi fiable",
+    text: "Paiements notés sur des cahiers, impayés repérés trop tard, relances faites au cas par cas.",
+  },
+  {
+    title: "Dossiers papier dispersés",
+    text: "Pièces des élèves et des professeurs perdues ou introuvables au moment où l'on en a besoin.",
   },
 ] as const
 
@@ -92,7 +135,7 @@ const FAQS = [
   },
   {
     question: "« Nos enseignants ne sont pas à l'aise avec la technologie »",
-    answer: "IvoirEdu ne requiert aucune installation. Il suffit d'une connexion depuis n'importe quel téléphone pour pointer sa présence en quelques secondes. La prise en main et le pointage prennent moins de 5 minutes.",
+    answer: "IvoirEdu ne requiert aucune installation. Il suffit d'une connexion depuis n'importe quel téléphone pour pointer sa présence en quelques étapes : démarrer le cours, scanner le QR de la salle, faire l'appel.",
   },
   {
     question: "« Nos données sont-elles sécurisées ? »",
@@ -100,7 +143,15 @@ const FAQS = [
   },
   {
     question: "« Et si nous n'avons pas Internet ? »",
-    answer: "IvoirEdu fonctionne hors connexion. Les pointages sont enregistrés et synchronisés automatiquement dès que la connexion est rétablie.",
+    answer: "Le pointage et l'appel fonctionnent hors connexion. Les actions sont gardées sur le téléphone et envoyées automatiquement dès que la connexion est rétablie. Si le serveur refuse une action à ce moment-là, l'application le signale clairement.",
+  },
+  {
+    question: "« Gérez-vous aussi les notes et les bulletins ? »",
+    answer: "Oui. Les professeurs saisissent leurs notes, l'application calcule les moyennes par période et la moyenne annuelle, la direction publie les bulletins en PDF et les parents les consultent. Les contestations de moyennes sont suivies jusqu'à la décision.",
+  },
+  {
+    question: "« Les parents peuvent-ils payer dans l'application ? »",
+    answer: "Pas encore. L'école enregistre les paiements reçus (espèces, mobile money, virement) et délivre des reçus ; les parents consultent la situation de leur compte dans leur espace.",
   },
   {
     question: "« Qui s'occupe de la mise en place ? »",
@@ -238,7 +289,7 @@ function Hero() {
             </h1>
 
             <p className="ie-hero__sub">
-              IvoirEdu centralise la gestion des présences enseignants et élèves, automatise le calcul des heures de cours et tient les parents informés en temps réel.
+              IvoirEdu réunit dans une seule application le pointage des professeurs, les présences des élèves, les notes et bulletins, les inscriptions et la finance de l'école, et tient les parents informés.
             </p>
 
             <div className="ie-hero__actions">
@@ -347,7 +398,7 @@ function ForWho() {
             <ul>
               <li>Directeurs d'établissement</li>
               <li>Promoteurs et propriétaires d'écoles privées</li>
-              <li>Responsables administratifs</li>
+              <li>Secrétariat et comptabilité, avec des accès adaptés à chaque poste</li>
             </ul>
           </div>
           <div className="ie-forwho-card">
@@ -363,7 +414,7 @@ function ForWho() {
             <div className="ie-forwho-card__tag">Bénéficiaires</div>
             <h3>Familles & enseignants</h3>
             <ul>
-              <li>Parents souhaitant suivre l'assiduité de leurs enfants en temps réel</li>
+              <li>Parents souhaitant suivre l'assiduité, les notes et les bulletins de leurs enfants</li>
               <li>Enseignants qui veulent des preuves fiables de leur travail</li>
             </ul>
           </div>
@@ -378,19 +429,21 @@ function ForWho() {
 function Comparison() {
   const before = [
     "Heures de cours difficilement vérifiables et facilement contestables",
+    "Notes et moyennes recalculées à la main, bulletins en retard",
+    "Frais de scolarité suivis sur des cahiers, impayés repérés tard",
     "Paiement basé sur la confiance et les déclarations",
     "Gestion manuelle et papier des absences (sans alertes aux parents)",
     "Risques de conflits avec les vacataires",
     "Fichiers Excel éparpillés sur plusieurs appareils",
-    "Aucune traçabilité en cas de litige",
   ]
   const after = [
-    "Paiement basé sur les heures réellement effectuées",
+    "Paiement basé sur les heures réellement effectuées et validées",
+    "Moyennes, bulletins PDF et décisions de fin d'année dans l'application",
+    "Encaissements, reçus et recouvrement suivis en temps réel",
     "Réduction des fraudes et erreurs de calcul",
     "Notifications automatiques aux parents à chaque absence",
     "Historique complet, consultable à tout moment",
-    "Données centralisées et fiables en un seul endroit",
-    "Meilleure image et crédibilité de l'établissement",
+    "Données centralisées en un seul endroit, accès limité selon le rôle",
   ]
 
   return (
@@ -723,7 +776,7 @@ function Footer() {
               <span className="ie-nav__logo-mark"><img src="/logo.png" alt="Logo IvoirEdu" /></span>
               <span>IvoirEdu</span>
             </div>
-            <p>Plateforme de gestion scolaire pour établissements privés en Côte d'Ivoire. Présences, salaires vacataires, communication parents - centralisés.</p>
+            <p>Plateforme de gestion scolaire pour établissements privés en Côte d'Ivoire. Présences, notes et bulletins, finance, salaires, communication avec les parents - centralisés.</p>
           </div>
 
           <nav>
