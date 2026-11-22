@@ -86,6 +86,9 @@ import {
   type CreatedDirectorCredentials,
 } from "./admin-school-detail.helpers"
 
+/** Taux de commission IvoirEdu proposé à l'activation de la fonctionnalité (aligné sur l'API). */
+const DEFAULT_COMMISSION_PCT_AT_ACTIVATION = 70
+
 const SCHOOL_YEAR_REGEX = /^\d{2}\/\d{4} - \d{2}\/\d{4}$/
 const PHONE_CI_REGEX = /^225\d{10}$/
 
@@ -236,7 +239,7 @@ export default function AdminSchoolDetailPage() {
   })
 
   const [smsConfigDraft, setSmsConfigDraft] = useState({
-    commissionPct: "0",
+    commissionPct: String(DEFAULT_COMMISSION_PCT_AT_ACTIVATION),
     smsCapPerStudent: "60",
     monetizeParentAlerts: false,
     useRealHours: false,
@@ -316,7 +319,12 @@ export default function AdminSchoolDetailPage() {
   useEffect(() => {
     if (!smsFeatureStatsQuery.data) return
     setSmsConfigDraft({
-      commissionPct: String(smsFeatureStatsQuery.data.config.commission_pct),
+      // 0 = taux jamais défini : on propose le taux par défaut d'IvoirEdu à l'activation (70 %).
+      commissionPct: String(
+        smsFeatureStatsQuery.data.config.is_enabled || smsFeatureStatsQuery.data.config.commission_pct > 0
+          ? smsFeatureStatsQuery.data.config.commission_pct
+          : DEFAULT_COMMISSION_PCT_AT_ACTIVATION
+      ),
       smsCapPerStudent: String(smsFeatureStatsQuery.data.config.sms_cap_per_student),
       monetizeParentAlerts: smsFeatureStatsQuery.data.config.monetize_parent_alerts,
       useRealHours: smsFeatureStatsQuery.data.config.use_real_hours,
