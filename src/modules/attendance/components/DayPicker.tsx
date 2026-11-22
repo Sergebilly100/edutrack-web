@@ -108,7 +108,7 @@ export default function DayPicker({ selectedDate, onChange, highlightDates = [] 
                       )}
                     />
                   ) : (
-                    <span className="mt-1 h-1 w-1" />
+                    <span className="mt-1 h-1 w-1 bg-white" />
                   )
                 }
               </Button>

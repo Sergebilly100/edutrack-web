@@ -182,7 +182,7 @@ export default function AccountPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="min-h-12 shrink-0"
+                className="min-h-10 shrink-0"
                 aria-label="Modifier la photo de profil"
                 onClick={() => photoInputRef.current?.click()}
               >
@@ -251,7 +251,7 @@ export default function AccountPage() {
 
                 <div className="flex justify-end border-t pt-4">
                   <OfflineGuard>
-                    <Button type="submit" className="min-h-12 w-full sm:w-auto" disabled={profileMutation.isPending}>
+                    <Button type="submit" className="min-h-10 w-full sm:w-auto" disabled={profileMutation.isPending}>
                       {profileMutation.isPending ? "Mise à jour..." : "Enregistrer le profil"}
                     </Button>
                   </OfflineGuard>
@@ -327,7 +327,7 @@ export default function AccountPage() {
 
                 <div className="flex justify-end border-t pt-4">
                   <OfflineGuard>
-                    <Button type="submit" className="min-h-12 w-full sm:w-auto" disabled={passwordMutation.isPending}>
+                    <Button type="submit" className="min-h-10 w-full sm:w-auto" disabled={passwordMutation.isPending}>
                       {passwordMutation.isPending ? "Mise à jour..." : "Changer le mot de passe"}
                     </Button>
                   </OfflineGuard>

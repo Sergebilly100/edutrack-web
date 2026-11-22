@@ -172,7 +172,7 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
           <h2 id="today-courses-title" className={SECTION_TITLE}>Planning du jour</h2>
           <p className="text-xs text-muted-foreground">{schedules.length} cours planifié{schedules.length > 1 ? "s" : ""}</p>
         </div>
-        <Button type="button" variant="ghost" className="min-h-12 px-2 text-sm font-semibold text-blue-700 dark:text-blue-300" onClick={onOpenPlanning}>Voir le planning</Button>
+        <Button type="button" variant="ghost" className="min-h-10 px-2 text-sm font-semibold text-blue-700 dark:text-blue-300" onClick={onOpenPlanning}>Voir le planning</Button>
       </div>
       {schedules.length > 0 ? (
         <div className="space-y-2">
