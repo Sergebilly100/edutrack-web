@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { CalendarDays, CalendarX2, Home, LogOut, Moon, ScrollText, Sun, UserCircle2 } from "lucide-react"
@@ -10,6 +10,7 @@ import ParentNotificationsPanel from "@/modules/parent-portal/ParentNotification
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { useTheme } from "@/shared/hooks/useTheme"
 import { AideButton } from "@/shared/aide/AideButton"
+import { LogoutOfflineGuardDialog } from "@/shared/components/LogoutOfflineGuardDialog"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { parentPortalTourSteps } from "@/shared/lib/tour-steps"
@@ -28,6 +29,7 @@ export default function ParentPortalLayout() {
   const { resolvedTheme, setTheme } = useTheme()
   const user = useParentAuthStore((state) => state.user)
   const logout = useParentAuthStore((state) => state.logout)
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
   const schoolInfoQuery = useQuery({
     queryKey: ["parent", "school-info"],
     queryFn: fetchParentSchoolInfo,
@@ -42,6 +44,15 @@ export default function ParentPortalLayout() {
       document.body.style.overflow = previousOverflow
     }
   }, [])
+
+  const performLogout = async () => {
+    try {
+      await logoutRequest()
+    } finally {
+      logout()
+      navigate("/parent/login", { replace: true })
+    }
+  }
 
   if (!user) {
     return <Navigate to="/parent/login" replace />
@@ -97,20 +108,23 @@ export default function ParentPortalLayout() {
                 size="icon"
                 className="h-10 w-10 rounded-lg"
                 aria-label="Se déconnecter"
-                onClick={async () => {
-                  try {
-                    await logoutRequest()
-                  } finally {
-                    logout()
-                    navigate("/parent/login", { replace: true })
-                  }
-                }}
+                onClick={() => setLogoutConfirmOpen(true)}
               >
                 <LogOut className="h-5 w-5" />
               </Button>
             </div>
           </div>
         </header>
+
+        <LogoutOfflineGuardDialog
+          open={logoutConfirmOpen}
+          onOpenChange={setLogoutConfirmOpen}
+          pendingCount={0}
+          onConfirm={() => {
+            setLogoutConfirmOpen(false)
+            void performLogout()
+          }}
+        />
 
         <main className="mx-auto w-full max-w-3xl px-4 pb-28 lg:max-w-5xl lg:pb-8">
           <Outlet />

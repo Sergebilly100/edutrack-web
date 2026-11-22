@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { beforeEach, expect, it, vi } from "vitest"
 
@@ -12,7 +12,10 @@ const mocks = vi.hoisted(() => ({
     mustChangePassword: false,
   },
   logout: vi.fn(),
+  logoutRequest: vi.fn(async () => undefined),
 }))
+
+vi.mock("@/modules/auth/auth.api", () => ({ logout: mocks.logoutRequest }))
 
 vi.mock("../parent-auth.store", () => ({
   useParentAuthStore: (selector: (state: { user: typeof mocks.user; logout: typeof mocks.logout }) => unknown) =>
@@ -42,6 +45,8 @@ import ParentPortalLayout from "../ParentPortalLayout"
 
 beforeEach(() => {
   sessionStorage.clear()
+  mocks.logout.mockClear()
+  mocks.logoutRequest.mockClear()
 })
 
 it("garde cinq entrées parent et rend Notes actif sans entrée Paiements", () => {
@@ -74,5 +79,65 @@ it("garde cinq entrées parent et rend Notes actif sans entrée Paiements", () =
   } finally {
     view.unmount()
     queryClient.clear()
+  }
+})
+
+const renderLayout = () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={["/parent/grades"]}>
+        <Routes>
+          <Route path="/parent" element={<ParentPortalLayout />}>
+            <Route path="grades" element={<p>Page notes</p>} />
+          </Route>
+          <Route path="/parent/login" element={<p>Page connexion</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+it("demande confirmation avant de déconnecter le parent", () => {
+  const view = renderLayout()
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Se déconnecter ?")
+    expect(mocks.logoutRequest).not.toHaveBeenCalled()
+    expect(mocks.logout).not.toHaveBeenCalled()
+  } finally {
+    view.unmount()
+  }
+})
+
+it("Annuler garde le parent connecté", async () => {
+  const view = renderLayout()
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+    fireEvent.click(screen.getByRole("button", { name: "Annuler" }))
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
+    expect(mocks.logoutRequest).not.toHaveBeenCalled()
+    expect(mocks.logout).not.toHaveBeenCalled()
+    expect(screen.getByText("Page notes")).toBeInTheDocument()
+  } finally {
+    view.unmount()
+  }
+})
+
+it("confirmer déconnecte le parent et l'envoie sur la page de connexion", async () => {
+  const view = renderLayout()
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+    const dialog = screen.getByRole("alertdialog")
+    const confirm = Array.from(dialog.querySelectorAll("button")).find((node) => node.textContent === "Se déconnecter")
+    fireEvent.click(confirm as HTMLElement)
+
+    await waitFor(() => expect(mocks.logoutRequest).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(mocks.logout).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText("Page connexion")).toBeInTheDocument()
+  } finally {
+    view.unmount()
   }
 })

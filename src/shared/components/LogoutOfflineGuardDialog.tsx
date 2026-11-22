@@ -17,11 +17,12 @@ type LogoutOfflineGuardDialogProps = {
 }
 
 /**
- * Dialog de confirmation affiché quand le prof se déconnecte alors qu'il a des
- * actions offline non synchronisées. Conserve la file (rejouée à la prochaine
- * connexion du même prof) plutôt que de la perdre silencieusement.
+ * Dialog de confirmation de déconnexion.
+ * - `pendingCount > 0` : le prof a des actions offline non synchronisées ; la file est
+ *   conservée (rejouée à la prochaine connexion du même prof) plutôt que perdue.
+ * - `pendingCount === 0` : simple confirmation (espaces prof et parent).
  *
- * Partagé par les trois points de logout (TeacherTopBar, Sidebar, UserMenu)
+ * Partagé par les points de logout (TeacherTopBar, Sidebar, UserMenu, ParentPortalLayout)
  * pour éviter de dupliquer le markup et le wording.
  */
 export function LogoutOfflineGuardDialog({
@@ -31,21 +32,27 @@ export function LogoutOfflineGuardDialog({
   onConfirm,
 }: LogoutOfflineGuardDialogProps) {
   const plural = pendingCount > 1
+  const hasPending = pendingCount > 0
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            {pendingCount} action{plural ? "s" : ""} non synchronisée{plural ? "s" : ""}
+            {hasPending
+              ? `${pendingCount} action${plural ? "s" : ""} non synchronisée${plural ? "s" : ""}`
+              : "Se déconnecter ?"}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {plural ? "Ces actions seront envoyées" : "Cette action sera envoyée"} à votre prochaine
-            connexion. Voulez-vous vous déconnecter maintenant ?
+            {hasPending
+              ? `${plural ? "Ces actions seront envoyées" : "Cette action sera envoyée"} à votre prochaine connexion. Voulez-vous vous déconnecter maintenant ?`
+              : "Vous devrez vous reconnecter pour accéder à votre espace."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Se déconnecter</AlertDialogAction>
+          <AlertDialogCancel className="min-h-[48px]">Annuler</AlertDialogCancel>
+          <AlertDialogAction className="min-h-[48px]" onClick={onConfirm}>
+            Se déconnecter
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom"
 import axios from "axios"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -585,6 +585,7 @@ export default function TeachersPage() {
         cell: ({ row }) => (
           <div className="flex min-w-0 items-center gap-3">
             <Avatar className="h-8 w-8 flex-shrink-0">
+              <AvatarImage src={row.original.profilePhotoUrl ?? undefined} alt="" />
               <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
@@ -880,6 +881,7 @@ export default function TeachersPage() {
                     data-testid="teacher-mobile-card"
                   >
                     <Avatar className="h-10 w-10 flex-shrink-0">
+                      <AvatarImage src={teacher.profilePhotoUrl ?? undefined} alt="" />
                       <AvatarFallback className="text-sm">{initials(teacher.name)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">

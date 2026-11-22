@@ -17,6 +17,7 @@ export type TeacherListItem = {
   birthPlace: string | null
   phone: string | null
   email: string | null
+  profilePhotoUrl: string | null
   type: TeacherType
   subjects: string[]
   teachingAssignments: Array<{ subjectId: string; subjectName: string; classId: string; className: string }>
@@ -242,6 +243,7 @@ const mapTeacher = (value: unknown): TeacherListItem => {
     birthPlace: asNullableString(item.birth_place ?? item.birthPlace),
     phone: asNullableString(item.phone),
     email: asNullableString(item.email),
+    profilePhotoUrl: asNullableString(item.profile_photo_url ?? item.profilePhotoUrl),
     type: (asString(item.type) === "permanent" ? "permanent" : "vacataire") as TeacherType,
     subjects: normalizeSubjects(item.subjects ?? item.subject),
     teachingAssignments,

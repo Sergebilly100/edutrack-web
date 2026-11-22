@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react"
 
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -28,12 +29,12 @@ export function TeacherHeaderCard({ teacher, canToggleBlocked, canEditTeacher, i
     <Card data-tour="teacher-detail-profile">
       <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div className="flex min-w-0 gap-4">
-          <div
-            aria-hidden="true"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xl font-bold text-accent-foreground"
-          >
-            {getInitials(teacher.fullName)}
-          </div>
+          <Avatar className="h-16 w-16 shrink-0">
+            <AvatarImage src={teacher.profilePhotoUrl ?? undefined} alt={`Photo de ${teacher.fullName}`} />
+            <AvatarFallback className="bg-primary/10 text-xl font-bold text-accent-foreground">
+              {getInitials(teacher.fullName)}
+            </AvatarFallback>
+          </Avatar>
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-2xl font-bold leading-tight">{teacher.fullName}</h2>

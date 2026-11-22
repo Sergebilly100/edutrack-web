@@ -41,4 +41,36 @@ describe("TeacherHeaderCard", () => {
     rerender(<TeacherHeaderCard teacher={teacher} {...base} canToggleBlocked={false} />)
     expect(screen.queryByRole("button", { name: /Actions/ })).not.toBeInTheDocument()
   })
+
+  it("affiche les initiales sans photo de profil", () => {
+    render(<TeacherHeaderCard teacher={{ ...teacher, profilePhotoUrl: null }} {...base} />)
+    expect(screen.getByText("MC")).toBeInTheDocument()
+    expect(screen.queryByRole("img", { name: /Photo de/ })).not.toBeInTheDocument()
+  })
+
+  it("utilise la photo de profil quand le professeur en a ajouté une", async () => {
+    // Radix n'affiche l'<img> qu'une fois l'image chargée : on simule un chargement réussi.
+    class LoadedImage {
+      referrerPolicy = ""
+      crossOrigin: string | null = null
+      private listeners = new Map<string, Array<() => void>>()
+      addEventListener(type: string, listener: () => void) {
+        this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener])
+      }
+      removeEventListener(type: string, listener: () => void) {
+        this.listeners.set(type, (this.listeners.get(type) ?? []).filter((item) => item !== listener))
+      }
+      set src(_value: string) {
+        queueMicrotask(() => this.listeners.get("load")?.forEach((listener) => listener()))
+      }
+    }
+    vi.stubGlobal("Image", LoadedImage)
+    try {
+      render(<TeacherHeaderCard teacher={{ ...teacher, profilePhotoUrl: "data:image/jpeg;base64,AAAA" }} {...base} />)
+      const image = await screen.findByRole("img", { name: "Photo de Mariam Coulibaly" })
+      expect(image).toHaveAttribute("src", "data:image/jpeg;base64,AAAA")
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

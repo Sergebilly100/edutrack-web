@@ -57,4 +57,50 @@ describe("useLogoutWithOfflineGuard", () => {
     expect(result.current.confirmOpen).toBe(false)
     expect(performLogout).toHaveBeenCalledWith({ keepOfflineQueue: true })
   })
+
+  describe("alwaysConfirm (espaces prof et parent)", () => {
+    it("file vide → ouvre quand même le dialog, sans déconnecter", () => {
+      const performLogout = vi.fn()
+      const { result } = renderHook(() => useLogoutWithOfflineGuard(performLogout, { alwaysConfirm: true }))
+
+      act(() => result.current.requestLogout())
+
+      expect(result.current.confirmOpen).toBe(true)
+      expect(result.current.pendingCount).toBe(0)
+      expect(performLogout).not.toHaveBeenCalled()
+    })
+
+    it("file vide, confirmation → déconnecte en purgeant la file (keepOfflineQueue=false)", () => {
+      const performLogout = vi.fn()
+      const { result } = renderHook(() => useLogoutWithOfflineGuard(performLogout, { alwaysConfirm: true }))
+
+      act(() => result.current.requestLogout())
+      act(() => result.current.confirmLogout())
+
+      expect(result.current.confirmOpen).toBe(false)
+      expect(performLogout).toHaveBeenCalledWith({ keepOfflineQueue: false })
+    })
+
+    it("file non vide, confirmation → conserve la file (keepOfflineQueue=true)", () => {
+      useOfflineStore.setState({ queue: seed(2), _hasHydrated: true })
+      const performLogout = vi.fn()
+      const { result } = renderHook(() => useLogoutWithOfflineGuard(performLogout, { alwaysConfirm: true }))
+
+      act(() => result.current.requestLogout())
+      act(() => result.current.confirmLogout())
+
+      expect(performLogout).toHaveBeenCalledWith({ keepOfflineQueue: true })
+    })
+
+    it("annuler (fermeture du dialog) ne déconnecte pas", () => {
+      const performLogout = vi.fn()
+      const { result } = renderHook(() => useLogoutWithOfflineGuard(performLogout, { alwaysConfirm: true }))
+
+      act(() => result.current.requestLogout())
+      act(() => result.current.setConfirmOpen(false))
+
+      expect(result.current.confirmOpen).toBe(false)
+      expect(performLogout).not.toHaveBeenCalled()
+    })
+  })
 })

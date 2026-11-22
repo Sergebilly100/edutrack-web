@@ -11,6 +11,15 @@ import { useOfflineStore } from "@/shared/store/offline.store"
  */
 export type LogoutExecutorOptions = { keepOfflineQueue: boolean }
 
+type LogoutGuardOptions = {
+  /**
+   * `true` : demande toujours confirmation (espaces prof et parent), même sans action
+   * offline en attente. `false` (défaut) : confirmation seulement s'il reste des actions
+   * à synchroniser (comportement de l'espace direction).
+   */
+  alwaysConfirm?: boolean
+}
+
 type UseLogoutWithOfflineGuard = {
   /** Nombre d'actions offline en attente (0 → logout direct sans dialog). */
   pendingCount: number
@@ -20,12 +29,15 @@ type UseLogoutWithOfflineGuard = {
   setConfirmOpen: (open: boolean) => void
   /**
    * Point d'entrée du bouton « Se déconnecter ». S'il reste des actions
-   * offline → ouvre le dialog de confirmation. Sinon → logout immédiat
-   * (purge la file, comportement historique pour une session sans travail
-   * en attente).
+   * offline (ou si `alwaysConfirm`) → ouvre le dialog de confirmation. Sinon →
+   * logout immédiat (purge la file, comportement historique pour une session
+   * sans travail en attente).
    */
   requestLogout: () => void
-  /** Confirme la déconnexion depuis le dialog en CONSERVANT la file offline. */
+  /**
+   * Confirme la déconnexion depuis le dialog. Conserve la file offline si elle
+   * n'est pas vide ; sinon la purge, comme un logout direct.
+   */
   confirmLogout: () => void
 }
 
@@ -42,23 +54,24 @@ type UseLogoutWithOfflineGuard = {
  *                        `keepOfflineQueue` à transmettre au logout du store.
  */
 export function useLogoutWithOfflineGuard(
-  performLogout: (options: LogoutExecutorOptions) => void
+  performLogout: (options: LogoutExecutorOptions) => void,
+  { alwaysConfirm = false }: LogoutGuardOptions = {}
 ): UseLogoutWithOfflineGuard {
   const pendingCount = useOfflineStore((state) => state.queue.length)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const requestLogout = useCallback(() => {
-    if (pendingCount > 0) {
+    if (pendingCount > 0 || alwaysConfirm) {
       setConfirmOpen(true)
       return
     }
     performLogout({ keepOfflineQueue: false })
-  }, [pendingCount, performLogout])
+  }, [alwaysConfirm, pendingCount, performLogout])
 
   const confirmLogout = useCallback(() => {
     setConfirmOpen(false)
-    performLogout({ keepOfflineQueue: true })
-  }, [performLogout])
+    performLogout({ keepOfflineQueue: pendingCount > 0 })
+  }, [pendingCount, performLogout])
 
   return {
     pendingCount,

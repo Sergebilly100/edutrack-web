@@ -31,7 +31,7 @@ export function TeacherTopBar() {
   )
 
   const { confirmOpen, setConfirmOpen, pendingCount, requestLogout, confirmLogout } =
-    useLogoutWithOfflineGuard((options) => void performLogout(options))
+    useLogoutWithOfflineGuard((options) => void performLogout(options), { alwaysConfirm: true })
 
   return (
     <header className="sticky top-0 z-40 h-14 border-b bg-[var(--surface-chrome)] backdrop-blur">

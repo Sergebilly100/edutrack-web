@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { getInitials } from "@/shared/utils/avatar"
+import { fileToProfilePhotoDataUrl } from "@/shared/utils/profile-photo"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Form,
@@ -201,12 +202,15 @@ export default function AccountPage() {
                       return
                     }
 
-                    const reader = new FileReader()
-                    reader.onload = () => {
-                      const result = typeof reader.result === "string" ? reader.result : ""
-                      setPhotoPreview(result)
-                    }
-                    reader.readAsDataURL(file)
+                    void fileToProfilePhotoDataUrl(file)
+                      .then(setPhotoPreview)
+                      .catch(() =>
+                        toast({
+                          title: "Photo illisible",
+                          description: "Choisissez une autre image.",
+                          variant: "destructive",
+                        })
+                      )
                   }}
                 />
             </div>
