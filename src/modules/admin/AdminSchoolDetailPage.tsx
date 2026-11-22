@@ -45,10 +45,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import {
-  activateSchoolSmsFeature,
   setMidYearFlag,
   addSchoolPayment,
-  deactivateSchoolSmsFeature,
   getSchoolSmsFeatureStats,
   getSchoolCommissionPayments,
   getSchoolDetails,
@@ -61,9 +59,8 @@ import {
   sendSchoolPaymentReminder,
   syncSchoolSmsCommission,
   updateSchoolDirector,
-  updateSchoolSubscription,
+  updateSchoolPlan,
   type SchoolDetailsResponse,
-  type TenantPlan,
   type TenantStatus,
   type TeachingType,
   updateSchoolConfig,
@@ -71,10 +68,18 @@ import {
 } from "@/modules/admin/admin.api"
 import { OfflineDisabledFieldset, OfflineIndicator, Spinner, StatCard } from "@/shared/components"
 import { MidyearImportPanel } from "./components/MidyearImportPanel"
+import SchoolPlanFields from "./components/SchoolPlanFields"
+import {
+  draftToSchoolPlanPayload,
+  planToDraft,
+  validateSchoolPlanDraft,
+  EMPTY_SCHOOL_PLAN_DRAFT,
+  type SchoolPlanDraft,
+} from "./school-plan-draft"
+import { BILLING_CYCLE_LABELS, BILLING_CYCLE_PER, SMS_MODE_DESCRIPTIONS, planLabel } from "@/shared/lib/school-plan"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 import {
-  PLAN_OPTIONS,
   STATUS_OPTIONS,
   TEACHING_OPTIONS,
   credentialLabel,
@@ -85,9 +90,6 @@ import {
   type AdminSchoolDetailLocationState,
   type CreatedDirectorCredentials,
 } from "./admin-school-detail.helpers"
-
-/** Taux de commission IvoirEdu proposé à l'activation de la fonctionnalité (aligné sur l'API). */
-const DEFAULT_COMMISSION_PCT_AT_ACTIVATION = 70
 
 const SCHOOL_YEAR_REGEX = /^\d{2}\/\d{4} - \d{2}\/\d{4}$/
 const PHONE_CI_REGEX = /^225\d{10}$/
@@ -159,6 +161,7 @@ export default function AdminSchoolDetailPage() {
   const tabFromQuery = new URLSearchParams(location.search).get("tab")
   const [activeTab, setActiveTab] = useState<string>(
     tabFromQuery === "sms-revenus" ? "sms-revenus"
+      : tabFromQuery === "abonnement" ? "abonnement"
       : ["imports", "teacher-data", "import-midyear"].includes(tabFromQuery ?? "") ? "imports" : "config"
   )
 
@@ -192,7 +195,6 @@ export default function AdminSchoolDetailPage() {
   // ── États locaux ─────────────────────────────────────────────────────────
   const [config, setConfig] = useState({
     name: "",
-    plan: "essential" as TenantPlan,
     status: "trial" as TenantStatus,
     city: "",
     address: "",
@@ -200,8 +202,6 @@ export default function AdminSchoolDetailPage() {
     studentLabel: "Élève",
     directorTitle: "Directeur",
     activeSchoolYear: "",
-    maxUsers: 50,
-    maxAdminPositions: 1,
     maxSmsPerMonth: 0,
     canEditSmsTemplate: false,
     canExportData: true,
@@ -230,7 +230,10 @@ export default function AdminSchoolDetailPage() {
     onError: () => toast({ title: "Erreur", description: "Impossible de modifier l’accès à la reprise. Réessayez.", variant: "destructive" }),
   })
 
-  const [mrrDraft, setMrrDraft] = useState({ mrr: "", cycle: "monthly" as "monthly" | "annual" })
+  // Plan de l'école (onglet Facturation) : brouillon de modification, validé à l'envoi.
+  const [planDraft, setPlanDraft] = useState<SchoolPlanDraft>(EMPTY_SCHOOL_PLAN_DRAFT)
+  const [isPlanEditing, setIsPlanEditing] = useState(false)
+  const [planSubmitted, setPlanSubmitted] = useState(false)
   const [isDirectorEditing, setIsDirectorEditing] = useState(false)
   const [directorDraft, setDirectorDraft] = useState({
     name: "",
@@ -239,9 +242,7 @@ export default function AdminSchoolDetailPage() {
   })
 
   const [smsConfigDraft, setSmsConfigDraft] = useState({
-    commissionPct: String(DEFAULT_COMMISSION_PCT_AT_ACTIVATION),
     smsCapPerStudent: "60",
-    monetizeParentAlerts: false,
     useRealHours: false,
     geoCheckEnabled: false,
   })
@@ -252,8 +253,6 @@ export default function AdminSchoolDetailPage() {
   const [reversementMonth, setReversementMonth] = useState("")
 
   // Dialogs
-  const [smsFeatureToggleOpen, setSmsFeatureToggleOpen] = useState(false)
-  const [smsFeatureToggleNextValue, setSmsFeatureToggleNextValue] = useState<boolean | null>(null)
   const [reversementOpen, setReversementOpen] = useState(false)
 
   // Ouverture d'une nouvelle année scolaire (super admin)
@@ -299,7 +298,6 @@ export default function AdminSchoolDetailPage() {
     const metadata = schoolQuery.data.metadata
     setConfig({
       name: metadata.name,
-      plan: metadata.plan,
       status: metadata.status,
       city: metadata.city ?? "",
       address: metadata.address ?? "",
@@ -307,26 +305,18 @@ export default function AdminSchoolDetailPage() {
       studentLabel: metadata.studentLabel ?? (metadata.teachingType === "superieur" ? "Étudiant(e)" : "Élève"),
       directorTitle: metadata.directorTitle ?? "Directeur",
       activeSchoolYear: metadata.activeSchoolYear ?? "",
-      maxUsers: metadata.maxUsers,
-      maxAdminPositions: metadata.maxAdminPositions,
       maxSmsPerMonth: metadata.maxSmsPerMonth,
       canEditSmsTemplate: metadata.canEditSmsTemplate,
       canExportData: metadata.canExportData,
       midYearOnboarding: metadata.midYearOnboarding ?? false,
     })
-  }, [schoolQuery.data])
+    if (!isPlanEditing) setPlanDraft(planToDraft(schoolQuery.data.plan))
+  }, [isPlanEditing, schoolQuery.data])
 
   useEffect(() => {
     if (!smsFeatureStatsQuery.data) return
     setSmsConfigDraft({
-      // 0 = taux jamais défini : on propose le taux par défaut d'IvoirEdu à l'activation (70 %).
-      commissionPct: String(
-        smsFeatureStatsQuery.data.config.is_enabled || smsFeatureStatsQuery.data.config.commission_pct > 0
-          ? smsFeatureStatsQuery.data.config.commission_pct
-          : DEFAULT_COMMISSION_PCT_AT_ACTIVATION
-      ),
       smsCapPerStudent: String(smsFeatureStatsQuery.data.config.sms_cap_per_student),
-      monetizeParentAlerts: smsFeatureStatsQuery.data.config.monetize_parent_alerts,
       useRealHours: smsFeatureStatsQuery.data.config.use_real_hours,
       geoCheckEnabled: smsFeatureStatsQuery.data.config.geo_check_enabled,
     })
@@ -347,7 +337,6 @@ export default function AdminSchoolDetailPage() {
     mutationFn: () =>
       updateSchoolConfig(tenantId as string, {
         name: config.name.trim() || undefined,
-        plan: config.plan,
         status: config.status,
         city: config.city,
         ...(config.address.trim() ? { address: config.address.trim() } : {}),
@@ -355,8 +344,6 @@ export default function AdminSchoolDetailPage() {
         student_label: config.studentLabel,
         director_title: config.directorTitle,
         active_school_year: config.activeSchoolYear.trim() || undefined,
-        max_users: config.maxUsers,
-        max_admin_positions: config.maxAdminPositions,
         max_sms_per_month: config.maxSmsPerMonth,
         can_edit_sms_template: config.canEditSmsTemplate,
         can_export_data: config.canExportData,
@@ -393,17 +380,36 @@ export default function AdminSchoolDetailPage() {
     },
   })
 
-  const updateSubscriptionMutation = useMutation({
-    mutationFn: (payload: { mrr_fcfa?: number; billing_cycle?: "monthly" | "annual" }) =>
-      updateSchoolSubscription(tenantId as string, payload),
+  const updatePlanMutation = useMutation({
+    mutationFn: (draft: SchoolPlanDraft) => updateSchoolPlan(tenantId as string, draftToSchoolPlanPayload(draft)),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin", "school-detail", tenantId] })
-      toast({ title: "Souscription mise à jour" })
+      setIsPlanEditing(false)
+      setPlanSubmitted(false)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "school-detail", tenantId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "school-sms-feature-stats", tenantId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "schools"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "metrics"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "revenue", "summary"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "sms-feature", "global-stats"] }),
+      ])
+      toast({ title: "Plan de l’école mis à jour" })
     },
-    onError: () => {
-      toast({ title: "Erreur", description: "Impossible de mettre à jour la souscription", variant: "destructive" })
+    onError: (error) => {
+      toast({
+        title: "Erreur",
+        description: error instanceof Error && error.message ? error.message : "Impossible de mettre à jour le plan.",
+        variant: "destructive",
+        duration: 6000,
+      })
     },
   })
+
+  const planErrors = validateSchoolPlanDraft(planDraft)
+  const submitPlan = () => {
+    setPlanSubmitted(true)
+    if (Object.keys(planErrors).length === 0) updatePlanMutation.mutate(planDraft)
+  }
 
   const updateDirectorMutation = useMutation({
     mutationFn: () => {
@@ -436,7 +442,11 @@ export default function AdminSchoolDetailPage() {
     mutationFn: () => sendSchoolPaymentReminder(tenantId as string),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["admin", "school-detail", tenantId] })
-      toast({ title: "Relance paiement SMS envoyée" })
+      toast(
+        schoolQuery.data?.plan.smsMode === "disabled"
+          ? { title: "Relance envoyée par e-mail", description: "Les SMS sont désactivés par le plan de l’école." }
+          : { title: "Relance paiement envoyée (SMS et e-mail)" }
+      )
     },
     onError: (error) => {
       const description =
@@ -464,35 +474,9 @@ export default function AdminSchoolDetailPage() {
     },
   })
 
-  const activateSmsFeatureMutation = useMutation({
-    mutationFn: (commissionPct: number) => activateSchoolSmsFeature(tenantId as string, { commission_pct: commissionPct }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin", "school-sms-feature-stats", tenantId] })
-      await queryClient.invalidateQueries({ queryKey: ["admin", "sms-feature", "global-stats"] })
-      toast({ title: "Feature SMS activée" })
-    },
-    onError: () => {
-      toast({ title: "Erreur", description: "Impossible d'activer la feature SMS.", variant: "destructive" })
-    },
-  })
-
-  const deactivateSmsFeatureMutation = useMutation({
-    mutationFn: () => deactivateSchoolSmsFeature(tenantId as string),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin", "school-sms-feature-stats", tenantId] })
-      await queryClient.invalidateQueries({ queryKey: ["admin", "sms-feature", "global-stats"] })
-      toast({ title: "Feature SMS désactivée" })
-    },
-    onError: () => {
-      toast({ title: "Erreur", description: "Impossible de désactiver la feature SMS.", variant: "destructive" })
-    },
-  })
-
   const updateSmsFeatureConfigMutation = useMutation({
     mutationFn: (payload: {
-      commission_pct?: number
       sms_cap_per_student?: number
-      monetizeParentAlerts?: boolean
       useRealHours?: boolean
       geoCheckEnabled?: boolean
     }) => updateSchoolSmsFeatureConfig(tenantId as string, payload),
@@ -659,7 +643,8 @@ export default function AdminSchoolDetailPage() {
           return { start, end: new Date(start.getFullYear() + 1, 6, 0), totalMonths: 10 }
         })()
 
-    const effectiveMrr = school.usageStats.mrrFcfa > 0 ? school.usageStats.mrrFcfa : school.usageStats.planMonthlyPriceFcfa
+    // Équivalent mensuel du montant négocié (plan personnalisé).
+    const effectiveMrr = school.usageStats.mrrFcfa
     const payments = paymentsQuery.data ?? []
     const now = new Date()
 
@@ -798,7 +783,7 @@ export default function AdminSchoolDetailPage() {
           <p className="text-sm text-muted-foreground">{school?.metadata.subdomain}.edutrack.ci</p>
         </div>
         {school ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {isPaymentOverdue && (
               <Badge variant="destructive" className="gap-1">
                 <AlertTriangle className="h-3 w-3" />
@@ -811,6 +796,7 @@ export default function AdminSchoolDetailPage() {
                 {overdueMonths.length} reversement{overdueMonths.length > 1 ? "s" : ""} en retard
               </Badge>
             )}
+            <Badge variant="outline">{planLabel(school.plan.smsMode)}</Badge>
             <Badge>{school.metadata.status}</Badge>
           </div>
         ) : null}
@@ -851,7 +837,7 @@ export default function AdminSchoolDetailPage() {
               <Card className="shadow-sm">
                 <CardHeader>
                   <CardTitle>Identité & statut</CardTitle>
-                  <CardDescription>Informations de l&apos;établissement, plan et statut commercial.</CardDescription>
+                  <CardDescription>Informations de l&apos;établissement et statut commercial. Le plan se règle dans l&apos;onglet Facturation.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
@@ -899,10 +885,12 @@ export default function AdminSchoolDetailPage() {
 
                   <div className="space-y-2">
                     <Label>Plan</Label>
-                    <Select value={config.plan} onValueChange={(v) => setConfig((p) => ({ ...p, plan: v as TenantPlan }))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>{PLAN_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                    </Select>
+                    <div className="flex min-h-10 flex-wrap items-center gap-2">
+                      <Badge variant="outline">{planLabel(school.plan.smsMode)}</Badge>
+                      <Button type="button" variant="link" className="h-auto px-0" onClick={() => setActiveTab("abonnement")}>
+                        Modifier dans Facturation
+                      </Button>
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Statut</Label>
@@ -919,9 +907,8 @@ export default function AdminSchoolDetailPage() {
                 <CardHeader>
                   <CardTitle>Limites & quotas</CardTitle>
                   <CardDescription>
-                    Plafonds appliqués à cet établissement. Initialisés depuis le plan à la création -
-                    modifiables ici individuellement sans changer le plan. C&apos;est ce quota
-                    qui bloque réellement la création d&apos;utilisateurs.
+                    Professeurs et staff autorisés par le plan de l&apos;école (onglet Facturation) : ce quota bloque
+                    la création et la réactivation de comptes.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-5">
@@ -930,15 +917,15 @@ export default function AdminSchoolDetailPage() {
                     {([
                       {
                         label: "Professeurs",
-                        hint: "Quota : max_users",
-                        current: schoolUsersQuery.data?.teachers.length ?? school.usageStats.teachersCount,
-                        max: config.maxUsers,
+                        hint: "Plan de l’école",
+                        current: schoolUsersQuery.data?.teachers.filter((u) => u.isActive).length ?? school.usageStats.teachersCount,
+                        max: school.plan.maxTeachers,
                       },
                       {
                         label: "Staff admin",
-                        hint: "Quota : max_admin_positions",
-                        current: schoolUsersQuery.data?.staff.length ?? 0,
-                        max: config.maxAdminPositions,
+                        hint: "Plan de l’école",
+                        current: schoolUsersQuery.data?.staff.filter((u) => u.isActive).length ?? 0,
+                        max: school.plan.maxStaff,
                       },
                     ] as const).map(({ label, hint, current, max }) => {
                       const pct = max > 0 ? Math.round((current / max) * 100) : 0
@@ -972,28 +959,6 @@ export default function AdminSchoolDetailPage() {
                   {/* Champs d'édition alignés sur les jauges */}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                      <Label>Profs max</Label>
-                      <Input
-                        type="number" min={1} max={500}
-                        value={config.maxUsers}
-                        onChange={(e) => setConfig((p) => ({ ...p, maxUsers: clampInt(e.target.value, 1, 500, p.maxUsers) }))}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Bloque la création de nouveaux professeurs quand atteint.
-                      </p>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label>Staff admin max</Label>
-                      <Input
-                        type="number" min={1} max={50}
-                        value={config.maxAdminPositions}
-                        onChange={(e) => setConfig((p) => ({ ...p, maxAdminPositions: clampInt(e.target.value, 1, 50, p.maxAdminPositions) }))}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Bloque la création de comptes secrétariat / staff quand atteint.
-                      </p>
-                    </div>
-                    <div className="space-y-1.5">
                       <Label>SMS / mois max</Label>
                       <Input
                         type="number" min={0} max={200000}
@@ -1019,9 +984,6 @@ export default function AdminSchoolDetailPage() {
                     </div>
                   </div>
 
-                  <p className="text-xs text-muted-foreground">
-                    Ces quotas sont indépendants du plan - changer de plan ne les met pas à jour automatiquement.
-                  </p>
                 </CardContent>
               </Card>
 
@@ -1516,8 +1478,7 @@ export default function AdminSchoolDetailPage() {
                 const stats = school.usageStats
                 const payments = paymentsQuery.data ?? []
                 const { months, overdueCount, totalUnpaidFcfa, syParsed, effectiveMrr, rawSY } = billingCalendar
-                const mrrConfigured = stats.mrrFcfa > 0
-                const mrrIsFromPlan = stats.mrrFcfa === 0 && stats.planMonthlyPriceFcfa > 0
+                const plan = school.plan
                 const syLabel = rawSY ?? (syParsed ? `09/${syParsed.start.getFullYear()} - 06/${syParsed.end.getFullYear()}` : "")
                 const syFullYear = effectiveMrr > 0 ? effectiveMrr * (syParsed?.totalMonths ?? 10) : 0
                 const syPaid = months.reduce((s, m) => s + m.covered, 0)
@@ -1553,92 +1514,89 @@ export default function AdminSchoolDetailPage() {
                       </Alert>
                     )}
 
-                    {/* A - Souscription + config MRR */}
+                    {/* A - Plan personnalisé de l'école (montant négocié, quotas, SMS) */}
                     <Card className="shadow-sm">
                       <CardHeader className="pb-3">
-                        <CardTitle className="text-base">Souscription</CardTitle>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-1">
+                            <CardTitle className="text-base">Plan de l&apos;école</CardTitle>
+                            <CardDescription>{SMS_MODE_DESCRIPTIONS[plan.smsMode]}</CardDescription>
+                          </div>
+                          {!isPlanEditing ? (
+                            <Button type="button" variant="outline" className="min-h-12 gap-2" onClick={() => setIsPlanEditing(true)}>
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                              Modifier le plan
+                            </Button>
+                          ) : null}
+                        </div>
                       </CardHeader>
                       <CardContent className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                           <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Plan actif</p>
-                            <p className="font-semibold capitalize">{school.metadata.plan}</p>
-                            {stats.planMonthlyPriceFcfa > 0 && (
-                              <p className="text-xs text-muted-foreground mt-0.5">
-                                Tarif plan : {formatFcfa(stats.planMonthlyPriceFcfa)}/mois
+                            <p className="text-xs text-muted-foreground">Plan</p>
+                            <p className="font-semibold">{planLabel(plan.smsMode)}</p>
+                            {plan.smsMode === "subscription" ? (
+                              <p className="mt-0.5 text-xs text-muted-foreground">
+                                Commission : {plan.commissionPct} %{plan.commissionPct === 0 ? " (aucun reversement)" : ""}
                               </p>
-                            )}
+                            ) : null}
                           </div>
                           <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Cycle</p>
-                            <p className="font-semibold">
-                              {stats.billingCycle === "annual" ? "Annuel" : stats.billingCycle === "monthly" ? "Mensuel" : "Non défini"}
+                            <p className="text-xs text-muted-foreground">Montant négocié</p>
+                            <p className="font-semibold">{formatFcfa(plan.amountFcfa)} {BILLING_CYCLE_PER[plan.billingCycle]}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {BILLING_CYCLE_LABELS[plan.billingCycle]} · {formatFcfa(plan.monthlyEquivalentFcfa)} / mois
                             </p>
                           </div>
-                          <div className={`rounded-lg border p-3 text-sm ${!mrrConfigured ? "border-amber-300 bg-amber-50" : "bg-muted/30"}`}>
-                            <p className="text-xs text-muted-foreground">Mensualité facturée (MRR)</p>
-                            {mrrConfigured ? (
-                              <p className="font-semibold">{formatFcfa(stats.mrrFcfa)}</p>
-                            ) : mrrIsFromPlan ? (
-                              <>
-                                <p className="font-semibold text-amber-900">{formatFcfa(stats.planMonthlyPriceFcfa)}</p>
-                                <p className="text-xs text-amber-600 mt-0.5">Estimé depuis le plan - à confirmer</p>
-                              </>
-                            ) : (
-                              <p className="font-semibold text-muted-foreground">Non configuré</p>
-                            )}
+                          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+                            <p className="text-xs text-muted-foreground">Utilisateurs autorisés</p>
+                            <p className="font-semibold">{plan.maxTeachers} professeurs · {plan.maxStaff} staff</p>
                           </div>
                           <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Souscription débutée</p>
-                            <p className="font-semibold">{formatDate(stats.subscriptionStartedAt)}</p>
+                            <p className="text-xs text-muted-foreground">Période en cours</p>
+                            <p className="font-semibold">{formatDate(stats.currentPeriodStart)} → {formatDate(stats.currentPeriodEnd)}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              Reste dû : {formatFcfa(stats.remainingCurrentPeriodFcfa)} sur {formatFcfa(stats.amountPerPeriodFcfa)}
+                            </p>
                           </div>
                         </div>
 
-                        {/* Formulaire inline config MRR */}
-                        <div className="rounded-lg border border-dashed p-4 space-y-3">
-                          <p className="text-sm font-medium">
-                            {mrrConfigured ? "Modifier la mensualité facturée" : "Configurer la mensualité facturée"}
-                          </p>
-                          {!mrrConfigured && (
-                            <p className="text-xs text-muted-foreground">
-                              Le MRR peut différer du tarif catalogue si un tarif négocié a été appliqué.
-                              Il sert au calcul de chaque mensualité dans le calendrier ci-dessous.
-                            </p>
-                          )}
-                          <div className="flex flex-wrap gap-3 items-end">
-                            <div className="space-y-1 flex-1 min-w-[140px]">
-                              <Label className="text-xs">Mensualité (FCFA)</Label>
-                              <Input
-                                type="number" min={0}
-                                placeholder={stats.planMonthlyPriceFcfa > 0 ? String(stats.planMonthlyPriceFcfa) : "Ex: 50 000"}
-                                value={mrrDraft.mrr}
-                                onChange={(e) => setMrrDraft((d) => ({ ...d, mrr: e.target.value }))}
-                                className="h-8 text-sm"
-                              />
-                            </div>
-                            <div className="space-y-1">
-                              <Label className="text-xs">Cycle</Label>
-                              <Select value={mrrDraft.cycle} onValueChange={(v) => setMrrDraft((d) => ({ ...d, cycle: v as "monthly" | "annual" }))}>
-                                <SelectTrigger className="h-8 text-sm w-[130px]"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="monthly">Mensuel</SelectItem>
-                                  <SelectItem value="annual">Annuel</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            {!mrrConfigured && stats.planMonthlyPriceFcfa > 0 && (
-                              <Button variant="outline" size="sm" className="h-8 text-xs"
-                                onClick={() => setMrrDraft((d) => ({ ...d, mrr: String(stats.planMonthlyPriceFcfa) }))}>
-                                Utiliser tarif plan
+                        {isPlanEditing ? (
+                          <div className="space-y-4 rounded-lg border border-dashed p-4">
+                            <SchoolPlanFields
+                              value={planDraft}
+                              onChange={setPlanDraft}
+                              errors={planSubmitted ? planErrors : {}}
+                              currentTeachers={schoolUsersQuery.data?.teachers.filter((u) => u.isActive).length}
+                              currentStaff={schoolUsersQuery.data?.staff.filter((u) => u.isActive).length}
+                              disabled={updatePlanMutation.isPending}
+                            />
+                            {planDraft.billingCycle !== plan.billingCycle ? (
+                              <p className="text-xs text-amber-700">
+                                Changer de périodicité recale la fin de la période en cours sur la nouvelle durée.
+                              </p>
+                            ) : null}
+                            <div className="flex flex-wrap justify-end gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="min-h-12"
+                                disabled={updatePlanMutation.isPending}
+                                onClick={() => {
+                                  setIsPlanEditing(false)
+                                  setPlanSubmitted(false)
+                                  setPlanDraft(planToDraft(plan))
+                                }}
+                              >
+                                Annuler
                               </Button>
-                            )}
-                            <Button size="sm" className="h-8 text-sm"
-                              disabled={updateSubscriptionMutation.isPending || mrrDraft.mrr === ""}
-                              onClick={() => updateSubscriptionMutation.mutate({ mrr_fcfa: Number(mrrDraft.mrr), billing_cycle: mrrDraft.cycle })}>
-                              {updateSubscriptionMutation.isPending ? "Enregistrement..." : "Enregistrer"}
-                            </Button>
+                              <Button type="button" className="min-h-12 gap-2" disabled={updatePlanMutation.isPending} onClick={submitPlan}>
+                                {updatePlanMutation.isPending ? <Spinner size="sm" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                                {updatePlanMutation.isPending ? "Enregistrement..." : "Enregistrer le plan"}
+                              </Button>
+                            </div>
                           </div>
-                        </div>
+                        ) : null}
                       </CardContent>
                     </Card>
 
@@ -1652,7 +1610,6 @@ export default function AdminSchoolDetailPage() {
                           <p className="mt-1 text-xs text-muted-foreground">
                             Un mois n&apos;est marqué comme « Payé » que si son montant attendu est entièrement couvert. Les paiements partiels restent non soldés.
                           </p>
-                          {mrrIsFromPlan && <span className="text-amber-600"> (estimé depuis le plan)</span>}
                           {!rawSY && (
                             <span className="block mt-1 text-amber-600 text-xs">
                               Année scolaire non renseignée - bornes estimées. Renseignez-la dans l&apos;onglet Configuration.
@@ -1757,7 +1714,7 @@ export default function AdminSchoolDetailPage() {
                               Montant (FCFA)
                               {effectiveMrr > 0 && (
                                 <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                  {mrrIsFromPlan ? "Tarif plan" : "MRR"} : {formatFcfa(effectiveMrr)}
+                                  Équivalent mensuel : {formatFcfa(effectiveMrr)}
                                 </span>
                               )}
                             </Label>
@@ -1960,178 +1917,54 @@ export default function AdminSchoolDetailPage() {
                 </p>
                 <div className="space-y-4">
 
-                  {/* Étape 1 : Alertes parents payantes ou gratuites */}
+                  {/* Mode SMS : défini par le plan de l'école (onglet Facturation). */}
                   <Card className="shadow-sm">
                     <CardHeader className="pb-3">
-                      <CardTitle className="text-sm">
-                        Étape 1 - Mode des alertes parents
-                      </CardTitle>
-                      <CardDescription>
-                        Détermine si le menu &quot;Abonnements parents&quot; apparaît dans le dashboard de l&apos;école.
-                        En mode gratuit, tous les parents reçoivent les alertes d&apos;absence sans rien payer.
-                        En mode payant, seuls les parents ayant souscrit reçoivent les alertes.
-                      </CardDescription>
+                      <CardTitle className="text-sm">Plan SMS de l&apos;école</CardTitle>
+                      <CardDescription>{SMS_MODE_DESCRIPTIONS[school.plan.smsMode]}</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="flex items-start justify-between gap-3 rounded-md border p-3">
-                        <div className="space-y-1">
-                          <p className="text-sm font-medium">
-                            {smsConfigDraft.monetizeParentAlerts ? "Mode payant (abonnements actifs)" : "Mode gratuit (toutes alertes envoyées)"}
-                          </p>
+                    <CardContent className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">{planLabel(school.plan.smsMode)}</p>
+                        {school.plan.smsMode === "subscription" ? (
                           <p className="text-xs text-muted-foreground">
-                            {smsConfigDraft.monetizeParentAlerts
-                              ? "Le menu Abonnements est visible côté école. Seuls les parents ayant souscrit reçoivent les SMS d'absence."
-                              : "Aucun abonnement requis. Le menu Abonnements est masqué dans le dashboard école."}
+                            Commission négociée : {school.plan.commissionPct} %
+                            {school.plan.commissionPct === 0 ? " · aucun reversement" : ""}
                           </p>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <Checkbox
-                            id="monetize-parent-alerts"
-                            checked={smsConfigDraft.monetizeParentAlerts}
-                            onCheckedChange={(checked) =>
-                              setSmsConfigDraft((p) => ({ ...p, monetizeParentAlerts: Boolean(checked) }))
-                            }
-                          />
-                          <Label htmlFor="monetize-parent-alerts">
-                            {smsConfigDraft.monetizeParentAlerts ? "Payant" : "Gratuit"}
-                          </Label>
-                        </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">Le portail parent reste ouvert à tous les parents liés à un élève.</p>
+                        )}
                       </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={updateSmsFeatureConfigMutation.isPending}
-                        onClick={() => updateSmsFeatureConfigMutation.mutate({ monetizeParentAlerts: smsConfigDraft.monetizeParentAlerts })}
-                      >
-                        Sauvegarder le mode
+                      <Button type="button" variant="outline" className="min-h-12 w-full sm:w-auto" onClick={() => { setActiveTab("abonnement"); setIsPlanEditing(true) }}>
+                        Modifier le plan
                       </Button>
                     </CardContent>
                   </Card>
 
-                  {/* L’activation opérationnelle est indépendante du mode gratuit/payant. */}
-                  <Card className="shadow-sm">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm">
-                        Étape 2 - Activation du service parents
-                      </CardTitle>
-                      <CardDescription>
-                        {smsFeatureStatsQuery.data?.config.monetize_parent_alerts
-                          ? "En mode payant, l’activation permet de créer des abonnements parents."
-                          : "En mode gratuit, l’activation ouvre le portail parent et les alertes d’absence à tous les parents liés à un élève confirmé, sans abonnement."}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {smsFeatureStatsQuery.isError ? (
-                        <Alert variant="destructive">
-                          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                            <span>Impossible de vérifier l’état du service parents.</span>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="min-h-12"
-                              onClick={() => void smsFeatureStatsQuery.refetch()}
-                            >
-                              Réessayer
-                            </Button>
-                          </AlertDescription>
-                        </Alert>
-                      ) : null}
-                      <div className="flex flex-col items-start justify-between gap-3 rounded-md border p-3 sm:flex-row sm:items-center">
-                        <div>
-                          <p className="text-sm font-medium">État du service</p>
-                          <p className="text-sm text-muted-foreground" aria-live="polite">
-                            {smsFeatureStatsQuery.isPending
-                              ? "Vérification en cours…"
-                              : smsFeatureStatsQuery.data?.config.is_enabled
-                                ? smsFeatureStatsQuery.data.config.monetize_parent_alerts
-                                  ? "Activé — les abonnements parents peuvent fonctionner."
-                                  : "Activé — portail parent et alertes gratuites disponibles."
-                                : "Désactivé — le portail parent et les alertes ne sont pas opérationnels."}
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant={smsFeatureStatsQuery.data?.config.is_enabled ? "destructive" : "default"}
-                          className="min-h-12 w-full sm:w-auto"
-                          disabled={
-                            smsFeatureStatsQuery.isPending ||
-                            smsFeatureStatsQuery.isError ||
-                            activateSmsFeatureMutation.isPending ||
-                            deactivateSmsFeatureMutation.isPending
-                          }
-                          onClick={() => {
-                            setSmsFeatureToggleNextValue(!(smsFeatureStatsQuery.data?.config.is_enabled ?? false))
-                            setSmsFeatureToggleOpen(true)
-                          }}
-                        >
-                          {activateSmsFeatureMutation.isPending || deactivateSmsFeatureMutation.isPending
-                            ? "Mise à jour…"
-                            : smsFeatureStatsQuery.data?.config.is_enabled
-                              ? "Désactiver le service parents"
-                              : smsFeatureStatsQuery.data?.config.monetize_parent_alerts
-                                ? "Ouvrir les souscriptions"
-                                : "Activer le portail et les alertes gratuites"}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {smsConfigDraft.monetizeParentAlerts ? (
+                  {school.plan.smsMode === "subscription" ? (
                     <Card className="shadow-sm">
                       <CardHeader className="pb-3">
-                        <CardTitle className="text-sm">
-                          Étape 3 - Paramètres des abonnements payants
-                        </CardTitle>
-                        <CardDescription>
-                          Définissez la commission IvoirEdu et le plafond des alertes SMS des abonnements.
-                        </CardDescription>
+                        <CardTitle className="text-sm">Plafond des alertes des abonnements</CardTitle>
+                        <CardDescription>Nombre maximal d&apos;alertes SMS par enfant abonné et par mois.</CardDescription>
                       </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid gap-4 md:grid-cols-2">
-                          <div className="space-y-2">
-                            <Label>
-                              Commission IvoirEdu (%)
-                              <span className="ml-1 text-xs text-muted-foreground">- part reversée sur les abonnements collectés</span>
-                            </Label>
-                            <Input
-                              type="number" min={0} max={100}
-                              value={smsConfigDraft.commissionPct}
-                              onChange={(e) => setSmsConfigDraft((p) => ({ ...p, commissionPct: e.target.value }))}
-                            />
-                            <Button
-                              type="button" size="sm" variant="outline"
-                              disabled={updateSmsFeatureConfigMutation.isPending}
-                              onClick={() => updateSmsFeatureConfigMutation.mutate({ commission_pct: Number(smsConfigDraft.commissionPct) })}
-                            >
-                              Sauvegarder
-                            </Button>
-                          </div>
-                          <div className="space-y-2">
-                            <Label>
-                              Plafond SMS / élève / mois
-                              <span className="ml-1 text-xs text-muted-foreground">- nombre max d&apos;alertes par enfant</span>
-                            </Label>
-                            <Input
-                              type="number" min={0}
-                              value={smsConfigDraft.smsCapPerStudent}
-                              onChange={(e) => setSmsConfigDraft((p) => ({ ...p, smsCapPerStudent: e.target.value }))}
-                            />
-                            <Button
-                              type="button" size="sm" variant="outline"
-                              disabled={updateSmsFeatureConfigMutation.isPending}
-                              onClick={() => updateSmsFeatureConfigMutation.mutate({ sms_cap_per_student: Number(smsConfigDraft.smsCapPerStudent) })}
-                            >
-                              Sauvegarder
-                            </Button>
-                          </div>
-                        </div>
+                      <CardContent className="space-y-2 md:max-w-sm">
+                        <Label htmlFor="sms-cap-per-student">Plafond SMS / élève / mois</Label>
+                        <Input
+                          id="sms-cap-per-student"
+                          type="number" min={0}
+                          value={smsConfigDraft.smsCapPerStudent}
+                          onChange={(e) => setSmsConfigDraft((p) => ({ ...p, smsCapPerStudent: e.target.value }))}
+                        />
+                        <Button
+                          type="button" variant="outline" className="min-h-12"
+                          disabled={updateSmsFeatureConfigMutation.isPending}
+                          onClick={() => updateSmsFeatureConfigMutation.mutate({ sms_cap_per_student: Number(smsConfigDraft.smsCapPerStudent) })}
+                        >
+                          {updateSmsFeatureConfigMutation.isPending ? "Enregistrement..." : "Sauvegarder"}
+                        </Button>
                       </CardContent>
                     </Card>
-                  ) : (
-                    <div className="rounded-md border border-muted bg-muted/30 p-3 text-sm text-muted-foreground">
-                      Les paramètres de commission et d’abonnement ne sont nécessaires qu’en mode payant.
-                    </div>
-                  )}
+                  ) : null}
 
                   {/* Options pointage : heures réelles / GPS */}
                   <Card className="shadow-sm">
@@ -2184,7 +2017,8 @@ export default function AdminSchoolDetailPage() {
                 </div>
               </div>
 
-              {smsConfigDraft.monetizeParentAlerts && smsFeatureStatsQuery.data?.config.is_enabled ? (
+              {/* Revenus : plan 3, ou ancienne école en plan 3 qui doit encore un reversement. */}
+              {school.plan.smsMode === "subscription" || overdueMonths.length > 0 ? (
                 <>
                   <Separator />
 
@@ -2559,40 +2393,6 @@ export default function AdminSchoolDetailPage() {
       </OfflineDisabledFieldset>
 
       {/* ── Dialog activation/désactivation feature SMS ── */}
-      <AlertDialog open={smsFeatureToggleOpen} onOpenChange={setSmsFeatureToggleOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {smsFeatureToggleNextValue ? "Activer le service parents ?" : "Désactiver le service parents ?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {smsFeatureToggleNextValue
-                ? smsFeatureStatsQuery.data?.config.monetize_parent_alerts
-                  ? `Cette activation permet la création de nouveaux abonnements parents. Commission configurée : ${smsConfigDraft.commissionPct}%.`
-                  : "Cette activation autorise les parents liés à un élève confirmé à utiliser le portail et à recevoir les alertes d’absence sans abonnement."
-                : "Le portail parent et les alertes d’absence seront désactivés pour cette école, y compris pour les parents disposant d’un abonnement."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={activateSmsFeatureMutation.isPending || deactivateSmsFeatureMutation.isPending}
-              onClick={() => {
-                if (smsFeatureToggleNextValue) {
-                  activateSmsFeatureMutation.mutate(Number(smsConfigDraft.commissionPct))
-                } else {
-                  deactivateSmsFeatureMutation.mutate()
-                }
-              }}
-            >
-              {activateSmsFeatureMutation.isPending || deactivateSmsFeatureMutation.isPending
-                ? "Mise à jour…"
-                : "Confirmer"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
       {/* ── Dialog enregistrement reversement ── */}
       <AlertDialog open={reversementOpen} onOpenChange={(open) => { if (!open) closeReversementDialog() }}>
         <AlertDialogContent>

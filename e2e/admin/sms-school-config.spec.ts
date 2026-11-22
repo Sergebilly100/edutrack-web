@@ -50,7 +50,7 @@ test.describe("Console Super Admin - SMS & configuration école", () => {
 
   test("le détail école gère SMS + paiement manuel + statistiques", async ({ page, request }) => {
     const auth = await createAdminApiAuth(request)
-    const created = await createSchoolViaApi(request, auth, "pro")
+    const created = await createSchoolViaApi(request, auth, "subscription")
 
     await loginAsAdminUI(page)
     await page.getByRole("link", { name: "Écoles" }).click()
@@ -64,8 +64,10 @@ test.describe("Console Super Admin - SMS & configuration école", () => {
 
     await page.getByRole("tab", { name: "SMS" }).click()
     await expect(page.getByRole("heading", { name: "Paramètres SMS" })).toBeVisible()
-    await page.getByLabel("Gratuit", { exact: true }).check()
-    await page.getByRole("button", { name: "Sauvegarder le mode" }).click()
+    // Plan 3 : mode SMS issu du plan, plafond par élève réglable ici.
+    await expect(page.getByText("Plan 3 · SMS via abonnement").first()).toBeVisible()
+    await page.getByLabel("Plafond SMS / élève / mois").fill("40")
+    await page.getByRole("button", { name: "Sauvegarder", exact: true }).first().click()
     await expect(page.getByText("Configuration SMS mise à jour", { exact: true }).first()).toBeVisible()
 
     await page.getByRole("tab", { name: "Facturation", exact: true }).click()

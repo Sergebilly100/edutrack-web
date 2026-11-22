@@ -2,17 +2,17 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { SMS_MODE_PLAN_NUMBER, SMS_MODE_LABELS, type SchoolSmsMode } from "@/shared/lib/school-plan"
 
 export type AdminSchoolRowItem = {
   id: string
   name: string
   city: string
-  plan: "essential" | "pro" | "establishment"
+  smsMode: SchoolSmsMode
   status: "trial" | "active" | "suspended" | "cancelled"
   usersCount: number
   lastConnectionAt: string | null
   mrrFcfa: number
-  smsActive: boolean
 }
 
 type AdminSchoolRowProps = {
@@ -49,12 +49,12 @@ const formatRelativeDate = (isoDate: string | null) => {
 
 const formatFcfa = (value: number) => `${new Intl.NumberFormat("fr-FR").format(value)} FCFA`
 
-const planClassName = (plan: AdminSchoolRowItem["plan"]) => {
-  if (plan === "pro") {
+const planClassName = (mode: SchoolSmsMode) => {
+  if (mode === "subscription") {
     return "border-blue-200 bg-blue-50 text-blue-700"
   }
 
-  if (plan === "establishment") {
+  if (mode === "free") {
     return "border-emerald-200 bg-emerald-50 text-emerald-700"
   }
 
@@ -93,8 +93,8 @@ export default function AdminSchoolRow({ school, onViewDetail, onOpenConfig }: A
       </TableCell>
 
       <TableCell>
-        <Badge variant="outline" className={cn("capitalize", planClassName(school.plan))}>
-          {school.plan}
+        <Badge variant="outline" className={planClassName(school.smsMode)}>
+          Plan {SMS_MODE_PLAN_NUMBER[school.smsMode]}
         </Badge>
       </TableCell>
 
@@ -108,8 +108,8 @@ export default function AdminSchoolRow({ school, onViewDetail, onOpenConfig }: A
       <TableCell className="text-sm">{formatRelativeDate(school.lastConnectionAt)}</TableCell>
       <TableCell className="text-sm font-medium">{formatFcfa(school.mrrFcfa)}</TableCell>
       <TableCell>
-        <Badge variant="outline" className={school.smsActive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-700"}>
-          {school.smsActive ? "Actif" : "Inactif"}
+        <Badge variant="outline" className={school.smsMode === "disabled" ? "border-slate-200 bg-slate-100 text-slate-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}>
+          {SMS_MODE_LABELS[school.smsMode]}
         </Badge>
       </TableCell>
 

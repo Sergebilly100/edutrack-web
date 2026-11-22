@@ -168,6 +168,7 @@ export default function AdminRevenuSmsPage() {
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Détail par école - {monthLabel(month)}</CardTitle>
           <CardDescription>
+            Écoles en plan 3 (SMS via abonnement), et anciennes écoles en plan 3 qui doivent encore un reversement.
             Triées par commission restante décroissante.
             La colonne <em>SMS</em> compte les notifications d&apos;absence envoyées aux parents abonnés ce mois.
           </CardDescription>
@@ -196,7 +197,12 @@ export default function AdminRevenuSmsPage() {
                   const pending = row.commission_remaining_fcfa > 0
                   return (
                     <TableRow key={row.tenant_id} className={pending ? "bg-red-50/30" : ""}>
-                      <TableCell className="font-medium">{row.school_name}</TableCell>
+                      <TableCell className="font-medium">
+                        {row.school_name}
+                        {row.sms_mode !== "subscription" ? (
+                          <span className="block text-xs font-normal text-muted-foreground">A quitté le plan 3 · reversement en attente</span>
+                        ) : null}
+                      </TableCell>
                       <TableCell className="text-right">{row.subscriptions_active}</TableCell>
                       <TableCell className="text-right">{fmt(row.total_collected_fcfa)}</TableCell>
                       <TableCell className="text-right text-muted-foreground">{row.commission_pct}%</TableCell>

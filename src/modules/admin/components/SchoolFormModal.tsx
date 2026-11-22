@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useForm, useWatch } from "react-hook-form"
+import { Loader2 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { z } from "zod"
 
@@ -35,6 +36,13 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/components/ui/use-toast"
 import { createSchool, type CreateSchoolResponse, type TeachingType } from "@/modules/admin/admin.api"
+import SchoolPlanFields from "@/modules/admin/components/SchoolPlanFields"
+import {
+  EMPTY_SCHOOL_PLAN_DRAFT,
+  draftToSchoolPlanPayload,
+  validateSchoolPlanDraft,
+  type SchoolPlanDraft,
+} from "@/modules/admin/school-plan-draft"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 const PHONE_CI_REGEX = /^225\d{10}$/
@@ -59,14 +67,18 @@ const schoolFormSchema = z.object({
     .refine((value) => !value || z.string().email().safeParse(value).success, {
       message: "Email invalide",
     }),
-  plan: z.enum(["essential", "pro", "establishment"]),
   trialDays: z.number().int().min(0).max(365),
   activeSchoolYear: z.string().trim().regex(/^\d{2}\/\d{4} - \d{2}\/\d{4}$/, "Format : MM/YYYY - MM/YYYY"),
-  monetizeParentAlerts: z.boolean(),
   midYearOnboarding: z.boolean(),
 })
 
 type SchoolFormValues = z.infer<typeof schoolFormSchema>
+
+/** Champs de l'étape 1 (informations école et compte directeur), validés avant l'étape 2. */
+const STEP_ONE_FIELDS = [
+  "schoolName", "subdomain", "city", "address", "teachingType", "activeSchoolYear",
+  "midYearOnboarding", "directorName", "directorPhone", "directorEmail",
+] as const satisfies ReadonlyArray<keyof SchoolFormValues>
 
 type SchoolFormModalProps = {
   open: boolean
@@ -91,6 +103,10 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
 
   const [subdomainEdited, setSubdomainEdited] = useState(false)
   const [createdCredentials, setCreatedCredentials] = useState<CreateSchoolResponse | null>(null)
+  // Création en deux étapes : 1. informations école, 2. configuration du plan.
+  const [step, setStep] = useState<1 | 2>(1)
+  const [planDraft, setPlanDraft] = useState<SchoolPlanDraft>(EMPTY_SCHOOL_PLAN_DRAFT)
+  const [planSubmitted, setPlanSubmitted] = useState(false)
   const form = useForm<SchoolFormValues>({
     resolver: zodResolver(schoolFormSchema),
     mode: "onChange",
@@ -103,10 +119,8 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
       directorName: "",
       directorPhone: "",
       directorEmail: "",
-      plan: "essential",
       trialDays: 0,
       activeSchoolYear: "",
-      monetizeParentAlerts: false,
       midYearOnboarding: false,
     },
   })
@@ -128,6 +142,9 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
       form.reset()
       setSubdomainEdited(false)
       setCreatedCredentials(null)
+      setStep(1)
+      setPlanDraft(EMPTY_SCHOOL_PLAN_DRAFT)
+      setPlanSubmitted(false)
     }
   }, [form, open])
 
@@ -143,34 +160,44 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
       onCreated?.(response)
       setCreatedCredentials(response)
     },
-    onError: () => {
+    onError: (error) => {
       toast({
         title: "Erreur",
-        description: "Impossible de créer l'école.",
+        description: error instanceof Error && error.message ? error.message : "Impossible de créer l'école.",
         variant: "destructive",
+        duration: 6000,
       })
     },
   })
 
-  const canSubmit = useMemo(
-    () => form.formState.isValid && !mutation.isPending,
-    [form.formState.isValid, mutation.isPending]
-  )
+  const planErrors = useMemo(() => validateSchoolPlanDraft(planDraft), [planDraft])
+  const isPlanValid = Object.keys(planErrors).length === 0
+  const canSubmit = form.formState.isValid && isPlanValid && !mutation.isPending
+
+  const goToPlanStep = async () => {
+    if (await form.trigger([...STEP_ONE_FIELDS])) setStep(2)
+  }
 
   const onSubmit = (values: SchoolFormValues) => {
+    // Entrée au clavier à l'étape 1 : on passe à l'étape 2 au lieu de créer.
+    if (step === 1) {
+      setStep(2)
+      return
+    }
+    setPlanSubmitted(true)
+    if (!isPlanValid) return
     mutation.mutate({
       name: values.schoolName,
       subdomain: values.subdomain,
       city: values.city,
       address: values.address,
       teaching_type: values.teachingType as TeachingType,
-      plan: values.plan,
       trial_days: values.trialDays,
       active_school_year: values.activeSchoolYear,
       director_name: values.directorName,
       director_phone: values.directorPhone,
       director_email: values.directorEmail?.trim() ? values.directorEmail.trim() : undefined,
-      monetizeParentAlerts: values.monetizeParentAlerts,
+      plan_config: draftToSchoolPlanPayload(planDraft),
       midYearOnboarding: values.midYearOnboarding,
     })
   }
@@ -210,7 +237,13 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Nouvelle école</DialogTitle>
-          <DialogDescription>Création d&apos;une école et du compte directeur.</DialogDescription>
+          <DialogDescription>
+            {createdCredentials
+              ? "Création d’une école et du compte directeur."
+              : step === 1
+                ? "Étape 1 sur 2 · Informations de l’école et compte directeur."
+                : "Étape 2 sur 2 · Plan de l’école : montant négocié, utilisateurs et SMS."}
+          </DialogDescription>
         </DialogHeader>
 
         {createdCredentials ? (
@@ -252,6 +285,7 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
         ) : (
           <Form {...form}>
             <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+              <div className={step === 1 ? "space-y-4" : "hidden"}>
               <section className="space-y-4">
                 <h3 className="text-sm font-medium">Informations école</h3>
                 <div className="grid gap-4 md:grid-cols-2">
@@ -350,25 +384,6 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
 	                  />
                   <FormField
                     control={form.control}
-                    name="monetizeParentAlerts"
-                    render={({ field }) => (
-                      <FormItem className="md:col-span-2 rounded-md border p-3">
-                        <div className="flex items-start gap-3">
-                          <FormControl>
-                            <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(Boolean(checked))} />
-                          </FormControl>
-                          <div className="space-y-1">
-                            <FormLabel>Monétiser les alertes parents</FormLabel>
-                            <p className="text-xs text-muted-foreground">
-                              Activé: seuls les parents avec abonnement actif reçoivent les alertes. Désactivé: les alertes partent à tous les contacts parents.
-                            </p>
-                          </div>
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
                     name="midYearOnboarding"
                     render={({ field }) => (
                       <FormItem className="md:col-span-2 rounded-md border p-3">
@@ -436,33 +451,18 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
                 </div>
               </section>
 
-              <Separator />
+              </div>
 
-              <section className="space-y-4">
-                <h3 className="text-sm font-medium">Configuration</h3>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="plan"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Plan</FormLabel>
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Sélectionner" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="essential">Essential</SelectItem>
-                            <SelectItem value="pro">Pro</SelectItem>
-                            <SelectItem value="establishment">Establishment</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+              {step === 2 ? (
+                <section className="space-y-5">
+                  <SchoolPlanFields
+                    value={planDraft}
+                    onChange={setPlanDraft}
+                    errors={planSubmitted ? planErrors : {}}
+                    disabled={mutation.isPending}
                   />
+                  <Separator />
+                  <div className="grid gap-4 md:grid-cols-2">
                   <FormField
                     control={form.control}
                     name="trialDays"
@@ -489,16 +489,31 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
                       </FormItem>
                     )}
                   />
-                </div>
-              </section>
+                  </div>
+                </section>
+              ) : null}
 
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                  Annuler
-                </Button>
-                <Button type="submit" disabled={!canSubmit}>
-                  {mutation.isPending ? "Création..." : "Créer l'école"}
-                </Button>
+              <DialogFooter className="gap-2 sm:gap-0">
+                {step === 1 ? (
+                  <>
+                    <Button type="button" variant="outline" className="min-h-12" onClick={() => onOpenChange(false)}>
+                      Annuler
+                    </Button>
+                    <Button type="button" className="min-h-12" onClick={() => void goToPlanStep()}>
+                      Suivant : plan de l’école
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button type="button" variant="outline" className="min-h-12" disabled={mutation.isPending} onClick={() => setStep(1)}>
+                      Retour
+                    </Button>
+                    <Button type="submit" className="min-h-12" disabled={mutation.isPending || (planSubmitted && !canSubmit)}>
+                      {mutation.isPending ? <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      {mutation.isPending ? "Création..." : "Créer l'école"}
+                    </Button>
+                  </>
+                )}
               </DialogFooter>
             </form>
           </Form>

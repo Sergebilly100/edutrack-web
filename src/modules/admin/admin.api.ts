@@ -1,6 +1,10 @@
 import { apiClient as api, IMPORT_REQUEST_TIMEOUT_MS } from "@/shared/api/client"
-
-export type TenantPlan = "essential" | "pro" | "establishment"
+import type {
+  SchoolBillingCycle,
+  SchoolPlan,
+  SchoolPlanPayload,
+  SchoolSmsMode,
+} from "@/shared/lib/school-plan"
 export type TenantStatus = "trial" | "active" | "suspended" | "cancelled"
 export type TeachingType = "primaire" | "secondaire" | "superieur" | "mixte"
 
@@ -8,7 +12,7 @@ export type SchoolListItem = {
   tenantId: string
   name: string
   city: string | null
-  plan: TenantPlan
+  smsMode: SchoolSmsMode
   status: TenantStatus
   nbUsers: number
   lastConnection: string | null
@@ -28,7 +32,7 @@ export type SchoolListResponse = {
 export type SchoolListQuery = {
   page?: number
   limit?: number
-  plan?: TenantPlan
+  sms_mode?: SchoolSmsMode
   status?: TenantStatus
   search?: string
 }
@@ -39,14 +43,14 @@ export type CreateSchoolPayload = {
   city: string
   address: string
   teaching_type: TeachingType
-  plan: TenantPlan
   trial_days?: number
   // Format: MM/YYYY - MM/YYYY (ex: 09/2025 - 06/2026)
   active_school_year: string
   director_name: string
   director_phone: string
   director_email?: string
-  monetizeParentAlerts?: boolean
+  // Étape 2 : plan personnalisé de l'école.
+  plan_config: SchoolPlanPayload
   midYearOnboarding?: boolean
 }
 
@@ -91,7 +95,6 @@ export type SchoolDetailsResponse = {
     name: string
     subdomain: string
     schemaName: string
-    plan: TenantPlan
     status: TenantStatus
     city: string | null
     address: string | null
@@ -116,11 +119,11 @@ export type SchoolDetailsResponse = {
     studentsCount: number
     attendanceRecords30d: number
     mrrFcfa: number
-    planMonthlyPriceFcfa: number
+    amountPerPeriodFcfa: number
     subscriptionStartedAt: string | null
     currentPeriodStart: string | null
     currentPeriodEnd: string | null
-    billingCycle: "monthly" | "annual" | null
+    billingCycle: SchoolBillingCycle | null
     paidCurrentPeriodFcfa: number
     remainingCurrentPeriodFcfa: number
     nextDueDate: string | null
@@ -131,12 +134,11 @@ export type SchoolDetailsResponse = {
     date: string
     uniqueUsers: number
   }>
+  plan: SchoolPlan
 }
 
 export type UpdateSchoolConfigPayload = {
   name?: string
-  max_admin_positions?: number
-  max_users?: number
   max_sms_per_month?: number
   city?: string
   address?: string
@@ -147,7 +149,6 @@ export type UpdateSchoolConfigPayload = {
   can_export_data?: boolean
   active_school_year?: string
   logo_url?: string | null
-  plan?: TenantPlan
   status?: TenantStatus
 }
 
@@ -175,20 +176,6 @@ export type UpdateSchoolDirectorPayload = {
   email?: string | null
 }
 
-export type PlanCatalogItem = {
-  plan: TenantPlan
-  monthlyPriceFcfa: number
-  maxUsers: number
-  maxAdminPositions: number
-  updatedAt: string
-}
-
-export type UpdatePlanCatalogPayload = {
-  monthly_price_fcfa?: number
-  max_users?: number
-  max_admin_positions?: number
-}
-
 export type AdminMetricsResponse = {
   totalSchools: number
   activeSchools: number
@@ -197,8 +184,8 @@ export type AdminMetricsResponse = {
     date: string
     uniqueUsers: number
   }>
-  schoolsByPlan: Array<{
-    plan: TenantPlan
+  schoolsBySmsMode: Array<{
+    smsMode: SchoolSmsMode
     count: number
   }>
 }
@@ -230,10 +217,11 @@ export type RevenueSummaryResponse = {
   schools: Array<{
     tenantId: string
     school: string
-    plan: TenantPlan
+    smsMode: SchoolSmsMode
     status: TenantStatus
     mrrFcfa: number
-    planPriceFcfa: number
+    billingCycle: SchoolBillingCycle
+    amountPerPeriodFcfa: number
     effectiveMrr: number
     collectedThisYearFcfa: number
     overdueMonths: number
@@ -270,6 +258,7 @@ export type SmsDashboardResponse = {
   bySchool: Array<{
     tenantId: string
     school: string
+    smsMode: SchoolSmsMode
     sent: number
     quota: number
     usedPct: number
@@ -370,6 +359,7 @@ export type SchoolSmsFeatureStats = {
 export type SmsFeatureGlobalStatsItem = {
   school_name: string
   tenant_id: string
+  sms_mode: SchoolSmsMode
   subscriptions_active: number
   total_collected_fcfa: number
   commission_pct: number
@@ -408,7 +398,7 @@ export type TenantListItem = {
   name: string
   subdomain: string
   schemaName: string
-  plan: TenantPlan
+  smsMode: SchoolSmsMode
   status: TenantStatus
   activeUsers48h: number
   activeTeachers: number
@@ -421,7 +411,7 @@ export type TenantListItem = {
 export type TenantListQuery = {
   page?: number
   limit?: number
-  plan?: TenantPlan
+  sms_mode?: SchoolSmsMode
   status?: TenantStatus
   churnRisk?: boolean
 }
@@ -566,12 +556,6 @@ export const getRevenueMetrics = () =>
 export const getRevenueSummary = () =>
   api.get<RevenueSummaryResponse>("/admin/revenue/summary").then((response) => response.data)
 
-export const getPlanCatalog = () =>
-  api.get<{ items: PlanCatalogItem[] }>("/admin/plans").then((response) => response.data.items)
-
-export const updatePlanCatalog = (plan: TenantPlan, payload: UpdatePlanCatalogPayload) =>
-  api.patch<{ success: boolean }>(`/admin/plans/${plan}`, payload).then((response) => response.data)
-
 export const getTenants = (query: TenantListQuery = {}) =>
   api
     .get<TenantListResponse>("/admin/tenants", {
@@ -597,11 +581,9 @@ export const getAllRecentPayments = (tenantId?: string) =>
 export const addSchoolPayment = (tenantId: string, payload: AddSchoolPaymentPayload) =>
   api.post<{ success: boolean }>(`/admin/schools/${tenantId}/payments`, payload).then((response) => response.data)
 
-export const updateSchoolSubscription = (
-  tenantId: string,
-  payload: { mrr_fcfa?: number; billing_cycle?: "monthly" | "annual" }
-) =>
-  api.patch<{ success: boolean }>(`/admin/schools/${tenantId}/subscription`, payload).then((response) => response.data)
+/** Plan personnalisé : montant négocié, périodicité, quotas, mode SMS, commission. */
+export const updateSchoolPlan = (tenantId: string, payload: SchoolPlanPayload) =>
+  api.put<{ plan: SchoolPlan }>(`/admin/schools/${tenantId}/plan`, payload).then((response) => response.data.plan)
 
 export const sendSchoolPaymentReminder = (tenantId: string) =>
   api.post<SchoolPaymentReminderResponse>(`/admin/schools/${tenantId}/payments/reminder`).then((response) => response.data)
@@ -666,21 +648,11 @@ export const updateMaintenanceConfig = (payload: { maintenance_mode: boolean; ma
 export const clearAdminCache = () =>
   api.delete<{ success: boolean }>("/admin/cache").then((response) => response.data)
 
-export const activateSchoolSmsFeature = (tenantId: string, payload: { commission_pct: number }) =>
-  api.post<{ is_enabled: boolean; commission_pct: number; activated_at: string }>(
-    `/admin/schools/${tenantId}/sms-feature/activate`,
-    payload
-  ).then((response) => response.data)
-
-export const deactivateSchoolSmsFeature = (tenantId: string) =>
-  api.post<{ is_enabled: boolean }>(`/admin/schools/${tenantId}/sms-feature/deactivate`).then((response) => response.data)
-
 export const updateSchoolSmsFeatureConfig = (
   tenantId: string,
+  // Mode SMS et commission : plan de l'école (updateSchoolPlan).
   payload: {
-    commission_pct?: number
     sms_cap_per_student?: number
-    monetizeParentAlerts?: boolean
     useRealHours?: boolean
     geoCheckEnabled?: boolean
   }

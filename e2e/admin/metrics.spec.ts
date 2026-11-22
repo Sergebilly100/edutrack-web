@@ -15,7 +15,7 @@ test.describe("Console Super Admin - Métriques", () => {
 
   test("le RevenueChart s'affiche avec des données", async ({ page, request }) => {
     const auth = await createAdminApiAuth(request)
-    await createSchoolViaApi(request, auth, "pro")
+    await createSchoolViaApi(request, auth, "subscription")
 
     await loginAsAdminUI(page)
 
@@ -33,15 +33,15 @@ test.describe("Console Super Admin - Métriques", () => {
 
   test("le filtre par plan filtre la liste des écoles", async ({ page, request }) => {
     const auth = await createAdminApiAuth(request)
-    const proSchool = await createSchoolViaApi(request, auth, "pro")
-    const essentialSchool = await createSchoolViaApi(request, auth, "essential")
+    const proSchool = await createSchoolViaApi(request, auth, "subscription")
+    const essentialSchool = await createSchoolViaApi(request, auth, "free")
 
     await loginAsAdminUI(page)
 
     await page.getByRole("link", { name: "Écoles", exact: true }).click()
     const planSelectTrigger = page.getByText("Plan", { exact: true }).first().locator("..").getByRole("combobox")
     await planSelectTrigger.click()
-    await page.getByRole("option", { name: "pro", exact: true }).click()
+    await page.getByRole("option", { name: "Plan 3 · SMS via abonnement", exact: true }).click()
 
     await page.getByPlaceholder("Rechercher une école").fill(proSchool.schoolName)
     await expect(page.getByRole("row", { name: new RegExp(proSchool.schoolName) }).first()).toBeVisible()

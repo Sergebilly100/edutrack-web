@@ -52,12 +52,13 @@ import {
   type PositionItem,
   updateAdministrativeUser,
   updateSchoolInfo,
-  updateSchoolLimit,
   getSchoolSmsFeatureSettings,
   updateRealHoursConfig,
 } from "@/modules/settings/settings.api"
 import { cn } from "@/lib/utils"
 import { usePermissions } from "@/shared/hooks/usePermissions"
+import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
+import { SMS_MODE_DESCRIPTIONS, planLabel } from "@/shared/lib/school-plan"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form"
 import { Badge } from "@/components/ui/badge"
@@ -203,7 +204,6 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     },
   })
 
-  const [maxAdminPositions, setMaxAdminPositions] = useState("0")
   const [addressDraft, setAddressDraft] = useState("")
   const [allowTeacherQrSkipDraft, setAllowTeacherQrSkipDraft] = useState(false)
   const [teacherLateToleranceDraft, setTeacherLateToleranceDraft] = useState("15")
@@ -216,7 +216,6 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
       return
     }
 
-    setMaxAdminPositions(String(schoolConfigQuery.data.limits.maxAdminPositions))
     setAddressDraft(schoolConfigQuery.data.school.address ?? "")
     setAllowTeacherQrSkipDraft(Boolean(schoolConfigQuery.data.school.allowTeacherQrSkip))
     setTeacherLateToleranceDraft(String(schoolConfigQuery.data.school.teacherLateToleranceMinutes))
@@ -288,21 +287,6 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
       toast({ title: 'Délais de saisie des notes enregistrés' })
     },
     onError: () => toast({ title: 'Impossible de sauvegarder les délais', variant: 'destructive' }),
-  })
-
-  const saveLimitMutation = useMutation({
-    mutationFn: () => updateSchoolLimit(Number(maxAdminPositions)),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY })
-      toast({ title: "Limite mise à jour" })
-    },
-    onError: () => {
-      toast({
-        title: "Erreur",
-        description: "Impossible de mettre à jour la limite.",
-        variant: "destructive",
-      })
-    },
   })
 
   const createUserMutation = useMutation({
@@ -449,14 +433,8 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
 
   const positions = schoolConfigQuery.data?.positions ?? []
   const assignableUsers = schoolConfigQuery.data?.users ?? []
-  const canEditLimits = user?.role === "super_admin"
   const school = schoolConfigQuery.data?.school
-  const parsedMaxAdminPositions = Number(maxAdminPositions)
-  const isMaxAdminPositionsValid =
-    maxAdminPositions.length > 0 &&
-    Number.isInteger(parsedMaxAdminPositions) &&
-    parsedMaxAdminPositions >= 0 &&
-    parsedMaxAdminPositions <= 500
+  const schoolPlan = useSchoolPlan()
   const isAdministrativePhoneValid = newUserPhone.trim().length === 0 || PHONE_CI_REGEX.test(newUserPhone.trim())
   const canSubmitAdministrativeUser =
     newUserName.trim().length >= 2 &&
@@ -638,8 +616,10 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     setCriticalActionTarget(null)
   }
 
-  const maxPositions = schoolConfigQuery.data?.limits.maxAdminPositions ?? 0
-  const positionsUsagePct = maxPositions > 0 ? Math.min(100, Math.round((positions.length / maxPositions) * 100)) : 0
+  // Quota du plan : comptes staff actifs (le serveur refuse au-delà : ADMIN_USERS_LIMIT_REACHED).
+  const maxStaffAccounts = schoolConfigQuery.data?.limits.maxAdminPositions ?? 0
+  const activeStaffAccounts = school?.adminUsersCount ?? 0
+  const staffUsagePct = maxStaffAccounts > 0 ? Math.min(100, Math.round((activeStaffAccounts / maxStaffAccounts) * 100)) : 0
   const teacherLateToleranceValid =
     teacherLateToleranceDraft.trim() !== "" &&
     Number.isInteger(Number(teacherLateToleranceDraft)) &&
@@ -648,7 +628,8 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
   const evaluationDelaysFilled = evaluationGraceDraft.trim() !== "" && evaluationLateDraft.trim() !== ""
   const evaluationDelaysInvalid = evaluationDelaysFilled && Number(evaluationGraceDraft) >= Number(evaluationLateDraft)
 
-  const planLabel = school?.plan === "pro" ? "Pro" : school?.plan === "establishment" ? "Establishment" : "Essential"
+  const quotaText = (current: number | null, max: number | null) =>
+    max === null ? undefined : `${current ?? "-"} / ${max}`
   const teachingTypeLabel =
     school?.teachingType === "primaire"
       ? "Primaire"
@@ -704,7 +685,9 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                   <SchoolInfoItem label="Nom de l'école" value={school?.name} />
                   <SchoolInfoItem label="Ville" value={school?.city} />
                   <SchoolInfoItem label="Adresse" value={addressDraft} />
-                  <SchoolInfoItem label="Plan actif" value={planLabel}  />
+                  <SchoolInfoItem label="Plan actif" value={school ? planLabel(school.smsMode) : undefined} />
+                  <SchoolInfoItem label="Professeurs actifs / autorisés" value={quotaText(schoolPlan.currentTeachers, schoolPlan.maxTeachers)} />
+                  <SchoolInfoItem label="Comptes staff actifs / autorisés" value={quotaText(schoolPlan.currentStaff, schoolPlan.maxStaff)} />
                   <SchoolInfoItem label="Type d'enseignement" value={teachingTypeLabel} />
                   <SchoolInfoItem label="Année scolaire" value={school?.activeSchoolYear} />
                 </dl>
@@ -712,7 +695,10 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                   <span className="inline-flex items-center gap-2">Adresse web de votre espace : <Badge variant="outline">{school?.subdomain ? `${school.subdomain}.ivoiredu.ci` : ""}</Badge></span> 
                 </div> 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
-                    <span>Informations gérées par IvoirEdu : contactez-nous pour toute correction.</span>
+                    <span>
+                      Informations gérées par IvoirEdu : contactez-nous pour toute correction.
+                      {school ? ` ${SMS_MODE_DESCRIPTIONS[school.smsMode]}` : ""}
+                    </span>
                 </div>
               </div>
             </div>
@@ -1013,47 +999,26 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                   <Settings2 className="h-3.5 w-3.5 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">Limites</p>
-                  <p className="text-xs text-muted-foreground">Maximum de postes administratifs autorisés.</p>
+                  <p className="text-sm font-medium">Limites du plan</p>
+                  <p className="text-xs text-muted-foreground">Comptes administratifs (staff) autorisés par le plan de l’école.</p>
                 </div>
               </div>
             </div>
             <div className="space-y-4 p-5">
               <div>
                 <p className="text-3xl font-bold tabular-nums">
-                  {positions.length}
-                  <span className="text-lg font-medium text-muted-foreground"> / {maxPositions}</span>
+                  {activeStaffAccounts}
+                  <span className="text-lg font-medium text-muted-foreground"> / {maxStaffAccounts}</span>
                 </p>
-                <p className="text-sm text-muted-foreground">postes utilisés</p>
+                <p className="text-sm text-muted-foreground">comptes staff actifs</p>
               </div>
-              <Progress value={positionsUsagePct} aria-label="Postes utilisés" />
-              {canEditLimits ? (
-                <div className="space-y-2">
-                  <Label htmlFor="max-admin-positions" className="text-sm font-medium">Nombre maximum de postes</Label>
-                  <Input
-                    id="max-admin-positions"
-                    type="number"
-                    min={0}
-                    max={500}
-                    step={1}
-                    inputMode="numeric"
-                    value={maxAdminPositions}
-                    onChange={(event) => setMaxAdminPositions(event.target.value.replace(/\D/g, "").slice(0, 3))}
-                  />
-                  {!isMaxAdminPositionsValid ? (
-                    <p className="text-xs text-destructive">Saisissez un entier entre 0 et 500.</p>
-                  ) : null}
-                  <Button
-                    onClick={() => saveLimitMutation.mutate()}
-                    disabled={saveLimitMutation.isPending || !isMaxAdminPositionsValid}
-                    className="min-h-12 w-full"
-                  >
-                    {saveLimitMutation.isPending ? "Sauvegarde..." : "Mettre à jour"}
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">Seul IvoirEdu peut modifier cette limite.</p>
-              )}
+              <Progress value={staffUsagePct} aria-label="Comptes staff utilisés" />
+              {maxStaffAccounts > 0 && activeStaffAccounts >= maxStaffAccounts ? (
+                <p role="status" className="text-xs text-amber-700">
+                  Limite atteinte : aucun nouveau compte staff ne peut être créé. Contactez IvoirEdu pour faire évoluer votre plan.
+                </p>
+              ) : null}
+              <p className="text-xs text-muted-foreground">Seul IvoirEdu peut modifier cette limite (plan de l’école).</p>
             </div>
           </div>
         </div>

@@ -19,20 +19,19 @@ import {
   listAllActiveSchools,
   listSchools,
   type SchoolListItem,
-  type TenantPlan,
   type TenantStatus,
 } from "@/modules/admin/admin.api"
+import { SCHOOL_SMS_MODES, SMS_MODE_LABELS, SMS_MODE_PLAN_NUMBER, planLabel, type SchoolSmsMode } from "@/shared/lib/school-plan"
 import AdminSchoolRow from "@/modules/admin/components/AdminSchoolRow"
 import RevenueChart from "@/modules/admin/components/RevenueChart"
 import SchoolFormModal from "@/modules/admin/components/SchoolFormModal"
 import { OfflineGuard, OfflineIndicator, StatCard } from "@/shared/components"
 import { useAuthStore } from "@/shared/store/auth.store"
 
-type FilterPlan = "all" | TenantPlan
+type FilterPlan = "all" | SchoolSmsMode
 type FilterStatus = "all" | TenantStatus
 
 const ALL_ACTIVE_SCHOOLS_VALUE = "all-active"
-const PLAN_OPTIONS: TenantPlan[] = ["essential", "pro", "establishment"]
 const STATUS_OPTIONS: TenantStatus[] = ["trial", "active", "suspended", "cancelled"]
 
 const fmt = (value: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} FCFA`
@@ -75,7 +74,7 @@ export default function AdminPage() {
       listSchools({
         page,
         limit,
-        plan: planFilter !== "all" ? planFilter : undefined,
+        sms_mode: planFilter !== "all" ? planFilter : undefined,
         status: statusFilter !== "all" ? statusFilter : undefined,
         search: debouncedSearch || undefined,
       }),
@@ -179,7 +178,7 @@ export default function AdminPage() {
           </h1>
           <p className="text-sm text-muted-foreground">
             {isSchoolsView
-              ? "Gestion des établissements (plan, statut, usage, configuration)."
+              ? "Gestion des établissements (plan personnalisé, statut, usage, configuration)."
               : "Monitoring multi-tenant et pilotage des écoles."}
           </p>
         </div>
@@ -269,6 +268,20 @@ export default function AdminPage() {
               icon={<Users className="h-4 w-4" />}
               loading={metricsQuery.isLoading}
             />
+          </section>
+          {/* Ligne 3 - Répartition des écoles par plan personnalisé */}
+          <section className="grid gap-4 sm:grid-cols-3" aria-label="Écoles par plan">
+            {(metrics?.schoolsBySmsMode ?? SCHOOL_SMS_MODES.map((smsMode) => ({ smsMode, count: 0 }))).map((row) => (
+              <StatCard
+                key={row.smsMode}
+                title={`Plan ${SMS_MODE_PLAN_NUMBER[row.smsMode]} · ${SMS_MODE_LABELS[row.smsMode]}`}
+                value={row.count}
+                subtitle={`${row.count > 1 ? "écoles" : "école"} · voir la liste`}
+                icon={<Building2 className="h-4 w-4" />}
+                loading={metricsQuery.isLoading}
+                onClick={() => navigate("/admin/schools")}
+              />
+            ))}
           </section>
         </>
       ) : null}
@@ -367,6 +380,10 @@ export default function AdminPage() {
                   <p className="text-sm text-muted-foreground">
                     Quota: {selectedSmsStats.quota}
                   </p>
+                  {selectedSchoolId !== ALL_ACTIVE_SCHOOLS_VALUE
+                    && smsDashboardQuery.data?.bySchool.find((entry) => entry.tenantId === selectedSchoolId)?.smsMode === "disabled" ? (
+                    <p className="text-xs text-muted-foreground">Plan 1 : aucun SMS n’est envoyé pour cette école.</p>
+                  ) : null}
                 </>
               )}
             </CardContent>
@@ -398,9 +415,9 @@ export default function AdminPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tous</SelectItem>
-                {PLAN_OPTIONS.map((plan) => (
-                  <SelectItem key={plan} value={plan}>
-                    {plan}
+                {SCHOOL_SMS_MODES.map((mode) => (
+                  <SelectItem key={mode} value={mode}>
+                    {planLabel(mode)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -459,12 +476,11 @@ export default function AdminPage() {
                   id: school.tenantId,
                   name: school.name,
                   city: school.city ?? "-",
-                  plan: school.plan,
+                  smsMode: school.smsMode,
                   status: school.status,
                   usersCount: school.nbUsers,
                   lastConnectionAt: school.lastConnection,
                   mrrFcfa: school.mrrFcfa,
-                  smsActive: (smsFeatureGlobalStatsQuery.data ?? []).some((item) => item.tenant_id === school.tenantId),
                 }}
                 onViewDetail={(target) => navigate(`/admin/schools/${target.id}`)}
                 onOpenConfig={(target) => navigate(`/admin/schools/${target.id}`)}

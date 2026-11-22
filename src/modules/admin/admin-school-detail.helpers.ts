@@ -1,10 +1,8 @@
 import type {
   TeachingType,
-  TenantPlan,
   TenantStatus,
 } from "@/modules/admin/admin.api"
 
-export const PLAN_OPTIONS: TenantPlan[] = ["essential", "pro", "establishment"]
 export const TEACHING_OPTIONS: TeachingType[] = [
   "primaire",
   "secondaire",

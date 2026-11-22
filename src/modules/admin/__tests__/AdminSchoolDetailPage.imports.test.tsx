@@ -11,25 +11,27 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   year: vi.fn(),
   smsStats: vi.fn(),
-  activateSms: vi.fn(),
-  deactivateSms: vi.fn(),
+  updatePlan: vi.fn(),
 }))
 vi.mock('../admin.api', async (load) => ({
   ...(await load<typeof import('../admin.api')>()),
   getSchoolDetails: mocks.details, setMidYearFlag: mocks.flag, getSchoolYearStatus: mocks.year,
   getSchoolUsers: vi.fn().mockResolvedValue(null), getSchoolPayments: vi.fn().mockResolvedValue([]),
   getSchoolSmsFeatureStats: mocks.smsStats,
-  activateSchoolSmsFeature: mocks.activateSms,
-  deactivateSchoolSmsFeature: mocks.deactivateSms,
+  updateSchoolPlan: mocks.updatePlan,
 }))
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 import AdminSchoolDetailPage from '../AdminSchoolDetailPage'
 
 const school = (enabled: boolean): SchoolDetailsResponse => ({
   tenantId: 'tenant-1',
-  metadata: { name: 'École de recette', subdomain: 'recette', schemaName: 'school_recette', plan: 'pro', status: 'active', city: 'Abidjan', address: null, teachingType: 'secondaire', maxAdminPositions: 5, maxUsers: 50, maxSmsPerMonth: 0, studentLabel: 'Élève', directorTitle: 'Directeur', canEditSmsTemplate: false, canExportData: true, midYearOnboarding: enabled, activeSchoolYear: null, logoUrl: null, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
-  usageStats: { nbUsers: 1, activeUsers7d: 0, teachersCount: 0, studentsCount: 0, attendanceRecords30d: 0, mrrFcfa: 0, planMonthlyPriceFcfa: 0, subscriptionStartedAt: null, currentPeriodStart: null, currentPeriodEnd: null, billingCycle: null, paidCurrentPeriodFcfa: 0, remainingCurrentPeriodFcfa: 0, nextDueDate: null, lastPaymentReminderAt: null, lastConnection: null },
+  metadata: { name: 'École de recette', subdomain: 'recette', schemaName: 'school_recette', status: 'active', city: 'Abidjan', address: null, teachingType: 'secondaire', maxAdminPositions: 5, maxUsers: 50, maxSmsPerMonth: 0, studentLabel: 'Élève', directorTitle: 'Directeur', canEditSmsTemplate: false, canExportData: true, midYearOnboarding: enabled, activeSchoolYear: null, logoUrl: null, createdAt: '2026-01-01', updatedAt: '2026-01-01' },
+  usageStats: { nbUsers: 1, activeUsers7d: 0, teachersCount: 0, studentsCount: 0, attendanceRecords30d: 0, mrrFcfa: 50000, amountPerPeriodFcfa: 150000, subscriptionStartedAt: null, currentPeriodStart: null, currentPeriodEnd: null, billingCycle: null, paidCurrentPeriodFcfa: 0, remainingCurrentPeriodFcfa: 0, nextDueDate: null, lastPaymentReminderAt: null, lastConnection: null },
   connectionHistory30d: [],
+  plan: {
+    amountFcfa: 150000, billingCycle: 'quarterly', maxTeachers: 40, maxStaff: 4, smsMode: 'free',
+    commissionPct: 0, planNumber: 2, periodMonths: 3, monthlyEquivalentFcfa: 50000,
+  },
 })
 const smsStats = (isEnabled: boolean, monetizeParentAlerts: boolean) => ({
   config: {
@@ -116,21 +118,32 @@ describe('school imports regrouping', () => {
     expect(mocks.details).not.toHaveBeenCalled()
   })
 
-  it('lets the super admin activate parent portal and free alerts independently from paid mode', async () => {
-    mocks.smsStats
-      .mockResolvedValueOnce(smsStats(false, false))
-      .mockResolvedValue(smsStats(true, false))
-    mocks.activateSms.mockResolvedValue({ is_enabled: true, commission_pct: 12, activated_at: '2026-11-04' })
+  it('shows the school plan in Facturation and edits it (plan 3 requires a commission)', async () => {
+    mocks.updatePlan.mockResolvedValue({})
+    mount('abonnement')
+
+    expect(await screen.findByText('150 000 FCFA par trimestre')).toBeVisible()
+    expect(screen.getByText('40 professeurs · 4 staff')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier le plan' }))
+
+    fireEvent.click(screen.getByRole('radio', { name: /Plan 3 · SMS via abonnement/ }))
+    fireEvent.change(screen.getByLabelText('Commission négociée (%)'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le plan' }))
+    expect(await screen.findByText('Commission entre 0 et 100 %')).toBeVisible()
+    expect(mocks.updatePlan).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Commission négociée (%)'), { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le plan' }))
+    await waitFor(() => expect(mocks.updatePlan).toHaveBeenCalledWith('tenant-1', {
+      amount_fcfa: 150000, billing_cycle: 'quarterly', max_teachers: 40, max_staff: 4, sms_mode: 'subscription', commission_pct: 0,
+    }))
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Plan de l’école mis à jour' }))
+  })
+
+  it('no longer offers the legacy parent-service toggle in the SMS tab', async () => {
     mount('sms-revenus')
-
-    expect(await screen.findByText('Désactivé — le portail parent et les alertes ne sont pas opérationnels.')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Activer le portail et les alertes gratuites' }))
-    expect(await screen.findByRole('alertdialog')).toBeVisible()
-    expect(screen.getByRole('alertdialog')).toHaveTextContent(/sans abonnement/)
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmer' }))
-
-    await waitFor(() => expect(mocks.activateSms).toHaveBeenCalledWith('tenant-1', { commission_pct: 12 }))
-    await waitFor(() => expect(screen.getByText('Activé — portail parent et alertes gratuites disponibles.')).toBeVisible())
-    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Feature SMS activée' }))
+    expect(await screen.findByText(/Plan SMS de l.école/)).toBeVisible()
+    expect(screen.getAllByText('Plan 2 · SMS inclus').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /Activer le portail/ })).toBeNull()
   })
 })

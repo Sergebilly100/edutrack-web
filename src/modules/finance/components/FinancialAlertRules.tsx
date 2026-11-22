@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useToast } from "@/components/ui/use-toast"
+import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import {
   fetchFinancialAlertLogs,
   fetchFinancialAlertRules,
@@ -43,6 +44,8 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
   })
 
   const [drafts, setDrafts] = useState<Record<string, { daysOffset: string; channel: "sms" | "in_app" | "both"; isActive: boolean }>>({})
+  // Plan 1 : aucun SMS ne part ; les canaux SMS ne sont plus proposés (le serveur les refuse aussi).
+  const { smsEnabled } = useSchoolPlan()
 
   const existing = (type: string): FinancialAlertRuleRow | undefined =>
     rulesQuery.data?.find((rule) => rule.type === type)
@@ -51,7 +54,7 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
     const found = existing(type)
     const fallback = {
       daysOffset: String(found?.daysOffset ?? found?.days_offset ?? (type === "preventive" ? 5 : 3)),
-      channel: (found?.channel ?? "sms") as "sms" | "in_app" | "both",
+      channel: (found?.channel ?? (smsEnabled ? "sms" : "in_app")) as "sms" | "in_app" | "both",
       isActive: Boolean(found?.isActive ?? found?.is_active ?? true),
     }
     return drafts[type] ?? fallback
@@ -94,6 +97,12 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
         <CardDescription>
           Une seule règle par type. Les relances partent chaque matin aux parents concernés.
         </CardDescription>
+        {!smsEnabled ? (
+          <p role="status" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            Votre plan n’inclut pas l’envoi de SMS : les relances passent uniquement dans l’application.
+            Une règle déjà réglée sur SMS est notée « échec » pour ce canal.
+          </p>
+        ) : null}
       </CardHeader>
       <CardContent>
         {rulesQuery.isLoading ? (
@@ -145,9 +154,9 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
                     >
                       <SelectTrigger className="min-h-12 w-48 lg:w-full" aria-label={`Canal d’envoi : ${meta.label}`}><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="sms">{CHANNEL_LABELS.sms}</SelectItem>
+                        <SelectItem value="sms" disabled={!smsEnabled}>{CHANNEL_LABELS.sms}</SelectItem>
                         <SelectItem value="in_app">{CHANNEL_LABELS.in_app}</SelectItem>
-                        <SelectItem value="both">{CHANNEL_LABELS.both}</SelectItem>
+                        <SelectItem value="both" disabled={!smsEnabled}>{CHANNEL_LABELS.both}</SelectItem>
                       </SelectContent>
                     </Select>
                     <Label className="flex min-h-12 items-center gap-2 text-sm">

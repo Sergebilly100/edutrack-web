@@ -8,24 +8,27 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getRevenueSummary } from "@/modules/admin/admin.api"
 import RevenueChart from "@/modules/admin/components/RevenueChart"
+import { BILLING_CYCLE_PER, SMS_MODE_PLAN_NUMBER, SMS_MODE_LABELS, type SchoolSmsMode } from "@/shared/lib/school-plan"
 import { StatCard } from "@/shared/components"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 const fmt = (v: number) =>
   `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(v)} FCFA`
 
-const planBadge = (plan: string) => {
-  const map: Record<string, string> = {
-    essential: "bg-slate-100 text-slate-700",
-    pro: "bg-blue-100 text-blue-700",
-    establishment: "bg-purple-100 text-purple-700",
-  }
-  return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ${map[plan] ?? "bg-muted text-muted-foreground"}`}>
-      {plan}
-    </span>
-  )
+const PLAN_BADGE_CLASSES: Record<SchoolSmsMode, string> = {
+  disabled: "bg-slate-100 text-slate-700",
+  free: "bg-green-50 text-green-700",
+  subscription: "bg-blue-100 text-blue-700",
 }
+
+const planBadge = (mode: SchoolSmsMode) => (
+  <span
+    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PLAN_BADGE_CLASSES[mode]}`}
+    title={SMS_MODE_LABELS[mode]}
+  >
+    Plan {SMS_MODE_PLAN_NUMBER[mode]}
+  </span>
+)
 
 const statusBadge = (s: string) => {
   if (s === "active")    return <Badge variant="outline" className="border-green-300 text-green-700 bg-green-50 text-xs">Actif</Badge>
@@ -162,14 +165,9 @@ export default function AdminRevenuePage() {
                       className="cursor-pointer hover:bg-red-50/60"
                       onClick={() => navigate(`/admin/schools/${row.tenantId}?tab=abonnement`)}>
                       <TableCell className="font-medium">{row.school}</TableCell>
-                      <TableCell>{planBadge(row.plan)}</TableCell>
+                      <TableCell>{planBadge(row.smsMode)}</TableCell>
                       <TableCell>{statusBadge(row.status)}</TableCell>
-                      <TableCell className="text-right">
-                        {fmt(row.effectiveMrr)}
-                        {row.mrrFcfa === 0 && (
-                          <span className="ml-1 text-xs text-amber-500" title="Estimé depuis tarif plan">~</span>
-                        )}
-                      </TableCell>
+                      <TableCell className="text-right">{fmt(row.effectiveMrr)}</TableCell>
                       <TableCell className="text-center">
                         <span className="inline-flex items-center rounded-full bg-red-100 text-red-800 font-semibold text-sm px-2.5 py-0.5">
                           {row.overdueMonths} mois
@@ -201,8 +199,8 @@ export default function AdminRevenuePage() {
             Toutes les écoles ({schools.length})
           </CardTitle>
           <CardDescription>
-            Trié par retard décroissant. <span className="text-amber-600">~</span> = MRR estimé depuis le tarif plan (non confirmé).
-            {noMrrSchools.length > 0 && ` · ${noMrrSchools.length} école(s) sans MRR ni prix plan configuré.`}
+            Trié par retard décroissant. Montant négocié du plan de chaque école ; MRR = son équivalent mensuel.
+            {noMrrSchools.length > 0 && ` · ${noMrrSchools.length} école(s) à 0 FCFA (offerte ou montant à renseigner).`}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -213,6 +211,7 @@ export default function AdminRevenuePage() {
                   <TableHead>École</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead>Statut</TableHead>
+                  <TableHead className="text-right">Montant négocié</TableHead>
                   <TableHead className="text-right">MRR/mois</TableHead>
                   <TableHead className="text-right">Encaissé (année)</TableHead>
                   <TableHead className="text-center">Retard</TableHead>
@@ -229,17 +228,20 @@ export default function AdminRevenuePage() {
                       className={`cursor-pointer hover:bg-muted/40 ${isOverdue ? "bg-red-50/30" : ""}`}
                       onClick={() => navigate(`/admin/schools/${row.tenantId}?tab=abonnement`)}>
                       <TableCell className="font-medium">{row.school}</TableCell>
-                      <TableCell>{planBadge(row.plan)}</TableCell>
+                      <TableCell>{planBadge(row.smsMode)}</TableCell>
                       <TableCell>{statusBadge(row.status)}</TableCell>
                       <TableCell className="text-right">
-                        {row.effectiveMrr > 0 ? (
-                          <>
-                            {fmt(row.effectiveMrr)}
-                            {row.mrrFcfa === 0 && <span className="ml-1 text-xs text-amber-500" title="Estimé depuis plan">~</span>}
-                          </>
+                        {row.amountPerPeriodFcfa > 0 ? (
+                          <span className="whitespace-nowrap">
+                            {fmt(row.amountPerPeriodFcfa)}
+                            <span className="block text-xs text-muted-foreground">{BILLING_CYCLE_PER[row.billingCycle]}</span>
+                          </span>
                         ) : (
-                          <span className="text-muted-foreground text-xs italic">Non configuré</span>
+                          <span className="text-muted-foreground text-xs italic">0 FCFA</span>
                         )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {row.effectiveMrr > 0 ? fmt(row.effectiveMrr) : <span className="text-muted-foreground text-xs">-</span>}
                       </TableCell>
                       <TableCell className="text-right font-medium">{fmt(row.collectedThisYearFcfa)}</TableCell>
                       <TableCell className="text-center">
@@ -269,7 +271,7 @@ export default function AdminRevenuePage() {
                 })}
                 {!q.isLoading && schools.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center text-muted-foreground py-6 text-sm">
+                    <TableCell colSpan={10} className="text-center text-muted-foreground py-6 text-sm">
                       Aucune école enregistrée.
                     </TableCell>
                   </TableRow>

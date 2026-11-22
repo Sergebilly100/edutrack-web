@@ -11,7 +11,7 @@ import {
   TeachersIcon,
   ClassIcon,
 } from "@/shared/components/icons"
-import { BookText, Building2, CalendarCheck, ClipboardCheck, Coins, FilePenLine, HandCoins, Handshake, History, Landmark, MessageSquareCode, MessageSquareWarning, NotebookPen, Presentation, ReceiptText, ScrollText, Scale, Settings2, Smartphone, Sun, Tag, TrendingUp, User, UserCog, UserPlus, WalletCards } from "lucide-react"
+import { BookText, Building2, CalendarCheck, ClipboardCheck, Coins, FilePenLine, HandCoins, Handshake, History, Landmark, MessageSquareCode, MessageSquareWarning, NotebookPen, Presentation, ReceiptText, ScrollText, Scale, Settings2, Smartphone, Sun, TrendingUp, User, UserCog, UserPlus, WalletCards } from "lucide-react"
 import { FINANCE_PATHS } from "@/modules/finance/finance.routes"
 
 import { isStaffRole, type AuthRole, type PermissionKey } from "@/shared/store/auth.store"
@@ -307,14 +307,6 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/admin/schools",
     icon: Building2,
     group: "Pilotage",
-    roles: ["super_admin"],
-    mobileVisible: true,
-  },
-  {
-    label: "Plans & tarifs",
-    href: "/admin/plans",
-    icon: Tag,
-    group: "Plateforme",
     roles: ["super_admin"],
     mobileVisible: true,
   },

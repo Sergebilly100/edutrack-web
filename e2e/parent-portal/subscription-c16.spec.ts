@@ -87,9 +87,22 @@ test("C16 sans offre réelle : aucun montant promis sur les deux écrans", async
   })
   expect(schools.status()).toBe(200)
   const tenantId = (await schools.json()).schools[0].tenantId as string
-  const setMonetized = (value: boolean) => page.request.patch(
-    `${api()}/admin/schools/${tenantId}/sms-feature/config`,
-    { headers, data: { monetizeParentAlerts: value } },
+  // Plan personnalisé : la monétisation est le plan 3 ; les autres réglages du plan sont conservés.
+  const detail = await page.request.get(`${api()}/admin/schools/${tenantId}`, { headers })
+  expect(detail.status()).toBe(200)
+  const plan = (await detail.json()).plan as {
+    amountFcfa: number; billingCycle: string; maxTeachers: number; maxStaff: number; commissionPct: number
+  }
+  const setMonetized = (value: boolean) => page.request.put(
+    `${api()}/admin/schools/${tenantId}/plan`,
+    {
+      headers,
+      data: {
+        amount_fcfa: plan.amountFcfa, billing_cycle: plan.billingCycle,
+        max_teachers: plan.maxTeachers, max_staff: plan.maxStaff,
+        sms_mode: value ? "subscription" : "free", commission_pct: plan.commissionPct,
+      },
+    },
   )
   expect((await setMonetized(false)).status()).toBe(200)
   try {

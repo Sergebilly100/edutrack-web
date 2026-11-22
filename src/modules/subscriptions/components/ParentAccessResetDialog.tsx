@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useToast } from "@/components/ui/use-toast"
+import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import {
   getParentAccessStatuses,
   resetParentSubscriptionPassword,
@@ -54,7 +55,10 @@ export function ParentAccessResetDialog({
   initialAccess?: boolean
   statusScopeKey?: string
 }) {
-  const phoneAvailable = usablePhone(parent.phone)
+  // Plan 1 de l'école : pas d'envoi SMS (le canal reste affiché, grisé, avec la raison).
+  const { smsEnabled } = useSchoolPlan()
+  const phoneAvailable = usablePhone(parent.phone) && smsEnabled
+  const phoneNumberValid = usablePhone(parent.phone)
   const emailAvailable = usableEmail(parent.email)
   const [sms, setSms] = useState(phoneAvailable)
   const [email, setEmail] = useState(false)
@@ -143,7 +147,7 @@ export function ParentAccessResetDialog({
                   {item.channel === "sms" ? "SMS" : "E-mail"} : {item.status === "sent" || item.status === "delivered" ? "envoyé" : item.status === "failed" ? "échec, copiez l’accès ou générez-en un nouveau" : "mis en file"}
                 </p>
               ))}
-              {!phoneAvailable ? <p className="text-sm text-muted-foreground">SMS : indisponible, numéro absent ou invalide</p> : null}
+              {!phoneAvailable ? <p className="text-sm text-muted-foreground">{smsEnabled ? "SMS : indisponible, numéro absent ou invalide" : "SMS : non inclus dans le plan de l’école"}</p> : null}
               {!emailAvailable ? <p className="text-sm text-muted-foreground">E-mail : indisponible, adresse absente ou invalide</p> : null}
               {!states.length ? <p className="text-sm text-amber-700">Aucune notification demandée. Copiez l’accès et remettez-le au parent en main propre.</p> : null}
             </div>
@@ -159,9 +163,9 @@ export function ParentAccessResetDialog({
           <div className="space-y-4">
             <p className="text-sm">Choisissez les canaux ou la remise en main propre avant de créer le mot de passe temporaire.</p>
             <label className="flex min-h-12 items-center gap-3 rounded-lg border p-3">
-              <Checkbox checked={sms} onCheckedChange={(checked) => { setSms(checked === true); if (checked === true) setPhysicalDelivery(false) }} disabled={!phoneAvailable || pending} aria-label="Envoyer par SMS" />
+              <Checkbox checked={sms && phoneAvailable} onCheckedChange={(checked) => { setSms(checked === true); if (checked === true) setPhysicalDelivery(false) }} disabled={!phoneAvailable || pending} aria-label="Envoyer par SMS" />
               <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 text-sm">SMS <span className="block break-all text-muted-foreground">{phoneAvailable ? parent.phone : "Numéro absent ou invalide"}</span></span>
+              <span className="min-w-0 text-sm">SMS <span className="block break-all text-muted-foreground">{!smsEnabled ? "Non inclus dans le plan de l’école" : phoneNumberValid ? parent.phone : "Numéro absent ou invalide"}</span></span>
             </label>
             <label className="flex min-h-12 items-center gap-3 rounded-lg border p-3">
               <Checkbox checked={email} onCheckedChange={(checked) => { setEmail(checked === true); if (checked === true) setPhysicalDelivery(false) }} disabled={!emailAvailable || pending} aria-label="Envoyer par e-mail" />

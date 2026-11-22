@@ -16,13 +16,23 @@ type CreateSchoolPayload = {
   subdomain: string
   city: string
   teaching_type: "primaire" | "secondaire" | "superieur" | "mixte"
-  plan: "essential" | "pro" | "establishment"
-  max_admin_positions: number
+  address: string
+  // Étape 2 de la création : plan personnalisé de l'école.
+  plan_config: {
+    amount_fcfa: number
+    billing_cycle: "monthly" | "quarterly" | "semiannual" | "annual"
+    max_teachers: number
+    max_staff: number
+    sms_mode: SmsMode
+    commission_pct?: number
+  }
   active_school_year: string
   director_name: string
   director_phone: string
   director_email?: string
 }
+
+type SmsMode = "disabled" | "free" | "subscription"
 
 type CreateSchoolResponse = {
   tenantId: string
@@ -78,7 +88,7 @@ export const createAdminApiAuth = async (request: APIRequestContext): Promise<Ad
 export const createSchoolViaApi = async (
   request: APIRequestContext,
   auth: AdminApiAuth,
-  plan: "essential" | "pro" | "establishment" = "essential"
+  smsMode: SmsMode = "free"
 ) => {
   const uniq = Date.now()
   const schoolName = `E2E Admin School ${uniq}`
@@ -89,8 +99,14 @@ export const createSchoolViaApi = async (
     city: "Abidjan",
     address: "Rue de la recette QA",
     teaching_type: "secondaire",
-    plan,
-    max_admin_positions: 5,
+    plan_config: {
+      amount_fcfa: 90000,
+      billing_cycle: "quarterly",
+      max_teachers: 30,
+      max_staff: 5,
+      sms_mode: smsMode,
+      ...(smsMode === "subscription" ? { commission_pct: 20 } : {}),
+    },
     active_school_year: `09/${currentYear} - 06/${currentYear + 1}`,
     director_name: `Directeur E2E ${uniq}`,
     director_phone: `22507${String(uniq).slice(-8)}`,

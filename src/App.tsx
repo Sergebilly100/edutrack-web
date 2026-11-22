@@ -24,7 +24,6 @@ import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 const AdminPage = lazy(() => import("@/modules/admin/AdminPage"))
 const AdminAccountPage = lazy(() => import("@/modules/admin/AdminAccountPage"))
 const AdminMaintenancePage = lazy(() => import("@/modules/admin/AdminMaintenancePage"))
-const AdminPlansPage = lazy(() => import("@/modules/admin/AdminPlansPage"))
 const AdminRevenuePage = lazy(() => import("@/modules/admin/AdminRevenuePage"))
 const AdminSchoolDetailPage = lazy(() => import("@/modules/admin/AdminSchoolDetailPage"))
 const AdminRevenuSmsPage = lazy(() => import("@/modules/admin/AdminRevenuSmsPage"))
@@ -770,7 +769,6 @@ export default function App() {
           <Route path="/admin/schools" element={<AdminPage />} />
           <Route path="/admin/schools/:tenantId" element={<AdminSchoolDetailPage />} />
           <Route path="/admin/revenue" element={<AdminRevenuePage />} />
-          <Route path="/admin/plans" element={<AdminPlansPage />} />
           <Route path="/admin/sms" element={<AdminSmsPage />} />
           <Route path="/admin/revenuSms" element={<AdminRevenuSmsPage />} />
           <Route path="/admin/maintenance" element={<AdminMaintenancePage />} />

@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import { OfflineDisabledFieldset, OfflineIndicator } from "@/shared/components"
+import { planLabel } from "@/shared/lib/school-plan"
 import {
   getGlobalSmsTemplates,
   getSmsDashboard,
@@ -223,6 +224,7 @@ const user = useAuthStore((state) => state.user)
                   <TableHeader>
                     <TableRow>
                       <TableHead>École</TableHead>
+                      <TableHead>Plan</TableHead>
                       <TableHead>SMS envoyés</TableHead>
                       <TableHead>Quota</TableHead>
                       <TableHead>% utilisé</TableHead>
@@ -232,6 +234,7 @@ const user = useAuthStore((state) => state.user)
                     {(dashboardQuery.data?.bySchool ?? []).map((row) => (
                       <TableRow key={row.tenantId}>
                         <TableCell>{row.school}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{planLabel(row.smsMode)}</TableCell>
                         <TableCell>{row.sent}</TableCell>
                         <TableCell>{row.quota}</TableCell>
                         <TableCell>{row.usedPct}%</TableCell>

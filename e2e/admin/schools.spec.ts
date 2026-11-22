@@ -13,7 +13,7 @@ test.describe("Console Super Admin - Écoles", () => {
 
   test("la liste des écoles se charge", async ({ page, request }) => {
     const auth = await createAdminApiAuth(request)
-    const created = await createSchoolViaApi(request, auth, "pro")
+    const created = await createSchoolViaApi(request, auth, "subscription")
 
     await openSchoolsPage(page)
     await page.getByPlaceholder("Rechercher une école").fill(created.schoolName)
@@ -108,7 +108,7 @@ test.describe("Console Super Admin - Écoles", () => {
 
   test("la modification du plan d'une école est sauvegardée", async ({ page, request }) => {
     const auth = await createAdminApiAuth(request)
-    const created = await createSchoolViaApi(request, auth, "essential")
+    const created = await createSchoolViaApi(request, auth, "free")
 
     await openSchoolsPage(page)
     await page.getByPlaceholder("Rechercher une école").fill(created.schoolName)
@@ -119,15 +119,16 @@ test.describe("Console Super Admin - Écoles", () => {
     await row.getByRole("button", { name: "Config" }).click()
     await expect(page).toHaveURL(/\/admin\/schools\/.+/)
 
-    const planCombobox = page.getByText("Plan", { exact: true }).locator("..").getByRole("combobox")
     await expect(page.getByRole("heading", { name: created.schoolName, exact: true })).toBeVisible()
-    await planCombobox.focus()
-    await planCombobox.press("ArrowDown")
-    await page.getByRole("option", { name: "pro", exact: true }).click()
+    // Plan personnalisé : modifié dans l'onglet Facturation.
+    await page.getByRole("tab", { name: "Facturation" }).click()
+    await page.getByRole("button", { name: "Modifier le plan" }).click()
+    await page.getByRole("radio", { name: /Plan 1 · SMS désactivés/ }).click()
+    await page.getByLabel("Professeurs (comptes actifs)").fill("12")
+    await page.getByRole("button", { name: "Enregistrer le plan" }).click()
 
-    await page.getByRole("button", { name: "Enregistrer la configuration" }).click()
-
-    await expect(page.getByText("Configuration mise à jour", { exact: true }).first()).toBeVisible()
-    await expect(planCombobox).toContainText("pro")
+    await expect(page.getByText("Plan de l’école mis à jour", { exact: true }).first()).toBeVisible()
+    await expect(page.getByText("12 professeurs · 5 staff")).toBeVisible()
+    await expect(page.getByText("Plan 1 · SMS désactivés").first()).toBeVisible()
   })
 })

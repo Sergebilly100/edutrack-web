@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import type { TenantListItem } from "@/modules/admin/admin.api"
+import { planLabel } from "@/shared/lib/school-plan"
 
 type TenantCardProps = {
   tenant: TenantListItem
@@ -27,7 +28,7 @@ export default function TenantCard({
           <p className="text-xs text-muted-foreground">{tenant.subdomain}</p>
         </div>
         <div className="flex gap-1">
-          <Badge variant="outline">{tenant.plan}</Badge>
+          <Badge variant="outline">{planLabel(tenant.smsMode)}</Badge>
           <Badge variant={tenant.status === "active" ? "default" : "secondary"}>{tenant.status}</Badge>
         </div>
       </div>

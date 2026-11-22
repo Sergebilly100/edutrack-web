@@ -1,10 +1,10 @@
 import { z } from "zod"
+import { SCHOOL_SMS_MODES, type SchoolSmsMode } from "@/shared/lib/school-plan"
 
 import { apiClient } from "@/shared/api/client"
 import { asNullableString, asNumber, asString, isRecord } from "@/shared/utils/parsers"
 
 export type TeachingType = "general" | "technical" | "mixed" | "primaire" | "secondaire" | "superieur" | "mixte"
-export type SchoolPlan = "essential" | "pro" | "establishment"
 
 export type PositionPermission = string
 
@@ -33,7 +33,8 @@ export type SchoolConfigData = {
   school: {
     name: string
     subdomain: string
-    plan: SchoolPlan
+    /** Plan personnalisé : mode SMS (1 désactivés, 2 inclus, 3 via abonnement). */
+    smsMode: SchoolSmsMode
     city: string
     address: string
     teachingType: TeachingType
@@ -120,13 +121,8 @@ const parseTeachingType = (value: unknown): TeachingType => {
   return "general"
 }
 
-const parseSchoolPlan = (value: unknown): SchoolPlan => {
-  if (value === "essential" || value === "pro" || value === "establishment") {
-    return value
-  }
-
-  return "essential"
-}
+const parseSmsMode = (value: unknown): SchoolSmsMode =>
+  typeof value === "string" && (SCHOOL_SMS_MODES as readonly string[]).includes(value) ? (value as SchoolSmsMode) : "free"
 
 const parsePosition = (value: unknown): PositionItem => {
   const row = isRecord(value) ? value : {}
@@ -168,7 +164,7 @@ const parseConfigEnvelope = (value: unknown): SchoolConfigData => {
     school: {
       name: asString(schoolRaw.name),
       subdomain: asString(schoolRaw.subdomain),
-      plan: parseSchoolPlan(schoolRaw.plan),
+      smsMode: parseSmsMode(schoolRaw.smsMode ?? schoolRaw.sms_mode),
       city: asString(schoolRaw.city),
       address: asString(schoolRaw.address),
       teachingType: parseTeachingType(schoolRaw.teachingType ?? schoolRaw.teaching_type),
@@ -205,7 +201,7 @@ const parseSchoolInfo = (value: unknown): SchoolConfigData["school"] => {
   return {
     name: asString(payload.name),
     subdomain: asString(payload.subdomain),
-    plan: parseSchoolPlan(payload.plan),
+    smsMode: parseSmsMode(payload.smsMode ?? payload.sms_mode),
     city: asString(payload.city),
     address: asString(payload.address),
     teachingType: parseTeachingType(payload.teachingType ?? payload.teaching_type),
@@ -381,12 +377,6 @@ export const updateSchoolInfo = async (payload: {
       : {}),
     ...(payload.evaluationGraceDays !== undefined ? { evaluationGraceDays: payload.evaluationGraceDays } : {}),
     ...(payload.evaluationLateDays !== undefined ? { evaluationLateDays: payload.evaluationLateDays } : {}),
-  })
-}
-
-export const updateSchoolLimit = async (maxAdminPositions: number): Promise<void> => {
-  await apiClient.patch("/permissions/config/limits", {
-    max_admin_positions: maxAdminPositions,
   })
 }
 

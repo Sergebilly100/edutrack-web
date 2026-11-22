@@ -239,7 +239,9 @@ export default function SubscriptionRevenuePage() {
           <div>
             <h2 className="text-sm font-semibold">Commission IvoirEdu</h2>
             <p className="text-sm text-muted-foreground">
-              Commission de {summary.commission_pct}% sur les revenus de ce mois.
+              {Number(summary.commission_pct) === 0
+                ? "Votre plan ne prévoit aucune commission : aucun reversement à IvoirEdu."
+                : `Commission de ${summary.commission_pct}% sur les revenus de ce mois (plan de l’école).`}
             </p>
           </div>
 

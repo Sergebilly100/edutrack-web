@@ -70,6 +70,7 @@ import { HomeroomTeacherReminder } from "@/shared/components/HomeroomTeacherRemi
 import { ExportListDialog } from "@/shared/components/ExportListDialog"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
+import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { isStaffRole, useAuthStore } from "@/shared/store/auth.store"
@@ -389,6 +390,7 @@ export default function TeachersPage() {
   const { hasPermission } = usePermissions()
   const queryClient = useQueryClient()
   const { toast } = useToast()
+  const schoolPlan = useSchoolPlan()
   const canToggleBlocked = hasPermission("teachers.block")
   const canCreateTeacher = hasPermission("teachers.create")
   const canViewTeacherAnalysis =
@@ -512,6 +514,8 @@ export default function TeachersPage() {
     onSuccess: async () => {
       setCreateOpen(false)
       await queryClient.invalidateQueries({ queryKey: ["teachers"] })
+      // Compteur du quota du plan (GET /school/info).
+      await queryClient.invalidateQueries({ queryKey: ["school", "info"] })
       toast({ title: "Professeur ajouté", duration: 3000 })
     },
     onError: (error) => {
@@ -682,7 +686,11 @@ export default function TeachersPage() {
     />
     <PageLayout
       title={`Professeurs`}
-      subtitle="Gestion des profs, blocage et export"
+      subtitle={
+        schoolPlan.maxTeachers !== null
+          ? `Gestion des profs, blocage et export · ${schoolPlan.currentTeachers ?? "-"} / ${schoolPlan.maxTeachers} professeurs actifs autorisés par le plan`
+          : "Gestion des profs, blocage et export"
+      }
       actions={
         <div className="flex flex-wrap gap-2">
           

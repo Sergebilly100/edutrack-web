@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
+import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import {
@@ -59,6 +60,7 @@ function EducatorAssignments({ activeYearId }: { activeYearId: string }) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [targetType, setTargetType] = useState<"class" | "level">("class")
+  const { smsEnabled } = useSchoolPlan()
   const [targetId, setTargetId] = useState("")
   const [userId, setUserId] = useState("")
   const assignmentsQuery = useQuery({ queryKey: ["conduct", "assignments"], queryFn: fetchEducatorAssignments })
@@ -74,7 +76,12 @@ function EducatorAssignments({ activeYearId }: { activeYearId: string }) {
     onSuccess: async () => {
       setTargetId(""); setUserId("")
       await invalidate()
-      toast({ title: "Affectation enregistrée", description: "L’éducateur est prévenu par SMS et par email s’il en a un." })
+      toast({
+        title: "Affectation enregistrée",
+        description: smsEnabled
+          ? "L’éducateur est prévenu par SMS et par email s’il en a un."
+          : "L’éducateur est prévenu par email s’il en a un (SMS non inclus dans le plan de l’école).",
+      })
     },
     onError: (error) => toast({ title: "Affectation impossible", description: apiErrorMessage(error), variant: "destructive" }),
   })

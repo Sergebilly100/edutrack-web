@@ -1,4 +1,5 @@
 import { apiClient } from "@/shared/api/client"
+import type { SchoolSmsMode } from "@/shared/lib/school-plan"
 
 /** Réponse brute de GET /school/info (champs lus par les hooks partagés). */
 export type SchoolInfoPayload = {
@@ -6,6 +7,12 @@ export type SchoolInfoPayload = {
   student_label?: string | null
   teaching_type?: "primaire" | "secondaire" | "superieur" | "mixte" | null
   can_export_data?: boolean | null
+  /** Plan personnalisé de l'école : mode SMS et quotas (professeurs = max_users). */
+  sms_mode?: SchoolSmsMode | null
+  max_users?: number | null
+  max_admin_positions?: number | null
+  current_teachers?: number | null
+  current_staff?: number | null
 }
 
 /**

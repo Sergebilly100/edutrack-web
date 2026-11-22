@@ -22,7 +22,6 @@ export const PRECACHE_EXCLUDED_CHUNKS = [
   "AdminRevenuePage",
   "AdminRevenuSmsPage",
   "AdminSmsPage",
-  "AdminPlansPage",
   "AdminMaintenancePage",
   "AdminAccountPage",
   "chart-vendor",

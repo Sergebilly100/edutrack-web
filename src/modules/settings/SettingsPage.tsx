@@ -44,6 +44,7 @@ import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { ContextualHelp } from "@/shared/components/ContextualHelp"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { PageHeader, HEADER_CONTROL_HEIGHT } from "@/shared/components/PageHeader"
 import { TourGuide } from "@/shared/components/TourGuide"
@@ -85,8 +86,10 @@ export default function SettingsPage() {
   const canManageSchoolSettings = user?.role === "director" || hasPermission("settings.school")
   const tour = useTourGuide("settings", user?.role === "director" && !simplifiedForOnboarding)
   // Cette permission effective n'est accordée que si IvoirEdu a activé les modèles SMS pour l'école.
+  // Plan 1 : aucun SMS envoyé, le droit n'est pas accordé (serveur) et le libellé en donne la raison.
   const canAccessSmsTemplate = hasPermission("settings.sms_templates")
-  const smsTemplateAccessLabel = canAccessSmsTemplate ? "Modifiables" : "Indisponibles"
+  const { smsEnabled } = useSchoolPlan()
+  const smsTemplateAccessLabel = canAccessSmsTemplate ? "Modifiables" : smsEnabled ? "Indisponibles" : "SMS non inclus dans le plan"
   const canViewRequiredDocuments = user?.role === "director" || hasPermission("enrollments.view")
   const canEditRequiredDocuments = user?.role === "director" || hasPermission("enrollments.edit")
   const canViewTuition = user?.role === "director" || hasPermission("tuition.view") || canEditTuition || canManageStudentSchedule
