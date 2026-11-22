@@ -104,7 +104,7 @@ export default function EnrollmentPaymentPage() {
                 <div className="space-y-3 rounded-lg border p-4">
                   <h3 className="font-semibold">Minimum à encaisser pour confirmer</h3>
                   <div className="flex items-center justify-between gap-4 text-sm">
-                    <span className="text-muted-foreground">Première échéance de scolarité</span>
+                    <span className="text-muted-foreground">{summary.customMinimumAmount != null ? "Minimum accordé avec la remise ou l’échéancier" : "Première échéance de scolarité"}</span>
                     <span className="font-medium tabular-nums">{formatFcfa(summary.firstTuitionInstallment)}</span>
                   </div>
                   {summary.parentAlerts.required ? (

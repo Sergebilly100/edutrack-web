@@ -17,7 +17,7 @@ import { useToast } from "@/components/ui/use-toast"
 import { getStudentAcademicSummary, listStudentDocuments } from "@/modules/enrollments/enrollments.api"
 import { countMissingMandatoryDocuments, enrollmentStatusLabel } from "@/modules/enrollments/enrollments.helpers"
 import { getFinancialStatus, requestPaymentReceipt } from "@/modules/finance/finance.api"
-import { buildActivityFeed, buildTodoItems } from "@/modules/students/profile/activity-feed"
+import { buildActivityFeed, buildTodoItems, filterDossierEventsForYear } from "@/modules/students/profile/activity-feed"
 import { AbsencesTab } from "@/modules/students/profile/components/AbsencesTab"
 import { ActivityTab } from "@/modules/students/profile/components/ActivityTab"
 import { DossierTab } from "@/modules/students/profile/components/DossierTab"
@@ -160,7 +160,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
   const absenceRows: StudentAbsenceRecord[] = absenceRecordsQuery.data ?? []
   const roomByAbsenceId = new Map((profile?.recentAbsences ?? []).map((row) => [row.id, row.roomName]))
   const yearCards = (reportCardsQuery.data ?? []).filter((card) => !yearId || card.schoolYearId === yearId)
-  const yearDossierEvents = (dossierQuery.data?.events ?? []).filter((event) => !yearId || event.schoolYearId === yearId)
+  const yearDossierEvents = filterDossierEventsForYear(dossierQuery.data?.events ?? [], yearId, historical ? absenceRange : null)
 
   const unexcused = absenceRows.filter((row) => row.status === "absent")
   const missingDocumentNames = (enrollmentDocumentsQuery.data ?? []).filter((document) => document.isMandatory && document.isActive !== false && document.status !== "provided").map((document) => document.documentTypeName)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { buildActivityFeed, buildTodoItems } from "@/modules/students/profile/activity-feed"
-import type { StudentAbsenceRecord } from "@/modules/students/students.api"
+import { buildActivityFeed, buildTodoItems, filterDossierEventsForYear } from "@/modules/students/profile/activity-feed"
+import type { StudentAbsenceRecord, StudentDossierEvent } from "@/modules/students/students.api"
 
 const absence = (overrides: Partial<StudentAbsenceRecord>): StudentAbsenceRecord => ({
   id: "a1", date: "2026-10-12", subject: "Mathématique", teacherName: "Koné", className: "3ème A",
@@ -83,5 +83,34 @@ describe("buildTodoItems", () => {
     const todos = buildTodoItems({ overdueAmount: null, unexcusedAbsences: many, missingDocuments: [] })
     expect(todos).toHaveLength(4)
     expect(todos[3].title).toBe("2 autres absences non justifiées")
+  })
+})
+
+describe("filterDossierEventsForYear", () => {
+  const events: StudentDossierEvent[] = [
+    { type: "enrollment", date: "2026-09-10", label: "Inscription · 2026-2027", detail: null, schoolYearId: "y-2026" },
+    { type: "enrollment", date: "2025-09-10", label: "Inscription · 2025-2026", detail: null, schoolYearId: "y-2025" },
+    { type: "document", date: "2026-10-02", label: "Acte de naissance", detail: "fourni", schoolYearId: null },
+    { type: "document", date: "2025-11-20", label: "Certificat médical", detail: "fourni", schoolYearId: null },
+  ]
+
+  it("garde les pièces du dossier (sans année) dans le profil de l’année en cours", () => {
+    const kept = filterDossierEventsForYear(events, "y-2026", null)
+    expect(kept.map((event) => event.label)).toEqual(["Inscription · 2026-2027", "Acte de naissance", "Certificat médical"])
+  })
+
+  it("n’affiche, pour une année archivée, que les pièces datées dans cette année", () => {
+    const kept = filterDossierEventsForYear(events, "y-2025", { from: "2025-09-01", to: "2026-06-30" })
+    expect(kept.map((event) => event.label)).toEqual(["Inscription · 2025-2026", "Certificat médical"])
+  })
+
+  it("ne mélange pas les événements rattachés à une autre année et garde tout sans année affichée", () => {
+    expect(filterDossierEventsForYear(events, "y-2026", null).some((event) => event.schoolYearId === "y-2025")).toBe(false)
+    expect(filterDossierEventsForYear(events, undefined, null)).toHaveLength(4)
+  })
+
+  it("range les pièces dans la catégorie Dossier du fil", () => {
+    const feed = buildActivityFeed({ dossierEvents: filterDossierEventsForYear(events, "y-2026", null), absences: [], canDownloadReceipt: false })
+    expect(feed.filter((item) => item.category === "documents").map((item) => item.title)).toEqual(["Acte de naissance", "Certificat médical"])
   })
 })

@@ -27,6 +27,8 @@ export type StudentItem = {
   paymentSchoolYearId?: string
   paymentSchoolYearLabel?: string
   blockedReEnrollment?: boolean
+  /** Profils financiers avec `includePendingEnrollments` : inscription en attente de caisse. */
+  pendingEnrollment?: boolean
 }
 
 export type StudentsListQuery = {
@@ -34,6 +36,8 @@ export type StudentsListQuery = {
   limit?: number
   schoolYearId?: string
   includeBlockedReEnrollments?: boolean
+  /** Profils financiers : ajoute les élèves dont l'inscription attend la caisse (remise / échéancier avant paiement). */
+  includePendingEnrollments?: boolean
   classId?: string
   levelId?: string
   isActive?: boolean
@@ -372,6 +376,7 @@ const fetchStudentList = (path: string, query: StudentsListQuery) =>
         level_id: query.levelId,
         school_year_id: query.schoolYearId,
         include_blocked_reenrollments: query.includeBlockedReEnrollments ? "true" : undefined,
+        include_pending_enrollments: query.includePendingEnrollments ? "true" : undefined,
         is_active:
           typeof query.isActive === "boolean" ? String(query.isActive) : undefined,
         search: query.search,

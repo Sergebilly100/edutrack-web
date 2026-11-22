@@ -363,6 +363,8 @@ export type EnrollmentPaymentSummary = {
   totalDue: number
   confirmedPaid: number
   firstTuitionInstallment: number
+  /** Minimum fixé avec la remise / l'échéancier de l'élève (null = première échéance du plan). */
+  customMinimumAmount?: number | null
   parentAlerts: {
     required: boolean
     monthlyPriceFcfa: number

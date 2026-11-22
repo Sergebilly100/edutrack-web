@@ -12,6 +12,8 @@ import { listCashierCandidates, listFinancialProfiles, type StudentItem } from "
 type StudentSearchProps = {
   schoolYearId: string
   includeBlockedReEnrollments?: boolean
+  /** Ajoute les élèves dont l'inscription attend la caisse (remise / échéancier accordés avant le paiement). */
+  includePendingEnrollments?: boolean
   value: StudentItem | null
   onChange: (student: StudentItem | null) => void
   inputRef?: React.Ref<HTMLInputElement>
@@ -28,6 +30,7 @@ const studentLabel = (student: StudentItem): string =>
 export function StudentSearch({
   schoolYearId,
   includeBlockedReEnrollments = false,
+  includePendingEnrollments = false,
   value,
   onChange,
   inputRef,
@@ -43,10 +46,10 @@ export function StudentSearch({
   const [activeIndex, setActiveIndex] = useState(0)
   const normalizedQuery = query.trim().replace(/\s+/g, " ")
   const searchQuery = useQuery({
-    queryKey: ["finance", "student-search", schoolYearId, includeBlockedReEnrollments, normalizedQuery],
+    queryKey: ["finance", "student-search", schoolYearId, includeBlockedReEnrollments, includePendingEnrollments, normalizedQuery],
     queryFn: () => includeBlockedReEnrollments
       ? listCashierCandidates({ schoolYearId, search: normalizedQuery, limit: 8, isActive: true })
-      : listFinancialProfiles({ schoolYearId, search: normalizedQuery, limit: 8, isActive: true }),
+      : listFinancialProfiles({ schoolYearId, search: normalizedQuery, limit: 8, isActive: true, ...(includePendingEnrollments ? { includePendingEnrollments: true } : {}) }),
     enabled: Boolean(schoolYearId) && open && normalizedQuery.length >= 2 && !value,
     staleTime: 30_000,
   })
@@ -138,7 +141,7 @@ export function StudentSearch({
         >
           {searchQuery.isFetching ? <p className="px-3 py-2 text-sm text-muted-foreground">Recherche…</p> : null}
           {!searchQuery.isFetching && normalizedQuery.length >= 2 && students.length === 0 ? (
-            <p className="px-3 py-2 text-sm text-muted-foreground">{includeBlockedReEnrollments ? "Aucun inscrit confirmé ni dossier bloqué pour impayé trouvé." : "Aucun inscrit confirmé trouvé pour cette année."}</p>
+            <p className="px-3 py-2 text-sm text-muted-foreground">{includeBlockedReEnrollments ? "Aucun inscrit confirmé ni dossier bloqué pour impayé trouvé." : includePendingEnrollments ? "Aucun inscrit confirmé ni inscription en attente de caisse trouvé pour cette année." : "Aucun inscrit confirmé trouvé pour cette année."}</p>
           ) : null}
           {students.map((student, index) => (
             <Button
@@ -159,6 +162,7 @@ export function StudentSearch({
               <span className="min-w-0">
                 <span className="block truncate font-medium">{formatPersonName({ lastName: student.lastName, firstName: student.firstName })}</span>
                 <span className="block truncate text-xs text-muted-foreground">{student.className}{student.matricule ? ` · ${student.matricule}` : ""}</span>
+                {student.pendingEnrollment ? <span className="block text-xs font-medium text-amber-700">Inscription en attente de caisse</span> : null}
                 {student.blockedReEnrollment ? <span className="block text-xs font-medium text-amber-700">Réinscription bloquée · dette {student.paymentSchoolYearLabel}</span> : null}
               </span>
             </Button>

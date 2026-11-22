@@ -27,6 +27,15 @@ describe("StudentSearch financial dossiers", () => {
     expect(mocks.listCashierCandidates).toHaveBeenCalledWith({ schoolYearId: "year-current", search: "Koné Aya", limit: 8, isActive: true })
   })
 
+  it("propose les élèves en attente de caisse quand l’écran le demande (remise / échéancier avant paiement)", async () => {
+    const student = { id: "student-pending", firstName: "Awa", lastName: "Koné", matricule: "NEW-002", classId: "class-current", className: "6ème A", pendingEnrollment: true }
+    mocks.listFinancialProfiles.mockResolvedValue({ data: [student] })
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><StudentSearch schoolYearId="year-current" includePendingEnrollments value={null} onChange={vi.fn()} /></QueryClientProvider>)
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "Awa" } })
+    expect(await screen.findByText("Inscription en attente de caisse")).toBeInTheDocument()
+    expect(mocks.listFinancialProfiles).toHaveBeenLastCalledWith({ schoolYearId: "year-current", search: "Awa", limit: 8, isActive: true, includePendingEnrollments: true })
+  })
+
   it("retour Serge (14/11) : signale le choix pour passer au montant, et Entrée sur un élève déjà choisi aussi", async () => {
     const student = { id: "student-current", firstName: "Jean", lastName: "Recette", matricule: "NEW-001", classId: "class-current", className: "6ème A" }
     mocks.listFinancialProfiles.mockResolvedValue({ data: [student] })

@@ -320,6 +320,7 @@ export const financeAgreementsAide: AidePage = {
         "Ouvrez « Remises et ajustements ».",
         "Cliquez sur « Nouvel ajustement ».",
         "Choisissez l'élève, le type et le montant en FCFA.",
+        "Inscription en attente de caisse : cochez « Montant personnalisé à l'inscription » pour fixer le versement de confirmation.",
         "Saisissez le motif obligatoire, puis enregistrez.",
       ],
       requires: ["tuition.grant_discount"],
@@ -332,6 +333,7 @@ export const financeAgreementsAide: AidePage = {
         "Ouvrez « Échéanciers négociés ».",
         "Cliquez sur « Nouvel échéancier ».",
         "Choisissez l'élève et planifiez les versements du reste à payer.",
+        "Inscription en attente de caisse : vous pouvez cocher « Montant personnalisé à l'inscription ».",
         "Enregistrez avec le motif.",
       ],
       requires: ["tuition.manage_student_schedule"],
@@ -354,5 +356,6 @@ export const financeAgreementsAide: AidePage = {
     "Un nouvel ajustement remplace l'accord actif sans effacer son historique.",
     "Le motif est obligatoire : il sert de trace en cas de contrôle.",
     "Un échéancier ne planifie que le reste à payer : les paiements déjà confirmés ne changent jamais.",
+    "Un élève dont l'inscription attend la caisse apparaît avec « Inscription en attente de caisse » : son accord s'applique dès la confirmation en caisse, et le montant personnalisé remplace le minimum du plan.",
   ],
 }

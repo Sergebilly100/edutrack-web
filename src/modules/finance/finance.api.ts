@@ -523,6 +523,8 @@ export async function grantTuitionOverride(payload: {
   schoolYearId: string
   overrideTotalAmount?: number
   discountAmount?: number
+  /** Inscription en attente de caisse : minimum à verser pour confirmer, à la place de la première échéance du plan. */
+  enrollmentMinimumAmount?: number
   reason: string
 }): Promise<void> {
   await apiClient.post("/tuition/overrides", payload)
@@ -533,6 +535,7 @@ export async function replaceTuitionOverride(payload: {
   schoolYearId: string
   overrideTotalAmount?: number
   discountAmount?: number
+  enrollmentMinimumAmount?: number
   reason: string
 }): Promise<void> {
   await apiClient.put(`/tuition/overrides/${payload.studentId}`, payload)
@@ -549,7 +552,7 @@ export async function withdrawTuitionOverride(payload: { studentId: string; scho
 }
 
 export type AgreementStatus = "active" | "withdrawn" | "replaced" | "reset"
-export type AgreementRegisterEntry = { id: string; kind: "override" | "schedule"; status: AgreementStatus; student_id: string; school_year_id: string; student_name: string; matricule: string | null; class_name: string; level_name: string; discount_amount: number; override_total_amount: number; active_discount_amount: number; plan_total_amount: number; total_paid: number; remaining_due: number; financial_status: "late" | "up_to_date" | null; created_at: string; created_by_name: string | null; withdrawn_at: string | null; step_count: number; schedule_total_amount: number; next_due_date: string | null }
+export type AgreementRegisterEntry = { id: string; kind: "override" | "schedule"; status: AgreementStatus; student_id: string; school_year_id: string; student_name: string; matricule: string | null; class_name: string; level_name: string; discount_amount: number; override_total_amount: number; active_discount_amount: number; plan_total_amount: number; total_paid: number; remaining_due: number; financial_status: "late" | "up_to_date" | null; created_at: string; created_by_name: string | null; withdrawn_at: string | null; step_count: number; schedule_total_amount: number; next_due_date: string | null; enrollment_status: "confirmed" | "pending_cashier" | "pending_dossier" | null }
 export type AgreementRegisterFilter = { schoolYearId: string; kind: "overrides" | "schedules"; search?: string; studentId?: string; classId?: string; levelId?: string; from?: string; to?: string; status?: AgreementStatus | "all"; payment?: "late" | "up_to_date" | "all"; page?: number; limit?: number }
 export type AgreementAuditEvent = { id: string; action: string; actor_role: string; actor_name: string | null; created_at: string; payload_before: Record<string, unknown> | null; payload_after: Record<string, unknown> }
 export type AgreementDetail = { agreement: AgreementRegisterEntry & { reason: string; withdrawal_reason: string | null; schedule_steps?: TuitionScheduleStep[] }; events: AgreementAuditEvent[] }
@@ -557,7 +560,7 @@ export type AgreementDetail = { agreement: AgreementRegisterEntry & { reason: st
 const parseAgreementEntry = (value: unknown): AgreementRegisterEntry => {
   const row = record(value)
   const status = row.status === "withdrawn" || row.status === "replaced" || row.status === "reset" ? row.status : "active"
-  return { id: asString(row.id), kind: row.kind === "schedule" ? "schedule" : "override", status, student_id: asString(row.student_id), school_year_id: asString(row.school_year_id), student_name: asString(row.student_name), matricule: asNullableString(row.matricule), class_name: asString(row.class_name), level_name: asString(row.level_name), discount_amount: asNumber(row.discount_amount), override_total_amount: asNumber(row.override_total_amount), active_discount_amount: asNumber(row.active_discount_amount), plan_total_amount: asNumber(row.plan_total_amount), total_paid: asNumber(row.total_paid), remaining_due: asNumber(row.remaining_due), financial_status: row.financial_status === "late" ? "late" : row.financial_status === "up_to_date" ? "up_to_date" : null, created_at: asString(row.created_at), created_by_name: asNullableString(row.created_by_name), withdrawn_at: asNullableString(row.withdrawn_at), step_count: asNumber(row.step_count), schedule_total_amount: asNumber(row.schedule_total_amount), next_due_date: asNullableString(row.next_due_date) }
+  return { id: asString(row.id), kind: row.kind === "schedule" ? "schedule" : "override", status, student_id: asString(row.student_id), school_year_id: asString(row.school_year_id), student_name: asString(row.student_name), matricule: asNullableString(row.matricule), class_name: asString(row.class_name), level_name: asString(row.level_name), discount_amount: asNumber(row.discount_amount), override_total_amount: asNumber(row.override_total_amount), active_discount_amount: asNumber(row.active_discount_amount), plan_total_amount: asNumber(row.plan_total_amount), total_paid: asNumber(row.total_paid), remaining_due: asNumber(row.remaining_due), financial_status: row.financial_status === "late" ? "late" : row.financial_status === "up_to_date" ? "up_to_date" : null, created_at: asString(row.created_at), created_by_name: asNullableString(row.created_by_name), withdrawn_at: asNullableString(row.withdrawn_at), step_count: asNumber(row.step_count), schedule_total_amount: asNumber(row.schedule_total_amount), next_due_date: asNullableString(row.next_due_date), enrollment_status: row.enrollment_status === "pending_cashier" || row.enrollment_status === "pending_dossier" || row.enrollment_status === "confirmed" ? row.enrollment_status : null }
 }
 
 export async function listAgreementsRegister(input: AgreementRegisterFilter): Promise<{ entries: AgreementRegisterEntry[]; pagination: CashJournalPagination }> {
@@ -639,11 +642,13 @@ export async function saveStudentTuitionSchedule(payload: {
   schoolYearId: string
   reason: string
   installments: Array<{ dueDate: string; amount: number }>
+  enrollmentMinimumAmount?: number
 }): Promise<StudentTuitionSchedule> {
   const response = await apiClient.put(`/tuition/student-schedules/${payload.studentId}`, {
     schoolYearId: payload.schoolYearId,
     reason: payload.reason,
     installments: payload.installments,
+    ...(payload.enrollmentMinimumAmount !== undefined ? { enrollmentMinimumAmount: payload.enrollmentMinimumAmount } : {}),
   })
   return parseStudentTuitionSchedule(response.data)
 }

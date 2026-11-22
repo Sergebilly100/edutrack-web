@@ -37,6 +37,27 @@ const categoryOf: Record<StudentDossierEvent["type"], ActivityCategory> = {
   document: "documents",
 }
 
+/**
+ * Événements du dossier retenus pour l'année affichée. Les pièces (type « document ») appartiennent à
+ * l'élève, pas à une année : l'API les renvoie sans année. Filtrer strictement sur l'année les masquait
+ * toutes. Profil de l'année en cours (`documentRange` null) : toutes les pièces. Année archivée : celles
+ * dont la date tombe dans l'année.
+ */
+export function filterDossierEventsForYear(
+  events: readonly StudentDossierEvent[],
+  yearId: string | null | undefined,
+  documentRange: { from: string; to: string } | null,
+): StudentDossierEvent[] {
+  if (!yearId) return [...events]
+  return events.filter((event) => {
+    if (event.schoolYearId === yearId) return true
+    if (event.type !== "document" || event.schoolYearId) return false
+    if (!documentRange) return true
+    const day = event.date.slice(0, 10)
+    return day >= documentRange.from && day <= documentRange.to
+  })
+}
+
 export function buildActivityFeed(input: ActivityFeedInput): ActivityItem[] {
   const items: ActivityItem[] = []
 

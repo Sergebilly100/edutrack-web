@@ -54,6 +54,7 @@ import { getUserRoleLabel } from "@/shared/lib/user-role-label"
 import { isStaffRole } from "@/shared/store/auth.store"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { useSidebarStore } from "@/shared/store/sidebar.store"
+import { useAutoCollapseSidebar } from "@/shared/components/layout/useAutoCollapseSidebar"
 
 function NavItemComponent({
   item,
@@ -460,6 +461,7 @@ export function DesktopSidebar() {
   const collapsed = useSidebarStore((state) => state.collapsed)
   const pinned = useSidebarStore((state) => state.pinned)
   const effectiveCollapsed = pinned ? false : collapsed
+  useAutoCollapseSidebar()
 
   return (
     <aside

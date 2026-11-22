@@ -68,6 +68,7 @@ import {
   type ReEnrollmentCandidate,
 } from "./enrollments.api";
 import { enrollmentStatusLabel } from "./enrollments.helpers";
+import { NewOverrideModal, NewScheduleModal } from "@/modules/finance/components/AgreementDialogs";
 
 /** « dossier_incomplete » : statut « dossier à compléter » ou pièces obligatoires manquantes (filtre côté serveur). */
 type DossierStatusFilter = Enrollment["status"] | "dossier_incomplete" | "all";
@@ -166,6 +167,8 @@ export default function EnrollmentsPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
+  // Remise ou échéancier accordé depuis la ligne d'une inscription en attente de caisse.
+  const [agreementTarget, setAgreementTarget] = useState<{ kind: "override" | "schedule"; enrollment: Enrollment } | null>(null);
   const [dossierLevelId, setDossierLevelId] = useState("");
   const [dossierClassId, setDossierClassId] = useState("");
   const [dossierStatus, setDossierStatus] = useState<DossierStatusFilter>("all");
@@ -444,12 +447,17 @@ export default function EnrollmentsPage() {
     const canEdit = isActiveYear && canEditDraft && enrollment.status !== "confirmed";
     const canPay = isActiveYear && hasPermission("enrollments.confirm_payment") && enrollment.status !== "confirmed" && enrollment.status !== "blocked_unpaid";
     const canViewHistory = hasPermission("students.view");
+    const awaitingCashier = isActiveYear && (enrollment.status === "pending_cashier" || enrollment.status === "pending_dossier");
+    const canGrantDiscount = awaitingCashier && hasPermission("tuition.grant_discount");
+    const canNegotiateSchedule = awaitingCashier && hasPermission("tuition.manage_student_schedule");
     return <DropdownMenu>
       <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="min-h-12 min-w-12" aria-label={`Actions pour ${studentName(enrollment)}`} onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}><MoreHorizontal className="h-5 w-5" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
         {isActiveYear ? <DropdownMenuItem asChild><Link to={`/enrollments/students/${enrollment.studentId}/documents`}>Documents du dossier</Link></DropdownMenuItem> : null}
         {canEdit ? <DropdownMenuItem asChild><Link to={`/enrollments/${enrollment.id}/edit`}>Modifier</Link></DropdownMenuItem> : null}
         {canPay ? <DropdownMenuItem asChild><Link to={`/enrollments/${enrollment.id}/payment`}>Caisse</Link></DropdownMenuItem> : null}
+        {canGrantDiscount ? <DropdownMenuItem className="min-h-12" onSelect={() => setAgreementTarget({ kind: "override", enrollment })}>Accorder une remise</DropdownMenuItem> : null}
+        {canNegotiateSchedule ? <DropdownMenuItem className="min-h-12" onSelect={() => setAgreementTarget({ kind: "schedule", enrollment })}>Négocier un échéancier</DropdownMenuItem> : null}
         {canViewHistory ? <DropdownMenuItem asChild><Link to={`/students/${enrollment.studentId}/history?year=${enrollment.schoolYearId}`}>Historique scolaire</Link></DropdownMenuItem> : null}
         {!isActiveYear && !canViewHistory ? <DropdownMenuItem disabled>Aucune action disponible</DropdownMenuItem> : null}
       </DropdownMenuContent>
@@ -930,6 +938,24 @@ export default function EnrollmentsPage() {
         </TabsContent>
       </Tabs>
     </PageLayout>
+    {agreementTarget?.kind === "override" ? (
+      <NewOverrideModal
+        schoolYearId={agreementTarget.enrollment.schoolYearId}
+        editing={null}
+        open
+        onChange={(open) => { if (!open) setAgreementTarget(null); }}
+        lockedStudent={{ id: agreementTarget.enrollment.studentId, label: `${studentName(agreementTarget.enrollment)} · ${agreementTarget.enrollment.className}`, pendingEnrollment: true }}
+      />
+    ) : null}
+    {agreementTarget?.kind === "schedule" ? (
+      <NewScheduleModal
+        schoolYearId={agreementTarget.enrollment.schoolYearId}
+        editing={null}
+        open
+        onChange={(open) => { if (!open) setAgreementTarget(null); }}
+        lockedStudent={{ id: agreementTarget.enrollment.studentId, label: `${studentName(agreementTarget.enrollment)} · ${agreementTarget.enrollment.className}`, pendingEnrollment: true }}
+      />
+    ) : null}
     </>
   );
 }

@@ -33,8 +33,9 @@ vi.mock("@/modules/academic/academic.api", () => ({
   listLevels: mocks.listLevels,
   listClasses: mocks.listClasses,
 }))
+const permissionState = vi.hoisted(() => ({ denied: new Set<string>() }))
 vi.mock("@/shared/hooks/usePermissions", () => ({
-  usePermissions: () => ({ hasPermission: () => true }),
+  usePermissions: () => ({ hasPermission: (permission: string) => !permissionState.denied.has(permission) }),
 }))
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
@@ -60,6 +61,7 @@ const enrollment = (id: string, firstName: string) => ({
 describe("EnrollmentsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    permissionState.denied.clear()
     Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() })
     mocks.listClassDecisions.mockResolvedValue({ decisions: [] })
     mocks.listSchoolYears.mockResolvedValue([{ id: "year-1", label: "2026-2027", status: "active" }])
@@ -320,5 +322,42 @@ describe("EnrollmentsPage", () => {
     await waitFor(() => expect(mocks.listReEnrollmentCandidates).toHaveBeenCalledWith({
       schoolYearId: "year-active", campaignStatus: "all", sourceSchoolYearId: "year-1", levelId: undefined, classId: undefined, search: undefined, page: 1, limit: 20,
     }))
+  })
+
+  describe("remise et échéancier depuis le dossier d’une inscription en attente de caisse", () => {
+    const openActions = async (status: "pending_cashier" | "confirmed") => {
+      mocks.listEnrollments.mockResolvedValue({
+        enrollments: [{ ...enrollment("1", "Awa"), status }],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      })
+      render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/enrollments"]}><Routes><Route path="/enrollments" element={<EnrollmentsPage />} /></Routes></MemoryRouter>
+      </QueryClientProvider>)
+      const row = within(await screen.findByRole("table")).getByRole("row", { name: /KONÉ Awa/ })
+      fireEvent.keyDown(within(row).getByRole("button", { name: /Actions pour KONÉ Awa/ }), { key: "ArrowDown" })
+    }
+
+    it("propose les deux actions avec les permissions et ouvre la remise sur l’élève de la ligne", async () => {
+      await openActions("pending_cashier")
+      expect(await screen.findByRole("menuitem", { name: "Négocier un échéancier" })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole("menuitem", { name: "Accorder une remise" }))
+      expect(await screen.findByRole("heading", { name: "Nouvel ajustement individuel" })).toBeInTheDocument()
+      expect(screen.getByText("KONÉ Awa · 6e A")).toBeInTheDocument()
+      expect(screen.getByRole("checkbox", { name: "Montant personnalisé à l’inscription" })).toBeInTheDocument()
+    })
+
+    it("masque chaque action sans sa permission", async () => {
+      permissionState.denied.add("tuition.grant_discount")
+      await openActions("pending_cashier")
+      expect(await screen.findByRole("menuitem", { name: "Négocier un échéancier" })).toBeInTheDocument()
+      expect(screen.queryByRole("menuitem", { name: "Accorder une remise" })).not.toBeInTheDocument()
+    })
+
+    it("n’en propose aucune une fois l’inscription confirmée", async () => {
+      await openActions("confirmed")
+      expect(await screen.findByRole("menuitem", { name: "Documents du dossier" })).toBeInTheDocument()
+      expect(screen.queryByRole("menuitem", { name: "Accorder une remise" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("menuitem", { name: "Négocier un échéancier" })).not.toBeInTheDocument()
+    })
   })
 })

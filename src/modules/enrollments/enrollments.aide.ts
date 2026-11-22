@@ -51,6 +51,18 @@ export const enrollmentsAide: AidePage = {
       reserve: "Réservé aux personnes qui tiennent la caisse",
     },
     {
+      id: "remise-avant-caisse",
+      titre: "Comment accorder une remise ou un échéancier avant la caisse ?",
+      etapes: [
+        "Cliquez sur les trois points à droite d'un dossier en attente de caisse.",
+        "Choisissez « Accorder une remise » ou « Négocier un échéancier ».",
+        "Cochez « Montant personnalisé à l'inscription » si la famille verse un autre montant que le minimum du plan.",
+        "Saisissez le motif, puis enregistrez : la caisse exigera ce montant.",
+      ],
+      requires: ["tuition.grant_discount", "tuition.manage_student_schedule"],
+      reserve: "Réservé aux personnes qui peuvent accorder des remises ou négocier des échéanciers",
+    },
+    {
       id: "reinscrire-eleve",
       titre: "Comment réinscrire un élève de l'année passée ?",
       etapes: [
