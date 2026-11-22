@@ -1,0 +1,26 @@
+# Fichiers envoyés au dépôt GitLab de l'équipe (un chemin ou une exclusion « :! » par ligne).
+# Le .gitignore de l'équipe est ajouté par le script (gitlab-equipe/gitignore.equipe) : ne pas le lister ici.
+src
+public
+index.html
+package.json
+package-lock.json
+.npmrc
+vite.config.ts
+tsconfig.json
+tailwind.config.js
+postcss.config.js
+eslint.config.js
+Dockerfile
+.dockerignore
+default.conf
+entrypoint.sh
+.gitlab-ci.yml
+ansible
+.env.production
+README.md
+# Les tests de src/ ne partent pas
+:!src/**/__tests__
+:!src/**/*.test.ts
+:!src/**/*.test.tsx
+:!src/test
