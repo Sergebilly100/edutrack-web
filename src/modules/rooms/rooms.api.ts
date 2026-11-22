@@ -13,8 +13,21 @@ export type RoomListItem = {
   createdAt: string
   stats: {
     weeklySchedulesCount: number
+    /** Scans du QR courant (remis à 0 à la régénération du QR). */
     scansCount: number
+    /** Seuil de scans à partir duquel la régénération du QR est conseillée (fourni par l'API). */
+    scansAlertThreshold: number
+    /** true quand le seuil est atteint : régénération du QR conseillée. */
+    scansAlert: boolean
   }
+}
+
+/** Stats d'une salle sans scan (salle neuve ou QR régénéré). Le seuil réel vient de l'API. */
+const EMPTY_ROOM_STATS: RoomListItem["stats"] = {
+  weeklySchedulesCount: 0,
+  scansCount: 0,
+  scansAlertThreshold: 0,
+  scansAlert: false,
 }
 
 export type RoomQrPayload = {
@@ -40,6 +53,8 @@ const parseRoom = (value: unknown): RoomListItem => {
     stats: {
       weeklySchedulesCount: asNumber(stats.weeklySchedulesCount, 0),
       scansCount: asNumber(stats.scansCount, 0),
+      scansAlertThreshold: asNumber(stats.scansAlertThreshold, 0),
+      scansAlert: asBoolean(stats.scansAlert, false),
     },
   }
 }
@@ -84,10 +99,7 @@ export const createRoom = async (input: {
     geoRadius: asNullableNumber(roomData.geoRadius ?? roomData.geo_radius),
     isActive: asBoolean(roomData.isActive ?? roomData.is_active, true),
     createdAt: asString(roomData.createdAt ?? roomData.created_at),
-    stats: {
-      weeklySchedulesCount: 0,
-      scansCount: 0,
-    },
+    stats: EMPTY_ROOM_STATS,
   }
 }
 
@@ -130,10 +142,7 @@ export const updateRoom = async (
     isActive: asBoolean(roomData.isActive ?? roomData.is_active, true),
     createdAt: asString(roomData.createdAt ?? roomData.created_at),
     // Les stats seront récupérées lors du refetch complet
-    stats: {
-      weeklySchedulesCount: 0,
-      scansCount: 0,
-    },
+    stats: EMPTY_ROOM_STATS,
   }
 }
 

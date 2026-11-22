@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Pencil, QrCode, RefreshCw, Trash2 } from "lucide-react"
+import { AlertTriangle, Pencil, QrCode, RefreshCw, Trash2 } from "lucide-react"
 import { OfflineGuard } from "@/shared/components/OfflineGuard"
 import type { RoomListItem } from "../rooms.api"
 import { Badge } from "@/components/ui/badge"
@@ -18,6 +18,10 @@ type RoomTableProps = {
   canDeleteRoom: boolean
 }
 
+const scanCountFormat = new Intl.NumberFormat("fr-FR")
+
+export const formatScanCount = (value: number): string => scanCountFormat.format(value)
+
 const formatCapacity = (value: number | null): string => (value === null ? "Non défini" : `${value} places`)
 
 const formatGps = (room: RoomListItem): JSX.Element => {
@@ -31,6 +35,28 @@ const formatGps = (room: RoomListItem): JSX.Element => {
             )
   }
   return <Badge variant="outline" className="bg-muted text-muted-foreground">GPS non configuré</Badge>
+}
+
+// Nombre de scans du QR : en rouge avec un rappel dès que le seuil est atteint (QR à régénérer).
+function RoomScansCell({ room }: { room: RoomListItem }) {
+  const { scansCount, scansAlert } = room.stats
+  const formatted = formatScanCount(scansCount)
+
+  if (!scansAlert) {
+    return <span data-testid={`room-scans-${room.id}`}>{formatted}</span>
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span data-testid={`room-scans-${room.id}`} className="font-semibold text-red-600">
+        {formatted}
+      </span>
+      <Badge variant="outline" className="gap-1 border-red-200 bg-red-50 px-2 text-red-700">
+        <AlertTriangle className="h-3 w-3" aria-hidden />
+        Régénération conseillée
+      </Badge>
+    </div>
+  )
 }
 
 export function RoomTable({
@@ -67,7 +93,7 @@ export function RoomTable({
               <TableCell>{formatCapacity(room.capacity)}</TableCell>
               <TableCell>{formatGps(room)}</TableCell>
               <TableCell>{room.stats.weeklySchedulesCount}</TableCell>
-              <TableCell>{room.stats.scansCount}</TableCell>
+              <TableCell><RoomScansCell room={room} /></TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2" data-tour={index === 0 ? "rooms-actions" : undefined}>
                   <OfflineGuard>
@@ -79,7 +105,7 @@ export function RoomTable({
                   {canEditRoom ? (
                     <>
                       <OfflineGuard>
-                        <Button size="sm" variant="outline" onClick={() => onRegenerateQr(room.id)}>
+                        <Button size="sm" variant={room.stats.scansAlert ? "default" : "outline"} onClick={() => onRegenerateQr(room.id)}>
                           <RefreshCw className="mr-2 h-4 w-4" />
                           Régénérer
                         </Button>

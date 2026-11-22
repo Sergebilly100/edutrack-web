@@ -99,7 +99,7 @@ export function RoomFormDialog({
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor={`room-name-${mode}`}>Nom de la salle</Label>
-            <Input id={`room-name-${mode}`} required value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} />
+            <Input id={`room-name-${mode}`} maxLength={30} required value={form.name} onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor={`room-building-${mode}`}>Bâtiment (optionnel)</Label>

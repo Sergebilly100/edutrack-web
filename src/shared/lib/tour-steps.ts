@@ -533,7 +533,7 @@ export const roomsTourSteps: Step[] = [
   {
     target: "[data-tour='rooms-scans-col']",
     title: "Le nombre de scans",
-    content: "Nombre de fois où le QR code de la salle a été scanné. Un nombre très élevé est le signal pour régénérer le code.",
+    content: "Nombre de fois où le QR code actuel de la salle a été scanné. Quand ce nombre devient très élevé, il passe au rouge et une alerte conseille de régénérer le code. Régénérer remet le compteur à zéro.",
     placement: "bottom",
   },
   {

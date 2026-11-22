@@ -28,7 +28,7 @@ export function RoomDeleteDialog({ room, onOpenChange, onConfirm }: RoomDeleteDi
         <AlertDialogHeader>
           <AlertDialogTitle>Supprimer cette salle ?</AlertDialogTitle>
           <AlertDialogDescription>
-            Cette action est définitive. La suppression sera refusée si la salle est utilisée dans un créneau.
+            Cette action est définitive. La suppression sera refusée si la salle est utilisée dans un créneau à venir.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -59,8 +59,7 @@ export function RoomQrRegenerateDialog({ room, onOpenChange, onConfirm }: RoomQr
           <AlertDialogTitle>Régénérer le QR code de salle ?</AlertDialogTitle>
           <AlertDialogDescription>
             Cette action remplace immédiatement le QR code actuel de{" "}
-            <span className="font-medium">{room?.name ?? "la salle"}</span>. Le QR imprimé dans la salle devra être
-            remplacé pour éviter les scans invalides.
+            <span className="font-medium">{room?.name ?? "la salle"}</span>. Le QR code affiché dans la salle devra être remplacé afin d’éviter tout scan invalide.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

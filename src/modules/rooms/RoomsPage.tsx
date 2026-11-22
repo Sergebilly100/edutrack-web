@@ -1,9 +1,9 @@
 import { OnboardingReturn, useOnboardingContext } from "@/modules/onboarding/OnboardingReturn"
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Info, Plus } from "lucide-react"
+import { AlertTriangle, Info, Plus } from "lucide-react"
 
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/components/ui/use-toast"
@@ -19,7 +19,7 @@ import { createRoom, deleteRoom, getRoomQr, listRooms, regenerateRoomQr, updateR
 import { RoomFormDialog } from "./components/RoomFormDialog"
 import { RoomQrDialog } from "./components/RoomQrDialog"
 import { RoomDeleteDialog, RoomEditConfirmDialog, RoomQrRegenerateDialog } from "./components/RoomConfirmDialogs"
-import { RoomTable } from "./components/RoomTable"
+import { formatScanCount, RoomTable } from "./components/RoomTable"
 import { PageLayout } from "@/shared/components/PageLayout"
 
 const QUERY_KEY = ["rooms", "management"]
@@ -110,6 +110,20 @@ export default function RoomsPage() {
   const sortedRooms = useMemo(() => {
     return [...(roomsQuery.data ?? [])].sort((a, b) => a.name.localeCompare(b.name, "fr"))
   }, [roomsQuery.data])
+
+  // Salles dont le QR a atteint le seuil de scans : régénération conseillée (toutes pages confondues).
+  const roomsToRegenerate = useMemo(() => sortedRooms.filter((room) => room.stats.scansAlert), [sortedRooms])
+
+  const scanAlertMessage = useMemo(() => {
+    const [first] = roomsToRegenerate
+    if (!first) return ""
+    const threshold = formatScanCount(first.stats.scansAlertThreshold)
+    const subject =
+      roomsToRegenerate.length === 1
+        ? `Le QR de la salle ${first.name} a atteint ${threshold} scans.`
+        : `Les QR des salles ${roomsToRegenerate.map((room) => room.name).join(", ")} ont atteint ${threshold} scans.`
+    return `${subject} Cliquez sur « Régénérer » puis imprimez le nouveau code.`
+  }, [roomsToRegenerate])
 
   const totalPages = Math.max(1, Math.ceil(sortedRooms.length / pageSize))
   const currentPage = Math.min(page, totalPages)
@@ -232,7 +246,14 @@ export default function RoomsPage() {
 
   const regenerateQrMutation = useMutation({
     mutationFn: regenerateRoomQr,
-    onSuccess: (payload) => {
+    onSuccess: (payload, roomId) => {
+      // Un nouveau QR repart de 0 scan : on remet le compteur à zéro dans le cache tout de suite
+      // (pas de refetch immédiat, cf. updateMutation).
+      queryClient.setQueryData<RoomListItem[]>(QUERY_KEY, (oldRooms) =>
+        oldRooms?.map((room) =>
+          room.id === roomId ? { ...room, stats: { ...room.stats, scansCount: 0, scansAlert: false } } : room
+        )
+      )
       setSelectedQr(payload)
       setQrDialogOpen(true)
       toast({ title: "QR régénéré" })
@@ -401,7 +422,14 @@ export default function RoomsPage() {
                   action={canCreateRoom ? { label: "Ajouter une salle", onClick: openCreate } : undefined}
                 />
               ) : canViewRooms ? (
-                <div data-tour="rooms-table">
+                <div data-tour="rooms-table" className="space-y-4">
+                {roomsToRegenerate.length > 0 ? (
+                  <Alert variant="error" data-testid="rooms-scan-alert">
+                    <AlertTriangle className="h-4 w-4" aria-hidden />
+                    <AlertTitle>Régénération de QR conseillée</AlertTitle>
+                    <AlertDescription>{scanAlertMessage}</AlertDescription>
+                  </Alert>
+                ) : null}
                 <RoomTable
                   rooms={pagedRooms}
                   page={currentPage}
