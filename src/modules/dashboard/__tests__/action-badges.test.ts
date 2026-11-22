@@ -22,6 +22,12 @@ describe("summarizeActionBadges", () => {
       .toEqual({ byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {} })
   })
 
+  it("un QR de salle à régénérer ajoute une pastille sur l'entrée Salles du menu", () => {
+    const badges = summarizeActionBadges([item("room_qr_regenerate", "Le QR de la salle Salle 101 a été scanné 2 600 fois.")])
+    expect(badges.byHref["/rooms"]).toBe(1)
+    expect(badges.detailsByHref["/rooms"]).toEqual(["QR de salle à régénérer : Le QR de la salle Salle 101 a été scanné 2 600 fois."])
+  })
+
   it("liste vide : aucune pastille", () => {
     expect(summarizeActionBadges([])).toEqual({ byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {} })
   })

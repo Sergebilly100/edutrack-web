@@ -15,6 +15,7 @@ export const DASHBOARD_ACTION_ROUTES: Record<string, { href: string; label: stri
   conduct_decision_pending: { href: "/academic/conduct", label: "Prendre les décisions" },
   spontaneous_grade_high: { href: "/academic/evaluations?view=spontaneous", label: "Voir la note et le justificatif" },
   report_card_claim_action: { href: "/academic/report-card-claims", label: "Ouvrir la réclamation" },
+  room_qr_regenerate: { href: "/rooms", label: "Régénérer le QR" },
   config_active_year: { href: "/academic/school-years", label: "Voir les années scolaires" },
   config_school_info: { href: "/settings?tab=general", label: "Compléter les informations" },
   config_levels: { href: "/academic/levels", label: "Configurer les niveaux" },
@@ -33,12 +34,16 @@ export const DASHBOARD_ACTION_ROUTES: Record<string, { href: string; label: stri
 /** Actions de configuration : affichées dans « Actions prioritaires » (directeur uniquement, filtré par l'API). */
 export const CONFIG_ACTION_TYPES: readonly string[] = Object.keys(DASHBOARD_ACTION_ROUTES).filter((type) => type.startsWith("config_"))
 
+/** Autres actions affichées dans « Actions prioritaires » pour le directeur (hors validations et configuration). */
+export const DIRECTOR_PRIORITY_ACTION_TYPES: readonly string[] = ["room_qr_regenerate"]
+
 const ACTION_TITLES: Record<string, string> = {
   teacher_absences_high: "Absences profs élevées",
   salary_pending: "Salaires à terminer",
   validations_pending: "Validations horaires en attente",
   spontaneous_grade_high: "Note spontanée importante",
   report_card_claim_action: "Réclamation de bulletin",
+  room_qr_regenerate: "QR de salle à régénérer",
   commission_overdue: "Reversement com. en retard",
   payment_reminder_needed: "Relances paiements",
   report_cards_blocked: "Bulletins bloqués",

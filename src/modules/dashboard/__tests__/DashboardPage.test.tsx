@@ -597,4 +597,18 @@ describe("DashboardPage", () => {
     expect(actionCard).not.toHaveTextContent("Salaires à terminer")
   })
 
+  it("affiche dans les actions prioritaires le QR de salle à régénérer, avec un lien vers Salles & QR", async () => {
+    getDashboardActionItemsMock.mockResolvedValue([
+      { id: "qr", type: "room_qr_regenerate", referenceId: "room-1", priority: "medium", message: "Le QR de la salle Salle 101 a été scanné 2 600 fois : régénérez-le puis imprimez le nouveau code.", generatedAt: "2026-05-12" },
+    ])
+    renderWithQueryClient(<DashboardPage />)
+
+    const actions = await screen.findByText("Actions prioritaires")
+    const actionCard = actions.closest("div[class*='rounded-lg']")
+    expect(actionCard).toHaveTextContent("1 sujet")
+    expect(actionCard).toHaveTextContent("QR de salle à régénérer")
+    expect(actionCard).toHaveTextContent("Salle 101")
+    expect(screen.getByRole("link", { name: /QR de salle à régénérer/ })).toHaveAttribute("href", "/rooms")
+  })
+
 })

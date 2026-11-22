@@ -25,7 +25,7 @@ import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { OfflineGuard } from "@/shared/components/OfflineGuard"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { NotificationsPanel, type NotificationPanelItem } from "@/shared/components/layout/NotificationsPanel"
-import { actionItemToNotification, CONFIG_ACTION_TYPES } from "./dashboard-action-notifications"
+import { actionItemToNotification, CONFIG_ACTION_TYPES, DIRECTOR_PRIORITY_ACTION_TYPES } from "./dashboard-action-notifications"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { apiClient } from "@/shared/api/client"
@@ -511,7 +511,7 @@ export default function DashboardPage() {
   const priorityActions = (actionItemsQuery.data ?? [])
     .filter((item) =>
       (item.type === "validations_pending" && canViewValidations)
-      || (isDirector && CONFIG_ACTION_TYPES.includes(item.type))
+      || (isDirector && (CONFIG_ACTION_TYPES.includes(item.type) || DIRECTOR_PRIORITY_ACTION_TYPES.includes(item.type)))
     )
     .map((item) => {
       const notification = actionItemToNotification(item)

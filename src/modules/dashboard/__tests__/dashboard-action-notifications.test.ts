@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { actionItemToNotification, CONFIG_ACTION_TYPES, DASHBOARD_ACTION_ROUTES } from "../dashboard-action-notifications"
+import { actionItemToNotification, CONFIG_ACTION_TYPES, DASHBOARD_ACTION_ROUTES, DIRECTOR_PRIORITY_ACTION_TYPES } from "../dashboard-action-notifications"
 
 const item = (type: string) => ({ id: type, type, referenceId: null, priority: "medium" as const, message: "Message.", generatedAt: "2026-11-08" })
 
@@ -29,5 +29,17 @@ describe("actions prioritaires : routes et titres", () => {
     expect(DASHBOARD_ACTION_ROUTES.config_reminder_rules.href).toBe("/settings?tab=relances")
     expect(DASHBOARD_ACTION_ROUTES.config_risk_rules.href).toBe("/settings?tab=risques")
     expect(DASHBOARD_ACTION_ROUTES.config_document_identity.href).toBe("/settings?tab=general")
+  })
+
+  it("QR de salle à régénérer : notification de la cloche renvoyant vers Salles & QR", () => {
+    const notification = actionItemToNotification({
+      ...item("room_qr_regenerate"),
+      message: "Le QR de la salle Salle 101 a été scanné 2 600 fois : régénérez-le puis imprimez le nouveau code.",
+    })
+    expect(notification.title).toBe("QR de salle à régénérer")
+    expect(notification.message).toContain("Salle 101")
+    expect(notification.targetHref).toBe("/rooms")
+    expect(notification.actionLabel).toBe("Régénérer le QR")
+    expect(DIRECTOR_PRIORITY_ACTION_TYPES).toContain("room_qr_regenerate")
   })
 })
