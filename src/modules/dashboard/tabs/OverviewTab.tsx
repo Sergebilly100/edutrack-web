@@ -539,7 +539,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
             icon={UsersRound}
             title={courses.length > 0 ? "Aucun cours en ce moment" : "Aucun créneau aujourd’hui"}
             message={courses.length > 0
-              ? "Aucun cours entre 2 h avant et 2 h après l’heure actuelle. « Afficher tout » montre la journée complète."
+              ? "« Afficher tout » montre la journée complète."
               : "Les présences apparaîtront dès qu’un cours est planifié."}
           />
         )}

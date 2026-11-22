@@ -100,7 +100,7 @@ export function AverageFilters({ filter, onChange, counts }: { filter: AverageFi
   )
 }
 
-export type AverageRowData = { studentId: string; fullName: string; matricule: string | null; average: number | null; rank: number | null }
+export type AverageRowData = { studentId: string; fullName: string; matricule: string | null; average: number | null; rank: number | null; rankTied: boolean }
 
 export function AverageRow({ row, onOpen }: { row: AverageRowData; onOpen: () => void }) {
   const failing = row.average !== null && row.average < PASS_MARK
@@ -120,7 +120,7 @@ export function AverageRow({ row, onOpen }: { row: AverageRowData; onOpen: () =>
       {row.average === null ? <StatusBadge tone="warning" icon={null}>Sans note</StatusBadge> : (
         <>
           <Progress value={(row.average / 20) * 100} aria-hidden="true" className={cn("h-1.5 w-10 shrink-0 max-[419px]:hidden", failing && "[&>div]:bg-red-600")} />
-          {row.rank !== null ? <span className="w-8 shrink-0 text-right text-xs text-muted-foreground">{formatRank(row.rank)}</span> : null}
+          {row.rank !== null ? <span className="w-12 shrink-0 text-right text-xs text-muted-foreground">{formatRank(row.rank, row.rankTied)}</span> : null}
           <span className={cn("w-14 shrink-0 text-right text-base font-semibold tabular-nums", failing && "text-red-700 dark:text-red-300")}>{formatAverage(row.average)}</span>
         </>
       )}
@@ -188,7 +188,7 @@ function EvaluationChart({ series }: { series: EvaluationPoint[] }) {
         <h3 className="text-sm font-semibold">Notes par devoir</h3>
         <p className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-600" aria-hidden="true" />Élève</span>
-          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-200" aria-hidden="true" />Classe</span>
+          {/* <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-200" aria-hidden="true" />Classe</span> */}
         </p>
       </div>
       <div className="h-32" role="img" aria-label={`Notes de l'élève : ${series.map((point) => `${formatScoreFr(point.student)} le ${shortDay(point.date)}`).join(", ")}`}>
@@ -198,9 +198,9 @@ function EvaluationChart({ series }: { series: EvaluationPoint[] }) {
             <Bar dataKey="student" radius={4} isAnimationActive={false} label={{ position: "top", fontSize: 11, className: "fill-foreground font-semibold", formatter: (value: unknown) => formatScoreFr(Number(value)) }}>
               {data.map((point) => <Cell key={point.id} className="fill-blue-600" />)}
             </Bar>
-            <Bar dataKey="classAverage" radius={4} isAnimationActive={false}>
+            {/* <Bar dataKey="classAverage" radius={4} isAnimationActive={false}>
               {data.map((point) => <Cell key={point.id} className="fill-blue-200" />)}
-            </Bar>
+            </Bar> */}
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -246,13 +246,13 @@ function PeriodTrendChart({ trend }: { trend: PeriodTrendPoint[] }) {
  * Fiche d'un élève. À l'étape 2 : le détail des notes seul. À l'étape 3 (`showResults`) :
  * moyenne, rang et courbe des devoirs en plus. Le pied de fiche enchaîne les élèves.
  */
-export function StudentSheet({ open, onOpenChange, row, position, total, rankedCount, onStep, showResults, series, trend = [], children }: {
+export function StudentSheet({ open, onOpenChange, row, position, total, classHeadcount, onStep, showResults, series, trend = [], children }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   row: AverageRowData | null
   position: number
   total: number
-  rankedCount: number
+  classHeadcount: number
   onStep: (delta: 1 | -1) => void
   showResults: boolean
   series: EvaluationPoint[]
@@ -276,7 +276,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, rankedC
           {showResults && row && row.average !== null ? (
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Moyenne</p><p className="text-2xl font-semibold tabular-nums">{formatScoreFr(row.average)}<span className="text-sm font-normal text-muted-foreground"> /20</span></p></div>
-              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Rang</p><p className="text-2xl font-semibold">{row.rank !== null ? formatRank(row.rank) : "–"}<span className="text-sm font-normal text-muted-foreground"> /{rankedCount}</span></p></div>
+              <div className="rounded-lg bg-muted/50 p-3"><p className="text-xs text-muted-foreground">Rang</p><p className="text-2xl font-semibold">{row.rank !== null ? formatRank(row.rank, row.rankTied) : "–"}<span className="text-sm font-normal text-muted-foreground"> /{classHeadcount}</span></p></div>
             </div>
           ) : null}
           {showResults ? <PeriodTrendChart trend={trend} /> : null}

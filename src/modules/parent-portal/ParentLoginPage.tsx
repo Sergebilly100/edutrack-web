@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { GraduationCap, LogIn } from "lucide-react"
+import { LogIn } from "lucide-react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"

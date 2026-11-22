@@ -9,7 +9,7 @@ export const settingsAide: AidePage = {
   requires: ["settings.school", "settings.positions", "settings.sms_templates", "tuition.view", "tuition.edit"],
   visite: "settings",
   resume:
-    "Cette page règle le fonctionnement de l'école : identité, personnel et droits, documents d'inscription, frais, relances de paiement, alertes de risque et messages aux parents. Les onglets affichés dépendent de vos droits.",
+    "Cette page règle le fonctionnement de l'école : identité, personnel et droits, documents d'inscription, frais, relances de paiement et alertes de risque. La personnalisation des SMS apparaît seulement si IvoirEdu l'a activée pour votre école. Les onglets affichés dépendent de vos droits.",
   prerequis: [
     "Certaines fonctions s'activent côté IvoirEdu : « Heures réelles », le « Service Alertes Parents » et les limites du forfait. Elles apparaissent ici en lecture seule.",
     "Sans plan de frais par niveau, la caisse ne peut pas confirmer d'inscription : configurez-le avant la rentrée.",
@@ -156,7 +156,7 @@ export const settingsAide: AidePage = {
         "Cliquez sur « Créer le modèle SMS », ou sur « Enregistrer » si vous en avez déjà un.",
       ],
       requires: ["settings.sms_templates"],
-      reserve: "Réservé aux personnes qui gèrent les modèles de messages",
+      reserve: "Disponible après activation de la personnalisation des modèles SMS par IvoirEdu, puis réservé aux personnes qui gèrent les messages",
     },
   ],
   bonASavoir: [

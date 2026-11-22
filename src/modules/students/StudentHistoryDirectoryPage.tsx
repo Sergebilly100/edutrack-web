@@ -38,6 +38,7 @@ export default function StudentHistoryDirectoryPage() {
       search: debouncedSearch || undefined,
       schoolYearId: schoolYearId || undefined,
       levelId: levelId || undefined,
+      sortByName: true,
     }),
   })
   const returnTo = `${location.pathname}${location.search}`

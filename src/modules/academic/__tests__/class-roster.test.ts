@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest"
 const listStudents = vi.fn()
 vi.mock("@/modules/students/students.api", () => ({ listStudents: (...args: unknown[]) => listStudents(...args) }))
 
-import { listClassRoster } from "@/modules/academic/class-roster"
+import { classRosterQueryKey, listClassRoster } from "@/modules/academic/class-roster"
 
 const student = (id: string) => ({ id, firstName: id, lastName: id })
 
@@ -16,5 +16,18 @@ describe("listClassRoster", () => {
     const roster = await listClassRoster("c1")
     expect(roster.data.map((item) => item.id)).toEqual(["a", "b", "c", "d"])
     expect(listStudents).toHaveBeenLastCalledWith({ classId: "c1", isActive: true, limit: 100, page: 3 })
+  })
+
+  it("demande le tri par nom pour les vues qui l’activent", async () => {
+    listStudents.mockResolvedValueOnce({ data: [student("a")], pagination: { page: 1, limit: 100, total: 1, totalPages: 1 } })
+
+    await listClassRoster("c1", true)
+
+    expect(listStudents).toHaveBeenCalledWith({ classId: "c1", isActive: true, limit: 100, page: 1, sortByName: true })
+  })
+
+  it("utilise une clé de cache dédiée pour le roster trié", () => {
+    expect(classRosterQueryKey("c1", true)).toEqual(["students-list", "c1", "name-asc"])
+    expect(classRosterQueryKey("c1")).toEqual(["students-list", "c1"])
   })
 })

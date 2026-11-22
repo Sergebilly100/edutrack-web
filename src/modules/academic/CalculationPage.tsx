@@ -25,7 +25,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import { invalidateAcademicReportScope } from "./academic-report-cache";
 import { type StudentItem } from "@/modules/students/students.api";
-import { listClassRoster } from "./class-roster";
+import { classRosterQueryKey, listClassRoster } from "./class-roster";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { StatusBadge } from "@/shared/components/StatusBadge";
 import {
@@ -84,8 +84,8 @@ export default function CalculationPage() {
     })),
   });
   const studentsQuery = useQuery({
-    queryKey: ["students-list", classId],
-    queryFn: () => listClassRoster(classId),
+    queryKey: classRosterQueryKey(classId, true),
+    queryFn: () => listClassRoster(classId, true),
     enabled: Boolean(classId),
   });
   const subject = scopeQuery.data?.subjects.find(
@@ -129,6 +129,7 @@ export default function CalculationPage() {
       matricule: student.matricule ?? null,
       average: averageByStudent.get(student.id) ?? null,
       rank: null,
+      rankTied: false,
     })),
   );
   const averageValues = rankedRows.flatMap((row) => (row.average === null ? [] : [row.average]));
@@ -355,7 +356,7 @@ export default function CalculationPage() {
           row={detailsRow}
           position={detailsIndex}
           total={navRows.length}
-          rankedCount={averageValues.length}
+          classHeadcount={students.length}
           onStep={stepStudent}
           showResults={currentStep === 3}
           trendPeriods={trendPeriods}
@@ -399,7 +400,7 @@ function StudentNotesDialog({
   row,
   position,
   total,
-  rankedCount,
+  classHeadcount,
   onStep,
   showResults,
   trendPeriods,
@@ -412,7 +413,7 @@ function StudentNotesDialog({
   row: AverageRowData | null;
   position: number;
   total: number;
-  rankedCount: number;
+  classHeadcount: number;
   onStep: (delta: 1 | -1) => void;
   showResults: boolean;
   trendPeriods: Array<{ id: string; label: string }>;
@@ -478,7 +479,7 @@ function StudentNotesDialog({
     };
   });
   return (
-    <StudentSheet open={Boolean(student)} onOpenChange={onOpenChange} row={row} position={position} total={total} rankedCount={rankedCount} onStep={onStep} showResults={showResults} series={series} trend={student ? studentPeriodTrend(trendPeriods, trendAverages, student.id) : []}>
+    <StudentSheet open={Boolean(student)} onOpenChange={onOpenChange} row={row} position={position} total={total} classHeadcount={classHeadcount} onStep={onStep} showResults={showResults} series={series} trend={student ? studentPeriodTrend(trendPeriods, trendAverages, student.id) : []}>
       <div className="grid gap-4 sm:grid-cols-2">
         <NotesList title="Évaluations" items={scheduled} empty="Aucune note de devoir." />
         {/* Les notes spontanées n'apparaissent que si l'élève en a reçu. */}
@@ -518,7 +519,7 @@ function NotesList({
       ) : (
         <ul className="space-y-2 text-sm">
           {items.map((item) => (
-            <li key={item.key}>
+            <li key={item.key} className="border p-2 rounded-md">
               <span className={cn("font-medium tabular-nums", statusToneText[item.tone])}>{item.value}</span>
               {item.retained ? <span className="font-semibold tabular-nums"> → {item.retained}</span> : null}
               <span className="text-muted-foreground">

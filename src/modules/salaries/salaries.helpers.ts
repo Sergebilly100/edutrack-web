@@ -182,7 +182,7 @@ export const computePayAmount = (hours: number, hourlyRate: number | null): numb
 
 /** Nombre d'heures décimal en français : « 66 h », « 10,5 h ». */
 export const formatHoursCount = (value: number): string =>
-  `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(roundTwo(value))}\u00A0h`
+  `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(roundTwo(value))}h`
 
 export type HoursToPayValidation = { hours: number | null; error: string | null }
 

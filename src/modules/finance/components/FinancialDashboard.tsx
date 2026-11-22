@@ -488,7 +488,7 @@ function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBu
     <Card className="rounded-lg shadow-sm" data-tour="finance-aging">
       <CardHeader className="pb-3">
         <CardTitle className="text-lg">Ancienneté des impayés</CardTitle>
-        <CardDescription>Soldes échus, paiements affectés du plus ancien au plus récent. Cliquez sur une tranche pour voir les élèves.</CardDescription>
+        <CardDescription>Montants restant à payer, classés du plus ancien au plus récent. Cliquez sur une tranche pour voir les élèves concernés.</CardDescription>
       </CardHeader>
       <CardContent>
         {buckets !== null && completeBuckets.length === 3 ? (

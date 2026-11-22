@@ -1486,7 +1486,8 @@ export default function ValidationsPage() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="hours" className={PANEL_CLASS}>
-            <div data-tour="validations-hours-info"><InfoBox>Ces professeurs ont terminé leur cours avant l'heure prévue. Choisissez les heures à accorder : elles déterminent le salaire d'un vacataire. Pour un permanent (salaire fixe), elles comptent seulement dans son heure réelle et son assiduité.</InfoBox></div>
+            <div data-tour="validations-hours-info"><InfoBox>Ces professeurs ont terminé leur cours avant l’heure prévue.
+Sélectionnez les heures à valider : elles déterminent la rémunération des vacataires. Pour les permanents, elles sont uniquement prises en compte dans le suivi des heures effectivement dispensées et de l’assiduité.</InfoBox></div>
             <ValidationsViewSwitch label="Vue des heures à valider" value={hoursView} onChange={setHoursView} todoCount={groups.short_hours.length} />
             {hoursView === "todo" ? renderPendingView(groups.short_hours.length, "Les cours terminés trop tôt apparaîtront ici.", (
               <>
@@ -1507,12 +1508,12 @@ export default function ValidationsPage() {
             )) : renderHistoryView("short_hours", shortHoursHistoryQuery)}
           </TabsContent>
           <TabsContent value="end-scan" className={PANEL_CLASS}>
-            <div data-tour="validations-endscan-info"><InfoBox>Ces professeurs ont pointé leur arrivée mais n'ont pas effectué le scan de fin de cours.</InfoBox></div>
+            <div data-tour="validations-endscan-info"><InfoBox>Ces professeurs ont pointé leur arrivée, mais n’ont pas effectué le scan de fin de cours.</InfoBox></div>
             <ValidationsViewSwitch label="Vue des scans de fin" value={endScanView} onChange={setEndScanView} todoCount={endScanTotal} />
             {renderEndScanTab()}
           </TabsContent>
           <TabsContent value="gps" className={PANEL_CLASS}>
-            <div data-tour="validations-gps-info"><InfoBox>Ces professeurs ont été détectés hors du périmètre de la salle au moment du scan. Vérifiez avec eux avant de valider.</InfoBox></div>
+            <div data-tour="validations-gps-info"><InfoBox>Ces professeurs étaient hors de la salle au moment du scan. Vérifiez avec eux avant de valider.</InfoBox></div>
             <ValidationsViewSwitch label="Vue des présences suspectes" value={gpsView} onChange={setGpsView} todoCount={groups.gps_suspicious.length} />
             {gpsView === "todo"
               ? renderPendingView(groups.gps_suspicious.length, "Les scans GPS hors périmètre apparaîtront ici.", renderGpsTable(gpsPageItems, groups.gps_suspicious.length))

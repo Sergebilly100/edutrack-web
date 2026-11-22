@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { teacherClaimStatusLabel } from "./report-card-claims"
 import { Link, useNavigate } from "react-router-dom"
-import { ArrowRight, Loader2 } from "lucide-react"
+import { ArrowRight, ChevronLeft, Loader2, Lock } from "lucide-react"
 import { useState } from "react"
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -14,9 +14,10 @@ import { EmptyState } from "@/shared/components/EmptyState"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { declareTeacherSubjectWithoutEvaluation, fetchEvaluationsScope, markSubjectCompleted, type SubjectPreparation } from "./academic.api"
 import { invalidateAcademicReportScope } from "./academic-report-cache"
-import { ClassChips, ClassesHome } from "./components/NotesChrome"
+import { ClassesHome } from "./components/NotesChrome"
 import { useNotesSelection } from "./useNotesSelection"
 import { useTeacherClassProgress } from "./useTeacherClassProgress"
+import { isClassClosedInPeriod, isClassUnderCorrection } from "./period-state"
 
 const reasonText: Record<SubjectPreparation["reasons"][number], string> = {
   PERIOD_CLOSED: "Classe ou période clôturée",
@@ -33,14 +34,18 @@ export default function TeacherAveragesPage() {
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const selection = useNotesSelection()
-  const { contextQuery, classes: teacherClasses, classId, periodId } = selection
-  const showClassesHome = !classId && teacherClasses.length > 1
-  const classProgress = useTeacherClassProgress(contextQuery.data, { periodId, enabled: showClassesHome })
-  const scopeQuery = useQuery({
+  const { contextQuery, classes: teacherClasses, classId, periodId, selectedClass, periodId: gradingPeriodId, activePeriod } = selection
+    const isPeriodClosedFromContext = isClassClosedInPeriod(activePeriod, classId)
+      const scopeQuery = useQuery({
     queryKey: ["evaluations-scope", classId, periodId],
     queryFn: () => fetchEvaluationsScope(classId, periodId),
     enabled: Boolean(classId && periodId),
   })
+    const isPeriodReadOnly = isPeriodClosedFromContext || Boolean(scopeQuery.data?.periodState?.isClosed)
+
+  const showClassesHome = !classId && teacherClasses.length > 1
+  const classProgress = useTeacherClassProgress(contextQuery.data, { periodId, enabled: showClassesHome })
+
   const detailUrl = (subjectId: string) => `/academic/calculation?classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(periodId)}&subjectId=${encodeURIComponent(subjectId)}`
   const notesUrl = `/academic/notes?tab=evaluations&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(periodId)}`
   const startMutation = useMutation({
@@ -74,14 +79,31 @@ export default function TeacherAveragesPage() {
   }
 
   return <section className="space-y-3" aria-labelledby="averages-heading">
+    
+    {/* 
     <h1 id="averages-heading" className="sr-only">Moyennes</h1>
-    <div data-tour="averages-filters"><ClassChips classes={teacherClasses} classId={classId} onChange={selection.setClassId} /></div>
+    k<div data-tour="averages-filters">
+      <ClassChips classes={teacherClasses} classId={classId} onChange={selection.setClassId} /> 
+    </div> */}
+    {teacherClasses.length > 1 && classId ? (
+      <Button type="button" variant="ghost" className="-ml-2 !min-h-8 gap-1 px-2 text-sm font-semibold !m-0" onClick={() => selection.setClassId("")}>
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />Mes classes
+      </Button>
+    ) : null}
+    {selectedClass && gradingPeriodId ? (
+      <div data-tour="notes-context" className="flex flex-wrap items-center gap-2">
+        <StatusBadge tone={isPeriodReadOnly ? "neutral" : "info"} icon={isPeriodReadOnly ? Lock : undefined}>
+          {selectedClass.name} · {activePeriod?.label}
+          {isPeriodReadOnly ? " · lecture seule" : isClassUnderCorrection(activePeriod, classId) ? " · en correction" : " · en cours"}
+        </StatusBadge>
+      </div>
+    ) : null}
     {contextQuery.isLoading || scopeQuery.isLoading ? <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des moyennes…</p> : null}
     {contextQuery.isError || scopeQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les moyennes. Vérifiez votre accès à cette classe et à cette période.</AlertDescription></Alert> : null}
     {!contextQuery.isLoading && contextQuery.data?.classes.length === 0 ? <EmptyState title="Aucune classe attribuée" description="Demandez à la direction de vérifier vos affectations." /> : null}
     {Boolean(contextQuery.data?.classes.length) && (!classId || !periodId) ? <EmptyState title="Choisissez une classe et une période" description="La préparation des matières apparaîtra ici." /> : null}
     {classId && selection.periods.length === 0 && !contextQuery.isLoading ? <EmptyState title="Aucune période accessible" description="Demandez à la direction de vérifier l’année scolaire de cette classe." /> : null}
-    {periodState && (periodState.reason || periodState.isClosed || periodState.reviewOpen) ? <Alert className="p-3"><AlertDescription className="text-xs">{periodState.reason === "SCHOOL_YEAR_CLOSED" ? "Année scolaire clôturée : calculs en lecture seule." : periodState.reason === "CLASS_INACTIVE" ? "Classe inactive : calculs en lecture seule." : periodState.isClosed ? "Classe et période clôturées : calculs en lecture seule." : "Revue en cours : les matières restent révisables jusqu’à leur validation."}</AlertDescription></Alert> : null}
+    {periodState && (periodState.reason || periodState.isClosed || periodState.reviewOpen) ? <Alert className="p-3 border-muted-foreground/20 bg-muted/40 p-3 text-muted-foreground"><AlertDescription className="text-xs">{periodState.reason === "SCHOOL_YEAR_CLOSED" ? "Année scolaire clôturée : calculs en lecture seule." : periodState.reason === "CLASS_INACTIVE" ? "Classe inactive : calculs en lecture seule." : periodState.isClosed ? "Classe et période clôturées : calculs en lecture seule." : "Revue en cours : les matières restent révisables jusqu’à leur validation."}</AlertDescription></Alert> : null}
     {scopeQuery.data && preparation.length === 0 ? <EmptyState title="Aucune matière attribuée" description="Demandez à la direction de vérifier vos matières ou choisissez une autre classe." /> : null}
     {preparation.map((subject, index) => {
       const completed = subject.status === "completed" && subject.calculationStarted

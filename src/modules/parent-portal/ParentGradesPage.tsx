@@ -1,7 +1,7 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarDays, ChevronDown, GraduationCap, TrendingDown, TrendingUp, X, type LucideIcon } from "lucide-react"
+import { CalendarDays, ChevronDown, ScrollText, TrendingDown, TrendingUp, X, type LucideIcon } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -336,7 +336,7 @@ export default function ParentGradesPage() {
             </Alert>
           ) : showReportCardAlert ? (
             <Alert variant="info" className="flex items-start gap-3 pr-2">
-              <GraduationCap className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+              <ScrollText className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
               <AlertDescription className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <span className="min-w-0">
                   Le bulletin du {latestPublishedReportCard.periodLabel} est disponible.

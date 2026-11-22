@@ -12,7 +12,6 @@ import {
   type LogoutExecutorOptions,
 } from "@/shared/hooks/useLogoutWithOfflineGuard"
 import { useAuthStore } from "@/shared/store/auth.store"
-import { GraduationCap } from "lucide-react"
 
 export function TeacherTopBar() {
   const user = useAuthStore((state) => state.user)

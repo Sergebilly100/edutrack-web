@@ -47,23 +47,39 @@ export function averageDistribution(values: number[]): DistributionBucket[] {
   })
 }
 
-export type RankedAverage<T extends { average: number | null }> = T & { rank: number | null }
+export type RankedAverage<T extends { average: number | null }> = T & { rank: number | null; rankTied: boolean }
 
-/** Classement par moyenne décroissante ; les ex æquo partagent le rang ; sans moyenne : pas de rang, en fin de liste. */
+/**
+ * Même règle que les bulletins : moyenne visible à deux décimales, rang dense et ex æquo.
+ * Ainsi 15,004 et 15,000 sont tous deux à 15,00 : 1er ex, 1er ex, puis 2e.
+ */
 export function rankAverages<T extends { average: number | null }>(rows: T[]): Array<RankedAverage<T>> {
-  const withAverage = rows.filter((row): row is T & { average: number } => row.average !== null)
-    .sort((left, right) => right.average - left.average)
-  const ranks = new Map<T, number>()
-  withAverage.forEach((row, index) => {
-    const previous = withAverage[index - 1]
-    ranks.set(row, previous && previous.average === row.average ? ranks.get(previous)! : index + 1)
-  })
+  const withAverage = rows
+    .filter((row): row is T & { average: number } => row.average !== null)
+    .map((row) => ({ row, displayedAverage: Number(row.average.toFixed(2)) }))
+    .sort((left, right) => right.displayedAverage - left.displayedAverage)
+  const countsByAverage = new Map<number, number>()
+  for (const { displayedAverage } of withAverage) {
+    countsByAverage.set(displayedAverage, (countsByAverage.get(displayedAverage) ?? 0) + 1)
+  }
+  const ranks = new Map<T, { rank: number; tied: boolean }>()
+  let currentRank = 0
+  let previousAverage: number | null = null
+  for (const { row, displayedAverage } of withAverage) {
+    if (previousAverage === null || displayedAverage !== previousAverage) currentRank += 1
+    const tied = (countsByAverage.get(displayedAverage) ?? 0) > 1
+    ranks.set(row, { rank: currentRank, tied })
+    previousAverage = displayedAverage
+  }
   const without = rows.filter((row) => row.average === null)
-  return [...withAverage, ...without].map((row) => ({ ...row, rank: ranks.get(row) ?? null }))
+  return [...withAverage.map((item) => item.row), ...without].map((row) => {
+    const ranking = ranks.get(row)
+    return { ...row, rank: ranking?.rank ?? null, rankTied: ranking?.tied ?? false }
+  })
 }
 
-/** « 1er », « 2e », « 11e ». */
-export const formatRank = (rank: number): string => (rank === 1 ? "1er" : `${rank}e`)
+/** « 1er », « 2e », « 11e » et « 1er ex » pour un rang partagé. */
+export const formatRank = (rank: number, tied = false): string => `${rank === 1 ? "1er" : `${rank}e`}${tied ? " ex" : ""}`
 
 export type AverageFilter = "all" | "below" | "missing"
 

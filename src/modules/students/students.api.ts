@@ -42,6 +42,7 @@ export type StudentsListQuery = {
   levelId?: string
   isActive?: boolean
   search?: string
+  sortByName?: boolean
 }
 
 export type StudentsListResponse = {
@@ -380,6 +381,7 @@ const fetchStudentList = (path: string, query: StudentsListQuery) =>
         is_active:
           typeof query.isActive === "boolean" ? String(query.isActive) : undefined,
         search: query.search,
+        sort: query.sortByName ? "name" : undefined,
       },
     })
     .then((response) => response.data)

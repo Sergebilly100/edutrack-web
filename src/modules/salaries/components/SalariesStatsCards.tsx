@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { getSalariesStats } from "../salaries.api"
+import { getCurrentMonth, getSalariesStats } from "../salaries.api"
 import { formatFcfa, formatRate } from "@/shared/utils/formatting"
 import { formatDecimalHours } from "@/shared/utils/time"
 import { cn } from "@/lib/utils"
@@ -80,6 +80,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
 
   const attendanceRate = stats.teacherAttendance.globalRate
   const paymentProgress = stats.totalPayroll > 0 ? Math.min(100, (stats.totalPaid / stats.totalPayroll) * 100) : 0
+  const currentMonth = getCurrentMonth()
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
@@ -143,8 +144,8 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
           <Tooltip>
             <TooltipTrigger asChild>
               <div className="space-y-1 text-sm text-gray-500 cursor-help">
-                <div>Du 1er à aujourd'hui: {formatDecimalHours(stats.economy.plannedHours)}</div>
-                <div>Heures effectuées (hors HAV) : {formatDecimalHours(stats.economy.completedHours)}</div>
+                <div>  {currentMonth == month ? "Du 1er à aujourd'hui:" : "Heures prévues :"} {formatDecimalHours(stats.economy.plannedHours)}</div>
+                <div>Heures effectuées : {formatDecimalHours(stats.economy.completedHours)}</div>
                 <div>Heures manquées : {formatDecimalHours(stats.economy.plannedHours - stats.economy.completedHours)}</div>
                 <div className="font-semibold text-amber-900">Économie : {formatFcfa(stats.economy.savedAmount)}</div>
               </div>

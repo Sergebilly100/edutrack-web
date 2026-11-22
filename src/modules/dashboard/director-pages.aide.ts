@@ -14,7 +14,7 @@ export const directorDashboardAide: AidePage = {
       id: "changer-periode",
       titre: "Comment regarder une autre période ?",
       etapes: [
-        "Ouvrez le menu « Période » en haut de la page, à gauche de « Actualiser ».",
+        "Ouvrez le menu « Période » en haut de la page, à gauche du bouton « Actualiser ».",
         "Choisissez la période.",
         "La performance académique et les élèves à suivre se mettent à jour. L'année active est rappelée sous le titre.",
       ],
@@ -32,7 +32,7 @@ export const directorDashboardAide: AidePage = {
       id: "notifications",
       titre: "Comment voir ce qui demande mon attention ?",
       etapes: [
-        "Cliquez sur la cloche en haut de la page.",
+        "Cliquez sur le bouton « cloche de notifications » en haut de la page.",
         "Lisez les notifications : validations en attente, configuration à terminer.",
         "Cliquez sur une notification pour ouvrir la page concernée.",
       ],
@@ -41,7 +41,7 @@ export const directorDashboardAide: AidePage = {
       id: "actualiser",
       titre: "Comment mettre les chiffres à jour ?",
       etapes: [
-        "Cliquez sur « Actualiser » en haut de la page.",
+        "Cliquez sur le bouton « Actualiser » en haut de la page.",
         "Attendez la fin de la mise à jour.",
         "Lisez l'heure de dernière actualisation à côté du bouton.",
       ],

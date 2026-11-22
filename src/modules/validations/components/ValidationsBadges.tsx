@@ -32,7 +32,7 @@ export function KindBadges({ kinds }: { kinds: ValidationCriterion[] | undefined
           variant="outline"
           className="border-amber-200 bg-amber-50 text-amber-900"
         >
-          <Clock className="mr-1 h-3 w-3" />
+          {/* <Clock className="mr-1 h-3 w-3" /> */}
           {KIND_LABEL.short_hours}
         </Badge>
       )}

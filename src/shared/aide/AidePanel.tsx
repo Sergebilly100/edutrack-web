@@ -115,9 +115,10 @@ export function AidePanel({ open, onOpenChange, entry, viewer, tourId, hideBadge
                 ))}
                 {restricted.map((task) => (
                   <p key={task.id} className="rounded-lg border border-dashed border-border px-3 py-2 text-sm text-muted-foreground">
-                    {task.titre} <span className="block text-xs">{task.reserve ?? "Réservé à la direction"}</span>
+                    {task.reserve ?? "Cette action n'est pas disponible avec vos droits."}
                   </p>
                 ))}
+
                 {filtered.length === 0 ? <p className="text-sm text-muted-foreground">Aucune réponse ne correspond à « {query} ».</p> : null}
               </section>
 

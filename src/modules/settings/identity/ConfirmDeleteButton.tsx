@@ -40,8 +40,8 @@ export function ConfirmDeleteButton({ label, title, description, isPending, disa
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-12">Annuler</AlertDialogCancel>
-          <AlertDialogAction className="min-h-12 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={onConfirm}>
+          <AlertDialogCancel className="min-h-10">Annuler</AlertDialogCancel>
+          <AlertDialogAction className="min-h-10 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={onConfirm}>
             Supprimer
           </AlertDialogAction>
         </AlertDialogFooter>

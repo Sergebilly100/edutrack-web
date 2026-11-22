@@ -224,8 +224,8 @@ export function RiskAlertRules() {
         <h2 className="flex items-center gap-2 text-xl font-semibold">
           <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" /> Règles de risque
         </h2>
-        <p className="max-w-prose text-sm leading-relaxed">Définissez les situations à suivre sur le tableau de bord de direction.</p>
-        <p className="max-w-prose text-sm leading-relaxed">Les signaux sont recalculés au plus tard dans 15 minutes. La tolérance des retards s'applique aux prochains pointages après enregistrement.</p>
+        <p className=" text-sm leading-relaxed">Définissez les situations à suivre sur le tableau de bord de direction.</p>
+        <p className=" text-sm leading-relaxed">Les signaux sont recalculés au plus tard dans 15 minutes. La tolérance des retards s'applique aux prochains pointages après enregistrement.</p>
       </header>
       {rulesQuery.isError ? <QueryErrorState title="Actualisation impossible" message="Les règles affichées restent disponibles. Réessayez pour les actualiser." onRetry={() => void rulesQuery.refetch()} isRetrying={rulesQuery.isFetching} className="[&_button]:min-h-12" /> : null}
       {(["student", "teacher"] as const).map((subjectType) => (

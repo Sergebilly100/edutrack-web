@@ -141,6 +141,7 @@ export type GetTeachersParams = {
   is_active?: boolean | "all"
   subject?: string
   search?: string
+  sortByName?: boolean
 }
 
 export type TeacherUpsertPayload = {
@@ -307,6 +308,7 @@ export async function getTeachers(params: GetTeachersParams = {}): Promise<Teach
       ...(typeof params.is_active === "boolean" ? { is_active: params.is_active } : {}),
       ...(params.subject ? { subject: params.subject } : {}),
       ...(params.search ? { search: params.search } : {}),
+      ...(params.sortByName ? { sort: "name" } : {}),
     },
   })
 

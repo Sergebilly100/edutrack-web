@@ -1509,17 +1509,17 @@ export default function SalariesPage() {
                   }
                 }}
               >
-                <SelectTrigger id="pay-target-month">
-                  <SelectValue placeholder="Sélectionner un mois" />
-                </SelectTrigger>
-                <SelectContent>
-                  {payMonthOptions.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {formatMonthLabel(option)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  <SelectTrigger id="pay-target-month">
+                    <SelectValue placeholder="Sélectionner un mois" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {monthOptions.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {formatMonthLabel(option)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
             </div>
             <div className="rounded-lg border border-border bg-muted/10 p-3 text-sm">
               {payDialogDetailsLoading ? (

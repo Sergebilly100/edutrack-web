@@ -182,7 +182,7 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
         <div className="grid gap-4 sm:grid-cols-3">{methods.map((item) => {
           const amount = journal.totals[item.value]
           const share = methodShare(amount, journal.totals.grandTotal)
-          return <div key={item.value} className={cn("space-y-1", amount === 0 && "opacity-60")}>
+          return <div key={item.value} className={cn("space-y-1 border p-2", amount === 0 && "opacity-60")}>
             <div className="flex items-center justify-between text-sm"><span className="font-medium">{item.label}</span><span className="text-muted-foreground tabular-nums">{share} %</span></div>
             <p className="text-xl font-semibold tabular-nums">{formatFcfa(amount)}</p>
             <RateBar rate={share / 100} label={`Part ${item.label}`} />

@@ -113,8 +113,8 @@ export default function TeacherDashboardPage() {
       <div className="space-y-5">
         <InstallPwaCard audience="user" headline="Installez IvoirEdu pour pointer plus vite" className="!mb-4 !mt-0" />
 
-        <header className="flex items-center justify-between gap-3 border" data-tour="teacher-dashboard-header">
-          <Badge variant="secondary" className="min-h-8 rounded-full px-3 text-xs font-medium capitalize">{formatToday(now)}</Badge>
+        <header className="flex items-center justify-between gap-3 " data-tour="teacher-dashboard-header">
+          <Badge variant="secondary" className="min-h-8 rounded-full px-3 text-xs font-medium capitalize border border-input">{formatToday(now)}</Badge>
           <div className="flex shrink-0 items-center gap-1">
             <AideButton />
             <span data-tour="teacher-dashboard-notifications"><TeacherNotificationsPanel /></span>

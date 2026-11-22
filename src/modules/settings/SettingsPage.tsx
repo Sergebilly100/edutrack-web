@@ -84,10 +84,9 @@ export default function SettingsPage() {
   const canViewConductSettings = canManagePositions || canEditConductPolicy
   const canManageSchoolSettings = user?.role === "director" || hasPermission("settings.school")
   const tour = useTourGuide("settings", user?.role === "director" && !simplifiedForOnboarding)
-  const canEditSmsTemplate = hasPermission("settings.sms_templates")
-  const canAccessSmsTemplate = user?.role === "director" || canEditSmsTemplate
-  const smsTemplateAccessLabel = !canAccessSmsTemplate ? "Lecture restreinte"
-    : canEditSmsTemplate ? "Modifiables" : "Activation requise"
+  // Cette permission effective n'est accordée que si IvoirEdu a activé les modèles SMS pour l'école.
+  const canAccessSmsTemplate = hasPermission("settings.sms_templates")
+  const smsTemplateAccessLabel = canAccessSmsTemplate ? "Modifiables" : "Indisponibles"
   const canViewRequiredDocuments = user?.role === "director" || hasPermission("enrollments.view")
   const canEditRequiredDocuments = user?.role === "director" || hasPermission("enrollments.edit")
   const canViewTuition = user?.role === "director" || hasPermission("tuition.view") || canEditTuition || canManageStudentSchedule
@@ -283,7 +282,7 @@ export default function SettingsPage() {
           setSearchParams((current) => { const next = new URLSearchParams(current); next.set("tab", tab); return next })
         }}
         className="space-y-4">
-      <TabsList className="grid h-auto w-full grid-cols-2 rounded-xl border border-border sm:grid-cols-4 lg:grid-cols-7" data-tour="settings-tabs">
+      <TabsList className= {canAccessSmsTemplate ? "grid h-auto w-full grid-cols-2 rounded-xl border border-border sm:grid-cols-4 lg:grid-cols-7" : "grid h-auto w-full grid-cols-2 rounded-xl border border-border sm:grid-cols-4 lg:grid-cols-6"} data-tour="settings-tabs">
         {canManageGeneralSettings ? <TabsTrigger value="general" data-tour={tourTab("general")} className="min-h-12 gap-2">Général<ActionBadge count={tabBadges.general} details={tabDetails.general} /></TabsTrigger> : null}
         {canViewConductSettings ? <TabsTrigger value="personnel" data-tour={tourTab("personnel")} className="min-h-12">Personnel</TabsTrigger> : null}
         {canViewRequiredDocuments ? <TabsTrigger value="scolarite" data-tour={tourTab("scolarite")} className="min-h-12 gap-2">Académique<ActionBadge count={tabBadges.scolarite} details={tabDetails.scolarite} /></TabsTrigger> : null}
@@ -435,7 +434,7 @@ export default function SettingsPage() {
       {canAccessSmsTemplate ? (
         <TabsContent value="communication">
         <OfflineDisabledFieldset notice="Templates SMS indisponibles hors ligne.">
-          <SmsTemplatePanel canReadTemplate={canEditSmsTemplate} />
+          <SmsTemplatePanel canReadTemplate />
         </OfflineDisabledFieldset>
         </TabsContent>
       ) : null}

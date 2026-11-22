@@ -477,7 +477,7 @@ export default function ReportCardsPage() {
                         <TableCell className="font-medium"><p>{card.studentName}</p>{card.studentMatricule ? <p className="text-xs font-normal text-muted-foreground">{card.studentMatricule}</p> : null}</TableCell>
                         <TableCell>{card.generalAverage.toFixed(2)}/20</TableCell>
                         {hasAnnualAverage ? <TableCell className="font-medium">{typeof card.annualAverage === "number" ? `${card.annualAverage.toFixed(2)}/20` : "-"}</TableCell> : null}
-                        {hasAnnualAverage ? <TableCell>{card.yearEndDecision ? <Badge variant="outline" className="font-semibold">{{ promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" }[card.yearEndDecision]}</Badge> : "-"}</TableCell> : null}
+                        {hasAnnualAverage ? <TableCell>{card.yearEndDecision ? <Badge variant={card.yearEndDecision === "promoted" ? "success" : card.yearEndDecision === "repeat" ? "destructive" : "destructive"} className="font-semibold">{{ promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" }[card.yearEndDecision]}</Badge> : "-"}</TableCell> : null}
                         <TableCell>
                           {card.status === "published" ? (
                             <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">

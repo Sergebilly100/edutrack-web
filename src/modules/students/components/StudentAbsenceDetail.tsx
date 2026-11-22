@@ -74,7 +74,7 @@ const absenceStatusConfig: Record<
     className: "border-red-200 bg-red-100 text-red-700",
   },
   excused: {
-    label: "Excusé",
+    label: "Absence justifiée",
     className: "border-emerald-200 bg-emerald-100 text-emerald-700",
   },
 }
@@ -173,17 +173,17 @@ export default function StudentAbsenceDetail({
   }
 
   return (
-    <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
-        <SheetContent side="bottom" className="h-[85vh] overflow-y-auto p-4 sm:p-6">
-          <SheetHeader>
-            <SheetTitle>Absences de {student?.studentName ?? "-"}</SheetTitle>
-            <SheetDescription>
+    <> 
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Absences de {student?.studentName ?? "-"}</DialogTitle>
+            <DialogDescription>
               {student?.studentMatricule ? `${student.studentMatricule} • ` : ""}Classe {student?.className ?? "-"} • {student?.absenceCount ?? 0} absences sur la période
-            </SheetDescription>
-          </SheetHeader>
+            </DialogDescription>
+          </DialogHeader>
 
-          <div className="mt-4 space-y-3 pb-6">
+          <div className="space-y-3 py-6 max-h-[48vh] min-h-[12rem] overflow-y-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring border-t border-b">
             {detailQuery.isLoading ? (
               <div className="space-y-3">
                 {Array.from({ length: 4 }).map((_, index) => (
@@ -211,7 +211,7 @@ export default function StudentAbsenceDetail({
                           variant="outline"
                           className={absenceStatusConfig[record.status].className}
                         >
-                          {absenceStatusConfig[record.status].label}
+                          {absenceStatusConfig[record.status].label !== "Absent" ? absenceStatusConfig[record.status].label : null}
                         </Badge>
                       </div>
                       <span className="text-xs text-muted-foreground">
@@ -257,57 +257,22 @@ export default function StudentAbsenceDetail({
                           </span>
                         ) : null}
                       </div>
-                    ) : null}
-
-                    {canExcuse && record.status === "absent" ? (
-                      <div className="pt-1">
-                        <Button
-                          size="sm"
-                          variant="default"
-                          onClick={() => setExcuseDialogId(record.id)}
-                        >
-                          Excuser
-                        </Button>
-                      </div>
-                    ) : null}
+                    ) : null} 
                   </div>
                 ))
               : null}
           </div>
-        </SheetContent>
-      </Sheet>
-
-      <Dialog open={excuseDialogId !== null} onOpenChange={handleDialogOpenChange}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Excuser l&apos;absence</DialogTitle>
-            <DialogDescription>
-              {`Saisissez le motif d'excuse. Ce motif sera enregistré sur le dossier de l'${studentLabels.singularLower}.`}
-            </DialogDescription>
-          </DialogHeader>
-          <Textarea
-            placeholder="Motif de l'excuse…"
-            value={excuseReason}
-            onChange={(e) => setExcuseReason(e.target.value)}
-            rows={4}
-          />
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => handleDialogOpenChange(false)}
-              disabled={excuseMutation.isPending}
+              onClick={() => onOpenChange(false)} 
             >
-              Annuler
-            </Button>
-            <Button
-              onClick={handleConfirmExcuse}
-              disabled={!excuseReason.trim() || excuseMutation.isPending}
-            >
-              {excuseMutation.isPending ? "Enregistrement…" : "Confirmer"}
-            </Button>
+              Fermer
+            </Button> 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </>
   )
 }

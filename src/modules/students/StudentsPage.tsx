@@ -152,6 +152,7 @@ export default function StudentsPage() {
         levelId: levelFilter === "all" ? undefined : levelFilter,
         isActive: statusFilter === "all" ? undefined : statusFilter === "active",
         search: searchTerm.trim() || undefined,
+        sortByName: true,
       }),
     enabled: canViewStudents,
   })

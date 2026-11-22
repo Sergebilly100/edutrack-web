@@ -85,7 +85,7 @@ export const todayStatusMessage: Record<TodayStatus, string> = {
   absent: "Au moins une absence a été enregistrée aujourd'hui.",
   excused: "Une absence justifiée a été enregistrée aujourd'hui.",
   upcoming: "Les présences seront visibles après le début des cours.",
-  empty: "Aucun créneau n'est programmé pour cette journée.",
+  empty: "Aucun créneau n'est programmé pour ce jour.",
   not_held: "Les cours passés n'ont pas été assurés (professeur absent).",
   unknown: "L'appel n'a pas été fait pour certains cours : la présence de votre enfant n'y est pas connue.",
 }

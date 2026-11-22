@@ -775,7 +775,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                       inputMode="numeric"
                       min={0}
                       max={60}
-                      className="min-h-12 w-32"
+                      className="min-h-10 w-32"
                       value={teacherLateToleranceDraft}
                       onChange={(event) => setTeacherLateToleranceDraft(event.target.value)}
                     />
@@ -783,7 +783,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                   <OfflineGuard>
                     <Button
                       type="button"
-                      className="min-h-12"
+                      className="min-h-10"
                       disabled={
                         saveTeacherLateToleranceMutation.isPending ||
                         !teacherLateToleranceValid ||
@@ -1228,7 +1228,6 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                           aria-label={`Réinitialiser le mot de passe de ${schoolUser.name}`}
                         >
                           <KeyRound className="h-4 w-4" />
-                          Mot de passe
                         </Button>
                         <Button
                           type="button"

@@ -25,7 +25,7 @@ import {
   type SpontaneousGradePayload,
 } from "../academic.api"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
-import { listClassRoster } from "../class-roster"
+import { classRosterQueryKey, listClassRoster } from "../class-roster"
 import {
   QUICK_POINTS,
   REASON_SUGGESTIONS,
@@ -108,8 +108,8 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
   })
   const gradingPeriod = entryPeriodQuery.data?.period
   const studentsQuery = useQuery({
-    queryKey: ["students-list", classId],
-    queryFn: () => listClassRoster(classId),
+    queryKey: classRosterQueryKey(classId, true),
+    queryFn: () => listClassRoster(classId, true),
     enabled: Boolean(classId),
   })
   const scopeQuery = useQuery({

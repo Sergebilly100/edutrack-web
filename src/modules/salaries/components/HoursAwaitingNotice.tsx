@@ -45,7 +45,7 @@ export function HoursAwaitingNotice({ teacherType, sessions, hours, canOpenValid
             : "Ces heures ne sont pas dans ce montant. Si vous payez maintenant, elles s'ajouteront comme un complément à payer une fois validées."}
         </p>
         {canOpenValidations ? (
-          <Button asChild variant="outline" size="sm" className="min-h-12 bg-white dark:bg-transparent">
+          <Button asChild variant="outline" size="sm" className="min-h-10 bg-white dark:bg-transparent">
             <Link to="/validations">Traiter les heures à valider</Link>
           </Button>
         ) : null}

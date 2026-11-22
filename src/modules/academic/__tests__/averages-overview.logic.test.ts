@@ -26,11 +26,11 @@ describe("averageDistribution", () => {
 })
 
 describe("rankAverages", () => {
-  it("classe par moyenne décroissante avec ex æquo et rejette les sans note en fin", () => {
+  it("applique le rang dense des bulletins sur la moyenne arrondie, avec ex æquo", () => {
     const ranked = rankAverages([
-      { id: "a", average: 12 }, { id: "b", average: null }, { id: "c", average: 15 }, { id: "d", average: 12 },
+      { id: "a", average: 15.004 }, { id: "b", average: null }, { id: "c", average: 15 }, { id: "d", average: 14.99 },
     ])
-    expect(ranked.map((row) => [row.id, row.rank])).toEqual([["c", 1], ["a", 2], ["d", 2], ["b", null]])
+    expect(ranked.map((row) => [row.id, row.rank, row.rankTied])).toEqual([["a", 1, true], ["c", 1, true], ["d", 2, false], ["b", null, false]])
   })
 })
 
@@ -41,8 +41,8 @@ describe("filterAverages / formatRank", () => {
     expect(filterAverages(rows, "missing")).toEqual([{ average: null }])
     expect(filterAverages(rows, "all")).toHaveLength(3)
   })
-  it("écrit le rang en français", () => {
-    expect([formatRank(1), formatRank(2), formatRank(11)]).toEqual(["1er", "2e", "11e"])
+  it("écrit le rang des bulletins en français", () => {
+    expect([formatRank(1), formatRank(2), formatRank(11), formatRank(1, true)]).toEqual(["1er", "2e", "11e", "1er ex"])
   })
 })
 

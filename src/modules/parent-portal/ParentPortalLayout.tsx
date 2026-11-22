@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarDays, CalendarX2, GraduationCap, Home, LogOut, Moon, Sun, UserCircle2 } from "lucide-react"
+import { CalendarDays, CalendarX2, Home, LogOut, Moon, ScrollText, Sun, UserCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { logout as logoutRequest } from "@/modules/auth/auth.api"
@@ -18,7 +18,7 @@ const tabs = [
   { href: "/parent/dashboard", label: "Accueil", icon: Home },
   { href: "/parent/absences", label: "Absences", icon: CalendarX2 },
   { href: "/parent/schedule", label: "EDT", icon: CalendarDays },
-  { href: "/parent/grades", label: "Notes", icon: GraduationCap },
+  { href: "/parent/grades", label: "Notes", icon: ScrollText },
   { href: "/parent/account", label: "Compte", icon: UserCircle2 },
 ]
 

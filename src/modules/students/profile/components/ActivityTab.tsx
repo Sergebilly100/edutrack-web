@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { CalendarX, CircleCheck, FileText, GraduationCap, Receipt, UserRoundCheck, type LucideIcon } from "lucide-react"
+import { CalendarX, CircleCheck, FileText, Receipt, ScrollText, UserRoundCheck, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -22,7 +22,7 @@ const FILTERS: Array<{ value: "all" | ActivityCategory; label: string }> = [
 const KIND_PRESENTATION: Record<ActivityKind, { icon: LucideIcon; className: string }> = {
   enrollment: { icon: UserRoundCheck, className: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200" },
   absence: { icon: CalendarX, className: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200" },
-  report_card: { icon: GraduationCap, className: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200" },
+  report_card: { icon: ScrollText, className: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200" },
   payment: { icon: Receipt, className: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200" },
   document: { icon: FileText, className: "bg-muted text-foreground" },
 }

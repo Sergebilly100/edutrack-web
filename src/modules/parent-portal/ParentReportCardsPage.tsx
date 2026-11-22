@@ -1,7 +1,7 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { FileDown, GraduationCap, Loader2 } from "lucide-react"
+import { FileDown, Loader2 } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
@@ -107,7 +107,6 @@ export default function ParentReportCardsPage() {
       <div className="space-y-3 text-base">
         <OfflineIndicator />
         <div className="flex items-center gap-3">
-          <GraduationCap className="h-6 w-6 text-primary" />
           <div className="mb-3">
             <h1 className="text-xl font-semibold tracking-tight">Bulletins scolaires</h1>
             <p className="text-sm text-muted-foreground">Consultez les bulletins en quelques clics.</p>

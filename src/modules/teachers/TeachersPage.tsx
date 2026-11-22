@@ -439,6 +439,7 @@ export default function TeachersPage() {
         type: typeFilter,
         is_active: statusFilter === "all" ? "all" : statusFilter === "active",
         subject: subjectFilter.trim() || undefined,
+        sortByName: true,
       }),
   })
 

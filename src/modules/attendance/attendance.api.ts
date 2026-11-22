@@ -382,7 +382,7 @@ export const teacherScheduleApi = {
 
   getStudentsByClass: async (classId: string) => {
     const response = await api.get<unknown>("/students", {
-      params: { class_id: classId },
+      params: { class_id: classId, sort: "name" },
     })
 
     const payload = response.data

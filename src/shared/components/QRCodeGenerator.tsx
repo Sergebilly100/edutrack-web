@@ -62,7 +62,7 @@ export function QRCodeGenerator({
   }
 
   return (
-    <div className="w-full max-w-sm rounded-lg border border-border bg-card p-4 shadow-sm print:max-w-none print:border-0 print:p-0 print:shadow-none">
+    <div className="w-full mx-auto max-w-sm rounded-lg border border-border bg-card p-4 shadow-sm print:max-w-none print:border-0 print:p-0 print:shadow-none">
       <div className="flex flex-col items-center space-y-3 print:space-y-2">
         <QRCodeSVG value={roomToken} size={size} level="M" includeMargin />
 

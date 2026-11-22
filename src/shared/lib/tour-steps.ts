@@ -622,7 +622,7 @@ export const settingsTourSteps: AideStep[] = [
   {
     target: "[data-tour='settings-tabs']",
     title: "Les onglets des paramètres",
-    content: "Chaque onglet regroupe un sujet : Général, Personnel, Académique, Scolarité & finances, Relances, Risques et Communication. Seuls ceux auxquels vous avez droit s'affichent. La visite présente l'onglet ouvert : changez d'onglet puis relancez-la pour découvrir les autres.",
+    content: "Chaque onglet regroupe un sujet : Général, Personnel, Académique, Scolarité & finances, Relances et Risques. Communication apparaît seulement quand IvoirEdu a activé la personnalisation des modèles SMS pour votre école. La visite présente l'onglet ouvert : changez d'onglet puis relancez-la pour découvrir les autres.",
     placement: "bottom",
     skipBeacon: true,
   },
@@ -813,24 +813,28 @@ export const settingsTourSteps: AideStep[] = [
     title: "Modèles de messages SMS",
     content: "Personnalisez le texte du SMS envoyé aux parents lors d'une absence. Les informations insérées (prénom, matière, date, téléphone de l'école) sont remplacées automatiquement par les vraies valeurs au moment de l'envoi.",
     placement: "bottom",
+    requires: ["settings.sms_templates"],
   },
   {
     target: "[data-tour='settings-sms-insert']",
     title: "Insérer une information",
     content: "Cliquez sur « Prénom », « Matière », « Date » ou « Téléphone de l'école » pour placer l'information dans le message, là où se trouve votre curseur. Elle sera remplacée par la vraie valeur à l'envoi.",
     placement: "bottom",
+    requires: ["settings.sms_templates"],
   },
   {
     target: "[data-tour='settings-sms-editor']",
     title: "Le texte du SMS",
     content: "Écrivez ou modifiez le message d'absence (au moins 5 caractères). Tant que vous n'avez rien enregistré, le message du système est utilisé. Le bouton « Créer le modèle SMS » (puis « Enregistrer » pour les modifications suivantes) conserve votre message ; « Réinitialiser » revient au message du système.",
     placement: "top",
+    requires: ["settings.sms_templates"],
   },
   {
     target: "[data-tour='settings-sms-preview']",
     title: "L'aperçu chez le parent",
     content: "Cet exemple, avec des valeurs fictives, montre le SMS tel que le parent le recevra. Relisez-le avant d'enregistrer.",
     placement: "top",
+    requires: ["settings.sms_templates"],
   },
   {
     target: "[data-tour='settings-tabs']",

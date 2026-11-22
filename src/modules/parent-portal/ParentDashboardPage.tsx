@@ -9,8 +9,7 @@ import {
   CalendarX2,
   CheckCircle2,
   ChevronRight,
-  GraduationCap,
-  Info,
+  ScrollText,
   PieChart,
   ReceiptText,
   CircleX
@@ -201,7 +200,7 @@ export default function ParentDashboardPage() {
               <Skeleton className="h-20 w-full rounded-lg" />
             </div>
           ) : todaySlots.length === 0 ? (
-            <EmptyState title="Aucun cours aujourd'hui" message="Aucun créneau programmé pour cette journée." />
+            <EmptyState title="Aucun cours aujourd'hui" message="Aucun créneau programmé pour cette journée." classNameRendu="py-6" />
           ) : (
             <div className="relative">
               <div className="absolute bottom-6 left-[0.8rem] top-6 w-px bg-border sm:left-[4.25rem]" aria-hidden="true" />
@@ -257,7 +256,7 @@ export default function ParentDashboardPage() {
               className="flex items-center gap-3 rounded-xl border bg-blue-50 p-4 shadow-card transition-colors hover:bg-blue-100/60 dark:border-blue-900 dark:bg-blue-950/30"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
-                <GraduationCap className="h-5 w-5" />
+                <ScrollText className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-blue-900 dark:text-blue-100">
@@ -273,7 +272,7 @@ export default function ParentDashboardPage() {
             </Link>
           ) : !overviewQuery.isLoading ? (
             <Link to="/parent/report-cards" className="flex min-h-12 items-center gap-3 rounded-lg border bg-card p-4 text-sm font-medium shadow-card">
-              <GraduationCap className="h-5 w-5 text-primary" />
+              <ScrollText className="h-5 w-5 text-primary" />
               Consulter les bulletins scolaires
               <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
             </Link>
@@ -326,8 +325,8 @@ export default function ParentDashboardPage() {
                 </p>
               )}
               <p className="mt-1 text-xs leading-snug text-muted-foreground">
-                <span className="sm:hidden">sur {weekRecordedCount} cours avec appel</span>
-                <span className="hidden sm:inline">sur {weekRecordedCount} cours avec appel · {weeklyRangeLabel}</span>
+                <span className="sm:hidden">sur {weekRecordedCount} cours</span>
+                <span className="hidden sm:inline">sur {weekRecordedCount} cours · {weeklyRangeLabel}</span>
               </p>
             </div>
           </div>
@@ -449,7 +448,7 @@ export default function ParentDashboardPage() {
           className="flex items-center gap-3 border-b p-3.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-            <GraduationCap className="h-[1.125rem] w-[1.125rem]" />
+            <ScrollText className="h-[1.125rem] w-[1.125rem]" />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">Bulletins scolaires</p>

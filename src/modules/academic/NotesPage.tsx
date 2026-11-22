@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast"
 import { isCivilDate } from "@/shared/lib/date-validation"
 import { businessToday } from "@/shared/lib/academic-calendar"
-import { listClassRoster } from "./class-roster"
+import { classRosterQueryKey, listClassRoster } from "./class-roster"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import {
@@ -78,8 +78,8 @@ export default function NotesPage() {
   })
   const creationScope = creationScopeQuery.data
   const studentsQuery = useQuery({
-    queryKey: ["students-list", classId],
-    queryFn: () => listClassRoster(classId),
+    queryKey: classRosterQueryKey(classId, true),
+    queryFn: () => listClassRoster(classId, true),
     enabled: Boolean(classId),
   })
   const invalidateScope = (periodId = gradingPeriodId) => invalidateAcademicReportScope(queryClient, classId, periodId)
@@ -148,7 +148,7 @@ export default function NotesPage() {
 
   return (
     <>
-      <div className="space-y-4">
+      <div className="space-y-3">
         {teacherClasses.length > 1 && classId ? (
           <Button type="button" variant="ghost" className="-ml-2 !min-h-8 gap-1 px-2 text-sm font-semibold" onClick={() => selection.setClassId("")}>
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />Mes classes
@@ -190,7 +190,7 @@ export default function NotesPage() {
         ) : (
           <>
             {isPeriodReadOnly ? (
-              <div className="rounded-lg border border-muted-foreground/20 bg-muted/40 p-4 text-sm text-muted-foreground">
+              <div className="rounded-lg border border-muted-foreground/20 bg-muted/40 p-3 text-xs text-muted-foreground">
                 Cette classe et cette période sont clôturées. Les notes restent consultables.
               </div>
             ) : null}
@@ -199,7 +199,7 @@ export default function NotesPage() {
               <Counter label="À venir" value={groups.counts.upcoming} tone="text-foreground" />
               <Counter label="Terminées" value={groups.counts.finished} tone="text-foreground" />
             </div>
-            {(scopeQuery.data?.completion ?? []).filter((item) => item.status === "completed" || correctionBySubject.has(item.subjectId)).map((item) => <p key={item.subjectId} className="text-sm text-muted-foreground">{item.subjectName} : {item.status === "completed" ? "Validée, saisie clôturée" : "Correction ouverte, saisie autorisée"}{correctionBySubject.has(item.subjectId) ? ` · ${teacherClaimStatusLabel(correctionBySubject.get(item.subjectId)!)}` : ""}</p>)}
+            {(scopeQuery.data?.completion ?? []).filter((item) => item.status === "completed" || correctionBySubject.has(item.subjectId)).map((item) => <p key={item.subjectId} className="text-xs text-muted-foreground">{item.subjectName} : {item.status === "completed" ? "Validée, saisie clôturée" : "Correction ouverte, saisie autorisée"}{correctionBySubject.has(item.subjectId) ? ` · ${teacherClaimStatusLabel(correctionBySubject.get(item.subjectId)!)}` : ""}</p>)}
 
             <div data-tour="notes-evaluations" className="space-y-5">
               {scheduledEvaluations.length === 0 ? (

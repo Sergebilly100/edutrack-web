@@ -63,8 +63,8 @@ export function OverdueReversalBanner({ overdueMonths }: OverdueReversalBannerPr
             <AlertDescription className="space-y-1">
               {overdueMonths.map((month) => (
                 <div key={month.month} className="text-sm">
-                  • <strong>{month.month}</strong> : {formatFcfa(month.amount)} non reversé (dû le{" "}
-                  {new Date(month.dueDate).toLocaleDateString("fr-FR")})
+                  • <strong>{month.month}</strong> : {formatFcfa(month.amount)} non reversé 
+                  {/* (dû le{" "} {new Date(month.dueDate).toLocaleDateString("fr-FR")}) */}
                 </div>
               ))}
             </AlertDescription>

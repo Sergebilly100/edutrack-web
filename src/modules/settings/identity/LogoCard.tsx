@@ -142,10 +142,10 @@ export function LogoCard({ identity, canManage, onIdentityChange }: LogoCardProp
               <p className="text-sm text-muted-foreground">Rien n&apos;est enregistré avant confirmation.</p>
             )}
             <div className="flex flex-wrap gap-3">
-              <Button type="button" className="min-h-12" disabled={saveMutation.isPending || isPreviewing} onClick={() => saveMutation.mutate(draft.file)}>
+              <Button type="button" className="min-h-10" disabled={saveMutation.isPending || isPreviewing} onClick={() => saveMutation.mutate(draft.file)}>
                 {saveMutation.isPending ? "Enregistrement…" : "Enregistrer"}
               </Button>
-              <Button type="button" variant="outline" className="min-h-12" disabled={saveMutation.isPending} onClick={cancel}>
+              <Button type="button" variant="outline" className="min-h-10" disabled={saveMutation.isPending} onClick={cancel}>
                 Annuler
               </Button>
             </div>
@@ -162,7 +162,7 @@ export function LogoCard({ identity, canManage, onIdentityChange }: LogoCardProp
               </div>
               {canManage ? (
                 <div className="flex flex-wrap gap-3">
-                  <Button type="button" variant="outline" className="min-h-12" onClick={() => setReplacing(true)}>
+                  <Button type="button" variant="outline" className="min-h-10" onClick={() => setReplacing(true)}>
                     Remplacer
                   </Button>
                   <ConfirmDeleteButton
@@ -191,7 +191,7 @@ export function LogoCard({ identity, canManage, onIdentityChange }: LogoCardProp
               <p className="text-sm text-muted-foreground">Non défini</p>
             )}
             {replacing ? (
-              <Button type="button" variant="ghost" className="min-h-12" onClick={() => setReplacing(false)}>
+              <Button type="button" variant="ghost" className="min-h-10" onClick={() => setReplacing(false)}>
                 Annuler le remplacement
               </Button>
             ) : null}
@@ -201,7 +201,7 @@ export function LogoCard({ identity, canManage, onIdentityChange }: LogoCardProp
         {canManage && !draft ? (
           <Collapsible className="space-y-2">
             <CollapsibleTrigger asChild>
-              <Button type="button" variant="ghost" className="group min-h-12 w-full justify-between px-2 text-sm font-medium text-primary">
+              <Button type="button" variant="ghost" className="group min-h-10 w-full justify-between px-2 text-sm font-medium text-primary">
                 Options avancées : utiliser une adresse d&apos;image
                 <ChevronDown className="h-4 w-4 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
               </Button>
