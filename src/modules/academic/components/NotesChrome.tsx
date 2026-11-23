@@ -18,7 +18,7 @@ export function PeriodPicker({ periods, periodId, classId, onChange }: { periods
   const active = periods.find((period) => period.id === periodId)
   return (
     <Select value={periodId || "none"} onValueChange={(value) => onChange(value === "none" ? "" : value)}>
-      <SelectTrigger className="min-h-12 w-full rounded-button border-input bg-card px-4 text-item font-semibold shadow-none sm:w-auto sm:min-w-[16rem]" aria-label="Période">
+      <SelectTrigger className="min-h-10 w-full rounded-button border-input bg-card px-4 text-item font-semibold shadow-none sm:w-auto sm:min-w-[16rem]" aria-label="Période">
         <SelectValue placeholder="Choisir une période">
           {active ? `${active.label}${periodStateLabel(active, classId)}` : "Choisir une période"}
         </SelectValue>
@@ -90,7 +90,7 @@ export function ClassesHome({ rows, isLoading, onOpen }: {
         </Button>
       ) : null}
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-section font-bold">Mes classes</h2>
+        <h2 className="text-section font-bold mt-4">Mes classes</h2>
         <p className="text-xs text-muted-foreground">{rows.length} classe{rows.length > 1 ? "s" : ""}</p>
       </div>
       {isLoading && rows.every((row) => !row.progress) ? <div className="space-y-3"><Skeleton className="h-28 w-full rounded-card" /><Skeleton className="h-28 w-full rounded-card" /></div> : null}

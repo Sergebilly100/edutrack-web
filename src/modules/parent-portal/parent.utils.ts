@@ -59,8 +59,14 @@ export const clampPercentage = (value: number | null | undefined): number =>
 export const formatRateFr = (value: number): string =>
   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(clampPercentage(value))
 
-export const formatFcfa = (value: number): string =>
-  `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} FCFA`
+/**
+ * Montant à la française, « 220 000 ». Le séparateur de milliers d'Intl (espace fine insécable U+202F) est absent de la
+ * police Plus Jakarta Sans : il s'afficherait collé (« 220000 »). On le remplace par une espace insécable ordinaire.
+ */
+export const formatAmountFr = (value: number): string =>
+  new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value).replace(/\u202f/g, "\u00a0")
+
+export const formatFcfa = (value: number): string => `${formatAmountFr(value)} FCFA`
 
 export const weekDaysFr = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
 

@@ -1,5 +1,5 @@
-import { expect, it } from "vitest"
-import { clampPercentage, computeOverdueAmount, describePointsAdjustment, formatAverageFr, sumPoints } from "../parent.utils"
+import { describe, expect, it } from "vitest"
+import { clampPercentage, computeOverdueAmount, describePointsAdjustment, formatAmountFr, formatAverageFr, formatFcfa, sumPoints } from "../parent.utils"
 
 it("borne défensivement le taux d'absence affiché", () => {
   expect(clampPercentage(-12)).toBe(0)
@@ -34,4 +34,12 @@ it("calcule le montant réellement échu et non versé", () => {
   expect(computeOverdueAmount(150000, 80000)).toBe(70000)
   expect(computeOverdueAmount(80000, 80000)).toBe(0)
   expect(computeOverdueAmount(50000, 80000)).toBe(0)
+})
+
+describe("formatAmountFr", () => {
+  it("sépare les milliers par une espace insécable ordinaire (la police du portail n'a pas l'espace fine U+202F)", () => {
+    expect(formatAmountFr(220000)).toBe("220 000")
+    expect(formatAmountFr(220000)).not.toContain(" ")
+    expect(formatFcfa(1000)).toBe("1 000 FCFA")
+  })
 })

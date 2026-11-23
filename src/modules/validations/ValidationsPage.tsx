@@ -1029,7 +1029,7 @@ export default function ValidationsPage() {
                       <Button
                         type="button"
                         size="sm"
-                        className="min-h-[48px]"
+                        className="min-h-[40px]"
                         disabled={isBusy}
                         onClick={() =>
                           setApproveShortHoursTarget({
@@ -1045,7 +1045,7 @@ export default function ValidationsPage() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="min-h-[48px]"
+                        className="min-h-[40px]"
                         disabled={isBusy || item.actualMinutes === null}
                         onClick={() =>
                           setApproveShortHoursTarget({

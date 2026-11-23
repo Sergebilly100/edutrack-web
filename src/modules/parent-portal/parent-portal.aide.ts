@@ -27,7 +27,7 @@ export const parentDashboardAide: AidePage = {
       etapes: [
         "Lisez le bloc « Présence aujourd'hui ».",
         "Chaque cours indique présent, absent ou à venir.",
-        "Lisez le message en bas pour le résumé de la journée.",
+        "Lisez la pastille sous le chiffre pour le résumé de la journée.",
       ],
     },
     {
@@ -43,8 +43,8 @@ export const parentDashboardAide: AidePage = {
       id: "bulletin-frais",
       titre: "Comment consulter le bulletin ou les frais ?",
       etapes: [
-        "Touchez le bandeau du bulletin, ou « Consulter les bulletins scolaires ».",
-        "Pour les frais, touchez la carte « Situation de scolarité ».",
+        "Touchez la carte bleue du bulletin, ou « Consulter les bulletins scolaires ».",
+        "Pour les frais, touchez la carte « Scolarité ».",
         "Vous arrivez sur la page correspondante.",
       ],
     },
@@ -52,14 +52,14 @@ export const parentDashboardAide: AidePage = {
       id: "lire-notifications",
       titre: "Comment lire mes notifications ?",
       etapes: [
-        "Touchez la cloche en haut de l'écran, à côté de « Aide ».",
+        "Touchez la cloche en haut de l'écran, à côté de votre profil.",
         "Une fenêtre s'ouvre : les nouvelles sont marquées « Nouveau ».",
         "Touchez une relance pour voir les frais de l'enfant, ou « Tout lire » pour tout marquer comme lu.",
       ],
     },
   ],
   bonASavoir: [
-    "Le badge rouge sur la cloche donne le nombre de notifications non lues.",
+    "Un point bleu sur la cloche signale des notifications non lues.",
     "Un taux d'absence du mois au-dessus de 20 % s'affiche en rouge. Il ne compte que les cours où l'appel a été fait : un cours non assuré (professeur absent) n'est jamais une absence de votre enfant.",
     "Un bandeau « Abonnement bientôt expiré » apparaît quand il reste peu de jours : voir « Compte ».",
     "Sans abonnement, vous ne recevez pas les alertes d'absence en temps réel, mais vous pouvez toujours consulter les pages.",

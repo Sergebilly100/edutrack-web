@@ -1,36 +1,31 @@
 import { useEffect, useState } from "react"
-import { NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
-import { CalendarDays, CalendarX2, Home, LogOut, Moon, ScrollText, Sun, UserCircle2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 import { logout as logoutRequest } from "@/modules/auth/auth.api"
 import { fetchParentSchoolInfo } from "@/modules/parent-portal/parent.api"
-import ParentNotificationsPanel from "@/modules/parent-portal/ParentNotificationsPanel"
+import { ParentBottomNav } from "@/modules/parent-portal/ParentBottomNav"
+import { ParentTopBar } from "@/modules/parent-portal/ParentTopBar"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
-import { useTheme } from "@/shared/hooks/useTheme"
 import { AideButton } from "@/shared/aide/AideButton"
+import { useAideStore } from "@/shared/aide/aide.store"
+import { useAide } from "@/shared/aide/useAide"
 import { LogoutOfflineGuardDialog } from "@/shared/components/LogoutOfflineGuardDialog"
+import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { TourGuide } from "@/shared/components/TourGuide"
+import { ProfileMenuSheet } from "@/shared/components/layout/ProfileMenuSheet"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { parentPortalTourSteps } from "@/shared/lib/tour-steps"
-
-const tabs = [
-  { href: "/parent/dashboard", label: "Accueil", icon: Home },
-  { href: "/parent/absences", label: "Absences", icon: CalendarX2 },
-  { href: "/parent/schedule", label: "EDT", icon: CalendarDays },
-  { href: "/parent/grades", label: "Notes", icon: ScrollText },
-  { href: "/parent/account", label: "Compte", icon: UserCircle2 },
-]
 
 export default function ParentPortalLayout() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { resolvedTheme, setTheme } = useTheme()
   const user = useParentAuthStore((state) => state.user)
   const logout = useParentAuthStore((state) => state.logout)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
-  const schoolInfoQuery = useQuery({
+  const { available: helpAvailable, markOpened: markHelpOpened } = useAide()
+  const setHelpPanelOpen = useAideStore((state) => state.setPanelOpen)
+  useQuery({
     queryKey: ["parent", "school-info"],
     queryFn: fetchParentSchoolInfo,
     enabled: Boolean(user),
@@ -40,8 +35,11 @@ export default function ParentPortalLayout() {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = "auto"
+    // Habillage du portail parent (tokens de index.css) : posé sur <html> pour atteindre aussi les panneaux en portail.
+    document.documentElement.classList.add("parent-space")
     return () => {
       document.body.style.overflow = previousOverflow
+      document.documentElement.classList.remove("parent-space")
     }
   }, [])
 
@@ -54,6 +52,15 @@ export default function ParentPortalLayout() {
     }
   }
 
+  // « Aide et support » ouvre l'aide de la page courante (panneau hébergé plus bas, sans bouton d'en-tête).
+  const openHelp = () => {
+    setMenuOpen(false)
+    window.setTimeout(() => {
+      setHelpPanelOpen(true)
+      markHelpOpened()
+    }, 150)
+  }
+
   if (!user) {
     return <Navigate to="/parent/login" replace />
   }
@@ -64,6 +71,8 @@ export default function ParentPortalLayout() {
     return <Navigate to="/parent/dashboard" replace />
   }
 
+  const parentName = user.fullName ?? "Parent"
+
   return (
     <>
       <TourGuide
@@ -73,49 +82,23 @@ export default function ParentPortalLayout() {
         onStepChange={tour.setStepIndex}
         onFinish={tour.markDone}
       />
-      {/* h-screen + overflow-y-auto : le body a overflow:hidden, c'est donc ce
-          conteneur qui porte le défilement. Le header reste sticky en haut. */}
-      <div className="h-screen overflow-y-auto bg-background text-base">
-        <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur-sm">
-          <div className="mx-auto flex h-16 w-full max-w-3xl items-center justify-between px-4 lg:max-w-5xl">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary shadow-sm">
-                <img src="/logo.png" alt="logo-ivoiredu" />
-              </div>
-              <div>
-                <p className="text-sm font-bold leading-tight tracking-tight">IvoirEdu</p>
-                <p className="text-xs text-muted-foreground leading-tight">Parent</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <AideButton />
-              {user.mustChangePassword ? null : <span data-tour="parent-bell"><ParentNotificationsPanel /></span>}
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 rounded-lg"
-                aria-label={resolvedTheme === "dark" ? "Passer en thème clair" : "Passer en thème sombre"}
-                onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-              >
-                <Sun className="h-4 w-4 rotate-0 scale-100 transition-transform dark:-rotate-90 dark:scale-0" />
-                <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-transform dark:rotate-0 dark:scale-100" />
-              </Button>
-              
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-10 w-10 rounded-lg"
-                aria-label="Se déconnecter"
-                onClick={() => setLogoutConfirmOpen(true)}
-              >
-                <LogOut className="h-5 w-5" />
-              </Button>
-            </div>
-          </div>
-        </header>
+      <AideButton hideTrigger />
+      {/* h-dvh + overflow-y-auto : le body a overflow:hidden, c'est donc ce
+          conteneur qui porte le défilement. L'en-tête reste collé en haut. */}
+      <div className="h-dvh overflow-y-auto overscroll-y-contain bg-background text-base text-foreground">
+        <ParentTopBar name={parentName} showBell={!user.mustChangePassword} onOpenMenu={() => setMenuOpen(true)} />
 
+        <ProfileMenuSheet
+          open={menuOpen}
+          onOpenChange={setMenuOpen}
+          name={parentName}
+          subtitle="Parent"
+          onHelp={helpAvailable ? openHelp : undefined}
+          onLogout={() => {
+            setMenuOpen(false)
+            setLogoutConfirmOpen(true)
+          }}
+        />
         <LogoutOfflineGuardDialog
           open={logoutConfirmOpen}
           onOpenChange={setLogoutConfirmOpen}
@@ -126,40 +109,13 @@ export default function ParentPortalLayout() {
           }}
         />
 
-        <main className="mx-auto w-full max-w-3xl px-4 pb-28 lg:max-w-5xl lg:pb-8">
+        {/* pb-32 : place réservée sous le contenu pour la barre flottante (64 px + marge de 20 px). */}
+        <main className="mx-auto w-full max-w-2xl space-y-2 px-3 pb-32 pt-2">
+          <OfflineIndicator appearance="card" />
           <Outlet />
         </main>
 
-        <nav
-          data-tour="parent-nav"
-          aria-label="Navigation principale"
-          className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 backdrop-blur-sm lg:static lg:bg-background"
-        >
-          <div className="mx-auto grid h-14 w-full max-w-3xl grid-cols-5 px-2 lg:max-w-5xl">
-            {tabs.map((tab) => {
-              const Icon = tab.icon
-              return (
-                <NavLink
-                  key={tab.href}
-                  to={tab.href}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon className={cn("h-5 w-5", isActive && "fill-primary/10")} />
-                      <span className="text-xs">{tab.label}</span>
-                    </>
-                  )}
-                </NavLink>
-              )
-            })}
-          </div>
-        </nav>
+        <ParentBottomNav />
       </div>
     </>
   )

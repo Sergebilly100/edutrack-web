@@ -220,7 +220,7 @@ export default function TeacherSchedulePage() {
         onStepChange={tour.setStepIndex}
         onFinish={tour.markDone}
       />
-    <div className="space-y-4 pb-4" data-testid="teacher-schedule-page">
+    <div className="space-y-3 pb-4" data-testid="teacher-schedule-page">
 
       {!isOnline ? (
         <OfflineIndicator forceState="offline" offlineCapable />
@@ -313,7 +313,7 @@ export default function TeacherSchedulePage() {
       ) : null}
 
       {!scheduleQuery.isLoading && daySlots.length > 0 ? (
-        <ul className="space-y-3" data-testid="teacher-schedule-list">
+        <ul className="space-y-2" data-testid="teacher-schedule-list">
           {daySlots.map((slot, index) => (
             <CourseCard
               key={slot.id}

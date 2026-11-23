@@ -44,7 +44,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="truncate text-xs text-muted-foreground">{label}</p>
-      <p className="text-stat font-extrabold tabular-nums">{value}</p>
+      <p className="text-lg font-extrabold tabular-nums">{value}</p>
     </div>
   )
 }
@@ -57,7 +57,7 @@ export function ClassStatsCard({ stats, values }: { stats: ClassStats; values: n
   const buckets = averageDistribution(values)
   const peak = Math.max(1, ...buckets.map((bucket) => bucket.count))
   return (
-    <section aria-label="Résumé de la classe" className="space-y-4 rounded-card bg-card p-5 shadow-soft">
+    <section aria-label="Résumé de la classe" className="space-y-3 rounded-card bg-card p-4 shadow-soft">
       <div className="grid grid-cols-4 gap-2">
         <Stat label="Classe" value={formatAverage(stats.mean)} />
         <Stat label="Médiane" value={formatAverage(stats.median)} />
@@ -82,7 +82,7 @@ export function ClassStatsCard({ stats, values }: { stats: ClassStats; values: n
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
-        Admis (≥ {PASS_MARK}) : <span className="font-extrabold text-foreground">{stats.passCount} / {stats.count}</span> · {stats.passPercent} %
+        Moyenne (≥ {PASS_MARK}) : <span className="font-extrabold text-foreground">{stats.passCount} / {stats.count}</span> · {stats.passPercent} %
       </p>
       <Progress value={stats.passPercent} aria-label="Part des élèves admis" className="h-2 bg-border" />
     </section>
@@ -198,7 +198,7 @@ function EvaluationChart({ series }: { series: EvaluationPoint[] }) {
   if (series.length === 0) return null
   const data = series.map((point) => ({ ...point, day: shortDay(point.date), classAverage: point.classAverage ?? 0 }))
   return (
-    <section aria-label="Notes par devoir" className="space-y-2 rounded-lg border p-3">
+    <section aria-label="Notes par devoir" className="space-y-1 rounded-lg border p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Notes par devoir</h3>
         <p className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -229,7 +229,7 @@ function PeriodTrendChart({ trend }: { trend: PeriodTrendPoint[] }) {
   const delta = trendDelta(trend)
   const data = trend.map((point) => ({ ...point, student: point.student ?? 0, classMean: point.classMean ?? 0 }))
   return (
-    <section aria-label="Évolution par période" className="space-y-2 rounded-lg border p-3">
+    <section aria-label="Évolution par période" className="space-y-1 rounded-lg border p-3">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Évolution</h3>
         {delta !== null ? (

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const financeMocks = vi.hoisted(() => ({
@@ -32,7 +33,7 @@ describe("ParentPaymentsPage", () => {
   })
 
   it("affiche le solde et les reçus sans bouton Payer", async () => {
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><ParentPaymentsPage /></MemoryRouter></QueryClientProvider>)
 
     expect(await screen.findByText((_content, element) =>
       element?.tagName === "P" && element.textContent?.replace(/\s/g, "") === "75000FCFA",
@@ -47,7 +48,7 @@ describe("ParentPaymentsPage", () => {
       totalDue: 300000, confirmedPaid: 80000, remainingDue: 220000, cumulativeExpectedAtDate: 150000,
       standing: "late", currency: "FCFA", asOfDate: "2026-11-17",
     })
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><ParentPaymentsPage /></MemoryRouter></QueryClientProvider>)
 
     const notice = await screen.findByTestId("parent-payments-late-notice")
     expect(notice).toHaveTextContent(/70\s000\sFCFA à régler maintenant/)
@@ -63,7 +64,7 @@ describe("ParentPaymentsPage", () => {
       totalDue: 300000, confirmedPaid: 80000, remainingDue: 220000, cumulativeExpectedAtDate: 300000,
       standing: "late", currency: "FCFA", asOfDate: "2026-11-17",
     })
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><ParentPaymentsPage /></MemoryRouter></QueryClientProvider>)
 
     const notice = await screen.findByTestId("parent-payments-late-notice")
     expect(notice).toHaveTextContent(/220\s000\sFCFA à régler maintenant/)
@@ -71,7 +72,7 @@ describe("ParentPaymentsPage", () => {
   })
 
   it("rassure le parent à jour en rappelant ce qui reste à payer sur l'année", async () => {
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><ParentPaymentsPage /></MemoryRouter></QueryClientProvider>)
 
     const notice = await screen.findByTestId("parent-payments-up-to-date-notice")
     expect(notice).toHaveTextContent("Vous êtes à jour")
@@ -81,7 +82,7 @@ describe("ParentPaymentsPage", () => {
 
   it("signale l’absence d’année active sans annoncer un historique vide", async () => {
     vi.mocked(fetchParentSchoolConfig).mockResolvedValue({ activeSchoolYear: null })
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><ParentPaymentsPage /></MemoryRouter></QueryClientProvider>)
     expect(await screen.findByText(/Aucune année scolaire active/)).toBeInTheDocument()
     expect(financeMocks.status).not.toHaveBeenCalled()
     expect(financeMocks.payments).not.toHaveBeenCalled()
@@ -90,7 +91,7 @@ describe("ParentPaymentsPage", () => {
 
   it("annonce le chargement tant que le solde n’est pas disponible", async () => {
     financeMocks.status.mockReturnValue(new Promise(() => undefined))
-    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ParentPaymentsPage /></QueryClientProvider>)
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><ParentPaymentsPage /></MemoryRouter></QueryClientProvider>)
     expect(await screen.findByRole("status")).toHaveTextContent("Chargement du dossier financier")
   })
 })

@@ -141,6 +141,19 @@ describe("dashboard.api", () => {
     expect(postMock).toHaveBeenCalledWith(`/dashboard/action-items/${items[0]!.id}/resolve`)
   })
 
+  it("lit l'indicateur d'alerte non écartable (écartable par défaut)", async () => {
+    getMock.mockResolvedValueOnce({
+      data: {
+        items: [
+          { id: "a1", type: "validations_pending", referenceId: null, priority: "high", message: "5 décisions", generatedAt: "2026-11-23", dismissible: false },
+          { id: "a2", type: "salary_pending", referenceId: null, priority: "medium", message: "2 fiches", generatedAt: "2026-11-23" },
+        ],
+      },
+    })
+    const items = await getDashboardActionItems()
+    expect(items.map((item) => [item.id, item.dismissible])).toEqual([["a1", false], ["a2", true]])
+  })
+
   it("demande un calcul frais au serveur une seule fois après une action de l'utilisateur", async () => {
     getMock.mockResolvedValue({ data: { items: [] } })
     markActionItemsStale()

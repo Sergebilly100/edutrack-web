@@ -17,9 +17,11 @@ type NotificationsBellButtonProps = {
   className?: string
   /** « count » : pastille avec le nombre (défaut). « dot » : simple point d'alerte, le nombre reste dans le libellé accessible. */
   indicator?: "count" | "dot"
+  /** Couleurs du point d'alerte (par défaut : ambre cerclé du bandeau bleu de l'espace professeur). */
+  dotClassName?: string
 }
 
-export function NotificationsBellButton({ unreadCount, onClick, label, className, indicator = "count" }: NotificationsBellButtonProps) {
+export function NotificationsBellButton({ unreadCount, onClick, label, className, indicator = "count", dotClassName }: NotificationsBellButtonProps) {
   return (
     <Button
       type="button"
@@ -31,7 +33,7 @@ export function NotificationsBellButton({ unreadCount, onClick, label, className
     >
       <Bell className="h-4 w-4" aria-hidden="true" />
       {unreadCount > 0 && indicator === "dot" ? (
-        <span aria-hidden="true" className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-band bg-alert-dot" />
+        <span aria-hidden="true" className={cn("absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-band bg-alert-dot", dotClassName)} />
       ) : null}
       {unreadCount > 0 && indicator === "count" ? (
         <span

@@ -206,6 +206,8 @@ export type DashboardActionItem = {
   generatedAt: string | null
   /** Lien propre à l'élément (ex. note spontanée élevée → son évaluation). */
   href?: string | null
+  /** Faux pour le travail à faire (validations) : l'alerte disparaît seule, elle ne s'écarte pas à la main. */
+  dismissible?: boolean
 }
 
 export type DashboardQRAlertType =
@@ -826,6 +828,7 @@ export const getDashboardActionItems = async (options: { fresh?: boolean } = {})
       message: asNullableString(row.message),
       generatedAt: asNullableString(row.generatedAt ?? row.generated_at),
       href: asNullableString(row.href),
+      dismissible: row.dismissible !== false,
     }
   }).filter((item) => item.id.length > 0 && item.type.length > 0)
 }

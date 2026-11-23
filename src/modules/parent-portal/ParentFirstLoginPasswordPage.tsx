@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { changeParentPassword } from "@/modules/parent-portal/parent.api"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { PasswordInput } from "@/shared/components/PasswordInput"
+import { PARENT_PRIMARY_BUTTON, ParentCard } from "./ParentUi"
 
 const PASSWORD_MIN_LENGTH = 8
 
@@ -64,15 +65,15 @@ export default function ParentFirstLoginPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-5rem)] items-start justify-center px-4 pt-10 pb-24 lg:items-center lg:pt-0 lg:pb-0">
-      <div className="w-full max-w-md">
+    <div className="flex items-start justify-center">
+      <ParentCard className="w-full max-w-md">
         {/* En-tête */}
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1a56db] shadow-sm">
-            <KeyRound className="h-5 w-5 text-white" strokeWidth={1.75} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-field bg-primary text-primary-foreground">
+            <KeyRound className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-foreground">Sécurisez votre compte</h1>
+            <h1 className="text-section font-extrabold text-foreground">Sécurisez votre compte</h1>
             <p className="text-sm text-muted-foreground">
               Choisissez un mot de passe personnel pour continuer.
             </p>
@@ -80,7 +81,7 @@ export default function ParentFirstLoginPasswordPage() {
         </div>
 
         {/* Règles visibles */}
-        <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs text-blue-700 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300">
+        <div className="mb-5 rounded-field border border-info-border bg-info-tint px-4 py-3 text-xs text-brand-strong">
           <p className="mb-1 font-medium">Exigences du mot de passe :</p>
           <ul className="space-y-0.5 list-disc list-inside">
             <li>Au moins {PASSWORD_MIN_LENGTH} caractères</li>
@@ -92,12 +93,12 @@ export default function ParentFirstLoginPasswordPage() {
         <form className="space-y-4" onSubmit={handleSubmit}>
           {/* Mot de passe temporaire */}
           <div className="space-y-1.5">
-            <Label htmlFor="first-login-current-password" className="text-sm font-medium">
+            <Label htmlFor="first-login-current-password" className="text-sm font-bold">
               Mot de passe temporaire
             </Label>
             <PasswordInput
                 id="first-login-current-password"
-                className="h-12 pr-11 text-base"
+                className="h-12 rounded-field border-input pr-11 text-base shadow-none"
                 value={currentPassword}
                 onChange={(event) => setCurrentPassword(event.target.value)}
                 autoComplete="current-password"
@@ -107,12 +108,12 @@ export default function ParentFirstLoginPasswordPage() {
 
           {/* Nouveau mot de passe */}
           <div className="space-y-1.5">
-            <Label htmlFor="first-login-new-password" className="text-sm font-medium">
+            <Label htmlFor="first-login-new-password" className="text-sm font-bold">
               Nouveau mot de passe
             </Label>
             <PasswordInput
                 id="first-login-new-password"
-                className="h-12 pr-11 text-base"
+                className="h-12 rounded-field border-input pr-11 text-base shadow-none"
                 value={newPassword}
                 onChange={(event) => setNewPassword(event.target.value)}
                 autoComplete="new-password"
@@ -122,12 +123,12 @@ export default function ParentFirstLoginPasswordPage() {
 
           {/* Confirmation */}
           <div className="space-y-1.5">
-            <Label htmlFor="first-login-confirm-password" className="text-sm font-medium">
+            <Label htmlFor="first-login-confirm-password" className="text-sm font-bold">
               Confirmer le nouveau mot de passe
             </Label>
             <PasswordInput
                 id="first-login-confirm-password"
-                className="h-12 pr-11 text-base"
+                className="h-12 rounded-field border-input pr-11 text-base shadow-none"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 autoComplete="new-password"
@@ -143,7 +144,7 @@ export default function ParentFirstLoginPasswordPage() {
 
           <Button
             type="submit"
-            className="h-12 w-full text-base"
+            className={PARENT_PRIMARY_BUTTON}
             disabled={mutation.isPending}
           >
             {mutation.isPending ? (
@@ -156,7 +157,7 @@ export default function ParentFirstLoginPasswordPage() {
             )}
           </Button>
         </form>
-      </div>
+      </ParentCard>
     </div>
   )
 }

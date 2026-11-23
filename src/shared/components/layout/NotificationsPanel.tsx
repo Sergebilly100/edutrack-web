@@ -13,6 +13,8 @@ export type NotificationPanelItem = {
   tone: "warning" | "info" | "success" | "danger"
   targetHref?: string
   actionLabel?: string
+  /** Faux : pas de bouton « Masquer », et « Tout marquer comme traité » l'ignore (absent = écartable). */
+  dismissible?: boolean
 }
 
 const notificationToneClass: Record<NotificationPanelItem["tone"], string> = {
@@ -60,7 +62,7 @@ export function NotificationsPanel({
             </p>
           </div>
           <div className="flex items-center gap-1">
-            {notifications.length > 0 ? (
+            {notifications.some((notification) => notification.dismissible !== false) ? (
               <Button type="button" variant="ghost" size="sm" onClick={onDismissAll}>
                 Tout marquer comme traité
               </Button>
@@ -112,16 +114,18 @@ export function NotificationsPanel({
                       </Button>
                     ) : null}
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0"
-                    onClick={() => onDismiss(notification.id)}
-                    aria-label="Masquer cette notification"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </Button>
+                  {notification.dismissible !== false ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 shrink-0"
+                      onClick={() => onDismiss(notification.id)}
+                      aria-label="Masquer cette notification"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ))

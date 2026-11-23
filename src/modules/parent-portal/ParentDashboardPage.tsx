@@ -1,26 +1,23 @@
-import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
   AlertTriangle,
   Bell,
-  CalendarCheck2,
   CalendarClock,
   CalendarX2,
   CheckCircle2,
   ChevronRight,
-  ScrollText,
   PieChart,
   ReceiptText,
-  CircleX
+  ScrollText,
+  Wallet,
+  X,
+  type LucideIcon,
 } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
 import { Link } from "react-router-dom"
 
-import { EmptyState, OfflineIndicator } from "@/shared/components"
-import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
-import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import {
@@ -30,18 +27,77 @@ import {
   getParentStats,
   getParentSubscriptionStatus,
   listParentStudents,
+  type ParentSlotStatus,
 } from "@/modules/parent-portal/parent.api"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
-import { currentIsoWeek, formatAverageFr, formatDateFr, formatRateFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
-import { isExcusedAbsence, isRecordedSlotStatus, parentSlotStatusMeta, resolveTodayStatus, todayStatusMessage } from "@/modules/parent-portal/parent-slot-status"
+import {
+  PARENT_ERROR_CLASS,
+  ParentCard,
+  ParentCardsSkeleton,
+  ParentEmpty,
+  ParentHeroFigure,
+  ParentPill,
+  ParentSlotPill,
+  parentToneText,
+  type ParentTone,
+} from "@/modules/parent-portal/ParentUi"
+import { currentIsoWeek, formatAmountFr, formatAverageFr, formatDateFr, formatRateFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
+import { isExcusedAbsence, isRecordedSlotStatus, parentSlotStatusMeta, resolveTodayStatus, todayStatusMessage, type TodayStatus } from "@/modules/parent-portal/parent-slot-status"
+import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { monthKeyInBusinessTimezone, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
 
 const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
 const SUBSCRIPTION_ALERT_SEEN_KEY = "parent_subscription_alert_seen"
-const formatFcfa = (amount: number) => new Intl.NumberFormat("fr-FR").format(amount)
+const YEAR_END_DECISION_LABELS = { promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" } as const
 
+const countLabel = (count: number, singular: string, plural = `${singular}s`) => `${count} ${count > 1 ? plural : singular}`
+
+type TodayHero = {
+  value: string
+  tone: ParentTone | "default"
+  pill: { tone: ParentTone; icon?: LucideIcon; text: string }
+}
+
+/** Le bloc de présence du jour : un chiffre ou un état, et la phrase de synthèse de l'application. */
+function describeToday(status: TodayStatus, slotStatuses: readonly ParentSlotStatus[]): TodayHero {
+  const count = (wanted: ParentSlotStatus) => slotStatuses.filter((item) => item === wanted).length
+  switch (status) {
+    case "absent":
+      return {
+        value: countLabel(count("absent"), "absence"),
+        tone: "danger",
+        pill: { tone: "danger", icon: AlertTriangle, text: "Au moins une absence enregistrée" },
+      }
+    case "excused":
+      return {
+        value: `${countLabel(count("excused"), "absence")} ${count("excused") > 1 ? "justifiées" : "justifiée"}`,
+        tone: "info",
+        pill: { tone: "info", text: todayStatusMessage.excused },
+      }
+    case "clear":
+      return { value: "0 absence", tone: "success", pill: { tone: "success", text: todayStatusMessage.clear } }
+    case "upcoming":
+      return { value: "À venir", tone: "default", pill: { tone: "neutral", text: todayStatusMessage.upcoming } }
+    case "not_held":
+      return { value: parentSlotStatusMeta.not_held.label, tone: "default", pill: { tone: "neutral", text: todayStatusMessage.not_held } }
+    case "unknown":
+      return { value: parentSlotStatusMeta.unknown.label, tone: "warning", pill: { tone: "warning", text: todayStatusMessage.unknown } }
+    default:
+      return { value: "Aucun cours", tone: "default", pill: { tone: "neutral", text: todayStatusMessage.empty } }
+  }
+}
+
+/** Pastille icône carrée des cartes de la page. */
+function IconBox({ icon: Icon, className }: { icon: LucideIcon; className?: string }) {
+  return (
+    <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-field bg-info-tint text-primary", className)} aria-hidden="true">
+      <Icon className="h-5 w-5" />
+    </span>
+  )
+}
 
 export default function ParentDashboardPage() {
   const studentLabels = useStudentLabels()
@@ -116,7 +172,9 @@ export default function ParentDashboardPage() {
     return day?.slots ?? []
   }, [scheduleQuery.data, today])
 
-  const todayStatus = useMemo(() => resolveTodayStatus(todaySlots.map((slot) => slot.status)), [todaySlots])
+  const todayStatuses = useMemo(() => todaySlots.map((slot) => slot.status), [todaySlots])
+  const todayStatus = useMemo(() => resolveTodayStatus(todayStatuses), [todayStatuses])
+  const todayHero = useMemo(() => describeToday(todayStatus, todayStatuses), [todayStatus, todayStatuses])
   // Dénominateur honnête : seuls les cours où l'appel a été fait disent quelque chose de la présence.
   const weekRecordedCount = useMemo(
     () => (scheduleQuery.data?.days ?? []).reduce((acc, day) => acc + day.slots.filter((slot) => isRecordedSlotStatus(slot.status)).length, 0),
@@ -129,7 +187,7 @@ export default function ParentDashboardPage() {
     const date = new Date(`${today}T00:00:00.000Z`)
     const weekday = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" }).format(date)
     const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date)
-    return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)} ${dayMonth}` 
+    return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)} ${dayMonth}`
   }, [today])
   const weeklyRangeLabel = useMemo(() => {
     const date = new Date(`${today}T00:00:00.000Z`)
@@ -160,16 +218,34 @@ export default function ParentDashboardPage() {
         : null
 
   if (studentsQuery.isLoading) {
-    return <Skeleton className="h-28 w-full rounded-xl" />
+    return <ParentCardsSkeleton label="Chargement de l'accueil" count={3} cardClassName="h-28" />
   }
 
+  if (studentsQuery.isError && !studentsQuery.data) {
+    return (
+      <QueryErrorState
+        className={PARENT_ERROR_CLASS}
+        title="Accueil indisponible"
+        message="Impossible de charger la liste de vos enfants. Vérifiez votre connexion puis réessayez."
+        onRetry={() => void studentsQuery.refetch()}
+        isRetrying={studentsQuery.isFetching}
+      />
+    )
+  }
+
+  if ((studentsQuery.data ?? []).length === 0) {
+    return <ParentEmpty title={`Aucun ${studentLabels.singularLower} rattaché`} message="Contactez l'école pour rattacher votre compte à votre enfant." />
+  }
+
+  const latestCard = overviewQuery.data?.latestPublishedReportCard ?? null
+  const financial = overviewQuery.data?.financial ?? null
+
   return (
-    <>
     <div className="space-y-3 text-base">
-      <OfflineIndicator />
       <InstallPwaCard
         audience="parent"
         headline="Installez IvoirEdu pour suivre votre enfant"
+        className="rounded-card shadow-none"
       />
       <ParentStudentSelector
         students={studentsQuery.data ?? []}
@@ -177,329 +253,282 @@ export default function ParentDashboardPage() {
         onSelect={handleSelectStudent}
       />
 
-      <section className="overflow-hidden rounded-xl border bg-card shadow-card" data-tour="parent-today-status">
-        <div className={cn("border-b px-2 py-3 sm:px-4", todayStatus === "clear" ? "bg-emerald-50/70 dark:bg-emerald-950/20" : "bg-card")}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm sm:h-10 sm:w-10">
-                <CalendarCheck2 className="h-[1.125rem] w-[1.125rem] sm:h-5 sm:w-5" />
-              </div>
-              <div className="min-w-0">
-                <h1 className="text-base font-semibold leading-tight sm:text-lg">Présence aujourd'hui</h1>
-                <p className="mt-1 text-xs text-muted-foreground sm:text-sm">{todayLabel}</p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <section className="space-y-4" data-tour="parent-today-status">
+        {scheduleQuery.isError && !scheduleQuery.data ? (
+          <QueryErrorState
+            className={PARENT_ERROR_CLASS}
+            title="Présence indisponible"
+            message="Les cours d'aujourd'hui n'ont pas pu être chargés : réessayez."
+            onRetry={() => void scheduleQuery.refetch()}
+            isRetrying={scheduleQuery.isFetching}
+          />
+        ) : scheduleQuery.isLoading ? (
+          <ParentCardsSkeleton label="Chargement de la présence du jour" count={2} cardClassName="h-32" />
+        ) : (
+          <>
+            <ParentHeroFigure
+              label={<h1 className="text-sm font-normal">Présence aujourd'hui · {todayLabel}</h1>}
+              value={todayHero.value}
+              tone={todayHero.tone}
+              footer={<ParentPill tone={todayHero.pill.tone} icon={todayHero.pill.icon}>{todayHero.pill.text}</ParentPill>}
+            />
 
-        <div className="p-3 sm:p-4">
-          {scheduleQuery.isLoading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-20 w-full rounded-lg" />
-              <Skeleton className="h-20 w-full rounded-lg" />
-              <Skeleton className="h-20 w-full rounded-lg" />
-            </div>
-          ) : todaySlots.length === 0 ? (
-            <EmptyState title="Aucun cours aujourd'hui" message="Aucun créneau programmé pour cette journée." classNameRendu="py-6" />
-          ) : (
-            <div className="relative">
-              <div className="absolute bottom-6 left-[0.8rem] top-6 w-px bg-border sm:left-[4.25rem]" aria-hidden="true" />
-              {todaySlots.map((slot, index) => {
-                const meta = parentSlotStatusMeta[slot.status]
-                const Icon = meta.icon
-                const [startTime, endTime] = slot.time.split("-").map((item) => item?.trim())
-                return (
-                  <div
-                    key={`today-slot-${index}`}
-                    className={cn("relative grid grid-cols-[2rem_3.7rem_minmax(0,1fr)_4.25rem] items-center gap-2 border-b py-[0.5625rem] last:border-b-0 sm:grid-cols-[3.75rem_1.85rem_minmax(0,1fr)_4.75rem]", index === 0 && "pt-0", index === todaySlots.length - 1 && "pb-0")}
-                  >
-                    <span className={cn("relative z-10 flex h-[1.625rem] w-[1.625rem] items-center justify-center rounded-full shadow-sm sm:h-7 sm:w-7", meta.dotClassName)}>
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                    <div className="text-center">
-                      <p className="text-xs font-semibold leading-tight text-foreground sm:text-sm">{startTime ?? slot.time}</p>
-                      {endTime ? <p className="text-xs text-muted-foreground">- {endTime}</p> : null}
-                    </div>
-
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold leading-tight sm:text-base">{slot.subjectDisplay || slot.subject}</p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{slot.teacher} <span className="mx-1">·</span> {slot.room}</p>
-                    </div>
-                    <span className={cn("inline-flex items-center justify-center gap-1 rounded-md px-1.5 py-0.5 text-center text-xs font-medium", meta.pillClassName)} title={meta.description}>
-                      {meta.label}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-
-          <div className="mt-3 flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <p>{todayStatusMessage[todayStatus]}</p>
-          </div>
-        </div>
+            {todaySlots.length === 0 ? (
+              <ParentEmpty title="Aucun cours aujourd'hui" message="Aucun créneau programmé pour cette journée." />
+            ) : (
+              <ParentCard>
+                <ul className="divide-y">
+                  {todaySlots.map((slot, index) => {
+                    const meta = parentSlotStatusMeta[slot.status]
+                    const Icon = meta.icon
+                    const [startTime, endTime] = slot.time.split("-").map((item) => item?.trim())
+                    return (
+                      <li key={`today-slot-${index}`} className="flex items-center gap-2.5 py-3 first:pt-0 last:pb-0">
+                        <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full", meta.dotClassName)}>
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div className="w-11 shrink-0 text-sm leading-snug tabular-nums">
+                          <p className="font-semibold">{startTime ?? slot.time}</p>
+                          {endTime ? <p className="text-muted-foreground">{endTime}</p> : null}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words text-base font-extrabold leading-tight">{slot.subjectDisplay || slot.subject}</p>
+                          <p className="break-words text-sm text-muted-foreground">{slot.teacher} · <span className="whitespace-nowrap">{slot.room}</span></p>
+                        </div>
+                        <ParentSlotPill status={slot.status} />
+                      </li>
+                    )
+                  })}
+                </ul>
+              </ParentCard>
+            )}
+          </>
+        )}
       </section>
 
-      {/* Vue d'ensemble enrichie (17b) : finances + bulletin publié, par enfant */}
+      {/* Vue d'ensemble enrichie (17b) : bulletin publié + finances, par enfant */}
       {selectedStudentId ? (
-        <section className="grid grid-cols-1 gap-2.5 sm:gap-3" data-tour="parent-overview">
+        <section className="grid grid-cols-2 gap-3" data-tour="parent-overview">
           {overviewQuery.isLoading ? (
-            <div className="space-y-3">
-              <Skeleton className="h-20 w-full rounded-xl" />
-            </div>
+            <>
+              <Skeleton className="h-44 rounded-card" />
+              <Skeleton className="h-44 rounded-card" />
+            </>
           ) : null}
 
-          {overviewQuery.data?.latestPublishedReportCard ? (
+          {latestCard ? (
             <Link
               to="/parent/report-cards"
-              className="flex items-center gap-3 rounded-xl border bg-blue-50 p-4 shadow-card transition-colors hover:bg-blue-100/60 dark:border-blue-900 dark:bg-blue-950/30"
+              className={cn(
+                "flex min-w-0 flex-col justify-between gap-3 rounded-card bg-grey p-3 text-band-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                financial ? "" : "col-span-2"
+              )}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white">
-                <ScrollText className="h-5 w-5" />
+              <span className="flex items-start justify-between gap-2">
+                <IconBox icon={ScrollText} className="bg-white/15 text-band-foreground" />
+                <ChevronRight className="mt-2 h-5 w-5 shrink-0" aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-blue-900 dark:text-blue-100">
-                  Bulletin du {overviewQuery.data.latestPublishedReportCard.periodLabel} disponible
+              <span
+                className="block min-w-0"
+                aria-label={`Moyenne ${formatAverageFr(latestCard.generalAverage)} sur 20, rang ${formatStudentRank(latestCard.rank, latestCard.rankTied) ?? "non renseigné"} sur ${latestCard.classHeadcount}`}
+              >
+                <span className="block text-sm">Bulletin {latestCard.periodLabel}</span>
+                <span className="block text-screen-title font-extrabold tabular-nums">
+                  {formatAverageFr(latestCard.generalAverage)}
+                  <span className="text-base font-bold">/20</span>
                 </span>
-                <span className="block truncate text-xs text-blue-800/80 dark:text-blue-200/80" aria-label={`Moyenne ${formatAverageFr(overviewQuery.data.latestPublishedReportCard.generalAverage)} sur 20, rang ${formatStudentRank(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "non renseigné"} sur ${overviewQuery.data.latestPublishedReportCard.classHeadcount}`}>
-                  Moyenne {formatAverageFr(overviewQuery.data.latestPublishedReportCard.generalAverage)}/20
-                  {typeof overviewQuery.data.latestPublishedReportCard.annualAverage === "number" ? ` · annuelle ${formatAverageFr(overviewQuery.data.latestPublishedReportCard.annualAverage)}/20` : ""}{overviewQuery.data.latestPublishedReportCard.yearEndDecision ? ` · ${{ promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" }[overviewQuery.data.latestPublishedReportCard.yearEndDecision]}` : ""} · rang{" "}
-                  {formatStudentRankWithHeadcount(overviewQuery.data.latestPublishedReportCard.rank, overviewQuery.data.latestPublishedReportCard.classHeadcount, overviewQuery.data.latestPublishedReportCard.rankTied) ?? "-"}
-                </span>
+                {typeof latestCard.annualAverage === "number" ? (
+                  <span className="block text-sm">Moy. annuelle {formatAverageFr(latestCard.annualAverage)}/20</span>
+                ) : null}
+
               </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-blue-700" />
             </Link>
           ) : !overviewQuery.isLoading ? (
-            <Link to="/parent/report-cards" className="flex min-h-12 items-center gap-3 rounded-lg border bg-card p-4 text-sm font-medium shadow-card">
-              <ScrollText className="h-5 w-5 text-primary" />
-              Consulter les bulletins scolaires
-              <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
+            <Link
+              to="/parent/report-cards"
+              className="flex min-h-10 min-w-0 flex-col justify-between gap-3 rounded-card border bg-card p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <IconBox icon={ScrollText} />
+                <ChevronRight className="mt-2 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </span>
+              <span className="block text-sm font-bold">Consulter les bulletins scolaires</span>
             </Link>
           ) : null}
 
-          {overviewQuery.data?.financial ? (
-            <Link to={paymentsHref}>
-              <div
-                className={cn(
-                  "rounded-xl border bg-card p-4 shadow-card",
-                  overviewQuery.data.financial.status === "late" ? "border-red-200 dark:border-red-900" : "border-border"
-                )}
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-semibold">Situation de scolarité</p>
-                  {overviewQuery.data.financial.status === "up_to_date" ? (
-                    <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">À jour</Badge>
-                  ) : (
-                    <Badge variant="outline" className="border-red-200 bg-red-50 text-red-700">
-                      En retard
-                      {/* {overviewQuery.data.financial.daysLate !== null ? ` (${overviewQuery.data.financial.daysLate} j)` : ""} */}
-                    </Badge>
-                  )}
-                </div>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <p className="text-lg font-semibold">
-                    {new Intl.NumberFormat("fr-FR").format(Math.round(overviewQuery.data.financial.remainingDue))} FCFA
-                  </p>
-                  <p className="text-xs text-muted-foreground">restant dû sur l'année scolaire</p>
-                </div>
-              </div>
+          {financial ? (
+            <Link
+              to={paymentsHref}
+              className={cn("flex min-w-0 flex-col border justify-between gap-3 rounded-card bg-card p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", 
+                (financial.status !== "up_to_date" ? "border-destructive" : null)
+              )}
+            >
+              <span className="flex items-start justify-between gap-2">
+                <IconBox icon={Wallet} />
+              </span>
+              <span className="block min-w-0">
+                <span className="block text-sm text-muted-foreground">Scolarité</span>
+                <span className="block text-screen-title font-extrabold tabular-nums">
+                  {formatAmountFr(Math.round(financial.remainingDue))}{" "}
+                  <span className="text-sm font-bold text-muted-foreground">FCFA</span>
+                </span>
+                {/* <span className="block text-xs text-muted-foreground">restant dû sur l'année scolaire</span> */}
+                <ParentPill tone={financial.status === "up_to_date" ? "success" : "warning"} className="mt-2">
+                  {financial.status === "up_to_date" ? "À jour" : "En retard"}
+                </ParentPill>
+              </span>
             </Link>
           ) : null}
         </section>
       ) : null}
 
-      <section className="grid grid-cols-2 gap-2.5 sm:gap-3" data-tour="parent-stats">
-        <div className="rounded-xl border bg-card p-3 shadow-card sm:p-4">
-          <div className="flex items-start gap-2 sm:gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 sm:h-10 sm:w-10">
-              <CalendarX2 className="h-[1.125rem] w-[1.125rem] sm:h-5 sm:w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs leading-snug text-muted-foreground">Absences cette semaine</p>
-              {statsQuery.isLoading || scheduleQuery.isLoading ? (
-                <Skeleton className="mt-2 h-7 w-14" />
-              ) : (
-                <p className={cn("mt-1 text-2xl font-semibold leading-none tabular-nums", (statsQuery.data?.absences_this_week ?? 0) > 0 ? "text-red-600" : "text-emerald-700")}>
-                  {statsQuery.data?.absences_this_week ?? 0}
-                </p>
-              )}
-              <p className="mt-1 text-xs leading-snug text-muted-foreground">
-                <span className="sm:hidden">sur {weekRecordedCount} cours</span>
-                <span className="hidden sm:inline">sur {weekRecordedCount} cours · {weeklyRangeLabel}</span>
-              </p>
-            </div>
-          </div>
-        </div>
+      <section className="grid grid-cols-2 gap-3" data-tour="parent-stats">
+        <ParentCard className="min-w-0">
+          <IconBox icon={CalendarX2} />
+          <p className="mt-3 text-xs leading-snug text-muted-foreground">Absences cette semaine</p>
+          {statsQuery.isLoading || scheduleQuery.isLoading ? (
+            <Skeleton className="mt-2 h-8 w-14" />
+          ) : (
+            <p className={cn("mt-1 text-screen-title font-extrabold tabular-nums", (statsQuery.data?.absences_this_week ?? 0) > 0 ? parentToneText.danger : parentToneText.success)}>
+              {statsQuery.data?.absences_this_week ?? 0}
+            </p>
+          )}
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">
+            <span className="sm:hidden">sur {weekRecordedCount} cours</span>
+            <span className="hidden sm:inline">sur {weekRecordedCount} cours · {weeklyRangeLabel}</span>
+          </p>
+        </ParentCard>
 
-        <div className="rounded-xl border bg-card p-3 shadow-card sm:p-4">
-          <div className="flex items-start gap-2 sm:gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 sm:h-10 sm:w-10">
-              <PieChart className="h-[1.125rem] w-[1.125rem] sm:h-5 sm:w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs leading-snug text-muted-foreground">Taux d'absence ce mois</p>
-              {statsQuery.isLoading ? (
-                <Skeleton className="mt-2 h-7 w-16" />
-              ) : (
-                <p className={cn("mt-1 text-2xl font-semibold leading-none tabular-nums", absenceRateMonth === null ? "text-muted-foreground" : absenceRateMonth > 20 ? "text-red-600" : "text-emerald-700")}>
-                  {absenceRateMonth === null ? "—" : `${formatRateFr(absenceRateMonth)} %`}
-                </p>
-              )}
-              <p className="mt-1 text-xs leading-snug text-muted-foreground">
-                {absenceRateMonth === null ? (
-                  "Aucun appel fait ce mois"
-                ) : (
-                  <>
-                    {statsQuery.data?.absences_this_month ?? 0} absence(s)
-                    {excusedThisMonth > 0 ? ` · ${excusedThisMonth} justifiée(s)` : ""}
-                    <span className="hidden sm:inline"> sur {statsQuery.data?.recorded_sessions_month ?? 0} cours avec appel</span>
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-        </div>
+        <ParentCard className="min-w-0">
+          <IconBox icon={PieChart} />
+          <p className="mt-3 text-xs leading-snug text-muted-foreground">Taux d'absence ce mois</p>
+          {statsQuery.isLoading ? (
+            <Skeleton className="mt-2 h-8 w-16" />
+          ) : (
+            <p className={cn("mt-1 text-screen-title font-extrabold tabular-nums", absenceRateMonth === null ? "text-muted-foreground" : absenceRateMonth > 20 ? parentToneText.danger : parentToneText.success)}>
+              {absenceRateMonth === null ? "—" : `${formatRateFr(absenceRateMonth)} %`}
+            </p>
+          )}
+          <p className="mt-1 text-xs leading-snug text-muted-foreground">
+            {absenceRateMonth === null ? (
+              "Aucun appel fait ce mois"
+            ) : (
+              <>
+                {statsQuery.data?.absences_this_month ?? 0} absence(s)
+                {excusedThisMonth > 0 ? ` · ${excusedThisMonth} justifiée(s)` : ""}
+                <span className="hidden sm:inline"> sur {statsQuery.data?.recorded_sessions_month ?? 0} cours avec appel</span>
+              </>
+            )}
+          </p>
+        </ParentCard>
       </section>
 
-      {latestAbsence ? (
+      {absencesQuery.isError && !absencesQuery.data ? (
+        <QueryErrorState
+          className={PARENT_ERROR_CLASS}
+          title="Dernière absence indisponible"
+          message="Les absences du mois n'ont pas pu être chargées : réessayez."
+          onRetry={() => void absencesQuery.refetch()}
+          isRetrying={absencesQuery.isFetching}
+        />
+      ) : latestAbsence ? (
         <Link
           to="/parent/absences"
-          className="flex items-center gap-3 rounded-xl border bg-card p-3.5 shadow-card transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
+          className="flex items-center gap-3 rounded-card border bg-card p-3 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full sm:h-11 sm:w-11", isExcusedAbsence(latestAbsence) ? parentSlotStatusMeta.excused.pillClassName : "bg-red-100 text-red-600 dark:bg-red-950/40 dark:text-red-300")}>
-            <CalendarX2 className="h-5 w-5" />
-          </div>
+          <IconBox icon={CalendarX2} className={isExcusedAbsence(latestAbsence) ? "bg-brand-soft text-brand-strong" : "bg-danger-soft text-danger-strong"} />
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground sm:text-sm">{isExcusedAbsence(latestAbsence) ? "Dernière absence (justifiée)" : "Dernière absence"}</p>
-            <p className={cn("truncate text-base font-semibold", isExcusedAbsence(latestAbsence) ? "text-foreground" : "text-red-600")}>{formatDateFr(latestAbsence.date)}</p>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">{latestAbsence.subject} · {latestAbsence.time_label}</p>
+            <p className="text-sm text-muted-foreground">{isExcusedAbsence(latestAbsence) ? "Dernière absence (justifiée)" : "Dernière absence"}</p>
+            <p className={cn("truncate text-base font-extrabold", isExcusedAbsence(latestAbsence) ? "text-foreground" : parentToneText.danger)}>{formatDateFr(latestAbsence.date)}</p>
+            <p className="truncate text-sm text-muted-foreground">{latestAbsence.subject} · {latestAbsence.time_label}</p>
           </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>
       ) : (
-        <div className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-card">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <CheckCircle2 className="h-5 w-5" />
-          </div>
+        <ParentCard className="flex items-center gap-3">
+          <IconBox icon={CheckCircle2} className="bg-success-soft text-success-soft-foreground" />
           <div>
-            <p className="text-sm font-semibold">Aucune absence récente</p>
+            <p className="text-sm font-bold">Aucune absence récente</p>
             <p className="text-xs text-muted-foreground">{`Aucune absence enregistrée pour cet ${studentLabels.singularLower} sur la période.`}</p>
           </div>
-        </div>
+        </ParentCard>
       )}
 
-      {subscriptionQuery.isPending ? (
-        <div role="status" aria-label="Chargement de l'abonnement…">
-          <Skeleton className="h-20 w-full rounded-lg" />
-          <span className="sr-only">Chargement de l'abonnement…</span>
-        </div>
-      ) : null}
+      {subscriptionQuery.isPending ? <ParentCardsSkeleton label="Chargement de l'abonnement" count={1} cardClassName="h-20" /> : null}
       {subscriptionQuery.isError ? (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="rounded-card">
           <AlertDescription>Impossible de charger l'abonnement.</AlertDescription>
         </Alert>
       ) : null}
 
       {!subscriptionQuery.isError && subscriptionAlert && showSubscriptionAlert ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 shadow-card dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100 sm:p-4">
+        <div className="rounded-card border border-warning-border bg-warning-tint p-3 text-warning-strong">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 sm:h-11 sm:w-11">
-              <Bell className="h-5 w-5" />
-            </div>
+            <IconBox icon={Bell} className="bg-warning-soft text-warning-strong" />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{subscriptionAlert.title}</p>
+              <p className="text-sm font-extrabold">{subscriptionAlert.title}</p>
               <p className="mt-1 text-xs leading-snug sm:text-sm">{subscriptionAlert.message}</p>
             </div>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="shrink-0 text-amber-800 hover:bg-amber-100 hover:text-amber-800 hover:translate-y-0 dark:text-amber-100 dark:hover:bg-amber-900/40 dark:hover:text-amber-100"
+              className="h-11 w-11 shrink-0 rounded-full text-warning-strong hover:translate-y-0 hover:bg-warning-soft hover:text-warning-strong"
               onClick={() => {
                 setShowSubscriptionAlert(false)
                 sessionStorage.setItem(SUBSCRIPTION_ALERT_SEEN_KEY, "1")
               }}
               aria-label="Fermer l'alerte abonnement"
             >
-              <CircleX className="h-5 w-5"/>
+              <X className="h-5 w-5" aria-hidden="true" />
             </Button>
           </div>
         </div>
       ) : null}
 
       {!subscriptionQuery.isError && subscriptionQuery.data?.subscription === null && subscriptionOffer?.available && subscriptionOffer.unit_price_fcfa ? (
-        <div className="rounded-xl border border-primary/30 bg-primary/5 p-3.5 shadow-card sm:p-4">
+        <div className="rounded-card border border-info-border bg-info-tint p-3">
           <div className="flex items-start gap-3">
-            <Bell className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <IconBox icon={Bell} className="bg-card" />
             <div className="min-w-0">
-              <p className="text-sm font-semibold">Alertes d&apos;absence en temps réel</p>
+              <p className="text-sm font-extrabold">Alertes d&apos;absence en temps réel</p>
               <p className="mt-1 text-xs leading-snug text-muted-foreground sm:text-sm">
-                Vous n&apos;êtes pas abonné : vous ne recevrez pas les alertes d&apos;absence de votre enfant. Pour {formatFcfa(subscriptionOffer.unit_price_fcfa)} FCFA par enfant et par mois, elles vous seront envoyées en temps réel. Rendez-vous à l&apos;administration de l&apos;école.
+                Vous n&apos;êtes pas abonné : vous ne recevrez pas les alertes d&apos;absence de votre enfant. Pour {formatAmountFr(subscriptionOffer.unit_price_fcfa)} FCFA par enfant et par mois, elles vous seront envoyées en temps réel. Rendez-vous à l&apos;administration de l&apos;école.
               </p>
             </div>
           </div>
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-xl border bg-card shadow-card" data-tour="parent-nav-links">
-        <Link
-          to="/parent/report-cards"
-          className="flex items-center gap-3 border-b p-3.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-            <ScrollText className="h-[1.125rem] w-[1.125rem]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Bulletins scolaires</p>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">Consulter les bulletins officiels publiés</p>
-          </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </Link>
-        <Link
-          to="/parent/absences"
-          className="flex items-center gap-3 border-b p-3.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-            <CalendarX2 className="h-[1.125rem] w-[1.125rem]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Historique des absences</p>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">
-              {selectedStudent ? `Consulter toutes les absences de ${selectedStudent.first_name}` : "Consulter toutes les absences"}
-            </p>
-          </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </Link>
-        <Link
-          to="/parent/schedule"
-          className="flex items-center gap-3 border-b p-3.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-            <CalendarClock className="h-[1.125rem] w-[1.125rem]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Emploi du temps (EDT)</p>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">Voir l'emploi du temps complet</p>
-          </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </Link>
-        <Link
-          to={paymentsHref}
-          className="flex min-h-12 items-center gap-3 p-3.5 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4"
-        >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-            <ReceiptText className="h-[1.125rem] w-[1.125rem]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">Frais et paiements</p>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">Consulter les frais et les versements de l’établissement</p>
-          </div>
-          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
-        </Link>
-      </section>
-
+      <ParentCard className="overflow-hidden p-0" data-tour="parent-nav-links">
+        <ul className="divide-y">
+          {[
+            { to: "/parent/report-cards", icon: ScrollText, title: "Bulletins scolaires", detail: "Consulter les bulletins officiels publiés" },
+            {
+              to: "/parent/absences",
+              icon: CalendarX2,
+              title: "Historique des absences",
+              detail: selectedStudent ? `Consulter toutes les absences de ${selectedStudent.first_name}` : "Consulter toutes les absences",
+            },
+            { to: "/parent/schedule", icon: CalendarClock, title: "Emploi du temps (EDT)", detail: "Voir l'emploi du temps complet" },
+            { to: paymentsHref, icon: ReceiptText, title: "Frais et paiements", detail: "Consulter les frais et les versements de l’établissement" },
+          ].map((item) => (
+            <li key={item.title}>
+              <Link
+                to={item.to}
+                className="flex min-h-14 items-center gap-3 p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                <IconBox icon={item.icon} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold">{item.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground sm:text-sm">{item.detail}</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </ParentCard>
     </div>
-    </>
   )
 }

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { beforeEach, expect, it, vi } from "vitest"
 
@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
     id: "parent-one",
     role: "parent" as const,
     phone: "2250700000000",
+    fullName: "Parent Koné",
     studentIds: ["student-one"],
     mustChangePassword: false,
   },
@@ -82,14 +83,16 @@ it("garde cinq entrées parent et rend Notes actif sans entrée Paiements", () =
   }
 })
 
-const renderLayout = () => {
+const renderLayout = (entry = "/parent/grades") => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/parent/grades"]}>
+      <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/parent" element={<ParentPortalLayout />}>
             <Route path="grades" element={<p>Page notes</p>} />
+            <Route path="payments" element={<p>Page scolarité</p>} />
+            <Route path="report-cards" element={<p>Page bulletins</p>} />
           </Route>
           <Route path="/parent/login" element={<p>Page connexion</p>} />
         </Routes>
@@ -98,10 +101,62 @@ const renderLayout = () => {
   )
 }
 
+/** Le thème, l'aide et la déconnexion sont dans le menu profil : on l'ouvre d'abord. */
+const openProfileMenu = () => fireEvent.click(screen.getByRole("button", { name: "Ouvrir le menu du profil" }))
+const clickLogoutInMenu = () => {
+  openProfileMenu()
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Se déconnecter" }))
+}
+
+it("n'affiche plus de boutons thème, aide ou déconnexion dans l'en-tête", () => {
+  const view = renderLayout()
+  try {
+    expect(screen.queryByRole("button", { name: "Se déconnecter" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Passer en thème/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Ouvrir l'aide de la page" })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Ouvrir le menu du profil" })).toBeInTheDocument()
+  } finally {
+    view.unmount()
+  }
+})
+
+it("le menu profil propose l'apparence, l'aide et la déconnexion", () => {
+  const view = renderLayout()
+  try {
+    openProfileMenu()
+    const menu = screen.getByRole("dialog")
+    expect(within(menu).getByText("Parent Koné")).toBeInTheDocument()
+    expect(within(menu).getByText("Parent")).toBeInTheDocument()
+    expect(within(menu).getByRole("radiogroup", { name: "Apparence" })).toBeInTheDocument()
+    expect(within(menu).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Clair", "Sombre", "Auto"])
+    expect(within(menu).getByRole("button", { name: /Aide et support/ })).toBeInTheDocument()
+    expect(within(menu).getByRole("button", { name: "Se déconnecter" })).toBeInTheDocument()
+  } finally {
+    view.unmount()
+  }
+})
+
+it("la scolarité garde l'onglet Accueil actif et les bulletins l'onglet Notes", () => {
+  const scolarite = renderLayout("/parent/payments")
+  try {
+    expect(screen.getByRole("link", { name: "Accueil" })).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("link", { name: "Notes" })).not.toHaveAttribute("aria-current")
+  } finally {
+    scolarite.unmount()
+  }
+  const bulletins = renderLayout("/parent/report-cards")
+  try {
+    expect(screen.getByRole("link", { name: "Notes" })).toHaveAttribute("aria-current", "page")
+    expect(screen.getByRole("link", { name: "Accueil" })).not.toHaveAttribute("aria-current")
+  } finally {
+    bulletins.unmount()
+  }
+})
+
 it("demande confirmation avant de déconnecter le parent", () => {
   const view = renderLayout()
   try {
-    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+    clickLogoutInMenu()
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Se déconnecter ?")
     expect(mocks.logoutRequest).not.toHaveBeenCalled()
@@ -114,7 +169,7 @@ it("demande confirmation avant de déconnecter le parent", () => {
 it("Annuler garde le parent connecté", async () => {
   const view = renderLayout()
   try {
-    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+    clickLogoutInMenu()
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }))
 
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
@@ -129,7 +184,7 @@ it("Annuler garde le parent connecté", async () => {
 it("confirmer déconnecte le parent et l'envoie sur la page de connexion", async () => {
   const view = renderLayout()
   try {
-    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+    clickLogoutInMenu()
     const dialog = screen.getByRole("alertdialog")
     const confirm = Array.from(dialog.querySelectorAll("button")).find((node) => node.textContent === "Se déconnecter")
     fireEvent.click(confirm as HTMLElement)

@@ -60,6 +60,10 @@ type OverviewTabProps = {
   schoolYearId?: string
   gradingPeriodId?: string
   priorityActions: DashboardPriorityAction[]
+  /** État de la requête des actions : sans lui, un chargement ou un échec s'affichait comme « rien à signaler ». */
+  priorityActionsLoading?: boolean
+  priorityActionsError?: boolean
+  onRetryPriorityActions?: () => void
 }
 
 const QUERY_STALE_TIME = 5 * 60_000
@@ -113,6 +117,9 @@ export function OverviewTab({
   schoolYearId,
   gradingPeriodId,
   priorityActions,
+  priorityActionsLoading = false,
+  priorityActionsError = false,
+  onRetryPriorityActions,
 }: OverviewTabProps) {
   const pilotageQuery = useQuery({
     queryKey: ["dashboard", "pilotage", schoolYearId, gradingPeriodId],
@@ -150,7 +157,7 @@ export function OverviewTab({
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.8fr)] xl:items-start">
         {canViewAttendance ? <AttendanceHistoryChart history={historyData} /> : <QuickAccess />}
-        <WatchList items={watchItems} />
+        <WatchList items={watchItems} isLoading={priorityActionsLoading} isError={priorityActionsError} onRetry={onRetryPriorityActions} />
       </section>
 
       {canViewAcademic || showRisk ? (
@@ -323,7 +330,7 @@ function priorityCount(message: string): number {
 
 const WATCH_LIST_VISIBLE = 4
 
-function WatchList({ items }: { items: DashboardPriorityAction[] }) {
+function WatchList({ items, isLoading, isError, onRetry }: { items: DashboardPriorityAction[]; isLoading: boolean; isError: boolean; onRetry?: () => void }) {
   const [showAll, setShowAll] = useState(false)
   const orderedItems = [...items].sort((a, b) => priorityWeight[a.priority] - priorityWeight[b.priority])
   const visibleItems = showAll ? orderedItems : orderedItems.slice(0, WATCH_LIST_VISIBLE)
@@ -335,8 +342,10 @@ function WatchList({ items }: { items: DashboardPriorityAction[] }) {
         <Badge variant="outline" className="border-border bg-muted text-foreground">{orderedItems.length} sujet{orderedItems.length > 1 ? "s" : ""}</Badge>
       </CardHeader>
       <CardContent className="space-y-2 px-5 pb-5">
+        {visibleItems.length === 0 && isLoading ? <Skeleton className="h-16 w-full" /> : null}
+        {visibleItems.length === 0 && !isLoading && isError ? <QueryErrorState title="Actions prioritaires indisponibles" message="Impossible de vérifier les sujets à traiter. Réessayez." onRetry={onRetry} /> : null}
         {visibleItems.length > 0 ? visibleItems.map((item) => {
-          const count = item.type === "validations_pending" ? priorityCount(item.message) : null
+          const count = priorityCount(item.message) || null
           return (
             <Link key={item.id} to={item.href} className="flex min-h-16 items-center gap-3 rounded-lg border px-3 py-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
               <span className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-2 text-lg font-bold tabular-nums ${priorityCounterClass[item.priority]}`} aria-hidden="true">{count ?? "!"}</span>
@@ -344,7 +353,7 @@ function WatchList({ items }: { items: DashboardPriorityAction[] }) {
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
           )
-        }) : <div className="rounded-lg bg-green-50 p-4 text-sm text-green-800">Aucun sujet prioritaire sur la période sélectionnée.</div>}
+        }) : !isLoading && !isError ? <div className="rounded-lg bg-green-50 p-4 text-sm text-green-800">Aucun sujet prioritaire pour le moment.</div> : null}
         {orderedItems.length > WATCH_LIST_VISIBLE ? (
           <Button type="button" variant="ghost" className="min-h-12 w-full text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
             {showAll ? "Voir moins" : `Voir tout (${hiddenCount} de plus)`}

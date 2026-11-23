@@ -260,6 +260,7 @@ describe("DashboardPage", () => {
         priority: "high",
         message: "2 décision(s) à prendre sur les pointages.",
         generatedAt: "2026-05-12T08:00:00.000Z",
+        dismissible: false,
       },
     ])
     resolveDashboardActionItemMock.mockResolvedValue(undefined)
@@ -576,30 +577,77 @@ describe("DashboardPage", () => {
     vi.useRealTimers()
   })
 
-  it("affiche uniquement les validations en attente dans les actions prioritaires", async () => {
+  it("affiche dans les actions prioritaires les alertes à action (validations, salaires, bulletins bloqués), pas celles de consultation", async () => {
     getDashboardActionItemsMock.mockResolvedValue([
-      { id: "validations", type: "validations_pending", referenceId: null, priority: "high", message: "2 décision(s) à prendre sur les pointages.", generatedAt: "2026-05-12" },
-      { id: "students", type: "student_at_risk", referenceId: null, priority: "high", message: "10 élèves à suivre", generatedAt: "2026-05-12" },
-      { id: "teachers", type: "teacher_at_risk", referenceId: null, priority: "high", message: "6 professeur(s) à suivre pour leur assiduité", generatedAt: "2026-05-12" },
-      { id: "absence", type: "teacher_absences_high", referenceId: null, priority: "high", message: "52 absences de professeurs sur les 7 derniers jours", generatedAt: "2026-05-12" },
-      { id: "salary", type: "salary_pending", referenceId: null, priority: "medium", message: "1 fiche de salaire à terminer", generatedAt: "2026-05-12" },
+      { id: "validations", type: "validations_pending", referenceId: null, priority: "high", message: "2 décisions à prendre sur les pointages", generatedAt: "2026-05-12", dismissible: false },
+      { id: "salary", type: "salary_pending", referenceId: null, priority: "medium", message: "3 fiches de salaire à terminer", generatedAt: "2026-05-12", dismissible: false },
+      { id: "blocked", type: "report_cards_blocked", referenceId: "class-1", priority: "medium", message: "En 6ème A (Trimestre 1), les moyennes de 2 matières ne sont pas validées", generatedAt: "2026-05-12", dismissible: false, href: "/academic/report-cards?classId=class-1" },
+      { id: "students", type: "student_at_risk", referenceId: null, priority: "high", message: "10 élèves à suivre", generatedAt: "2026-05-12", dismissible: true },
+      { id: "teachers", type: "teacher_at_risk", referenceId: null, priority: "high", message: "6 professeurs à suivre pour leur assiduité", generatedAt: "2026-05-12", dismissible: true },
+      { id: "absence", type: "teacher_absences_high", referenceId: null, priority: "high", message: "52 absences de professeurs sur les 7 derniers jours", generatedAt: "2026-05-12", dismissible: true },
     ])
     renderWithQueryClient(<DashboardPage />)
 
     const actions = await screen.findByText("Actions prioritaires")
     const actionCard = actions.closest("div[class*='rounded-lg']")
-    expect(actionCard).toHaveTextContent("1 sujet")
+    await waitFor(() => expect(actionCard).toHaveTextContent("3 sujets"))
     expect(actionCard).toHaveTextContent("Validations horaires en attente")
-    expect(actionCard).toHaveTextContent("2")
+    expect(actionCard).toHaveTextContent("Salaires à terminer")
+    expect(actionCard).toHaveTextContent("Bulletins bloqués")
+    expect(screen.getByRole("link", { name: /Bulletins bloqués/ })).toHaveAttribute("href", "/academic/report-cards?classId=class-1")
     expect(actionCard).not.toHaveTextContent("Élèves à risque")
     expect(actionCard).not.toHaveTextContent("Professeurs à suivre")
     expect(actionCard).not.toHaveTextContent("Absences profs élevées")
-    expect(actionCard).not.toHaveTextContent("Salaires à terminer")
+  })
+
+  it("validations à traiter : ni bouton « Masquer », ni clôture par « Tout marquer comme traité », la carte les garde", async () => {
+    getDashboardActionItemsMock.mockResolvedValue([
+      { id: "validations", type: "validations_pending", referenceId: null, priority: "high", message: "5 décisions à prendre sur les pointages", generatedAt: "2026-11-23", dismissible: false },
+      { id: "absence", type: "teacher_absences_high", referenceId: null, priority: "medium", message: "4 absences de professeurs sur les 7 derniers jours", generatedAt: "2026-11-23", dismissible: true },
+    ])
+    resolveDashboardActionItemMock.mockResolvedValue(undefined)
+    renderWithQueryClient(<DashboardPage />)
+
+    await screen.findByText("Bonjour, Directeur Test")
+    const bell = screen.getByRole("button", { name: "Voir les notifications" })
+    await waitFor(() => expect(bell.querySelector("span")?.textContent).toBe("2"))
+    fireEvent.click(bell)
+
+    expect(await screen.findByText("2 point(s) à suivre")).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Masquer cette notification" })).toHaveLength(1)
+    fireEvent.click(screen.getByRole("button", { name: "Tout marquer comme traité" }))
+
+    await waitFor(() => expect(resolveDashboardActionItemMock).toHaveBeenCalledTimes(1))
+    expect(resolveDashboardActionItemMock).toHaveBeenCalledWith("absence")
+    expect(screen.getAllByText("5 décisions à prendre sur les pointages").length).toBeGreaterThan(0)
+  })
+
+  it("actions prioritaires : un échec de chargement n'affiche pas « Aucun sujet prioritaire »", async () => {
+    getDashboardActionItemsMock.mockRejectedValue(new Error("boom"))
+    renderWithQueryClient(<DashboardPage />)
+
+    expect(await screen.findByText("Actions prioritaires indisponibles")).toBeInTheDocument()
+    expect(screen.queryByText("Aucun sujet prioritaire pour le moment.")).not.toBeInTheDocument()
+  })
+
+  it("actions prioritaires : pendant le chargement, pas de message rassurant", async () => {
+    getDashboardActionItemsMock.mockReturnValue(new Promise(() => undefined))
+    renderWithQueryClient(<DashboardPage />)
+
+    await screen.findByText("Actions prioritaires")
+    expect(screen.queryByText("Aucun sujet prioritaire pour le moment.")).not.toBeInTheDocument()
+  })
+
+  it("aucune action ouverte : message « Aucun sujet prioritaire pour le moment. »", async () => {
+    getDashboardActionItemsMock.mockResolvedValue([])
+    renderWithQueryClient(<DashboardPage />)
+
+    expect(await screen.findByText("Aucun sujet prioritaire pour le moment.")).toBeInTheDocument()
   })
 
   it("affiche dans les actions prioritaires le QR de salle à régénérer, avec un lien vers Salles & QR", async () => {
     getDashboardActionItemsMock.mockResolvedValue([
-      { id: "qr", type: "room_qr_regenerate", referenceId: "room-1", priority: "medium", message: "Le QR de la salle Salle 101 a été scanné 2 600 fois : régénérez-le puis imprimez le nouveau code.", generatedAt: "2026-05-12" },
+      { id: "qr", type: "room_qr_regenerate", referenceId: "room-1", priority: "medium", message: "Le QR de la salle Salle 101 a été scanné 2 600 fois : régénérez-le puis imprimez le nouveau code.", generatedAt: "2026-05-12", dismissible: false },
     ])
     renderWithQueryClient(<DashboardPage />)
 

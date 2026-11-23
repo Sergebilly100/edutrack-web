@@ -31,12 +31,6 @@ export const DASHBOARD_ACTION_ROUTES: Record<string, { href: string; label: stri
   config_document_identity: { href: "/settings?tab=general", label: "Ajouter le logo et le cachet" },
 }
 
-/** Actions de configuration : affichées dans « Actions prioritaires » (directeur uniquement, filtré par l'API). */
-export const CONFIG_ACTION_TYPES: readonly string[] = Object.keys(DASHBOARD_ACTION_ROUTES).filter((type) => type.startsWith("config_"))
-
-/** Autres actions affichées dans « Actions prioritaires » pour le directeur (hors validations et configuration). */
-export const DIRECTOR_PRIORITY_ACTION_TYPES: readonly string[] = ["room_qr_regenerate"]
-
 const ACTION_TITLES: Record<string, string> = {
   teacher_absences_high: "Absences profs élevées",
   salary_pending: "Salaires à terminer",
@@ -85,6 +79,7 @@ export const actionItemToNotification = (item: DashboardActionItem): Notificatio
     // Une note spontanée renvoie directement vers son évaluation (élève, classe, matière).
     targetHref: item.href ?? route.href,
     actionLabel: route.label,
+    dismissible: item.dismissible !== false,
   }
 }
 

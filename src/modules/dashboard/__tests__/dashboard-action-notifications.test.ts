@@ -1,16 +1,14 @@
 import { describe, expect, it } from "vitest"
 
-import { actionItemToNotification, CONFIG_ACTION_TYPES, DASHBOARD_ACTION_ROUTES, DIRECTOR_PRIORITY_ACTION_TYPES } from "../dashboard-action-notifications"
+import { actionItemToNotification, DASHBOARD_ACTION_ROUTES } from "../dashboard-action-notifications"
 
 const item = (type: string) => ({ id: type, type, referenceId: null, priority: "medium" as const, message: "Message.", generatedAt: "2026-11-08" })
 
 describe("actions prioritaires : routes et titres", () => {
-  it("couvre les 13 actions de configuration et de conduite attendues", () => {
-    expect([...CONFIG_ACTION_TYPES].sort()).toEqual([
-      "config_active_year", "config_document_identity", "config_fees", "config_grading_periods", "config_levels",
+  it("les actions de configuration et de conduite ont une route", () => {
+    for (const type of ["config_active_year", "config_document_identity", "config_fees", "config_grading_periods", "config_levels",
       "config_reminder_rules", "config_required_documents", "config_risk_rules", "config_rooms", "config_schedule",
-      "config_school_info", "config_subjects", "config_teachers",
-    ])
+      "config_school_info", "config_subjects", "config_teachers"]) expect(DASHBOARD_ACTION_ROUTES[type], type).toBeDefined()
     expect(DASHBOARD_ACTION_ROUTES.conduct_decision_pending.href).toBe("/academic/conduct")
   })
 
@@ -40,6 +38,10 @@ describe("actions prioritaires : routes et titres", () => {
     expect(notification.message).toContain("Salle 101")
     expect(notification.targetHref).toBe("/rooms")
     expect(notification.actionLabel).toBe("Régénérer le QR")
-    expect(DIRECTOR_PRIORITY_ACTION_TYPES).toContain("room_qr_regenerate")
+  })
+
+  it("une alerte non écartable reste marquée comme telle ; par défaut une alerte s'écarte", () => {
+    expect(actionItemToNotification({ ...item("validations_pending"), dismissible: false }).dismissible).toBe(false)
+    expect(actionItemToNotification(item("teacher_absences_high")).dismissible).toBe(true)
   })
 })

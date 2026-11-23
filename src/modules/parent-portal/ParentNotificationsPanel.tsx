@@ -62,7 +62,9 @@ export default function ParentNotificationsPanel() {
         label="Voir les notifications"
         unreadCount={unreadCount}
         onClick={() => setOpen((previous) => !previous)}
-        className="min-h-10 min-w-10 h-10 w-10 rounded-lg"
+        indicator="dot"
+        dotClassName="border-card bg-primary"
+        className="h-11 min-h-11 w-11 min-w-11 rounded-full border-border bg-card text-foreground shadow-none hover:translate-y-0 hover:bg-card [&_svg]:size-5"
       />
 
       {open ? (
@@ -85,13 +87,13 @@ export default function ParentNotificationsPanel() {
                 key={notification.id}
                 type="button"
                 variant="ghost"
-                className={`h-auto w-full justify-start whitespace-normal rounded-lg border p-3 text-left font-normal shadow-sm transition-colors hover:bg-muted/50 hover:text-current hover:translate-y-0 active:translate-y-0 active:scale-100 ${
-                  isUnread ? "border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30" : "border-border bg-background"
+                className={`h-auto w-full justify-start whitespace-normal rounded-card border p-3 text-left font-normal shadow-none transition-colors hover:bg-muted/50 hover:text-current hover:translate-y-0 active:translate-y-0 active:scale-100 ${
+                  isUnread ? "border-warning-border bg-warning-tint" : "border-border bg-background"
                 }`}
                 onClick={() => openNotification(notification)}
               >
                 <span className="flex w-full items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-strong">
                     <ReceiptText className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">

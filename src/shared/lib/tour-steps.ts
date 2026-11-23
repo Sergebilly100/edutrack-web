@@ -922,7 +922,7 @@ export const parentPortalTourSteps: AideStep[] = [
   {
     target: "[data-tour='parent-bell']",
     title: "Les notifications",
-    content: "Touchez la cloche pour lire les relances et informations de l'école dans une fenêtre. Un badge rouge indique le nombre de nouveautés ; « Tout lire » les marque comme lues.",
+    content: "Touchez la cloche pour lire les relances et informations de l'école dans une fenêtre. Un point bleu signale des nouveautés ; « Tout lire » les marque comme lues.",
     placement: "bottom",
     skipBeacon: true,
   },
@@ -935,13 +935,13 @@ export const parentPortalTourSteps: AideStep[] = [
   {
     target: "[data-tour='parent-today-status']",
     title: "Présence aujourd'hui",
-    content: "Les cours du jour de votre enfant, un par un : présent, absent, absence justifiée, à venir, cours non assuré (professeur absent) ou appel non fait. Le message en bas résume la journée, par exemple « Aucune absence sur les cours où l'appel a été fait ».",
+    content: "Les cours du jour de votre enfant, un par un : présent, absent, absence justifiée, à venir, cours non assuré (professeur absent) ou appel non fait. La pastille sous le chiffre résume la journée, par exemple « Aucune absence sur les cours où l'appel a été fait ».",
     placement: "bottom",
   },
   {
     target: "[data-tour='parent-overview']",
     title: "Bulletin et situation de scolarité",
-    content: "Quand un bulletin est publié, un bandeau annonce la moyenne et le rang. La carte « Situation de scolarité » indique si les frais sont à jour ou en retard, avec le reste dû sur l'année.",
+    content: "Quand un bulletin est publié, la carte bleue annonce la moyenne et le rang. La carte « Scolarité » indique si les frais sont à jour ou en retard, avec le reste dû sur l'année.",
     placement: "bottom",
   },
   {
@@ -1043,7 +1043,7 @@ export const parentPortalTourSteps: AideStep[] = [
   {
     target: "[data-tour='parent-nav']",
     title: "Le menu du bas",
-    content: "Cinq onglets : Accueil (la journée de votre enfant), Absences (mois par mois), EDT (les cours de la semaine), Notes (les résultats validés) et Compte (vos informations, votre abonnement et votre mot de passe).",
+    content: "Cinq onglets : Accueil (la journée de votre enfant), Absences (mois par mois), EDT (les cours de la semaine), Notes (les résultats validés) et Compte (vos informations, votre abonnement et votre mot de passe). Le bouton rond avec vos initiales, en haut à droite, ouvre votre profil : apparence, aide et déconnexion.",
     placement: "top",
   },
 ]

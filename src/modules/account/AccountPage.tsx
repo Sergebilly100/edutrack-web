@@ -179,7 +179,7 @@ export default function AccountPage() {
   }
 
   // Habillage de l'espace professeur (maquette) : champs de 48 px, rayons et couleurs des tokens du thème.
-  const fieldClass = isTeacher ? "h-12 rounded-field border-input text-base shadow-none" : ""
+  const fieldClass = isTeacher ? "h-10 rounded-field border-input text-base shadow-none" : ""
   const labelClass = isTeacher ? "text-sm font-semibold" : ""
   const cardClass = isTeacher ? "min-w-0 rounded-card border-0 shadow-soft" : "min-w-0 overflow-hidden border border-border shadow-sm"
 
@@ -223,7 +223,7 @@ export default function AccountPage() {
                 type="button"
                 variant="outline"
                 size="sm"
-                className={cn("shrink-0", isTeacher ? "h-12 w-full rounded-button border-input bg-card text-item font-semibold shadow-none hover:translate-y-0" : "min-h-10")}
+                className={cn("shrink-0", isTeacher ? "h-10 w-full rounded-button border-input bg-card text-item font-semibold shadow-none hover:translate-y-0" : "min-h-10")}
                 aria-label="Changer la photo de profil"
                 onClick={() => photoInputRef.current?.click()}
               >

@@ -67,7 +67,7 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Classe</Label>
             <Select value={selected?.classId ?? "none"} onValueChange={(value) => { setClassId(value === "none" ? "" : value); setGradingPeriodId("") }}>
-              <SelectTrigger className="min-h-12 text-sm font-semibold" aria-label="Classe"><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
+              <SelectTrigger className="min-h-10 text-sm font-semibold rounded-button" aria-label="Classe"><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
               <SelectContent>
                 {choices.map((choice) => (
                   <SelectItem key={choice.classId} value={choice.classId}>{choice.className}{choice.decides ? " · note finale" : " · avis"}</SelectItem>
@@ -78,7 +78,7 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Période</Label>
             <Select value={selectedPeriod?.gradingPeriodId ?? "none"} onValueChange={(value) => setGradingPeriodId(value === "none" ? "" : value)}>
-              <SelectTrigger className="min-h-12 text-sm font-semibold" aria-label="Période"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
+              <SelectTrigger className="min-h-10 text-sm font-semibold rounded-button" aria-label="Période"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
               <SelectContent>
                 {periods.map((period) => (
                   <SelectItem key={period.gradingPeriodId} value={period.gradingPeriodId}>{period.gradingPeriodLabel}</SelectItem>
@@ -227,7 +227,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
           </div>
           <Progress value={students.length > 0 ? Math.round((givenCount / students.length) * 100) : 0} aria-label="Avis donnés" className="h-1.5" />
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone="info">Revue ouverte</StatusBadge>
+            <StatusBadge tone="info" icon={null}>Revue ouverte</StatusBadge>
             {selectedPeriod.pendingCount === 0
               ? <StatusBadge tone="success">Aucun avis restant à renseigner</StatusBadge>
               : <StatusBadge tone="warning">{selectedPeriod.pendingCount} avis à donner</StatusBadge>}
@@ -287,7 +287,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
               <div role="group" aria-label="Filtrer les élèves" className="grid grid-cols-3 gap-2">
                 {([["all", `Tous · ${students.length}`], ["todo", `À renseigner · ${todoCount}`], ["locked", `Arrêtées · ${lockedCount}`]] as const).map(([id, label]) => (
                   <Button key={id} type="button" variant="outline" aria-pressed={rowFilter === id}
-                    className={cn("h-11 min-h-11 min-w-0 shrink rounded-full bg-card px-2 text-[13px] font-bold shadow-none hover:translate-y-0 min-[400px]:text-sm", rowFilter === id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}
+                    className={cn("h-10 min-h-10 min-w-0 shrink rounded-full bg-card px-2 text-[13px] font-bold shadow-none hover:translate-y-0 min-[400px]:text-sm", rowFilter === id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}
                     onClick={() => setRowFilter(id)}>{label}</Button>
                 ))}
               </div>
@@ -359,9 +359,9 @@ function ConductInputRow({
 }) {
   return (
     <div className={cn(
-      "space-y-2 rounded-card bg-card p-4 shadow-soft transition-colors duration-150",
+      "space-y-2 rounded-card bg-card p-3 shadow-soft transition-colors duration-150",
     )}>
-      <div className="flex min-h-12 items-center gap-2">
+      <div className="flex min-h-10 items-center gap-2">
         <Checkbox aria-label={`Sélectionner ${fullName}`} checked={selected} disabled={readOnly} onCheckedChange={(checked) => onSelectedChange(checked === true)} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-item font-bold">{fullName}</p>
@@ -377,7 +377,7 @@ function ConductInputRow({
         <Input
           aria-label={`Note de conduite de ${fullName} sur ${CONDUCT_MAX}`}
           aria-invalid={invalid}
-          className="min-h-12 bg-background"
+          className="min-h-10 bg-background"
           type="number"
           inputMode="decimal"
           min={0}
@@ -390,7 +390,7 @@ function ConductInputRow({
         />
         <Input
           aria-label={`Observation pour ${fullName}`}
-          className="min-h-12 bg-background"
+          className="min-h-10 bg-background"
           placeholder="Observation (optionnel)"
           value={observation}
           disabled={readOnly}

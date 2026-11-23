@@ -135,7 +135,7 @@ export function TeacherPageBand({ title, eyebrow, subtitle, back, actions, child
     <div className="space-y-1" data-tour={tourId}>
       {back ? (
         <div className="-mt-1 mb-1 flex items-center justify-between gap-3">
-          <Button variant="ghost" className="-ml-2 min-h-11 gap-1 px-2 text-item font-semibold text-band-foreground hover:translate-y-0 hover:bg-white/15 hover:text-band-foreground" asChild>
+          <Button variant="ghost" className="-ml-2 min-h-10 gap-1 px-2 text-item font-semibold text-band-foreground hover:translate-y-0 hover:bg-white/15 hover:text-band-foreground" asChild>
             <Link to={back.to}>
               <ChevronLeft className="!size-5" aria-hidden="true" />
               {back.label}

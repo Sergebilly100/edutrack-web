@@ -148,7 +148,7 @@ export default function NotesPage() {
 
   return (
     <>
-      <div className="space-y-3">
+      <div className="space-y-2">
         {teacherClasses.length > 1 && classId ? (
           <Button type="button" variant="ghost" className="-ml-2 !min-h-8 gap-1 px-2 text-sm font-semibold" onClick={() => selection.setClassId("")}>
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />Mes classes
@@ -190,7 +190,7 @@ export default function NotesPage() {
         ) : (
           <>
             {isPeriodReadOnly ? (
-              <div className="rounded-card bg-brand-tint p-4 text-sm text-muted-foreground">
+              <div className="border border-muted-foreground/20 rounded-card bg-brand-tint p-3 text-xs text-muted-foreground">
                 Cette classe et cette période sont clôturées. Les notes restent consultables.
               </div>
             ) : null}

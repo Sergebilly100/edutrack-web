@@ -99,7 +99,8 @@ export function fixedBottomInset(doc: Document = document, win: Window = window)
     const style = win.getComputedStyle(element)
     if (style.position !== "fixed" && style.position !== "sticky") continue
     const rect = element.getBoundingClientRect()
-    const atBottom = rect.bottom >= win.innerHeight - 1 && rect.top > win.innerHeight * 0.5
+    // Tolérance de 40 px : la barre flottante du portail parent est décollée du bord de l'écran.
+    const atBottom = rect.bottom >= win.innerHeight - 40 && rect.top > win.innerHeight * 0.5
     const isBar = rect.height > 0 && rect.height < 200 && rect.width >= win.innerWidth * 0.4
     if (atBottom && isBar) inset = Math.max(inset, win.innerHeight - rect.top)
   }

@@ -47,4 +47,16 @@ describe("OfflineIndicator", () => {
       screen.queryByText(/Connexion rétablie/i)
     ).not.toBeInTheDocument()
   })
+
+  it("en carte (portail parent) : annonce le mode hors ligne comme un statut, sans bandeau collant", () => {
+    const { container } = render(<OfflineIndicator forceState="offline" appearance="card" />)
+    expect(screen.getByRole("status")).toHaveTextContent(/Hors ligne - les actions sur cette page sont indisponibles/i)
+    expect(container.querySelector(".sticky")).toBeNull()
+  })
+
+  it("en carte : ne rend rien quand la connexion est normale", () => {
+    Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true })
+    const { container } = render(<OfflineIndicator appearance="card" />)
+    expect(container).toBeEmptyDOMElement()
+  })
 })

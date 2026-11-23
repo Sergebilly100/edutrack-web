@@ -222,7 +222,7 @@ export default function CalculationPage() {
         headline="Installez IvoirEdu pour pointer plus vite"
         className="!mb-4 !mt-0"
       />
-      <div className="space-y-4">
+      <div className="space-y-3">
         <TeacherPageBand
           title="Calcul des moyennes"
           back={{ to: averagesUrl, label: "Retour aux moyennes" }}
@@ -230,12 +230,12 @@ export default function CalculationPage() {
           subtitle={<span data-tour="calc-context">{selectedClass?.name ?? "Classe"} · {subject.name} · {period?.label ?? "Période"}</span>}
         >
           {completion.status === "completed"
-            ? <StatusBadge tone="success" icon={CheckCircle2} className="rounded-full border-transparent bg-success-soft px-3 py-1 text-sm font-bold text-success-soft-foreground">Moyennes validées</StatusBadge>
-            : <StatusBadge tone="info" className="rounded-full border-transparent bg-white/15 px-3 py-1 text-sm font-bold text-band-foreground">Calcul en cours</StatusBadge>}
+            ? <StatusBadge tone="success" icon={CheckCircle2} className="rounded-full border-transparent bg-success-soft px-3 py-1 text-xs font-bold text-success-soft-foreground">Moyennes validées</StatusBadge>
+            : <StatusBadge tone="info" className="rounded-full border-transparent bg-white/15 px-3 py-1 text-xs font-bold text-band-foreground">Calcul en cours</StatusBadge>}
         </TeacherPageBand>
         <CalculationSteps current={currentStep} />
         {completion.status === "completed" || scopeQuery.data?.periodState?.isClosed ? (
-          <div className="flex gap-3 rounded-card bg-brand-tint p-4 text-sm leading-snug">
+          <div className="flex gap-3 rounded-card bg-brand-tint p-3 text-xs leading-snug">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-soft-foreground" aria-hidden="true" />
             {scopeQuery.data?.periodState?.isClosed
               ? "Cette classe et cette période sont clôturées. Une correction approuvée par la direction peut les rouvrir."
@@ -280,7 +280,7 @@ export default function CalculationPage() {
             </div>
           </section>
         ) : (
-          <div data-tour="calc-averages" className="space-y-4">
+          <div data-tour="calc-averages" className="space-y-3">
             {classStats ? <ClassStatsCard stats={classStats} values={averageValues} /> : null}
             <AverageFilters
               filter={averageFilter}
@@ -298,7 +298,7 @@ export default function CalculationPage() {
         )}
         {editable && currentStep === 2 ? (
           <div className={footerClass}>
-            <Button type="button" className="min-h-12 w-full rounded-button text-item font-bold" onClick={() => setCurrentStep(3)}>
+            <Button type="button" className="min-h-10 w-full rounded-button text-item font-bold" onClick={() => setCurrentStep(3)}>
               Voir les moyennes par élève
             </Button>
           </div>
@@ -471,7 +471,7 @@ function StudentNotesDialog({
         <NotesList title="Évaluations" items={scheduled} empty="Aucune note de devoir." />
         {/* Les notes spontanées n'apparaissent que si l'élève en a reçu. */}
         {spontaneousScores.length > 0 || bonuses.length > 0 ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {spontaneousScores.length > 0 ? <NotesList title="Notes spontanées sur 20" items={spontaneousScores} empty="" /> : null}
             {bonuses.length > 0 ? <NotesList title="Bonus / malus" items={bonuses} empty="" /> : null}
           </div>

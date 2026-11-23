@@ -298,4 +298,40 @@ describe("ParentGradesPage", () => {
       errorClient.clear()
     }
   })
+
+  describe("moyenne du trimestre (bulletin publié)", () => {
+    const publishedCard = (periodLabel: string, annualAverage: number | null) => ({
+      id: "card-1", periodLabel, schoolYearId: "year-active", schoolYearLabel: "2026-2027",
+      generalAverage: 12.34, annualAverage, yearEndDecision: null, rank: 3, classHeadcount: 25, publishedAt: "2026-10-01",
+    })
+    const paragraph = (text: string) => (_content: string, element: Element | null) => element?.tagName === "P" && element.textContent === text
+
+    it("affiche la moyenne du bulletin de la période affichée, avec la moyenne annuelle quand elle existe", async () => {
+      api.reportCards.mockResolvedValue({ reportCards: [publishedCard("Trimestre 2", 13.5)], availableSchoolYears: [], inRevision: false })
+      const queryClient = createQueryClient()
+      const view = renderGradesPage(queryClient)
+      try {
+        expect(await screen.findByText("Moyenne du trimestre 2")).toBeInTheDocument()
+        expect(screen.getByText(paragraph("12,34/20"))).toBeInTheDocument()
+        expect(screen.getByText("Annuelle 13,50/20")).toBeInTheDocument()
+      } finally {
+        view.unmount()
+        queryClient.clear()
+      }
+    })
+
+    it("n'invente aucune moyenne quand le bulletin de la période n'est pas publié", async () => {
+      api.reportCards.mockResolvedValue({ reportCards: [publishedCard("Trimestre 1", null)], availableSchoolYears: [], inRevision: false })
+      const queryClient = createQueryClient()
+      const view = renderGradesPage(queryClient)
+      try {
+        expect(await screen.findByText("16,25")).toBeInTheDocument()
+        expect(screen.queryByText(/Moyenne du trimestre/)).not.toBeInTheDocument()
+        expect(screen.queryByText(/Annuelle/)).not.toBeInTheDocument()
+      } finally {
+        view.unmount()
+        queryClient.clear()
+      }
+    })
+  })
 })

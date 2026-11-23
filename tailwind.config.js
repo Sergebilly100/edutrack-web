@@ -21,13 +21,33 @@ module.exports = {
         card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
         // Espace professeur (refonte mobile)
         band: { DEFAULT: "hsl(var(--band))", foreground: "hsl(var(--band-foreground))", muted: "hsl(var(--band-muted))" },
+        grey: { DEFAULT: "hsl(var(--grey))" },
         brand: { strong: "hsl(var(--brand-strong))", soft: "hsl(var(--brand-soft))", tint: "hsl(var(--brand-tint))" },
         "success-soft": { DEFAULT: "hsl(var(--success-soft))", foreground: "hsl(var(--success-soft-foreground))" },
         "danger-strong": "hsl(var(--danger-strong))",
         "danger-soft": "hsl(var(--danger-soft))",
         "field-disabled": "hsl(var(--field-disabled))",
         ink: { DEFAULT: "hsl(var(--ink))", foreground: "hsl(var(--ink-foreground))" },
-        "alert-dot": "hsl(var(--alert-dot))"
+        "alert-dot": "hsl(var(--alert-dot))",
+        // Portail parent : pastilles de statut, teintes de cartes, pastilles pleines des timelines
+        "warning-soft": "hsl(var(--warning-soft))",
+        "warning-strong": "hsl(var(--warning-strong))",
+        "warning-tint": "hsl(var(--warning-tint))",
+        "warning-border": "hsl(var(--warning-border))",
+        "neutral-soft": "hsl(var(--neutral-soft))",
+        "neutral-strong": "hsl(var(--neutral-strong))",
+        "success-tint": "hsl(var(--success-tint))",
+        "success-border": "hsl(var(--success-border))",
+        "danger-tint": "hsl(var(--danger-tint))",
+        "danger-border": "hsl(var(--danger-border))",
+        "info-tint": "hsl(var(--info-tint))",
+        "info-border": "hsl(var(--info-border))",
+        status: {
+          present: "hsl(var(--status-present))",
+          absent: "hsl(var(--status-absent))",
+          upcoming: "hsl(var(--status-upcoming))",
+          neutral: "hsl(var(--status-neutral))"
+        }
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -44,7 +64,11 @@ module.exports = {
         "screen-title": ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.02em" }],
         section: ["1.0625rem", { lineHeight: "1.5rem" }],
         item: ["0.9375rem", { lineHeight: "1.375rem" }],
-        stat: ["1.375rem", { lineHeight: "1.75rem" }]
+        stat: ["1.375rem", { lineHeight: "1.75rem" }],
+        // Portail parent : grand chiffre (40 px), chiffre de carte de bulletin (34 px) et son unité (20 px)
+        figure: ["2.5rem", { lineHeight: "2.75rem", letterSpacing: "-0.02em" }],
+        "figure-md": ["2.125rem", { lineHeight: "2.5rem", letterSpacing: "-0.02em" }],
+        "figure-unit": ["1.25rem", { lineHeight: "1.75rem" }]
       },
       fontFamily: {
         sans: ["Inter Variable", "Inter", "system-ui", "-apple-system", "sans-serif"]

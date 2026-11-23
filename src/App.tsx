@@ -304,7 +304,7 @@ function TeacherShell({ element }: { element: ReactElement }) {
         <TeacherTopBar>{!isStudentNotesRoute ? <TeacherNavigation variant="desktop" /> : null}</TeacherTopBar>
         {/* pb-24 : place réservée sous le contenu pour la barre flottante (mobile) ; les barres d'action collantes (bottom-0) se calent au-dessus. */}
         <TeacherScrollArea className={`min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain ${isStudentNotesRoute ? "" : "pb-24 md:pb-0"}`}>
-          <div className="mx-auto w-full min-w-0 max-w-lg px-5 py-4 lg:max-w-4xl lg:py-6">{element}</div>
+          <div className="mx-auto w-full min-w-0 max-w-lg px-3 py-3 lg:max-w-4xl lg:py-6">{element}</div>
         </TeacherScrollArea>
         {!isStudentNotesRoute ? <TeacherNavigation variant="mobile" /> : null}
       </div>

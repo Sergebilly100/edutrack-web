@@ -13,11 +13,14 @@ type OfflineIndicatorProps = {
   // que ses actions échoueront au lieu de prétendre qu'elles sont
   // sauvegardées localement.
   offlineCapable?: boolean
+  /** « bar » : bandeau pleine largeur (défaut). « card » : carte arrondie aux tokens du thème (portail parent). */
+  appearance?: "bar" | "card"
 }
 
 export function OfflineIndicator({
   forceState = "auto",
   offlineCapable = false,
+  appearance = "bar",
 }: OfflineIndicatorProps) {
   const { isOnline, wasOffline } = useNetworkStatus()
   const [showRecovered, setShowRecovered] = useState(false)
@@ -64,6 +67,34 @@ export function OfflineIndicator({
   }, [forceState, isOnline, showRecovered])
 
   const isVisible = mode !== "hidden"
+
+  if (appearance === "card") {
+    if (!isVisible) return null
+    const offline = mode === "offline"
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "flex items-center gap-2 rounded-card border px-4 py-3 text-sm font-semibold",
+          offline
+            ? "border-danger-border bg-danger-tint text-danger-strong"
+            : "border-success-border bg-success-tint text-success-soft-foreground"
+        )}
+      >
+        {offline ? <OfflineIcon className="h-4 w-4 shrink-0" /> : <OnlineIcon className="h-4 w-4 shrink-0" />}
+        <span>
+          {offline
+            ? offlineCapable
+              ? "Hors ligne - vos actions sont sauvegardées localement"
+              : "Hors ligne - les actions sur cette page sont indisponibles"
+            : offlineCapable
+              ? "Connexion rétablie - synchronisation en cours..."
+              : "Connexion rétablie"}
+        </span>
+      </div>
+    )
+  }
 
   return (
     <div

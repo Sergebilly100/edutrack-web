@@ -41,7 +41,7 @@ export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnte
 }) {
   return (
     <Card className={cn(CARD, className)} data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
-      <CardContent className="space-y-4 p-4">
+      <CardContent className="space-y-2 p-3">
         <div className="flex items-center justify-between gap-3">
           <p className="min-w-0 text-sm text-muted-foreground">
             <span>{kind === "current" ? "Cours en cours" : "Prochain cours"}</span>
@@ -97,7 +97,7 @@ export function DayDoneCard({ total, absences, onOpenPlanning, className }: { to
   const given = total - absences
   return (
     <Card className={cn(CARD, className)} data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
-      <CardContent className="space-y-4 p-4">
+      <CardContent className="space-y-4 p-3">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="text-section font-extrabold">Journée terminée</h2>
@@ -111,7 +111,7 @@ export function DayDoneCard({ total, absences, onOpenPlanning, className }: { to
           <StatusBadge tone="success">{given} {given > 1 ? "cours assurés" : "cours assuré"}</StatusBadge>
           {absences > 0 ? <StatusBadge tone="danger">{absences} {absences > 1 ? "absences" : "absence"}</StatusBadge> : null}
         </div>
-        <Button type="button" className="min-h-12 w-full justify-center gap-2 rounded-button text-item font-bold" onClick={onOpenPlanning}>
+        <Button type="button" className="min-h-10 w-full justify-center gap-2 rounded-button text-item font-bold" onClick={onOpenPlanning}>
           Voir le planning<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Button>
       </CardContent>
@@ -122,7 +122,7 @@ export function DayDoneCard({ total, absences, onOpenPlanning, className }: { to
 export function FreeDayCard({ onOpenPlanning, className }: { onOpenPlanning: () => void; className?: string }) {
   return (
     <Card className={cn(CARD, className)} data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
-      <CardContent className="space-y-4 p-4">
+      <CardContent className="space-y-4 p-3">
         <div className="flex items-start gap-3">
           <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           <div>
@@ -130,7 +130,7 @@ export function FreeDayCard({ onOpenPlanning, className }: { onOpenPlanning: () 
             <p className="mt-0.5 text-xs text-muted-foreground">Aucun cours prévu aujourd’hui. Consultez votre planning ou préparez vos prochaines évaluations.</p>
           </div>
         </div>
-        <Button type="button" variant="outline" className="min-h-12 w-full justify-center gap-2 rounded-button bg-card text-item font-bold shadow-none hover:translate-y-0" onClick={onOpenPlanning}>
+        <Button type="button" variant="outline" className="min-h-10 w-full justify-center gap-2 rounded-button bg-card text-item font-bold shadow-none hover:translate-y-0" onClick={onOpenPlanning}>
           Consulter mes cours<ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </CardContent>
@@ -139,7 +139,7 @@ export function FreeDayCard({ onOpenPlanning, className }: { onOpenPlanning: () 
 }
 
 export function FocusCourseSkeleton({ className }: { className?: string }) {
-  return <Card className={cn(CARD, className)}><CardContent className="space-y-3 p-4"><Skeleton className="h-4 w-36" /><Skeleton className="h-8 w-52" /><div className="grid grid-cols-2 gap-3"><Skeleton className="h-14" /><Skeleton className="h-14" /></div><Skeleton className="h-12 w-full" /></CardContent></Card>
+  return <Card className={cn(CARD, className)}><CardContent className="space-y-3 p-3"><Skeleton className="h-4 w-36" /><Skeleton className="h-8 w-52" /><div className="grid grid-cols-2 gap-3"><Skeleton className="h-14" /><Skeleton className="h-14" /></div><Skeleton className="h-12 w-full" /></CardContent></Card>
 }
 
 const dotClass: Record<TodoTone, string> = { danger: "bg-danger-strong", warning: "bg-amber-500", info: "bg-primary" }
@@ -148,7 +148,7 @@ export function TodoSection({ items, onOpen }: { items: TodoItem[]; onOpen: (hre
   if (items.length === 0) return null
   const urgent = items.some((item) => item.tone === "danger")
   return (
-    <section data-tour="teacher-dashboard-conduct" aria-labelledby="teacher-todo-title" className="space-y-3">
+    <section data-tour="teacher-dashboard-conduct" aria-labelledby="teacher-todo-title" className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <h2 id="teacher-todo-title" className={SECTION_TITLE}>À faire</h2>
         <StatusBadge tone={urgent ? "danger" : "warning"} icon={null}>{items.length} en attente</StatusBadge>
@@ -182,10 +182,10 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
           <h2 id="today-courses-title" className={SECTION_TITLE}>Planning du jour</h2>
           <p className="text-xs text-muted-foreground">{schedules.length} cours planifié{schedules.length > 1 ? "s" : ""}</p>
         </div>
-        <Button type="button" variant="ghost" className="-mr-2 min-h-11 px-2 text-sm font-bold text-primary hover:translate-y-0 hover:bg-transparent hover:text-primary" onClick={onOpenPlanning}>Voir le planning</Button>
+        <Button type="button" variant="ghost" className="-mr-2 min-h-10 px-2 text-sm font-bold text-primary hover:translate-y-0 hover:bg-transparent hover:text-primary" onClick={onOpenPlanning}>Voir le planning</Button>
       </div>
       {schedules.length > 0 ? (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {schedules.map((schedule) => {
             const status = statusOf(schedule)
             const highlighted = schedule.id === highlightId
@@ -252,10 +252,10 @@ export function ClassesSection({ rows, periodLabel, isLoading, onOpen }: {
   return (
     <section aria-labelledby="teaching-title" className="space-y-3" data-tour="teacher-dashboard-classes">
       <h2 id="teaching-title" className={SECTION_TITLE}>Mes classes{periodLabel ? ` · ${periodLabel}` : ""}</h2>
-      {isLoading && rows.length === 0 ? <div className="space-y-3"><Skeleton className="h-24 w-full rounded-card" /><Skeleton className="h-24 w-full rounded-card" /></div> : null}
-      {!isLoading && rows.length === 0 ? <EmptyState title="Aucune classe attribuée" message="Demandez à la direction de vérifier vos affectations." classNameRendu="rounded-card border border-dashed px-4 py-6" /> : null}
+      {isLoading && rows.length === 0 ? <div className="space-y-2"><Skeleton className="h-24 w-full rounded-card" /><Skeleton className="h-24 w-full rounded-card" /></div> : null}
+      {!isLoading && rows.length === 0 ? <EmptyState title="Aucune classe attribuée" message="Demandez à la direction de vérifier vos affectations." classNameRendu="rounded-card border border-dashed px-3 py-3" /> : null}
       {rows.length > 0 ? (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {rows.map((row) => <ClassProgressRow key={row.classId} row={row} onOpen={() => onOpen(row)} />)}
         </div>
       ) : null}

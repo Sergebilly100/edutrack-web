@@ -49,7 +49,7 @@ export function NotificationButton({ count = 0, className }: NotificationButtonP
 
   const dismissNotification = (id: string) => resolveItemMutation.mutate(id)
   const dismissAllNotifications = () => {
-    void Promise.all(notificationItems.map((item) => resolveItemMutation.mutateAsync(item.id)))
+    void Promise.all(notificationItems.filter((item) => item.dismissible !== false).map((item) => resolveItemMutation.mutateAsync(item.id)))
   }
 
   if (user?.role !== "director") {

@@ -25,7 +25,7 @@ import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { OfflineGuard } from "@/shared/components/OfflineGuard"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { NotificationsPanel, type NotificationPanelItem } from "@/shared/components/layout/NotificationsPanel"
-import { actionItemToNotification, CONFIG_ACTION_TYPES, DIRECTOR_PRIORITY_ACTION_TYPES } from "./dashboard-action-notifications"
+import { actionItemToNotification } from "./dashboard-action-notifications"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { apiClient } from "@/shared/api/client"
@@ -464,7 +464,7 @@ export default function DashboardPage() {
     resolveItemMutation.mutate(id)
   }, [resolveItemMutation])
   const dismissAllNotifications = useCallback(() => {
-    void Promise.allSettled(notificationItems.map((item) => resolveItemMutation.mutateAsync(item.id)))
+    void Promise.allSettled(notificationItems.filter((item) => item.dismissible !== false).map((item) => resolveItemMutation.mutateAsync(item.id)))
   }, [notificationItems, resolveItemMutation])
 
   const dispatchMobileHeaderState = useCallback(() => {
@@ -508,11 +508,10 @@ export default function DashboardPage() {
     }
   }, [dispatchMobileHeaderState, handleDashboardRefresh])
 
+  // Actions prioritaires = les alertes qui appellent une action (le serveur les marque non écartables) ;
+  // les alertes de consultation (absences, élèves à suivre…) restent dans la cloche. Un staff ne voit que les validations.
   const priorityActions = (actionItemsQuery.data ?? [])
-    .filter((item) =>
-      (item.type === "validations_pending" && canViewValidations)
-      || (isDirector && (CONFIG_ACTION_TYPES.includes(item.type) || DIRECTOR_PRIORITY_ACTION_TYPES.includes(item.type)))
-    )
+    .filter((item) => item.dismissible === false && (isDirector || (item.type === "validations_pending" && canViewValidations)))
     .map((item) => {
       const notification = actionItemToNotification(item)
       return {
@@ -578,7 +577,7 @@ export default function DashboardPage() {
           sticky
           title={`Bonjour, ${user?.name ?? ""}`}
           subtitle={activeYear ? `${formatToday(new Date())} · Année scolaire ${activeYear.label}` : formatToday(new Date())}
-          context={<Badge variant="outline">{schoolName}</Badge>}
+          context={<Badge variant="default">{schoolName}</Badge>}
           actions={
             <>
               {gradingPeriodsQuery.data?.length ? (
@@ -653,7 +652,7 @@ export default function DashboardPage() {
                         </OfflineGuard>
                       </span>
                     </TooltipTrigger>
-                    <TooltipContent>Actualise toutes les données</TooltipContent>
+                    {/* <TooltipContent>Actualise toutes les données</TooltipContent> */}
                   </Tooltip>
                 </TooltipProvider>
               </HeaderAction>
@@ -711,6 +710,9 @@ export default function DashboardPage() {
             schoolYearId={schoolYearId || undefined}
             gradingPeriodId={gradingPeriodId || undefined}
             priorityActions={priorityActions}
+            priorityActionsLoading={actionItemsQuery.isLoading}
+            priorityActionsError={actionItemsQuery.isError}
+            onRetryPriorityActions={() => { void actionItemsQuery.refetch() }}
           />
         </Suspense>
         )}

@@ -1,15 +1,20 @@
-import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
 
-import { EmptyState, OfflineIndicator, QueryErrorState } from "@/shared/components"
+import { QueryErrorState } from "@/shared/components"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { getParentSchedule, listParentStudents, type ParentSlotStatus } from "@/modules/parent-portal/parent.api"
 import { parentSlotStatusMeta } from "@/modules/parent-portal/parent-slot-status"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
+import {
+  PARENT_ERROR_CLASS,
+  ParentCardsSkeleton,
+  ParentEmpty,
+  ParentPageHeader,
+  ParentSlotPill,
+} from "@/modules/parent-portal/ParentUi"
 import { currentIsoWeek, shiftIsoWeek, weekDaysFr } from "@/modules/parent-portal/parent.utils"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
@@ -94,13 +99,14 @@ export default function ParentSchedulePage() {
   const isInitialScheduleLoading = scheduleQuery.isPending && !scheduleQuery.data
 
   if (studentsQuery.isLoading) {
-    return <Skeleton className="h-24 w-full rounded-lg" />
+    return <ParentCardsSkeleton label="Chargement de l'emploi du temps" count={3} cardClassName="h-24" />
   }
 
   // Audit F-T11-01 : une erreur de chargement ne doit pas s'afficher comme un emploi du temps vide.
   if (studentsQuery.isError && !studentsQuery.data) {
     return (
       <QueryErrorState
+        className={PARENT_ERROR_CLASS}
         title="Emploi du temps indisponible"
         message="Impossible de charger la liste de vos enfants. Vérifiez votre connexion puis réessayez."
         onRetry={() => void studentsQuery.refetch()}
@@ -110,15 +116,13 @@ export default function ParentSchedulePage() {
   }
 
   return (
-    <div className="space-y-4 text-base">
-      <OfflineIndicator />
+    <div className="space-y-3 text-base">
       <InstallPwaCard
         audience="parent"
         headline="Installez IvoirEdu pour suivre votre enfant"
+        className="rounded-card shadow-none"
       />
-      <section className="space-y-3">
-        <h1 className="text-xl font-semibold">Emploi du temps</h1>
-      </section>
+      <ParentPageHeader title="Emploi du temps" />
 
       <ParentStudentSelector
         students={studentsQuery.data ?? []}
@@ -127,38 +131,35 @@ export default function ParentSchedulePage() {
       />
 
       <section className="space-y-3" data-tour="parent-schedule-week">
-        <div className="flex items-center justify-between">
-          {/* <h2 className="text-lg font-semibold">Programme</h2> */}
-          <div className="flex items-center gap-1 my-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Afficher la semaine précédente"
-              className="h-10 w-10 bg-muted  border"
-              onClick={() => setWeek((prev) => shiftIsoWeek(prev, -1))}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            <span className="min-w-[140px] text-center text-sm text-muted-foreground">{weekRangeLabel}</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Afficher la semaine suivante"
-              className="h-10 w-10  bg-muted  border"
-              onClick={() => setWeek((prev) => shiftIsoWeek(prev, 1))}
-            >
-              <ChevronRight className="h-5 w-5" />
-            </Button>
-          </div>
+        <div className="flex items-center justify-between gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Afficher la semaine précédente"
+            className="h-11 w-11 shrink-0 rounded-full border bg-card shadow-none hover:translate-y-0 hover:bg-card"
+            onClick={() => setWeek((prev) => shiftIsoWeek(prev, -1))}
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          </Button>
+          <span className="min-w-0 text-center text-base font-extrabold">{weekRangeLabel}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Afficher la semaine suivante"
+            className="h-11 w-11 shrink-0 rounded-full border bg-card shadow-none hover:translate-y-0 hover:bg-card"
+            onClick={() => setWeek((prev) => shiftIsoWeek(prev, 1))}
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </Button>
         </div>
 
         {scheduleQuery.isFetching && !isInitialScheduleLoading ? (
           <p className="text-xs text-muted-foreground">Mise à jour du programme…</p>
         ) : null}
 
-        <div className="grid grid-cols-6 gap-1" data-tour="parent-schedule-days">
+        <div className="grid grid-cols-6 gap-1.5" data-tour="parent-schedule-days">
           {days.map((day, index) => {
             const isToday = day.date === todayInBusinessTimezone()
             const isSelected = selectedDayIndex === index
@@ -170,54 +171,50 @@ export default function ParentSchedulePage() {
                 aria-pressed={isSelected}
                 onClick={() => setSelectedDayIndex(index)}
                 className={cn(
-                  "flex h-10 w-full flex-col items-center justify-center rounded-xl px-1 py-1 text-center transition-colors",
+                  "flex h-auto min-h-14 w-full min-w-0 flex-col items-center justify-center gap-0 rounded-card border px-0 py-2 text-center shadow-none transition-colors hover:translate-y-0",
                   isSelected
-                    ? "bg-primary text-primary-foreground"
+                    ? "border-primary bg-primary text-primary-foreground hover:bg-primary"
                     : isToday
-                      ? "bg-primary/10 text-primary"
-                      : "bg-muted text-muted-foreground"
+                      ? "border-brand-soft bg-brand-soft text-brand-strong hover:bg-brand-soft"
+                      : "bg-card text-foreground hover:bg-card"
                 )}
               >
-                <span className="text-[12px] font-medium leading-[0.25]">{day.label}</span>
-                <span className="text-sm font-semibold leading-none">{new Date(`${day.date}T00:00:00.000Z`).getUTCDate()}</span>
+                <span className="text-xs font-semibold leading-tight">{day.label}</span>
+                <span className="text-section font-extrabold leading-tight tabular-nums">{new Date(`${day.date}T00:00:00.000Z`).getUTCDate()}</span>
               </Button>
             )
           })}
         </div>
 
         {isInitialScheduleLoading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-20 w-full rounded-xl" />
-            <Skeleton className="h-20 w-full rounded-xl" />
-            <Skeleton className="h-20 w-full rounded-xl" />
-          </div>
+          <ParentCardsSkeleton label="Chargement des cours" count={3} cardClassName="h-20" />
         ) : scheduleQuery.isError && !scheduleQuery.data ? (
           <QueryErrorState
+            className={PARENT_ERROR_CLASS}
             title="Emploi du temps indisponible"
             message="Les cours de cette semaine n'ont pas pu être chargés : réessayez."
             onRetry={() => void scheduleQuery.refetch()}
             isRetrying={scheduleQuery.isFetching}
           />
         ) : (days[selectedDayIndex]?.slots.length ?? 0) === 0 ? (
-          <EmptyState title="Pas de cours ce jour" message="Aucun cours au programme." />
+          <ParentEmpty title="Pas de cours ce jour" message="Aucun cours au programme." />
         ) : (
-          <div className="space-y-2" data-tour="parent-schedule-slots">
+          <div className="space-y-1.5" data-tour="parent-schedule-slots">
             {(days[selectedDayIndex]?.slots ?? []).map((slot, index) => {
               const meta = parentSlotStatusMeta[slot.status]
-              const Icon = meta.icon
+              const [startTime, endTime] = slot.time.split("-").map((item) => item?.trim())
               return (
-                <div key={`slot-${index}`} className={cn("rounded-xl border p-3", meta.cardClassName)}>
+                <div key={`slot-${index}`} className={cn("rounded-card border p-4", meta.cardClassName)}>
                   <div className="flex items-start gap-3">
-                    <div className="w-14 flex-shrink-0 text-center">
-                      <p className="text-xs font-semibold leading-tight text-muted-foreground">{slot.time}</p>
+                    <div className="w-12 shrink-0 text-sm leading-snug tabular-nums">
+                      <p className="font-bold">{startTime ?? slot.time}</p>
+                      {endTime ? <p className="text-muted-foreground">{endTime}</p> : null}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{slot.subjectDisplay || slot.subject}</p>
-                      <p className="truncate text-xs text-muted-foreground">{slot.teacher} · {slot.room}</p>
+                      <p className="break-words text-base font-extrabold leading-tight">{slot.subjectDisplay || slot.subject}</p>
+                      <p className="break-words text-sm text-muted-foreground">{slot.teacher} · <span className="whitespace-nowrap">{slot.room}</span></p>
                     </div>
-                    <span className={cn("inline-flex flex-shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium", meta.pillClassName)}>
-                      <Icon className="h-3 w-3" aria-hidden="true" /> {meta.label}
-                    </span>
+                    <ParentSlotPill status={slot.status} withIcon />
                   </div>
                   {slot.status === "not_held" || slot.status === "not_recorded" ? (
                     <p className="mt-2 text-xs text-muted-foreground">{meta.description}</p>

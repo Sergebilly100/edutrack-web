@@ -85,7 +85,7 @@ export default function TeacherNotesWorkspace() {
     : requestedTab === "conduite" && canConduct ? "conduite" : "evaluations"
   const verifyingReview = requestedTab === "conduite" && !canConduct && !conductVerified
 
-  return  <div className="min-w-0 space-y-4">
+  return  <div className="min-w-0 space-y-1">
     <TourGuide steps={teacherNotesTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
     <OfflineIndicator />
     <InstallPwaCard
@@ -115,8 +115,8 @@ export default function TeacherNotesWorkspace() {
       <PeriodPicker periods={selection.periods} periodId={selection.periodId} classId={selection.classId} onChange={selection.setPeriodId} />
     ) : null}
     {verifyingReview && !teacherActionsQuery.isError ? <p role="status">Vérification de la fenêtre de revue…</p> : null}
-    {requestedTab === "conduite" && teacherActionsQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de vérifier la fenêtre de revue. <Button type="button" variant="outline" className="min-h-12" onClick={() => void teacherActionsQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
-    {requestedTab === "conduite" && workspaceQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de vérifier vos décisions de conduite. Vos avis restent accessibles.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void workspaceQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
+    {requestedTab === "conduite" && teacherActionsQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de vérifier la fenêtre de revue. <Button type="button" variant="outline" className="min-h-10" onClick={() => void teacherActionsQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
+    {requestedTab === "conduite" && workspaceQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de vérifier vos décisions de conduite. Vos avis restent accessibles.</span><Button type="button" variant="outline" className="min-h-10" onClick={() => void workspaceQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
     {reviewNotice ? <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{reviewNotice === "ended" ? "Fenêtre de revue terminée." : "Aucune fenêtre de revue de conduite ouverte pour vos classes."} Évaluations est maintenant sélectionné.</p> : null}
     {tab === "evaluations" && !verifyingReview ? <NotesPage /> : null}
     {tab === "moyennes" ? <TeacherAveragesPage /> : null}

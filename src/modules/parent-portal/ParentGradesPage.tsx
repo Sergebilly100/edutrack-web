@@ -1,24 +1,30 @@
-import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { CalendarDays, ChevronDown, ScrollText, TrendingDown, TrendingUp, X, type LucideIcon } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { EmptyState } from "@/shared/components/EmptyState"
-import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
-import { Skeleton } from "@/components/ui/skeleton"
+import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { Link } from "react-router-dom"
 import { cn } from "@/lib/utils"
 import { statusToneIconBg, statusToneText, type StatusTone } from "@/shared/utils/status-tone"
 import { getParentGrades, listParentReportCards, listParentStudents } from "./parent.api"
 import type { ParentGradeAdjustment, ParentGradeEvaluation, ParentGradeSubject } from "./parent.api"
 import { ParentStudentSelector } from "./ParentStudentSelector"
-import { describePointsAdjustment, sumPoints } from "./parent.utils"
+import {
+  PARENT_ERROR_CLASS,
+  PARENT_SELECT_TRIGGER,
+  ParentCard,
+  ParentCardsSkeleton,
+  ParentEmpty,
+  ParentHeroFigure,
+  ParentPageHeader,
+  ParentPill,
+} from "./ParentUi"
+import { describePointsAdjustment, formatAverageFr, sumPoints } from "./parent.utils"
 
 const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
 
@@ -115,7 +121,7 @@ function EvaluationRow({ evaluation, adjustments }: { evaluation: ParentGradeEva
         </div>
       </div>
       {adjustments.length > 0 ? (
-        <ul className="mt-2 rounded-lg bg-muted/50 px-3" aria-label={`Bonus et malus sur ${evaluation.label}`}>
+        <ul className="mt-2 rounded-field bg-background px-3" aria-label={`Bonus et malus sur ${evaluation.label}`}>
           {adjustments.map((adjustment) => <PointsRow key={adjustment.id} adjustment={adjustment} compact />)}
         </ul>
       ) : null}
@@ -254,45 +260,38 @@ export default function ParentGradesPage() {
     sessionStorage.setItem(SELECTED_STUDENT_STORAGE_KEY, studentId)
   }
 
+  const selectedPeriodLabel = periods.find((period) => period.id === selectedPeriodId)?.label ?? null
+  const gradesSchoolYearLabel = gradesQuery.data?.schoolYear.label ?? null
+  // Moyenne du trimestre : celle du bulletin publié de la période affichée (aucune moyenne n'est recalculée ici).
+  const periodReportCard = showingCurrentData && selectedPeriodLabel
+    ? (reportCardsQuery.data?.reportCards ?? []).find(
+        (card) => card.periodLabel === selectedPeriodLabel && (!gradesSchoolYearLabel || card.schoolYearLabel === gradesSchoolYearLabel),
+      ) ?? null
+    : null
+
   return (
-    <div className="space-y-4 text-base sm:py-6">
-      <OfflineIndicator />
-      <header className="flex items-start gap-3 pb-2">
-        {/* <GraduationCap className="mt-0.5 h-6 w-6 shrink-0 text-primary" aria-hidden="true" /> */}
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">Notes</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Résultats validés pour l’année scolaire en cours.
-          </p>
-        </div>
-      </header>
+    <div className="space-y-4 text-base">
+      <ParentPageHeader title="Notes" subtitle="Résultats validés pour l’année scolaire en cours." />
 
       {studentsQuery.isPending ? (
-        <div role="status" aria-label="Chargement des enfants">
-          <Skeleton className="h-12 w-full rounded-lg" />
-          <span className="sr-only">Chargement des enfants…</span>
-        </div>
+        <ParentCardsSkeleton label="Chargement des enfants" count={1} cardClassName="h-24" />
       ) : studentsQuery.isError ? (
-        <Alert variant="destructive" role="alert">
-          <AlertDescription className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <span>Impossible de charger les enfants rattachés à votre compte.</span>
-            <Button type="button" variant="outline" className="min-h-12" onClick={() => void studentsQuery.refetch()}>
-              Réessayer
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : students.length === 0 ? (
-        <EmptyState
-          title="Aucun enfant rattaché"
-          description="Contactez l’établissement pour accéder aux résultats."
+        <QueryErrorState
+          className={PARENT_ERROR_CLASS}
+          title="Notes indisponibles"
+          message="Impossible de charger les enfants rattachés à votre compte."
+          onRetry={() => void studentsQuery.refetch()}
+          isRetrying={studentsQuery.isFetching}
         />
+      ) : students.length === 0 ? (
+        <ParentEmpty title="Aucun enfant rattaché" message="Contactez l’établissement pour accéder aux résultats." />
       ) : (
         <>
           <ParentStudentSelector students={students} selectedStudentId={selectedStudentId} onSelect={selectStudent} />
 
           {periods.length > 1 ? (
             <div className="space-y-2" data-tour="parent-grades-period">
-              <Label htmlFor="parent-grades-period">Période</Label>
+              <Label htmlFor="parent-grades-period" className="text-base font-bold">Période</Label>
               <Select
                 value={selectedPeriodId}
                 onValueChange={(periodId) => {
@@ -300,7 +299,7 @@ export default function ParentGradesPage() {
                   setOpenSubjectId(null)
                 }}
               >
-                <SelectTrigger id="parent-grades-period" className="min-h-10 w-full">
+                <SelectTrigger id="parent-grades-period" className={PARENT_SELECT_TRIGGER}>
                   <SelectValue placeholder="Choisir une période" />
                 </SelectTrigger>
                 <SelectContent>
@@ -325,25 +324,36 @@ export default function ParentGradesPage() {
             </p>
           ) : null}
 
+          {periodReportCard ? (
+            <ParentHeroFigure
+              label={`Moyenne du ${selectedPeriodLabel!.charAt(0).toLowerCase()}${selectedPeriodLabel!.slice(1)}`}
+              value={formatAverageFr(periodReportCard.generalAverage)}
+              unit="/20"
+              unitClassName="ml-0"
+              footer={typeof periodReportCard.annualAverage === "number"
+                ? <ParentPill tone="info" className="text-sm">Annuelle {formatAverageFr(periodReportCard.annualAverage)}/20</ParentPill>
+                : null}
+            />
+          ) : null}
+
           {reportCardsQuery.isError ? (
-            <Alert variant="destructive" role="alert">
-              <AlertDescription className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <span>Impossible de vérifier la disponibilité des bulletins.</span>
-                <Button type="button" variant="outline" className="min-h-10" onClick={() => void reportCardsQuery.refetch()}>
-                  Réessayer
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <QueryErrorState
+              className={PARENT_ERROR_CLASS}
+              title="Bulletins indisponibles"
+              message="Impossible de vérifier la disponibilité des bulletins."
+              onRetry={() => void reportCardsQuery.refetch()}
+              isRetrying={reportCardsQuery.isFetching}
+            />
           ) : showReportCardAlert ? (
-            <Alert variant="info" className="flex items-start gap-3 pr-2">
+            <Alert variant="info" className="flex items-start gap-3 rounded-card border-info-border bg-info-tint p-3 pr-2 text-brand-strong text-xs">
               <ScrollText className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-              <AlertDescription className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <AlertDescription className="flex min-w-0 flex-1 flex-col gap-1 font-bold">
                 <span className="min-w-0">
                   Le bulletin du {latestPublishedReportCard.periodLabel} est disponible.
                 </span>
                 <Link
                   to={`/parent/report-cards?student=${encodeURIComponent(selectedStudentId)}`}
-                  className="inline-flex min-h-6 items-center font-semibold underline underline-offset-4"
+                  className="inline-flex min-h-6 items-center font-extrabold underline underline-offset-4"
                 >
                   Consulter le bulletin
                 </Link>
@@ -352,61 +362,54 @@ export default function ParentGradesPage() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-12 w-12 shrink-0"
+                className="h-11 w-11 shrink-0 rounded-full text-brand-strong hover:translate-y-0 hover:bg-brand-soft hover:text-brand-strong"
                 aria-label="Fermer l’alerte du bulletin"
                 onClick={() => setDismissedReportCardId(latestPublishedReportCard.id)}
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </Button>
             </Alert>
           ) : null}
 
           {gradesQuery.isError ? (
-            <Alert variant="destructive" role="alert">
-              <AlertDescription className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <span>Impossible de charger les résultats de cet enfant.</span>
-                <Button type="button" variant="outline" className="min-h-12" onClick={() => void gradesQuery.refetch()}>
-                  Réessayer
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <QueryErrorState
+              className={PARENT_ERROR_CLASS}
+              title="Résultats indisponibles"
+              message="Impossible de charger les résultats de cet enfant."
+              onRetry={() => void gradesQuery.refetch()}
+              isRetrying={gradesQuery.isFetching}
+            />
           ) : gradesQuery.isPending || gradesQuery.isFetching ? (
-            <div role="status" aria-label="Chargement des résultats" className="space-y-3">
-              <Skeleton className="h-28 w-full rounded-lg" />
-              <Skeleton className="h-28 w-full rounded-lg" />
-              <span className="sr-only">Chargement des résultats…</span>
-            </div>
+            <ParentCardsSkeleton label="Chargement des résultats" count={3} cardClassName="h-20" />
           ) : resultsInRevision && subjects.length === 0 && conductGrade === null ? (
-            <Alert role="status">
+            <Alert role="status" className="rounded-card">
               <AlertDescription>Résultats en cours de révision par l’établissement</AlertDescription>
             </Alert>
           ) : subjects.length === 0 && conductGrade === null ? (
-            <EmptyState
+            <ParentEmpty
               title="Aucun résultat disponible"
-              description="Les évaluations apparaissent ici après la saisie complète des notes. La moyenne de matière s’affiche après validation."
+              message="Les évaluations apparaissent ici après la saisie complète des notes. La moyenne de matière s’affiche après validation."
             />
           ) : (
             <section aria-label="Résultats validés" data-tour="parent-grades-results" className="space-y-3">
               {resultsInRevision ? (
-                <Alert role="status">
+                <Alert role="status" className="rounded-card">
                   <AlertDescription>
                     Certains résultats sont en cours de révision par l’établissement.
                   </AlertDescription>
                 </Alert>
               ) : null}
               {conductGrade !== null ? (
-                <Card className="border-primary/20 bg-primary/[0.03] shadow-sm">
-                <CardHeader className="flex flex-row items-center justify-between gap-3 p-4">
-                  <div>
-                    <CardTitle className="text-base">Conduite</CardTitle>
-                    <CardDescription className="mt-1">Note validée pour cette période</CardDescription>
+                <div className="flex items-center justify-between gap-3 rounded-card bg-band p-4 text-band-foreground">
+                  <div className="min-w-0">
+                    <p className="text-section font-extrabold">Conduite</p>
+                    <p className="mt-1 text-sm text-band-muted">Note validée pour cette période</p>
                   </div>
-                  <p className="shrink-0 text-xl font-semibold tabular-nums">
+                  <p className="shrink-0 text-stat font-extrabold tabular-nums">
                     {formatAverage.format(conductGrade)}
-                    <span className="text-sm font-medium text-muted-foreground"> / 20</span>
+                    <span className="text-sm font-bold text-band-muted"> / 20</span>
                   </p>
-                </CardHeader>
-                </Card>
+                </div>
               ) : null}
               <div className="space-y-3">
                 {subjects.map((subject) => (
@@ -416,49 +419,47 @@ export default function ParentGradesPage() {
                   open={openSubjectId === subject.id}
                   onOpenChange={(open) => setOpenSubjectId(open ? subject.id : null)}
                 >
-                  <Card
+                  <ParentCard
                     data-testid={`parent-grade-subject-${subject.id}`}
-                    className="min-w-0 border-border shadow-sm transition-colors group-data-[state=open]/subject:border-primary"
+                    className="min-w-0 p-0 transition-colors group-data-[state=open]/subject:border-primary"
                   >
-                    <CardHeader className="p-0">
-                      <h2>
-                        <CollapsibleTrigger
-                          className="group flex min-h-16 w-full items-center justify-between gap-3 rounded-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                          aria-label={`Notes et évaluations de ${subject.name}`}
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="block break-words text-base font-semibold leading-snug">
-                              {subject.name}
-                            </span>
-                            <span className="mt-1 block text-xs text-muted-foreground">
-                              {describeSubjectContent(subject)}
-                            </span>
+                    <h2>
+                      <CollapsibleTrigger
+                        className="group flex min-h-[4.5rem] w-full items-center justify-between gap-3 rounded-card p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                        aria-label={`Notes et évaluations de ${subject.name}`}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block break-words text-section font-extrabold leading-snug">
+                            {subject.name}
                           </span>
-                          <span className="flex shrink-0 items-center gap-2">
-                            {subject.average === null ? (
-                              <span className="text-right text-sm text-muted-foreground">À valider</span>
-                            ) : (
-                              <span className="text-right">
-                                <span className="block text-xl font-semibold tabular-nums">
-                                  {formatAverage.format(subject.average)}
-                                  <span className="text-sm font-medium text-muted-foreground"> / 20</span>
-                                </span>
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            {describeSubjectContent(subject)}
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2">
+                          {subject.average === null ? (
+                            <span className="text-right text-sm text-muted-foreground">À valider</span>
+                          ) : (
+                            <span className="text-right">
+                              <span className={cn("block text-stat font-extrabold tabular-nums", subject.average < 10 ? "text-danger-strong" : "text-foreground")}>
+                                {formatAverage.format(subject.average)}
+                                <span className="text-sm font-bold text-muted-foreground"> / 20</span>
                               </span>
-                            )}
-                            <ChevronDown
-                              className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
-                              aria-hidden="true"
-                            />
-                          </span>
-                        </CollapsibleTrigger>
-                      </h2>
-                    </CardHeader>
+                            </span>
+                          )}
+                          <ChevronDown
+                            className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </CollapsibleTrigger>
+                    </h2>
                     <CollapsibleContent>
-                      <CardContent className="px-4 pb-2">
+                      <div className="px-4 pb-2">
                         <SubjectEvaluations subject={subject} />
-                      </CardContent>
+                      </div>
                     </CollapsibleContent>
-                  </Card>
+                  </ParentCard>
                 </Collapsible>
                 ))}
               </div>

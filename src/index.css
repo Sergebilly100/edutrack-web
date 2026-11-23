@@ -63,7 +63,8 @@
     --help-warning-fg: oklch(0.36 0.1 62);
     --help-warning-border: oklch(0.82 0.09 74);
     /* Espace professeur (refonte mobile) : valeurs HSL « h s% l% », consommées par les classes Tailwind band, brand-*, ink… */
-    --band: 224 74% 52%;
+    --grey: 206 11% 51%;
+    --band: 217 91% 60%;
     --band-foreground: 0 0% 100%;
     --band-muted: 223 100% 93%;
     --brand-strong: 225 70% 38%;
@@ -77,6 +78,23 @@
     --ink: 222 47% 11%;
     --ink-foreground: 0 0% 100%;
     --alert-dot: 43 96% 56%;
+    /* Portail parent : pastilles de statut (fond doux / texte), teintes de cartes et pastilles pleines des timelines. */
+    --warning-soft: 48 97% 89%;
+    --warning-strong: 26 83% 31%;
+    --warning-tint: 48 100% 96%;
+    --warning-border: 48 97% 77%;
+    --neutral-soft: 216 29% 93%;
+    --neutral-strong: 215 19% 35%;
+    --success-tint: 138 76% 97%;
+    --success-border: 141 79% 85%;
+    --danger-tint: 0 86% 97%;
+    --danger-border: 0 96% 89%;
+    --info-tint: 223 100% 96%;
+    --info-border: 223 100% 89%;
+    --status-present: 142 76% 36%;
+    --status-absent: 0 72% 51%;
+    --status-upcoming: 38 92% 50%;
+    --status-neutral: 215 16% 47%;
     --radius-card: 18px;
     --radius-field: 14px;
     --radius-button: 16px;
@@ -149,6 +167,22 @@
     --ink: 210 40% 96%;
     --ink-foreground: 222 47% 11%;
     --alert-dot: 43 96% 56%;
+    --warning-soft: 35 55% 22%;
+    --warning-strong: 45 93% 77%;
+    --warning-tint: 35 40% 14%;
+    --warning-border: 35 50% 28%;
+    --neutral-soft: 220 20% 22%;
+    --neutral-strong: 215 20% 82%;
+    --success-tint: 145 35% 13%;
+    --success-border: 145 35% 24%;
+    --danger-tint: 4 40% 15%;
+    --danger-border: 4 40% 28%;
+    --info-tint: 224 40% 17%;
+    --info-border: 224 40% 30%;
+    --status-present: 142 65% 36%;
+    --status-absent: 0 70% 50%;
+    --status-upcoming: 38 90% 50%;
+    --status-neutral: 215 14% 45%;
     --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.25);
     --shadow-nav: 0 4px 24px rgb(0 0 0 / 0.5);
   }
@@ -321,10 +355,12 @@
   }
 }
 
-/* Espace professeur : habillage de la refonte mobile (maquettes validées). Posé sur <html> par TeacherShell
-   pour que les panneaux en portail (menu profil, feuilles) héritent des mêmes valeurs. Les autres rôles ne sont pas touchés. */
+/* Espaces professeur et parent : habillage de la refonte mobile (maquettes validées). Posé sur <html> par TeacherShell
+   et ParentPortalLayout pour que les panneaux en portail (menu profil, feuilles) héritent des mêmes valeurs.
+   Les autres rôles ne sont pas touchés. */
 @layer base {
-  html.teacher-space {
+  html.teacher-space,
+  html.parent-space {
     font-family: "Plus Jakarta Sans Variable", "Inter Variable", Inter, system-ui, -apple-system, sans-serif;
     --background: 220 47% 96%;
     --foreground: 222 47% 11%;
@@ -332,7 +368,7 @@
     --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    --primary: 224 74% 52%;
+    --primary: 217 91% 60%;
     --primary-foreground: 0 0% 100%;
     --muted-foreground: 219 13% 41%;
     --border: 214 32% 91%;
@@ -346,7 +382,14 @@
     --surface-base: hsl(220 47% 96%);
   }
 
-  html.dark.teacher-space {
+  /* Portail parent : cartes à 20 px et barre de navigation en pilule (32 px). */
+  html.parent-space {
+    --radius-card: 20px;
+    --radius-nav: 32px;
+  }
+
+  html.dark.teacher-space,
+  html.dark.parent-space {
     --background: 222 40% 8%;
     --foreground: 210 40% 96%;
     --card: 222 32% 12%;
