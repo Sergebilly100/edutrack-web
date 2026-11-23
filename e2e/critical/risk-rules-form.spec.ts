@@ -74,11 +74,11 @@ for (const device of [
         return original
       })
       try {
-        await panel.screenshot({ path: `docs/design/risk-rules-${device.name}.png` })
-        await lateness.screenshot({ path: `docs/design/risk-lateness-${device.name}.png` })
+        await panel.screenshot({ path: `test-results/risk-rules-${device.name}.png` })
+        await lateness.screenshot({ path: `test-results/risk-lateness-${device.name}.png` })
         await page.evaluate(() => document.documentElement.classList.add("dark"))
         await expect(lateness.getByLabel("Tolérance en minutes", { exact: true })).toBeVisible()
-        await lateness.screenshot({ path: `docs/design/risk-lateness-${device.name}-dark.png` })
+        await lateness.screenshot({ path: `test-results/risk-lateness-${device.name}-dark.png` })
       } finally {
         await panel.evaluate((element, originals) => {
           let depth = 0

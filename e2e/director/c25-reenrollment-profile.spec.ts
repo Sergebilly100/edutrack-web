@@ -106,7 +106,7 @@ test("C42 : la campagne ouvre l’historique annuel de l’élève sur mobile", 
   }
   if (process.env.C25_CAPTURE_DEMO === "1") {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.screenshot({ path: "docs/qa/c25-dossier-historique-demo.png", fullPage: true })
+    await page.screenshot({ path: "test-results/c25-dossier-historique-demo.png", fullPage: true })
   }
   await page.getByRole("tab", { name: "Bulletins" }).click()
   await expect(page.getByText("Trimestre 3")).toBeVisible()
@@ -115,12 +115,12 @@ test("C42 : la campagne ouvre l’historique annuel de l’élève sur mobile", 
   const bulletin = page.getByRole("dialog", { name: "Bulletin · Trimestre 3" })
   await expect(bulletin.getByText("Mathématiques")).toBeVisible()
   if (process.env.C25_CAPTURE_DEMO === "1") {
-    await page.screenshot({ path: "docs/qa/c25-bulletin-detail-demo.png" })
+    await page.screenshot({ path: "test-results/c25-bulletin-detail-demo.png" })
   }
   await page.keyboard.press("Escape")
   await expect(bulletin).toBeHidden()
   if (process.env.C25_CAPTURE_DEMO === "1") {
-    await page.screenshot({ path: "docs/qa/c25-bulletins-historiques-demo.png", fullPage: true })
+    await page.screenshot({ path: "test-results/c25-bulletins-historiques-demo.png", fullPage: true })
   }
   const pdfRequest = page.waitForRequest((request) => request.url().endsWith(`/students/${studentId}/report-cards/card-2025/pdf`) && request.method() === "POST")
   const pdfStatusRequest = page.waitForRequest((request) => request.url().endsWith("/jobs/job-card-2025/status") && request.method() === "GET")

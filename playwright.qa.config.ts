@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test"
 import config from "./playwright.config"
 
 if (!process.env.DATABASE_URL_TEST || !process.env.REDIS_URL) {
-  throw new Error("Set DATABASE_URL_TEST and REDIS_URL to disposable QA services (see docs/qa/execution.md).")
+  throw new Error("Set DATABASE_URL_TEST and REDIS_URL to disposable QA services (see ../docs/qualite/execution.md).")
 }
 const schema = `school_test_browser_${process.pid}`
 Object.assign(process.env, {
