@@ -1,13 +1,15 @@
 import { Suspense, lazy, useEffect, useState, type ReactElement } from "react"
-import { Navigate, NavLink, Outlet, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom"
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import axios from "axios"
 
 import { toast } from "@/components/ui/use-toast"
+import { cn } from "@/lib/utils"
 import { getSmsFeatureSettings } from "@/modules/subscriptions/subscriptions.api"
 import { FINANCE_PATHS, getFinancePathFromLegacyTab } from "@/modules/finance/finance.routes"
 import { useEndOfYearReviewStatus } from "@/modules/class-decisions/useEndOfYearReviewStatus"
 import { AppShell } from "@/shared/components/layout/AppShell"
+import { TeacherBandProvider, TeacherScrollArea } from "@/shared/components/layout/TeacherBand"
 import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
@@ -283,29 +285,35 @@ function TeacherShell({ element }: { element: ReactElement }) {
     const bodyOverflow = document.body.style.overflow
     document.documentElement.style.overflow = "hidden"
     document.body.style.overflow = "hidden"
+    // Habillage de l'espace professeur (tokens de index.css) : posé sur <html> pour atteindre aussi les panneaux en portail.
+    document.documentElement.classList.add("teacher-space")
 
     return () => {
       document.documentElement.style.overflow = htmlOverflow
       document.body.style.overflow = bodyOverflow
+      document.documentElement.classList.remove("teacher-space")
     }
   }, [])
 
   const location = useLocation()
-  const isAcademicWorkspace = location.pathname === "/academic/calculation" || location.pathname.includes("/academic/students/")
+  const isStudentNotesRoute = location.pathname.includes("/academic/students/")
 
   return (
-    <div className="flex h-dvh min-w-0 flex-col overflow-hidden bg-background">
-      <TeacherTopBar />
-      {!isAcademicWorkspace ? <TeacherNavigation variant="desktop" /> : null}
-      <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain">
-        <div className="mx-auto w-full min-w-0 max-w-lg px-4 py-4 lg:max-w-4xl lg:py-6">{element}</div>
-      </main>
-      {!isAcademicWorkspace ? <TeacherNavigation variant="mobile" /> : null}
-    </div>
+    <TeacherBandProvider>
+      <div className="relative flex h-dvh min-w-0 flex-col overflow-hidden bg-background">
+        <TeacherTopBar>{!isStudentNotesRoute ? <TeacherNavigation variant="desktop" /> : null}</TeacherTopBar>
+        {/* pb-24 : place réservée sous le contenu pour la barre flottante (mobile) ; les barres d'action collantes (bottom-0) se calent au-dessus. */}
+        <TeacherScrollArea className={`min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain ${isStudentNotesRoute ? "" : "pb-24 md:pb-0"}`}>
+          <div className="mx-auto w-full min-w-0 max-w-lg px-5 py-4 lg:max-w-4xl lg:py-6">{element}</div>
+        </TeacherScrollArea>
+        {!isStudentNotesRoute ? <TeacherNavigation variant="mobile" /> : null}
+      </div>
+    </TeacherBandProvider>
   )
 }
 
 export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }) {
+  const { pathname } = useLocation()
   const user = useAuthStore((state) => state.user)
   const permissions = useAuthStore((state) => state.permissions)
   const items = getNavItemsByRole(user?.role, permissions)
@@ -340,26 +348,29 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
     item.href === "/dashboard" || item.href === "/attendance" || item.href === "/academic/notes" || item.href === "/account",
   )
 
+  // Tous les écrans de notes (évaluations, moyennes, calcul, conduite) relèvent de l'onglet Notes.
+  const isItemActive = (href: string) => (href === "/academic/notes" ? pathname.startsWith("/academic") : pathname === href || pathname.startsWith(`${href}/`))
+
   if (variant === "desktop") {
     return (
-      <nav aria-label="Navigation professeur" className="hidden shrink-0 border-b bg-[var(--surface-chrome)] md:block">
-        <div className="flex min-h-12 gap-1 overflow-x-auto px-3 py-1">
+      <nav aria-label="Navigation professeur" className="hidden md:block">
+        <div className="mx-auto flex min-h-12 max-w-lg gap-1 overflow-x-auto px-3 lg:max-w-4xl">
           {items.map((item) => {
             const Icon = item.icon
+            const isActive = isItemActive(item.href)
             return (
-              <NavLink
+              <Link
                 key={item.href}
                 to={item.href}
-                className={({ isActive }) =>
-                  `relative flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors ${
-                    isActive ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:border-muted-foreground/30 hover:text-foreground"
-                  }`
-                }
+                aria-current={isActive ? "page" : undefined}
+                className={`relative flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium transition-colors ${
+                  isActive ? "border-band-foreground text-band-foreground" : "border-transparent text-band-muted hover:border-white/40 hover:text-band-foreground"
+                }`}
               >
                 <Icon className="h-4 w-4" />
                 {item.label}
                 {item.href === "/academic/notes" ? <ActionBadge count={notesCount} label={conductActionLabel} /> : null}
-              </NavLink>
+              </Link>
             )
           })}
         </div>
@@ -368,24 +379,26 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
   }
 
   return (
-    <nav aria-label="Navigation professeur mobile" className="z-40 w-full min-w-0 shrink-0 border-t bg-background/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1 backdrop-blur md:hidden">
-      <div className="mx-auto grid w-full min-w-0 max-w-lg grid-cols-4">
+    <nav aria-label="Navigation professeur mobile" className="absolute inset-x-4 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-40 mx-auto max-w-lg rounded-nav bg-card p-2 shadow-nav md:hidden">
+      <div className="flex w-full min-w-0 items-center justify-around gap-1">
         {mobileItems.map((item) => {
           const Icon = item.icon
+          const isActive = isItemActive(item.href)
           return (
-            <NavLink
+            <Link
               key={item.href}
               to={item.href}
-              className={({ isActive }) =>
-                `relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium transition-colors ${
-                  isActive ? "text-primary after:absolute after:inset-x-5 after:top-0 after:h-0.5 after:rounded-full after:bg-primary" : "text-muted-foreground hover:text-foreground"
-                }`
-              }
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "relative flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-field px-3 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isActive ? "bg-brand-soft text-brand-strong" : "text-muted-foreground hover:text-foreground",
+              )}
             >
-              <Icon className="h-4 w-4" />
-              <span className="max-w-full truncate">{item.label}</span>
-              {item.href === "/academic/notes" ? <ActionBadge count={notesCount} label={conductActionLabel} className="absolute right-1 top-1" /> : null}
-            </NavLink>
+              <Icon className="h-6 w-6" strokeWidth={1.75} aria-hidden="true" />
+              {/* Seul l'onglet actif affiche son libellé ; les autres le gardent pour les lecteurs d'écran. */}
+              <span className={isActive ? undefined : "sr-only"}>{item.label}</span>
+              {item.href === "/academic/notes" ? <ActionBadge count={notesCount} label={conductActionLabel} className="absolute right-0 top-0" /> : null}
+            </Link>
           )
         })}
       </div>

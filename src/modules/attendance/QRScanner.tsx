@@ -12,9 +12,11 @@ type QRScannerProps = {
   scanType: "start" | "end"
   /** Affiche l'option saisie manuelle même si la caméra fonctionne */
   showManualFallback?: boolean
+  /** Validation en cours côté parent : bloque le bouton de saisie manuelle. */
+  isSubmitting?: boolean
 }
 
-export default function QRScanner({ onTokenDetected, scheduleId, scanType, showManualFallback }: QRScannerProps) {
+export default function QRScanner({ onTokenDetected, scheduleId, scanType, showManualFallback, isSubmitting = false }: QRScannerProps) {
   const [manualCode, setManualCode] = useState("")
   const [manualError, setManualError] = useState<string | null>(null)
   const [manualOpen, setManualOpen] = useState(false)
@@ -140,9 +142,10 @@ export default function QRScanner({ onTokenDetected, scheduleId, scanType, showM
               variant="secondary"
               className="min-h-[40px] p-0"
               data-testid="teacher-qr-manual-submit"
+              disabled={isSubmitting}
               onClick={handleManualSubmit}
             >
-              Valider
+              {isSubmitting ? "Validation..." : "Valider"}
             </Button>
           </div>
           {manualError ? <p className="text-xs text-red-600">{manualError}</p> : null}

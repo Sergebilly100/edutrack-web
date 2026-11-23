@@ -18,7 +18,7 @@ export function PeriodPicker({ periods, periodId, classId, onChange }: { periods
   const active = periods.find((period) => period.id === periodId)
   return (
     <Select value={periodId || "none"} onValueChange={(value) => onChange(value === "none" ? "" : value)}>
-      <SelectTrigger className="min-h-12 w-full rounded-lg bg-background text-sm font-semibold sm:w-auto sm:min-w-[16rem]" aria-label="Période">
+      <SelectTrigger className="min-h-12 w-full rounded-button border-input bg-card px-4 text-item font-semibold shadow-none sm:w-auto sm:min-w-[16rem]" aria-label="Période">
         <SelectValue placeholder="Choisir une période">
           {active ? `${active.label}${periodStateLabel(active, classId)}` : "Choisir une période"}
         </SelectValue>
@@ -48,8 +48,8 @@ export function ClassChips({ classes, classId, onChange }: { classes: Array<{ id
             variant="outline"
             aria-pressed={active}
             className={cn(
-              "min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold",
-              active && "border-foreground bg-muted text-foreground hover:bg-muted",
+              "min-h-11 shrink-0 rounded-full bg-card px-4 text-sm font-bold shadow-none hover:translate-y-0",
+              active && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground",
             )}
             onClick={() => onChange(item.id)}
           >
@@ -77,7 +77,7 @@ export function ClassesHome({ rows, isLoading, onOpen }: {
         <Button
           type="button"
           variant="outline"
-          className="h-auto min-h-12 w-full justify-start gap-3 whitespace-normal rounded-lg border-amber-200 bg-amber-50 px-3 py-2 text-left font-normal text-amber-900 hover:bg-amber-100 hover:text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
+          className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-card border-amber-200 bg-amber-50 px-3 py-2 text-left font-normal text-amber-900 hover:bg-amber-100 hover:text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
           onClick={() => onOpen(priority.row, priority.tab)}
         >
           <Zap className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -90,17 +90,16 @@ export function ClassesHome({ rows, isLoading, onOpen }: {
         </Button>
       ) : null}
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-base font-semibold tracking-tight">Mes classes</h2>
+        <h2 className="text-section font-bold">Mes classes</h2>
         <p className="text-xs text-muted-foreground">{rows.length} classe{rows.length > 1 ? "s" : ""}</p>
       </div>
-      {isLoading && rows.every((row) => !row.progress) ? <div className="space-y-2"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div> : null}
+      {isLoading && rows.every((row) => !row.progress) ? <div className="space-y-3"><Skeleton className="h-28 w-full rounded-card" /><Skeleton className="h-28 w-full rounded-card" /></div> : null}
       {rows.length === 0 && !isLoading ? <EmptyState title="Aucune classe attribuée" description="Demandez à la direction de vérifier vos affectations." classNameRendu="py-6" /> : null}
       <div className="space-y-3">
         {rows.map((row) => (
           <ClassProgressRow
             key={row.classId}
             row={row}
-            className="rounded-lg border bg-card shadow-sm"
             onOpen={() => onOpen(row, row.progress?.state === "to-validate" ? "moyennes" : "evaluations")}
           />
         ))}

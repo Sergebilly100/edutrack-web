@@ -1,6 +1,5 @@
 import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
-import { AideButton } from "@/shared/aide/AideButton"
-import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
+import { TeacherBandAideButton, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherCalculationTourSteps } from "@/shared/lib/tour-steps"
@@ -212,7 +211,8 @@ export default function CalculationPage() {
   const editable = completion.status !== "completed" && !scopeQuery.data?.periodState?.isClosed;
   const missingStudents = rankedRows.filter((row) => row.average === null).map((row) => row.fullName);
   const detailsRow = rankedRows.find((row) => row.studentId === detailsStudentId) ?? null;
-  const footerClass = "sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-2 backdrop-blur";
+  // Barre d'action collante : le défilement réserve déjà la place de la navigation flottante (padding bas du shell).
+  const footerClass = "sticky bottom-0 -mx-5 px-5 py-2";
   return (
     <>
       <OfflineIndicator />
@@ -223,33 +223,20 @@ export default function CalculationPage() {
         className="!mb-4 !mt-0"
       />
       <div className="space-y-4">
-        <header className="space-y-2">
-          <div className="flex items-center justify-between gap-3">
-            <Button variant="ghost" className="-ml-2 min-h-12 px-2 text-sm font-semibold" asChild>
-              <Link to={averagesUrl}>
-                <ArrowLeft className="mr-1.5 h-4 w-4" />
-                Retour aux moyennes
-              </Link>
-            </Button>
-            <div className="flex shrink-0 items-center gap-2">
-              <AideButton compact />
-              <TeacherNotificationBell />
-            </div>
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">Calcul des moyennes</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground" data-tour="calc-context">
-              <span>{selectedClass?.name ?? "Classe"} · {subject.name} · {period?.label ?? "Période"}</span>
-              {completion.status === "completed"
-                ? <StatusBadge tone="success">Moyennes validées</StatusBadge>
-                : <StatusBadge tone="info">Calcul en cours</StatusBadge>}
-            </div>
-          </div>
-        </header>
+        <TeacherPageBand
+          title="Calcul des moyennes"
+          back={{ to: averagesUrl, label: "Retour aux moyennes" }}
+          actions={<TeacherBandAideButton />}
+          subtitle={<span data-tour="calc-context">{selectedClass?.name ?? "Classe"} · {subject.name} · {period?.label ?? "Période"}</span>}
+        >
+          {completion.status === "completed"
+            ? <StatusBadge tone="success" icon={CheckCircle2} className="rounded-full border-transparent bg-success-soft px-3 py-1 text-sm font-bold text-success-soft-foreground">Moyennes validées</StatusBadge>
+            : <StatusBadge tone="info" className="rounded-full border-transparent bg-white/15 px-3 py-1 text-sm font-bold text-band-foreground">Calcul en cours</StatusBadge>}
+        </TeacherPageBand>
         <CalculationSteps current={currentStep} />
         {completion.status === "completed" || scopeQuery.data?.periodState?.isClosed ? (
-          <div className="flex gap-2 rounded-lg border bg-card p-3 text-xs shadow-sm">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+          <div className="flex gap-3 rounded-card bg-brand-tint p-4 text-sm leading-snug">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success-soft-foreground" aria-hidden="true" />
             {scopeQuery.data?.periodState?.isClosed
               ? "Cette classe et cette période sont clôturées. Une correction approuvée par la direction peut les rouvrir."
               : "Cette matière est validée. Les moyennes et le détail des notes restent consultables."}
@@ -258,10 +245,10 @@ export default function CalculationPage() {
         {currentStep === 2 ? (
           <section data-tour="calc-notes" className="space-y-3">
             <div>
-              <h2 className="text-base font-semibold">Notes de {subject.name}</h2>
+              <h2 className="text-section font-bold">Notes de {subject.name}</h2>
               <p className="text-xs text-muted-foreground">Touchez un élève pour voir le détail de ses notes.</p>
             </div>
-            <div className="divide-y overflow-hidden rounded-lg border bg-card shadow-sm">
+            <div className="divide-y overflow-hidden rounded-card bg-card shadow-soft">
               {students.map((student) => {
                 const fullName = formatPersonName({ lastName: student.lastName, firstName: student.firstName });
                 const chips = studentNoteChips(scheduledEvaluations, student.id, adjustments);
@@ -271,15 +258,15 @@ export default function CalculationPage() {
                     type="button"
                     variant="ghost"
                     aria-label={`Consulter les notes de ${fullName}`}
-                    className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal"
+                    className="h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal hover:translate-y-0"
                     onClick={() => setDetailsStudentId(student.id)}
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center self-start rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-200" aria-hidden="true">{formatInitials(student)}</span>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center self-start rounded-full bg-brand-soft text-sm font-extrabold text-brand-strong" aria-hidden="true">{formatInitials(student)}</span>
                     <span className="min-w-0 flex-1 space-y-1.5">
-                      <span className="block truncate text-sm font-semibold">{fullName}{student.matricule ? <span className="font-normal text-muted-foreground"> · {student.matricule}</span> : null}</span>
+                      <span className="block truncate text-item font-bold">{fullName}{student.matricule ? <span className="text-xs font-normal text-muted-foreground"> · {student.matricule}</span> : null}</span>
                       <span className="flex flex-wrap gap-1.5">
                         {chips.length === 0 ? <span className="text-xs text-muted-foreground">Aucune note</span> : chips.map((chip) => (
-                          <span key={chip.key} className="inline-flex items-baseline gap-1 rounded-md bg-muted px-2 py-0.5 text-xs tabular-nums">
+                          <span key={chip.key} className="inline-flex items-baseline gap-1 rounded-md bg-brand-tint px-2 py-0.5 text-xs tabular-nums">
                             <span className="font-semibold">{chip.value}</span>
                             {chip.day ? <span className="text-muted-foreground">{chip.day}</span> : null}
                           </span>
@@ -303,7 +290,7 @@ export default function CalculationPage() {
             {visibleRows.length === 0 ? (
               <EmptyState title="Aucun élève dans ce filtre" description="Choisissez « Tous » pour revoir la classe." classNameRendu="py-6" icon="none" />
             ) : (
-              <div className="divide-y overflow-hidden rounded-lg border bg-card shadow-sm">
+              <div className="divide-y overflow-hidden rounded-card bg-card shadow-soft">
                 {visibleRows.map((row) => <AverageRow key={row.studentId} row={row} onOpen={() => setDetailsStudentId(row.studentId)} />)}
               </div>
             )}
@@ -311,7 +298,7 @@ export default function CalculationPage() {
         )}
         {editable && currentStep === 2 ? (
           <div className={footerClass}>
-            <Button type="button" className="min-h-12 w-full text-sm font-semibold" onClick={() => setCurrentStep(3)}>
+            <Button type="button" className="min-h-12 w-full rounded-button text-item font-bold" onClick={() => setCurrentStep(3)}>
               Voir les moyennes par élève
             </Button>
           </div>
@@ -319,12 +306,12 @@ export default function CalculationPage() {
         {editable && currentStep === 3 ? (
           <div className={cn(footerClass, "space-y-1")}>
             <div className="grid grid-cols-[auto_1fr] gap-3">
-              <Button type="button" variant="outline" className="min-h-12 px-4 text-sm" aria-label="Revenir aux notes par élève" onClick={() => setCurrentStep(2)}>
+              <Button type="button" variant="outline" className="min-h-12 rounded-button px-4 text-sm" aria-label="Revenir aux notes par élève" onClick={() => setCurrentStep(2)}>
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <Button
                 type="button"
-                className="min-h-12 text-sm font-semibold"
+                className="min-h-12 rounded-button text-item font-bold"
                 data-tour="calc-validate"
                 aria-label={`Valider mes moyennes de ${subject.name}`}
                 disabled={validateMutation.isPending || !preparation.canFinalize}

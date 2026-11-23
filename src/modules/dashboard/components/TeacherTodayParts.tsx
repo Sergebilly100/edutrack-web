@@ -16,9 +16,11 @@ import { type CourseStatus, type TodoItem, type TodoTone } from "../teacher-toda
 export const formatTime = (dateValue: string) =>
   new Date(dateValue).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" })
 
-const SECTION_TITLE = "text-base font-semibold tracking-tight"
-const LIST_SHELL = "divide-y overflow-hidden rounded-lg border bg-card shadow-sm"
-const LIST_ROW = "h-auto min-h-12 w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal"
+const SECTION_TITLE = "text-section font-bold"
+const LIST_SHELL = "divide-y overflow-hidden rounded-card bg-card shadow-soft"
+const LIST_ROW = "h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal hover:translate-y-0"
+/** Carte blanche de l'espace professeur (rayon 18 px, ombre légère, sans bordure). */
+const CARD = "rounded-card border-0 bg-card shadow-soft"
 
 export const classStateTone: Record<ClassProgressState, StatusTone> = {
   validated: "success",
@@ -28,39 +30,47 @@ export const classStateTone: Record<ClassProgressState, StatusTone> = {
   "to-validate": "warning",
 }
 
-/** Carte d'emphase unique de l'écran : le cours en cours ou le prochain (DESIGN.md §10, fond plein bleu). */
-export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnterNotes }: {
+/** Carte du cours en cours ou du prochain cours : elle chevauche le bas du bandeau bleu de l'accueil. */
+export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnterNotes, className }: {
   kind: "current" | "next"
   schedule: TeacherSchedule
   startsIn: string
   onOpenCourse: () => void
   onEnterNotes: () => void
+  className?: string
 }) {
-  const details = [`${formatTime(schedule.start_at)} – ${formatTime(schedule.end_at)}`, schedule.room_name].filter(Boolean).join(" · ")
   return (
-    <Card className="border-0 bg-blue-600 text-white shadow-sm" data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
-      <CardContent className="space-y-4 p-3">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-medium text-white">
+    <Card className={cn(CARD, className)} data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
+      <CardContent className="space-y-4 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-sm text-muted-foreground">
             <span>{kind === "current" ? "Cours en cours" : "Prochain cours"}</span>
             {kind === "next" ? <span> · {startsIn}</span> : null}
           </p>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold tabular-nums">
-            <Clock3 className="h-4 w-4" aria-hidden="true" />{formatTime(schedule.start_at)}
+          <span className="inline-flex shrink-0 items-center rounded-full bg-brand-soft px-3 py-1 text-sm font-bold tabular-nums text-brand-strong">
+            {formatTime(schedule.start_at)}
           </span>
         </div>
-        <div className="min-w-0">
-          <h2 className="break-words text-xl font-semibold leading-tight">{schedule.subject_name} · {schedule.class_name}</h2>
-          <p className="mt-0.5 text-sm text-white">{details}</p>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Button type="button" className="min-h-12 min-w-0 justify-center gap-2 whitespace-normal bg-background text-blue-700 hover:bg-blue-50" onClick={onOpenCourse}>
+        <h2 className="text-balance break-words text-[1.625rem] font-extrabold leading-tight tracking-tight">{schedule.subject_name} · {schedule.class_name}</h2>
+        <dl className="grid grid-cols-2 gap-3">
+          <div className="min-w-0 rounded-field bg-brand-tint px-3 py-2.5">
+            <dt className="text-xs text-muted-foreground">Horaire</dt>
+            <dd className="truncate text-item font-bold tabular-nums">{formatTime(schedule.start_at)} – {formatTime(schedule.end_at)}</dd>
+          </div>
+          <div className="min-w-0 rounded-field bg-brand-tint px-3 py-2.5">
+            <dt className="text-xs text-muted-foreground">Lieu</dt>
+            <dd className="truncate text-item font-bold">{schedule.room_name || "—"}</dd>
+          </div>
+        </dl>
+        <div className="grid grid-cols-2 gap-3">
+          <Button type="button" className="h-auto min-h-12 min-w-0 justify-center gap-1.5 whitespace-normal rounded-button px-3 text-sm font-bold" onClick={onOpenCourse}>
             {kind === "current" ? "Ouvrir le cours" : "Préparer le cours"}
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {/* Sous 400 px la flèche céderait la place au libellé (retour à la ligne) : on la retire. */}
+            <ArrowRight className="h-4 w-4 shrink-0 max-[399px]:hidden" aria-hidden="true" />
           </Button>
-          <Button type="button" variant="ghost" className="min-h-12 min-w-0 justify-center gap-2 whitespace-normal bg-white/15 text-white hover:bg-white/25 hover:text-white" onClick={onEnterNotes}>
-            Saisir les notes
+          <Button type="button" variant="outline" className="h-auto min-h-12 min-w-0 justify-center gap-1.5 whitespace-normal rounded-button border-input bg-card px-3 text-sm font-bold text-brand-strong shadow-none hover:translate-y-0 hover:text-brand-strong" onClick={onEnterNotes}>
             <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Saisir les notes
           </Button>
         </div>
       </CardContent>
@@ -76,21 +86,21 @@ function ProgressRing({ done, total }: { done: number; total: number }) {
     <div className="relative h-14 w-14 shrink-0" role="img" aria-label={`${done} cours sur ${total} assurés`}>
       <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90">
         <circle cx="32" cy="32" r={radius} className="fill-none stroke-muted" strokeWidth="6" />
-        <circle cx="32" cy="32" r={radius} className="fill-none stroke-blue-600" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${filled} ${circumference}`} />
+        <circle cx="32" cy="32" r={radius} className="fill-none stroke-primary" strokeWidth="6" strokeLinecap="round" strokeDasharray={`${filled} ${circumference}`} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold tabular-nums">{done}/{total}</span>
     </div>
   )
 }
 
-export function DayDoneCard({ total, absences, onOpenPlanning }: { total: number; absences: number; onOpenPlanning: () => void }) {
+export function DayDoneCard({ total, absences, onOpenPlanning, className }: { total: number; absences: number; onOpenPlanning: () => void; className?: string }) {
   const given = total - absences
   return (
-    <Card className="shadow-sm" data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
-      <CardContent className="space-y-4 p-3">
+    <Card className={cn(CARD, className)} data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
+      <CardContent className="space-y-4 p-4">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">Journée terminée</h2>
+            <h2 className="text-section font-extrabold">Journée terminée</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               {total === 1 ? "Votre cours prévu aujourd’hui est terminé. Consultez son statut ci-dessous." : `Vos ${total} cours prévus aujourd’hui sont terminés. Consultez leur statut ci-dessous.`}
             </p>
@@ -101,7 +111,7 @@ export function DayDoneCard({ total, absences, onOpenPlanning }: { total: number
           <StatusBadge tone="success">{given} {given > 1 ? "cours assurés" : "cours assuré"}</StatusBadge>
           {absences > 0 ? <StatusBadge tone="danger">{absences} {absences > 1 ? "absences" : "absence"}</StatusBadge> : null}
         </div>
-        <Button type="button" className="min-h-10 w-full justify-center gap-2" onClick={onOpenPlanning}>
+        <Button type="button" className="min-h-12 w-full justify-center gap-2 rounded-button text-item font-bold" onClick={onOpenPlanning}>
           Voir le planning<ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Button>
       </CardContent>
@@ -109,18 +119,18 @@ export function DayDoneCard({ total, absences, onOpenPlanning }: { total: number
   )
 }
 
-export function FreeDayCard({ onOpenPlanning }: { onOpenPlanning: () => void }) {
+export function FreeDayCard({ onOpenPlanning, className }: { onOpenPlanning: () => void; className?: string }) {
   return (
-    <Card className="shadow-sm" data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
-      <CardContent className="space-y-4 p-3">
+    <Card className={cn(CARD, className)} data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
+      <CardContent className="space-y-4 p-4">
         <div className="flex items-start gap-3">
-          <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" aria-hidden="true" />
+          <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
           <div>
-            <h2 className="text-lg font-semibold">Journée libre</h2>
+            <h2 className="text-section font-extrabold">Journée libre</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">Aucun cours prévu aujourd’hui. Consultez votre planning ou préparez vos prochaines évaluations.</p>
           </div>
         </div>
-        <Button type="button" variant="outline" className="min-h-10  w-full justify-center gap-2" onClick={onOpenPlanning}>
+        <Button type="button" variant="outline" className="min-h-12 w-full justify-center gap-2 rounded-button bg-card text-item font-bold shadow-none hover:translate-y-0" onClick={onOpenPlanning}>
           Consulter mes cours<ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </CardContent>
@@ -128,11 +138,11 @@ export function FreeDayCard({ onOpenPlanning }: { onOpenPlanning: () => void }) 
   )
 }
 
-export function FocusCourseSkeleton() {
-  return <Card className="border-0 bg-blue-700 shadow-sm"><CardContent className="space-y-3 p-5"><Skeleton className="h-4 w-28 bg-blue-600" /><Skeleton className="h-7 w-48 bg-blue-600" /><Skeleton className="h-4 w-40 bg-blue-600" /><Skeleton className="mt-5 h-12 w-full bg-blue-600" /></CardContent></Card>
+export function FocusCourseSkeleton({ className }: { className?: string }) {
+  return <Card className={cn(CARD, className)}><CardContent className="space-y-3 p-4"><Skeleton className="h-4 w-36" /><Skeleton className="h-8 w-52" /><div className="grid grid-cols-2 gap-3"><Skeleton className="h-14" /><Skeleton className="h-14" /></div><Skeleton className="h-12 w-full" /></CardContent></Card>
 }
 
-const dotClass: Record<TodoTone, string> = { danger: "bg-red-600", warning: "bg-amber-500", info: "bg-blue-600" }
+const dotClass: Record<TodoTone, string> = { danger: "bg-danger-strong", warning: "bg-amber-500", info: "bg-primary" }
 
 export function TodoSection({ items, onOpen }: { items: TodoItem[]; onOpen: (href: string) => void }) {
   if (items.length === 0) return null
@@ -148,7 +158,7 @@ export function TodoSection({ items, onOpen }: { items: TodoItem[]; onOpen: (hre
           <Button key={item.key} type="button" variant="ghost" className={LIST_ROW} onClick={() => onOpen(item.href)}>
             <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", dotClass[item.tone])} aria-hidden="true" />
             <span className="min-w-0 flex-1">
-              <span className="block text-sm font-semibold leading-snug">{item.title}</span>
+              <span className="block text-item font-bold leading-snug">{item.title}</span>
               <span className="block text-xs text-muted-foreground">{item.subtitle}</span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -172,35 +182,39 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
           <h2 id="today-courses-title" className={SECTION_TITLE}>Planning du jour</h2>
           <p className="text-xs text-muted-foreground">{schedules.length} cours planifié{schedules.length > 1 ? "s" : ""}</p>
         </div>
-        <Button type="button" variant="ghost" className="min-h-10 px-2 text-sm font-semibold text-blue-700 dark:text-blue-300" onClick={onOpenPlanning}>Voir le planning</Button>
+        <Button type="button" variant="ghost" className="-mr-2 min-h-11 px-2 text-sm font-bold text-primary hover:translate-y-0 hover:bg-transparent hover:text-primary" onClick={onOpenPlanning}>Voir le planning</Button>
       </div>
       {schedules.length > 0 ? (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {schedules.map((schedule) => {
             const status = statusOf(schedule)
+            const highlighted = schedule.id === highlightId
             return (
               <Button
                 key={schedule.id}
                 type="button"
-                variant="outline"
+                variant="ghost"
                 className={cn(
-                  "h-auto min-h-12 w-full justify-start gap-3 whitespace-normal rounded-lg px-4 py-3 text-left font-normal shadow-sm",
-                  schedule.id === highlightId && "border-blue-600 bg-blue-50 dark:bg-blue-950/40",
+                  "h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-card bg-card px-3 py-3 text-left font-normal shadow-soft hover:translate-y-0 hover:bg-card",
+                  highlighted && "ring-2 ring-inset ring-primary",
                 )}
                 onClick={onOpenPlanning}
               >
-                <span className="w-11 shrink-0 text-sm font-semibold tabular-nums">{formatTime(schedule.start_at)}</span>
+                <span className={cn(
+                  "flex h-12 w-14 shrink-0 items-center justify-center rounded-field text-sm font-extrabold tabular-nums",
+                  highlighted ? "bg-ink text-ink-foreground" : "border border-input",
+                )}>{formatTime(schedule.start_at)}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{schedule.subject_name} · {schedule.class_name}</span>
+                  <span className="block truncate text-item font-bold">{schedule.subject_name} · {schedule.class_name}</span>
                   {schedule.room_name ? <span className="block truncate text-xs text-muted-foreground">{schedule.room_name}</span> : null}
                 </span>
-                <StatusBadge tone={status.tone} className="shrink-0 transition-colors duration-200">{status.label}</StatusBadge>
+                <StatusBadge tone={status.tone} icon={null} className="shrink-0 rounded-full border-transparent px-2.5 py-1 font-bold transition-colors duration-200">{status.label}</StatusBadge>
               </Button>
             )
           })}
         </div>
       ) : (
-        <EmptyState title="Aucun cours aujourd’hui" message="Vos cours apparaîtront ici lorsqu’ils seront planifiés." classNameRendu="rounded-lg border border-dashed px-4 py-6" />
+        <EmptyState title="Aucun cours aujourd’hui" message="Vos cours apparaîtront ici lorsqu’ils seront planifiés." classNameRendu="rounded-card border border-dashed px-4 py-6" />
       )}
     </section>
   )
@@ -210,17 +224,16 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
 export function ClassProgressRow({ row, onOpen, className }: { row: TeacherClassProgressRow; onOpen: () => void; className?: string }) {
   const progress = row.progress
   return (
-    <Button type="button" variant="ghost" className={cn(LIST_ROW, "items-start gap-3 py-3.5", className)} onClick={onOpen}>
-      
+    <Button type="button" variant="ghost" className={cn(LIST_ROW, CARD, "items-start gap-3 py-4 hover:bg-card", className)} onClick={onOpen}>
       <span className="min-w-0 flex-1 space-y-2">
         <span className="flex items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-sm font-semibold">{row.className}</span>
-          {progress ? <StatusBadge tone={classStateTone[progress.state]} icon={null} className="shrink-0">{classStateLabel[progress.state]}</StatusBadge> : null}
+          <span className="min-w-0 truncate text-section font-extrabold">{row.className}</span>
+          {progress ? <StatusBadge tone={classStateTone[progress.state]} icon={null} className="shrink-0 rounded-full border-transparent">{classStateLabel[progress.state]}</StatusBadge> : null}
         </span>
-        {progress && progress.subjectNames.length > 0 ? <span className="block truncate text-xs text-muted-foreground">{progress.subjectNames.join(", ")}</span> : null}
+        {progress && progress.subjectNames.length > 0 ? <span className="-mt-1.5 block truncate text-sm text-muted-foreground">{progress.subjectNames.join(", ")}</span> : null}
         {progress ? (
           <>
-            <Progress value={progress.percent} aria-label={`Notes saisies en ${row.className}`} className="h-1.5" />
+            <Progress value={progress.percent} aria-label={`Notes saisies en ${row.className}`} className="h-2 bg-border" />
             <span className="block text-xs text-muted-foreground">Notes {progress.entered}/{progress.expected} · {classStateSummary[progress.state]}</span>
           </>
         ) : row.isLoading ? <Skeleton className="h-2 w-full" /> : <span className="block text-sm text-muted-foreground">{row.isError ? "Avancement indisponible" : "Aucune période de saisie ouverte"}</span>}
@@ -239,10 +252,10 @@ export function ClassesSection({ rows, periodLabel, isLoading, onOpen }: {
   return (
     <section aria-labelledby="teaching-title" className="space-y-3" data-tour="teacher-dashboard-classes">
       <h2 id="teaching-title" className={SECTION_TITLE}>Mes classes{periodLabel ? ` · ${periodLabel}` : ""}</h2>
-      {isLoading && rows.length === 0 ? <div className="space-y-2"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div> : null}
-      {!isLoading && rows.length === 0 ? <EmptyState title="Aucune classe attribuée" message="Demandez à la direction de vérifier vos affectations." classNameRendu="rounded-lg border border-dashed px-4 py-6" /> : null}
+      {isLoading && rows.length === 0 ? <div className="space-y-3"><Skeleton className="h-24 w-full rounded-card" /><Skeleton className="h-24 w-full rounded-card" /></div> : null}
+      {!isLoading && rows.length === 0 ? <EmptyState title="Aucune classe attribuée" message="Demandez à la direction de vérifier vos affectations." classNameRendu="rounded-card border border-dashed px-4 py-6" /> : null}
       {rows.length > 0 ? (
-        <div className={LIST_SHELL}>
+        <div className="space-y-3">
           {rows.map((row) => <ClassProgressRow key={row.classId} row={row} onOpen={() => onOpen(row)} />)}
         </div>
       ) : null}

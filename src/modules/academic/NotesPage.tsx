@@ -190,7 +190,7 @@ export default function NotesPage() {
         ) : (
           <>
             {isPeriodReadOnly ? (
-              <div className="rounded-lg border border-muted-foreground/20 bg-muted/40 p-3 text-xs text-muted-foreground">
+              <div className="rounded-card bg-brand-tint p-4 text-sm text-muted-foreground">
                 Cette classe et cette période sont clôturées. Les notes restent consultables.
               </div>
             ) : null}
@@ -207,7 +207,7 @@ export default function NotesPage() {
               ) : null}
               {groups.pending.length > 0 ? (
                 <section aria-labelledby="evaluations-pending" className="space-y-3">
-                  <h2 id="evaluations-pending" className="text-base font-semibold tracking-tight">À traiter</h2>
+                  <h2 id="evaluations-pending" className="text-section font-bold">À traiter</h2>
                   {groups.pending.map(({ evaluation, bucket }) => (
                     <EvaluationCard key={evaluation.id} evaluation={evaluation} bucket={bucket} studentCount={studentIds.length}
                       adjustmentCount={adjustments.filter((item) => item.evaluationId === evaluation.id).length} today={today}
@@ -217,7 +217,7 @@ export default function NotesPage() {
               ) : null}
               {groups.finished.length > 0 ? (
                 <section aria-labelledby="evaluations-finished" className="space-y-3">
-                  <h2 id="evaluations-finished" className="text-base font-semibold tracking-tight">Terminées</h2>
+                  <h2 id="evaluations-finished" className="text-section font-bold">Terminées</h2>
                   {groups.finished.map(({ evaluation, bucket }) => (
                     <EvaluationCard key={evaluation.id} evaluation={evaluation} bucket={bucket} studentCount={studentIds.length}
                       adjustmentCount={adjustments.filter((item) => item.evaluationId === evaluation.id).length} today={today}
@@ -237,7 +237,7 @@ export default function NotesPage() {
               isSubjectClosed={isSubjectClosed}
             />
 
-            <Button asChild className="min-h-12 w-full justify-between rounded-lg text-sm font-semibold shadow-sm">
+            <Button asChild className="min-h-[52px] w-full justify-center gap-2 rounded-button text-item font-bold shadow-none">
               <Link to={`/academic/notes?tab=moyennes&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(gradingPeriodId)}`}>
                 Calculer et valider les moyennes <ArrowRight className="h-4 w-4" />
               </Link>
@@ -432,7 +432,7 @@ export default function NotesPage() {
 
 function Counter({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
-    <div className="rounded-lg border bg-card px-3 py-3 shadow-sm">
+    <div className="rounded-card bg-card px-4 py-4 shadow-soft">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className={cn("text-xl font-semibold tabular-nums", tone)}>{value}</p>
     </div>
@@ -460,13 +460,13 @@ function EvaluationCard({ evaluation, bucket, studentCount, adjustmentCount, tod
   const side = bucket === "upcoming" ? formatDaysUntil(evaluation.evaluationDate, today) : `${Math.min(graded, studentCount)} / ${studentCount} notes`
   const meta = [evaluationContextLabel(evaluation), average !== null ? `moyenne de classe ${formatScoreFr(average)}` : null].filter(Boolean).join(" · ")
   return (
-    <article className="overflow-hidden rounded-lg border bg-card shadow-sm">
+    <article className="overflow-hidden rounded-card bg-card shadow-soft">
       <Button type="button" variant="ghost" className="h-auto min-h-10 w-full flex-col items-stretch gap-1.5 whitespace-normal rounded-none px-4 py-3.5 text-left font-normal" onClick={onOpen}>
         <span className="flex items-center justify-between gap-2">
           <StatusBadge tone={badge.tone} icon={bucket === "closed" ? Lock : bucket === "upcoming" ? CalendarClock : undefined}>{badge.label}</StatusBadge>
           {side ? <span className="text-xs text-muted-foreground">{side}</span> : null}
         </span>
-        <span className="block text-base font-semibold leading-snug">{evaluation.label}</span>
+        <span className="block text-item font-extrabold leading-snug">{evaluation.label}</span>
         <span className="block text-xs text-muted-foreground">{meta}</span>
         {adjustmentCount > 0 ? <span className="block text-xs font-medium text-blue-800 dark:text-blue-200">{adjustmentCount} bonus / malus rattaché{adjustmentCount > 1 ? "s" : ""}</span> : null}
       </Button>

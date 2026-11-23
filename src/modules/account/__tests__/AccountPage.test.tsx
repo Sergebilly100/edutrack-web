@@ -68,6 +68,6 @@ describe("Compte professeur", () => {
 
     expect(fileInput).toHaveClass("!absolute", "!w-px", "!h-px")
     expect(saveButton).not.toHaveClass("fixed")
-    expect(screen.getByRole("button", { name: "Modifier la photo de profil" })).toBeVisible()
+    expect(screen.getByRole("button", { name: "Changer la photo de profil" })).toBeVisible()
   })
 })

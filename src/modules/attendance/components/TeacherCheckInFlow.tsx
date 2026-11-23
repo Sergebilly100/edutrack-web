@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   Sheet,
   SheetContent,
@@ -160,7 +159,9 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
    */
   const [checkInScheduled, setCheckInScheduled] = useState(false)
   const [lateMinutes, setLateMinutes] = useState<number | null>(null)
-  const [manualQrCode, setManualQrCode] = useState("")
+  // Le serveur enregistre « absent » un pointage arrivé après la fin du cours :
+  // on ne doit alors ni annoncer une présence confirmée ni le laisser croire.
+  const [checkedInAfterEnd, setCheckedInAfterEnd] = useState(false)
   const [qrWarning, setQrWarning] = useState<string | null>(null)
   const [qrValidated, setQrValidated] = useState(false)
   // Le scan de fin ne vaut que pour cette ouverture : s'il n'est pas suivi de
@@ -180,7 +181,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
   useEffect(() => {
     if (!open) {
       setLateMinutes(null)
-      setManualQrCode("")
+      setCheckedInAfterEnd(false)
       setQrWarning(null)
       setQrValidated(false)
       setStudentStatuses(new Map())
@@ -325,7 +326,9 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
           throw error
         })
       const resolvedLateMinutes = checkInResult?.late_minutes ?? null
+      const afterEnd = checkInResult?.status === "absent"
       setLateMinutes(resolvedLateMinutes)
+      setCheckedInAfterEnd(afterEnd)
 
       // ── 2. Valider le scan QR ──
       const qrResult = await qrMutation
@@ -370,13 +373,21 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
           ? ` En retard de ${resolvedLateMinutes} min.`
           : ""
 
-      toast({
-        title: checkInQueued || qrQueued ? "Présence en attente de synchronisation" : "Présence confirmée",
-        description:
-          checkInQueued || qrQueued
-            ? "La présence et le QR seront envoyés dès le retour de la connexion."
-            : `Salle vérifiée.${lateMsg}${!isOnline ? " (hors ligne, sync auto)" : ""}`,
-      })
+      if (afterEnd) {
+        toast({
+          title: "Pointage après la fin du cours",
+          description: "Votre arrivée est enregistrée après l'heure de fin : elle est comptée comme une absence. Vous pouvez tout de même faire l'appel.",
+          variant: "destructive",
+        })
+      } else {
+        toast({
+          title: checkInQueued || qrQueued ? "Présence en attente de synchronisation" : "Présence confirmée",
+          description:
+            checkInQueued || qrQueued
+              ? "La présence et le QR seront envoyés dès le retour de la connexion."
+              : `Salle vérifiée.${lateMsg}${!isOnline ? " (hors ligne, sync auto)" : ""}`,
+        })
+      }
 
       await wait(800)
       setShowRollCallPrompt(true)
@@ -404,6 +415,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
           client_timestamp: new Date().toISOString(),
         })
         setLateMinutes(result?.late_minutes ?? null)
+        setCheckedInAfterEnd(result?.status === "absent")
       } catch (error) {
         if (!isOfflineQueued(error)) {
           toast({
@@ -757,8 +769,10 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
 
   return (
     <>
+      {/* Le sheet de scan se ferme pendant la question « appel maintenant ou plus tard » :
+          le composant reste monté (état conservé), la caméra et la saisie manuelle disparaissent. */}
       <Sheet
-        open={open}
+        open={open && !showRollCallPrompt}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) handleSheetClose()
         }}
@@ -868,33 +882,15 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
                 {motivationalByStep[2]}
               </p>
 
+              {/* La saisie manuelle est portée par QRScanner (toujours proposée ici, déjà
+                  ouverte si la caméra est refusée) : un seul champ, jamais en double. */}
               <QRScanner
                 scheduleId={slot.id}
                 scanType="start"
+                showManualFallback
+                isSubmitting={checkInMutation.isPending || qrMutation.isPending}
                 onTokenDetected={(token) => { void handleQrSubmit(token) }}
               />
-
-              <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-2">
-                <p className="text-sm font-medium text-amber-800">Entrer le code manuellement</p>
-                <div className="flex gap-2">
-                  <Input
-                    value={manualQrCode}
-                    onChange={(e) => setManualQrCode(e.target.value)}
-                    placeholder="Code QR"
-                    data-testid="teacher-checkin-manual-qr-input"
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="min-h-[35px] p-1"
-                    data-testid="teacher-checkin-manual-qr-submit"
-                    disabled={checkInMutation.isPending || qrMutation.isPending}
-                    onClick={() => { void handleQrSubmit(manualQrCode) }}
-                  >
-                    {checkInMutation.isPending || qrMutation.isPending ? "Validation..." : "Valider"}
-                  </Button>
-                </div>
-              </div>
 
               {qrWarning ? (
                 <Alert className="border-amber-300 bg-amber-50 text-amber-800">
@@ -903,11 +899,15 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
               ) : null}
 
               {qrValidated ? (
-                <StatusBadge tone={lateMinutes && lateMinutes > 0 ? "warning" : "success"}>
-                  {lateMinutes && lateMinutes > 0
-                    ? `Présence confirmée - retard ${lateMinutes}min`
-                    : "Présence confirmée"}
-                </StatusBadge>
+                checkedInAfterEnd ? (
+                  <StatusBadge tone="danger">Pointage après la fin du cours</StatusBadge>
+                ) : (
+                  <StatusBadge tone={lateMinutes && lateMinutes > 0 ? "warning" : "success"}>
+                    {lateMinutes && lateMinutes > 0
+                      ? `Présence confirmée - retard ${lateMinutes}min`
+                      : "Présence confirmée"}
+                  </StatusBadge>
+                )
               ) : null}
 
               {canSkipQrStep ? (
@@ -1133,12 +1133,15 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
 
       {/* ── Modale "appel maintenant ou plus tard ?" ─────────────────── */}
       <AlertDialog open={showRollCallPrompt} onOpenChange={setShowRollCallPrompt}>
-        <AlertDialogContent>
+        {/* Choix explicite : Échap ne doit pas fermer la question sans enregistrer « plus tard ». */}
+        <AlertDialogContent onEscapeKeyDown={(event) => event.preventDefault()}>
           <AlertDialogHeader>
             <AlertDialogTitle>{`Faire le pointage des ${studentLabels.pluralLower} maintenant ?`}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm text-muted-foreground">
-                <p>{`Votre présence est confirmée. Souhaitez-vous faire le pointage des ${studentLabels.pluralLower} maintenant ou plus tard ?`}</p>
+                <p>
+                  {`${checkedInAfterEnd ? "Votre pointage est arrivé après la fin du cours (compté absent). " : "Votre présence est confirmée. "}Souhaitez-vous faire le pointage des ${studentLabels.pluralLower} maintenant ou plus tard ?`}
+                </p>
                 <p className="font-medium text-amber-900">
                   Le pointage doit être effectué avant {rollCallDeadlineLabel} (15 min après la fin du cours).
                 </p>

@@ -65,9 +65,11 @@ const notifTypeLabel: Record<string, string> = {
 type TeacherNotificationsPanelProps = {
   /** Classes du bouton cloche (ex. hauteur alignée sur les autres contrôles d'un en-tête). */
   className?: string
+  /** Voir NotificationsBellButton : « dot » pour l'en-tête bleu de l'espace professeur. */
+  indicator?: "count" | "dot"
 }
 
-export default function TeacherNotificationsPanel({ className }: TeacherNotificationsPanelProps = {}) {
+export default function TeacherNotificationsPanel({ className, indicator }: TeacherNotificationsPanelProps = {}) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -107,6 +109,7 @@ export default function TeacherNotificationsPanel({ className }: TeacherNotifica
         unreadCount={unreadCount}
         onClick={() => setOpen((prev) => !prev)}
         className={className}
+        indicator={indicator}
       />
 
       {open ? (

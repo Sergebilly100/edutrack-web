@@ -1,7 +1,7 @@
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { hasValidatedTeacherPresence, type ScheduleSlot, type TeacherAttendance } from "@/modules/attendance/attendance.api"
+import { hasValidatedTeacherPresence, isCheckInAfterCourseEnd, type ScheduleSlot, type TeacherAttendance } from "@/modules/attendance/attendance.api"
 import { AbsentIcon, LateIcon, PresentIcon, RoomIcon } from "@/shared/components/icons"
 import { useRollCallStore } from "@/shared/store/rollCall.store"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
@@ -163,7 +163,7 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
     <li
       data-testid={`teacher-course-card-${slot.id}`}
       className={cn(
-        "min-h-[80px] rounded-xl border bg-card p-4 shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out-quint hover:-translate-y-px hover:shadow-md",
+        "min-h-[80px] rounded-card border border-transparent bg-card p-4 shadow-soft transition-[background-color,border-color,box-shadow] duration-150 ease-out-quint",
         (status === "now" || status === "starting_soon") &&
           !rollCallPending &&
           !checkinQrDone &&
@@ -237,7 +237,7 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
           {/* Non pointé à la fin */}
           {status === "missed" && !alreadyCheckedIn && !checkinQrDone ? (
             <StatusBadge tone="danger" icon={AbsentIcon} className="text-xs">
-              Non pointé
+              {isCheckInAfterCourseEnd(attendance) ? "Pointé après la fin du cours" : "Non pointé"}
             </StatusBadge>
           ) : null}
 

@@ -62,6 +62,28 @@
     --help-warning-bg: oklch(0.955 0.055 75);
     --help-warning-fg: oklch(0.36 0.1 62);
     --help-warning-border: oklch(0.82 0.09 74);
+    /* Espace professeur (refonte mobile) : valeurs HSL « h s% l% », consommées par les classes Tailwind band, brand-*, ink… */
+    --band: 224 74% 52%;
+    --band-foreground: 0 0% 100%;
+    --band-muted: 223 100% 93%;
+    --brand-strong: 225 70% 38%;
+    --brand-soft: 222 100% 93%;
+    --brand-tint: 218 53% 94%;
+    --success-soft: 141 84% 93%;
+    --success-soft-foreground: 143 64% 24%;
+    --danger-strong: 4 76% 40%;
+    --danger-soft: 4 93% 94%;
+    --field-disabled: 213 36% 95%;
+    --ink: 222 47% 11%;
+    --ink-foreground: 0 0% 100%;
+    --alert-dot: 43 96% 56%;
+    --radius-card: 18px;
+    --radius-field: 14px;
+    --radius-button: 16px;
+    --radius-band: 28px;
+    --radius-nav: 24px;
+    --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 12px rgb(15 23 42 / 0.05);
+    --shadow-nav: 0 4px 24px rgb(15 23 42 / 0.12);
   }
 
   .dark {
@@ -113,6 +135,22 @@
     --help-warning-bg: oklch(0.27 0.055 72);
     --help-warning-fg: oklch(0.84 0.095 78);
     --help-warning-border: oklch(0.42 0.08 72);
+    --band: 224 58% 28%;
+    --band-foreground: 0 0% 100%;
+    --band-muted: 222 60% 86%;
+    --brand-strong: 222 100% 88%;
+    --brand-soft: 224 45% 26%;
+    --brand-tint: 222 30% 17%;
+    --success-soft: 145 40% 17%;
+    --success-soft-foreground: 142 60% 78%;
+    --danger-strong: 4 90% 72%;
+    --danger-soft: 4 50% 20%;
+    --field-disabled: 222 25% 15%;
+    --ink: 210 40% 96%;
+    --ink-foreground: 222 47% 11%;
+    --alert-dot: 43 96% 56%;
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 12px rgb(0 0 0 / 0.25);
+    --shadow-nav: 0 4px 24px rgb(0 0 0 / 0.5);
   }
 }
 
@@ -280,5 +318,52 @@
     width: max(100%, 48px);
     height: max(100%, 48px);
     transform: translate(-50%, -50%);
+  }
+}
+
+/* Espace professeur : habillage de la refonte mobile (maquettes validées). Posé sur <html> par TeacherShell
+   pour que les panneaux en portail (menu profil, feuilles) héritent des mêmes valeurs. Les autres rôles ne sont pas touchés. */
+@layer base {
+  html.teacher-space {
+    font-family: "Plus Jakarta Sans Variable", "Inter Variable", Inter, system-ui, -apple-system, sans-serif;
+    --background: 220 47% 96%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 224 74% 52%;
+    --primary-foreground: 0 0% 100%;
+    --muted-foreground: 219 13% 41%;
+    --border: 214 32% 91%;
+    --input: 213 27% 84%;
+    --ring: 224 74% 52%;
+    --control-bg: 0 0% 100%;
+    --control-disabled-bg: 213 36% 95%;
+    --control-disabled-fg: 219 13% 41%;
+    --button-disabled-bg: 214 32% 91%;
+    --button-disabled-fg: 215 19% 35%;
+    --surface-base: hsl(220 47% 96%);
+  }
+
+  html.dark.teacher-space {
+    --background: 222 40% 8%;
+    --foreground: 210 40% 96%;
+    --card: 222 32% 12%;
+    --card-foreground: 210 40% 96%;
+    --popover: 222 32% 12%;
+    --popover-foreground: 210 40% 96%;
+    --primary: 224 78% 58%;
+    --primary-foreground: 0 0% 100%;
+    --muted-foreground: 215 20% 70%;
+    --border: 220 22% 22%;
+    --input: 218 18% 34%;
+    --ring: 224 78% 62%;
+    --control-bg: 222 32% 12%;
+    --control-disabled-bg: 222 25% 15%;
+    --control-disabled-fg: 215 20% 70%;
+    --button-disabled-bg: 220 20% 22%;
+    --button-disabled-fg: 215 20% 72%;
+    --surface-base: hsl(222 40% 8%);
   }
 }

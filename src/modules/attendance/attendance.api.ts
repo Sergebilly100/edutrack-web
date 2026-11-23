@@ -8,7 +8,11 @@ export type GeoPayload = { latitude?: number; longitude?: number; accuracy?: num
 // retards / absences / heures réelles.
 export type ClientTimestampPayload = { client_timestamp?: string }
 export type CheckInPayload = { schedule_id: string; date?: string } & GeoPayload & ClientTimestampPayload
-export type CheckInResponse = { late_minutes?: number | null; geo_status?: string | null }
+export type CheckInResponse = {
+  status?: "present" | "absent" | "late" | null
+  late_minutes?: number | null
+  geo_status?: string | null
+}
 export type CheckOutPayload = { schedule_id: string; date?: string } & GeoPayload & ClientTimestampPayload
 export type CheckOutResponse = { actual_minutes: number; geo_status: string }
 
@@ -86,6 +90,25 @@ export type TeacherAttendance = {
   student_absent_count?: number
   student_total_count?: number
 }
+
+type CheckInHttpBody = {
+  data?: { status?: TeacherAttendance["status"]; lateMinutes?: number | null; geoStatus?: string }
+  late_minutes?: number | null
+}
+
+/**
+ * `status` vient du serveur : un pointage arrivé après la fin du cours y est
+ * enregistré « absent ». Le front doit le savoir pour ne pas annoncer une présence.
+ */
+const toCheckInResult = (body: CheckInHttpBody | undefined): CheckInResponse => ({
+  status: body?.data?.status ?? null,
+  late_minutes: body?.data?.lateMinutes ?? body?.late_minutes ?? null,
+  geo_status: body?.data?.geoStatus ?? null,
+})
+
+/** Pointage enregistré par le serveur mais arrivé après la fin du cours : compté absent. */
+export const isCheckInAfterCourseEnd = (attendance?: Pick<TeacherAttendance, "status" | "checked_in_at">): boolean =>
+  attendance?.status === "absent" && Boolean(attendance.checked_in_at)
 
 export const hasValidatedTeacherPresence = (attendance?: TeacherAttendance): boolean =>
   Boolean(
@@ -286,15 +309,8 @@ export const teacherScheduleApi = {
   checkIn: async (
     body: { schedule_id: string; date: string; client_timestamp?: string } & GeoPayload
   ) => {
-    const response = await api.post<{
-      data?: { lateMinutes?: number | null; geoStatus?: string }
-      late_minutes?: number | null
-    }>("/attendance/check-in", body)
-
-    return {
-      late_minutes: response.data?.data?.lateMinutes ?? response.data?.late_minutes ?? null,
-      geo_status: response.data?.data?.geoStatus ?? null,
-    }
+    const response = await api.post<CheckInHttpBody>("/attendance/check-in", body)
+    return toCheckInResult(response.data)
   },
 
   checkOut: async (
@@ -412,15 +428,7 @@ export const teacherScheduleApi = {
 // ── Exports standalone (pointage et rejeu hors ligne) ─────────────────────────
 
 export const checkIn = (payload: CheckInPayload) =>
-  api
-    .post<{ data?: { lateMinutes?: number | null; geoStatus?: string }; late_minutes?: number | null }>(
-      "/attendance/check-in",
-      payload
-    )
-    .then((r) => ({
-      late_minutes: r.data?.data?.lateMinutes ?? r.data?.late_minutes ?? null,
-      geo_status: r.data?.data?.geoStatus ?? null,
-    }))
+  api.post<CheckInHttpBody>("/attendance/check-in", payload).then((r) => toCheckInResult(r.data))
 
 export const checkOut = (payload: CheckOutPayload) =>
   api

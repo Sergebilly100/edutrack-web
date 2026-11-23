@@ -1,6 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }),
+})
 
 vi.mock("idb-keyval", () => ({
   get: vi.fn(async () => null),
@@ -11,18 +17,29 @@ vi.mock("idb-keyval", () => ({
 const mocks = vi.hoisted(() => ({ logout: vi.fn(async () => undefined) }))
 vi.mock("@/modules/auth/auth.api", () => ({ logout: mocks.logout }))
 vi.mock("@/shared/components/OfflineQueueBadge", () => ({ OfflineQueueBadge: () => null }))
-vi.mock("@/shared/components/ThemeToggle", () => ({ ThemeToggle: () => null }))
+vi.mock("@/shared/components/layout/TeacherNotificationBell", () => ({ TeacherNotificationBell: () => null }))
 
 import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
+import { ThemeProvider } from "@/shared/providers/ThemeProvider"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { useOfflineStore } from "@/shared/store/offline.store"
 
 const renderBar = () =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <TeacherTopBar />
-    </QueryClientProvider>,
+    <ThemeProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+          <TeacherTopBar />
+        </QueryClientProvider>
+      </MemoryRouter>
+    </ThemeProvider>,
   )
+
+// La déconnexion se trouve dans le menu profil, ouvert par le bouton de l'en-tête.
+const openLogoutFromProfileMenu = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Ouvrir le menu du profil" }))
+  fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+}
 
 describe("TeacherTopBar — confirmation de déconnexion", () => {
   beforeEach(() => {
@@ -41,7 +58,7 @@ describe("TeacherTopBar — confirmation de déconnexion", () => {
   it("demande confirmation au clic, sans déconnecter tant qu'on n'a pas confirmé", () => {
     renderBar()
 
-    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+    openLogoutFromProfileMenu()
 
     expect(screen.getByRole("alertdialog")).toHaveTextContent("Se déconnecter ?")
     expect(mocks.logout).not.toHaveBeenCalled()
@@ -51,7 +68,7 @@ describe("TeacherTopBar — confirmation de déconnexion", () => {
   it("Annuler ferme le dialog et garde la session", async () => {
     renderBar()
 
-    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+    openLogoutFromProfileMenu()
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }))
 
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
@@ -62,7 +79,7 @@ describe("TeacherTopBar — confirmation de déconnexion", () => {
   it("confirmer déconnecte le prof", async () => {
     renderBar()
 
-    fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }))
+    openLogoutFromProfileMenu()
     fireEvent.click(within_dialog_confirm())
 
     await waitFor(() => expect(mocks.logout).toHaveBeenCalledTimes(1))

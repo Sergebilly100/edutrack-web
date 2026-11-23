@@ -90,7 +90,7 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
       ) : null}
       {decisionScope ? (
         <>
-          <p className="rounded-lg border bg-muted/40 p-2.5 text-xs text-muted-foreground">
+          <p className="rounded-card bg-brand-tint p-3 text-sm text-muted-foreground">
             Vous êtes professeur principal de cette classe : vous arrêtez la note finale à partir des avis de vos collègues.
           </p>
           <ConductDecisionPanel key={`${decisionScope.classId}-${decisionScope.gradingPeriodId}`} scope={decisionScope} />
@@ -220,7 +220,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
   }
   return (
       <div className="space-y-4 ">
-        <section aria-label="Avancement des avis" className="space-y-2 rounded-lg border bg-card p-3 shadow-sm">
+        <section aria-label="Avancement des avis" className="space-y-2 rounded-card bg-card p-4 shadow-soft">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-semibold">Avis donnés</p>
             <p className="text-sm font-semibold tabular-nums">{givenCount} / {students.length}</p>
@@ -246,7 +246,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
         ) : (
           <div className="space-y-3">
             {availableStudents.length > 0 ? (
-              <div className="space-y-2 rounded-lg border bg-card p-3 shadow-sm" data-tour="conduct-bulk">
+              <div className="space-y-2 rounded-card bg-card p-4 shadow-soft" data-tour="conduct-bulk">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Checkbox
@@ -269,7 +269,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                   <div role="group" aria-label="Notes rapides" className="-mx-1 flex gap-2 overflow-x-auto px-1">
                     {QUICK_NOTES.map((value) => (
                       <Button key={value} type="button" variant="outline" aria-pressed={bulkNoteValue === value}
-                        className={cn("min-h-10 min-w-12 shrink-0 rounded-full px-4 text-sm font-semibold", bulkNoteValue === value && "border-foreground bg-muted text-foreground hover:bg-muted")}
+                        className={cn("min-h-11 min-w-12 shrink-0 rounded-full bg-card px-4 text-sm font-bold shadow-none hover:translate-y-0", bulkNoteValue === value && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}
                         onClick={() => setBulkNote(String(value))}>{value}</Button>
                     ))}
                   </div>
@@ -287,7 +287,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
               <div role="group" aria-label="Filtrer les élèves" className="grid grid-cols-3 gap-2">
                 {([["all", `Tous · ${students.length}`], ["todo", `À renseigner · ${todoCount}`], ["locked", `Arrêtées · ${lockedCount}`]] as const).map(([id, label]) => (
                   <Button key={id} type="button" variant="outline" aria-pressed={rowFilter === id}
-                    className={cn("h-9 min-h-9 min-w-0 shrink rounded-full px-2 text-xs font-semibold", rowFilter === id && "border-foreground bg-muted text-foreground hover:bg-muted")}
+                    className={cn("h-11 min-h-11 min-w-0 shrink rounded-full bg-card px-2 text-[13px] font-bold shadow-none hover:translate-y-0 min-[400px]:text-sm", rowFilter === id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}
                     onClick={() => setRowFilter(id)}>{label}</Button>
                 ))}
               </div>
@@ -359,12 +359,12 @@ function ConductInputRow({
 }) {
   return (
     <div className={cn(
-      "space-y-1.5 rounded-lg border p-2.5 transition-colors duration-150",
+      "space-y-2 rounded-card bg-card p-4 shadow-soft transition-colors duration-150",
     )}>
       <div className="flex min-h-12 items-center gap-2">
         <Checkbox aria-label={`Sélectionner ${fullName}`} checked={selected} disabled={readOnly} onCheckedChange={(checked) => onSelectedChange(checked === true)} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{fullName}</p>
+          <p className="truncate text-item font-bold">{fullName}</p>
           {matricule ? <p className="text-xs text-muted-foreground">Matricule {matricule}</p> : null}
         </div>
         {readOnly ? <StatusBadge tone="neutral" icon={Lock}>Note finale arrêtée</StatusBadge>

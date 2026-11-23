@@ -109,8 +109,8 @@ export default function TeacherAveragesPage() {
       const completed = subject.status === "completed" && subject.calculationStarted
       const reason = subject.reasons[0]
       const canOpen = subject.calculationStarted
-      return <article key={subject.subjectId} data-tour={index === 0 ? "averages-subject" : undefined} className="space-y-2 rounded-lg border bg-card p-3 shadow-sm">
-        <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="text-base font-semibold">{subject.subjectName}</h2>
+      return <article key={subject.subjectId} data-tour={index === 0 ? "averages-subject" : undefined} className="space-y-2 rounded-card bg-card p-4 shadow-soft">
+        <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="text-section font-extrabold">{subject.subjectName}</h2>
         {completed && subject.noEvaluation ? <StatusBadge tone="neutral">Sans évaluation</StatusBadge>
           : completed ? <StatusBadge tone="success">Validée</StatusBadge>
           : subject.calculationStarted ? <StatusBadge tone="info">En calcul</StatusBadge>

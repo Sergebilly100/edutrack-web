@@ -15,7 +15,7 @@ const isTypingTarget = (target: EventTarget | null) => {
 const hasOtherDialogOpen = () =>
   Boolean(document.querySelector('[role="dialog"][data-state="open"]:not([data-aide-panel]), [role="alertdialog"][data-state="open"]'))
 
-function AideButtonInner({ className, compact = false }: { className?: string; compact?: boolean }) {
+function AideButtonInner({ className, badgeClassName, compact = false }: { className?: string; badgeClassName?: string; compact?: boolean }) {
   const { entry, tourId, available, viewer, showBadge, hideBadges, markOpened, setHideBadges } = useAide()
   const panelOpen = useAideStore((state) => state.panelOpen)
   const setPanelOpen = useAideStore((state) => state.setPanelOpen)
@@ -62,7 +62,7 @@ function AideButtonInner({ className, compact = false }: { className?: string; c
         {compact ? null : "Aide"}
         {showBadge ? (
           <>
-            <span aria-hidden="true" className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-primary" />
+            <span aria-hidden="true" className={cn("absolute -right-1 -top-1 h-3 w-3 rounded-full bg-primary", badgeClassName)} />
             <span className="sr-only">nouveau</span>
           </>
         ) : null}
@@ -84,9 +84,9 @@ function AideButtonInner({ className, compact = false }: { className?: string; c
   )
 }
 
-/** Bouton « Aide » unique de la page. Affiché seulement si la page a une aide ou une visite. Sans Router : rien. */
-export function AideButton({ className, compact = false }: { className?: string; compact?: boolean }) {
+/** Bouton « Aide » unique de la page (`badgeClassName` : couleur de la pastille « nouveau » sur un fond coloré). Affiché seulement si la page a une aide ou une visite. Sans Router : rien. */
+export function AideButton({ className, badgeClassName, compact = false }: { className?: string; badgeClassName?: string; compact?: boolean }) {
   const hasRouter = useHasRouter()
   if (!hasRouter) return null
-  return <AideButtonInner className={className} compact={compact} />
+  return <AideButtonInner className={className} badgeClassName={badgeClassName} compact={compact} />
 }

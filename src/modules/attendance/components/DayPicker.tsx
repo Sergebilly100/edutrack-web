@@ -50,13 +50,13 @@ export default function DayPicker({ selectedDate, onChange, highlightDates = [] 
   const highlights = new Set(highlightDates.map(toDateKey))
 
   return (
-    <div className="space-y-2">
+    <div className="rounded-card bg-card p-2 shadow-soft">
       <div className="flex items-center gap-1">
         <Button
           type="button"
           variant="outline"
           size="icon"
-          className="h-9 w-9 shrink-0 rounded-xl"
+          className="h-11 w-8 shrink-0 rounded-field border-0 text-muted-foreground shadow-none hover:translate-y-0"
           onClick={() => onChange(addDays(selectedDate, -7))}
           aria-label="Semaine précédente"
         >
@@ -79,9 +79,9 @@ export default function DayPicker({ selectedDate, onChange, highlightDates = [] 
                 variant="ghost"
                 onClick={() => onChange(day)}
                 className={cn(
-                  "relative flex flex-1 flex-col items-center justify-center rounded-xl px-0.5 py-2 h-auto min-h-[56px] text-center hover:translate-y-0 active:translate-y-0 active:scale-[0.98]",
+                  "relative flex flex-1 flex-col items-center justify-center rounded-field px-0.5 py-2 h-auto min-h-[60px] text-center hover:translate-y-0 active:translate-y-0 active:scale-[0.98]",
                   selected
-                    ? "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 hover:text-primary-foreground"
+                    ? "bg-primary text-primary-foreground shadow-soft hover:bg-primary/90 hover:text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
                 aria-pressed={selected}
@@ -89,7 +89,7 @@ export default function DayPicker({ selectedDate, onChange, highlightDates = [] 
               >
                 <span
                   className={cn(
-                    "text-[10px] font-medium leading-none",
+                    "text-[11px] font-semibold leading-none",
                     selected ? "text-primary-foreground/90" : "",
                     // "Auj." en couleur primaire uniquement sur la vraie date d'aujourd'hui
                     isToday && !selected ? "text-primary font-semibold" : ""
@@ -97,7 +97,7 @@ export default function DayPicker({ selectedDate, onChange, highlightDates = [] 
                 >
                   {isToday ? "Auj." : WEEKDAY_LABELS[index]}
                 </span>
-                <span className="mt-0.5 text-sm font-semibold tabular-nums leading-none">
+                <span className="mt-1 text-item font-extrabold tabular-nums leading-none">
                   {day.getDate()}
                 </span>
                 {isToday ? (
@@ -108,7 +108,7 @@ export default function DayPicker({ selectedDate, onChange, highlightDates = [] 
                       )}
                     />
                   ) : (
-                    <span className="mt-1 h-1 w-1 bg-white" />
+                    <span className="mt-1 h-1 w-1" aria-hidden="true" />
                   )
                 }
               </Button>
@@ -120,7 +120,7 @@ export default function DayPicker({ selectedDate, onChange, highlightDates = [] 
           type="button"
           variant="outline"
           size="icon"
-          className="h-9 w-9 shrink-0 rounded-xl"
+          className="h-11 w-8 shrink-0 rounded-field border-0 text-muted-foreground shadow-none hover:translate-y-0"
           onClick={() => onChange(addDays(selectedDate, 7))}
           aria-label="Semaine suivante"
         >

@@ -2,7 +2,6 @@ import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 import { AideButton } from "@/shared/aide/AideButton"
-import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
 
 /** Hauteur commune de tous les contrôles de la zone d'actions. */
 export const HEADER_CONTROL_HEIGHT = "h-10 min-h-10"
@@ -58,7 +57,6 @@ export function PageHeader({ title, subtitle, breadcrumb, actions, context, stic
         <div className="flex shrink-0 flex-wrap items-center gap-2" data-page-header-actions>
           {actions}
           {hideAide ? null : <AideButton className={HEADER_CONTROL_HEIGHT} />}
-          {hideAide ? null : <TeacherNotificationBell className={`${HEADER_CONTROL_HEIGHT} min-w-10`} />}
         </div>
       </div>
       {context ? <div className="pb-4">{context}</div> : null}

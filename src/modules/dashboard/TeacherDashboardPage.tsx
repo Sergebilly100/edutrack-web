@@ -3,12 +3,10 @@ import { useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { fetchConductTeacherActions, fetchTeacherAcademicContext, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import { useTeacherClassProgress } from "@/modules/academic/useTeacherClassProgress"
 import { useRollCallStore } from "@/shared/store/rollCall.store"
-import TeacherNotificationsPanel from "@/modules/attendance/components/TeacherNotificationsPanel"
 import { teacherScheduleApi } from "@/modules/attendance/attendance.api"
 import { fetchTeacherSchedule } from "@/modules/schedule/schedule.api"
 import { getTeacherDayState } from "@/modules/dashboard/teacher-day-state"
@@ -22,7 +20,8 @@ import {
   PlanningSection,
   TodoSection,
 } from "@/modules/dashboard/components/TeacherTodayParts"
-import { AideButton } from "@/shared/aide/AideButton"
+import { TEACHER_BAND_OVERLAP, TeacherBandAideButton, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { useAuthStore } from "@/shared/store/auth.store"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherDashboardTourSteps } from "@/shared/lib/tour-steps"
@@ -33,8 +32,15 @@ import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 const formatToday = (date: Date) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Abidjan" }).format(date)
 
+/** « Bonjour, Koffi » : le premier mot du nom affiché du professeur. */
+const greetingOf = (name: string | undefined) => {
+  const first = name?.trim().split(/\s+/)[0]
+  return first ? `Bonjour, ${first}` : "Bonjour"
+}
+
 export default function TeacherDashboardPage() {
   const { isOnline } = useNetworkStatus()
+  const userName = useAuthStore((state) => state.user?.name)
   const navigate = useNavigate()
   const tour = useTourGuide("teacher-dashboard", true)
   const [now, setNow] = useState(() => new Date())
@@ -110,22 +116,17 @@ export default function TeacherDashboardPage() {
         onFinish={tour.markDone}
       />
 
-      <div className="space-y-5">
-        <InstallPwaCard audience="user" headline="Installez IvoirEdu pour pointer plus vite" className="!mb-4 !mt-0" />
+      <TeacherPageBand title={greetingOf(userName)} subtitle={formatToday(now)} actions={<TeacherBandAideButton />} tourId="teacher-dashboard-header" />
+      {/* La première carte (cours, journée terminée ou libre) chevauche le bas du bandeau. */}
+      {!scheduleQuery.isError ? <TeacherBandBridge /> : null}
 
-        <header className="flex items-center justify-between gap-3 " data-tour="teacher-dashboard-header">
-          <Badge variant="secondary" className="min-h-8 rounded-full px-3 text-xs font-medium capitalize border border-input">{formatToday(now)}</Badge>
-          <div className="flex shrink-0 items-center gap-1">
-            <AideButton />
-            <span data-tour="teacher-dashboard-notifications"><TeacherNotificationsPanel /></span>
-          </div>
-        </header>
-
-        {scheduleQuery.isLoading ? <FocusCourseSkeleton /> : null}
+      <div className="space-y-6">
+        {scheduleQuery.isLoading ? <FocusCourseSkeleton className={TEACHER_BAND_OVERLAP} /> : null}
         {scheduleQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Vos cours ne sont pas disponibles. Vérifiez la connexion puis réessayez.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void scheduleQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
 
         {showSummary && focusSchedule ? (
           <FocusCourseCard
+            className={TEACHER_BAND_OVERLAP}
             kind={dayState.kind === "current" ? "current" : "next"}
             schedule={focusSchedule}
             startsIn={formatStartsIn(new Date(focusSchedule.start_at), now)}
@@ -133,8 +134,10 @@ export default function TeacherDashboardPage() {
             onEnterNotes={() => navigate(notesUrl)}
           />
         ) : null}
-        {showSummary && dayState.kind === "finished" ? <DayDoneCard total={dayState.count} absences={absences} onOpenPlanning={goPlanning} /> : null}
-        {showSummary && dayState.kind === "free" ? <FreeDayCard onOpenPlanning={goPlanning} /> : null}
+        {showSummary && dayState.kind === "finished" ? <DayDoneCard className={TEACHER_BAND_OVERLAP} total={dayState.count} absences={absences} onOpenPlanning={goPlanning} /> : null}
+        {showSummary && dayState.kind === "free" ? <FreeDayCard className={TEACHER_BAND_OVERLAP} onOpenPlanning={goPlanning} /> : null}
+
+        <InstallPwaCard audience="user" headline="Installez IvoirEdu pour pointer plus vite" className="!my-0" />
 
         {conductQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de charger les avis de conduite à renseigner.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void conductQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
         <TodoSection items={todo} onOpen={(href) => navigate(href)} />

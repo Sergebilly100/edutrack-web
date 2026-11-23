@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherNotesTourSteps } from "@/shared/lib/tour-steps"
-import { AideButton } from "@/shared/aide/AideButton"
-import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
+import { BAND_TABS_LIST, BAND_TABS_TRIGGER, TeacherBandAideButton, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { cn } from "@/lib/utils"
 import { useQuery } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -93,14 +93,6 @@ export default function TeacherNotesWorkspace() {
       headline="Installez IvoirEdu pour pointer plus vite"
       className="!mb-4 !mt-0"
     />
-    <div className="flex items-center justify-between gap-3 !mt-0">
-      <h1 className="text-2xl font-semibold tracking-tight">Notes</h1>
-      <div className="flex shrink-0 items-center gap-2">
-        <AideButton />
-        <TeacherNotificationBell />
-      </div>
-    </div>
-    <TeacherClaimsPanel />
     <Tabs value={tab} onValueChange={(value) => {
       setReviewNotice(null)
       setSearchParams((current) => {
@@ -109,12 +101,16 @@ export default function TeacherNotesWorkspace() {
         return next
       })
     }}>
-      <TabsList aria-label="Sections de Notes" data-tour="notes-tabs" className={`grid h-auto w-full gap-1 p-1 ${canConduct ? "grid-cols-3" : "grid-cols-2"}`}>
-        <TabsTrigger ref={evaluationsTabRef} value="evaluations" className="min-h-12 px-1 text-[13px] font-semibold">Évaluations</TabsTrigger>
-        <TabsTrigger value="moyennes" className="min-h-12 px-1 text-[13px] font-semibold">Moyennes</TabsTrigger>
-        {canConduct ? <TabsTrigger value="conduite" className="min-h-12 gap-1 px-1 text-[13px] font-semibold">Conduite<ActionBadge count={conductPendingCount} label={`${conductPendingCount} action(s) de conduite à faire`} /></TabsTrigger> : null}
-      </TabsList>
+      {/* Les onglets vivent dans le bandeau bleu (portail) : le contexte Radix Tabs les suit. */}
+      <TeacherPageBand title="Notes" actions={<TeacherBandAideButton />}>
+        <TabsList aria-label="Sections de Notes" data-tour="notes-tabs" className={cn(BAND_TABS_LIST, canConduct ? "grid-cols-3" : "grid-cols-2")}>
+          <TabsTrigger ref={evaluationsTabRef} value="evaluations" className={BAND_TABS_TRIGGER}>Évaluations</TabsTrigger>
+          <TabsTrigger value="moyennes" className={BAND_TABS_TRIGGER}>Moyennes</TabsTrigger>
+          {canConduct ? <TabsTrigger value="conduite" className={cn(BAND_TABS_TRIGGER, "gap-1")}>Conduite<ActionBadge count={conductPendingCount} label={`${conductPendingCount} action(s) de conduite à faire`} /></TabsTrigger> : null}
+        </TabsList>
+      </TeacherPageBand>
     </Tabs>
+    <TeacherClaimsPanel />
     {tab !== "conduite" && selection.periods.length > 0 ? (
       <PeriodPicker periods={selection.periods} periodId={selection.periodId} classId={selection.classId} onChange={selection.setPeriodId} />
     ) : null}

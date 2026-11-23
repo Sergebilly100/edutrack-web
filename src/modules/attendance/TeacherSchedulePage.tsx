@@ -18,8 +18,8 @@ import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
-import { AideButton } from "@/shared/aide/AideButton"
-import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
+import { TEACHER_BAND_OVERLAP, TeacherBandAideButton, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { cn } from "@/lib/utils"
 import { teacherAppTourSteps } from "@/shared/lib/tour-steps"
 import { CalendarIcon } from "@/shared/components/icons"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
@@ -228,32 +228,16 @@ export default function TeacherSchedulePage() {
         <OfflineIndicator offlineCapable />
       )}
 
-      <InstallPwaCard
-        audience="user"
-        headline="Installez IvoirEdu pour pointer plus vite"
-        className="!mb-4 !mt-0"
+      <TeacherPageBand
+        eyebrow="Aujourd'hui et semaine"
+        title="Mon planning"
+        subtitle={`Semaine du ${formatDateRange(weekStart, weekEnd)} · ${formatSelectedDate(selectedDate)}`}
+        actions={<TeacherBandAideButton />}
+        tourId="teacher-app-header"
       />
+      <TeacherBandBridge />
 
-      <header className="rounded-lg border bg-card p-4 shadow-sm !mt-0" data-tour="teacher-app-header">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">Aujourd'hui et semaine</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight">Mon planning</h1>
-          </div>
-          <div className="-mr-1 -mt-1 flex shrink-0 items-center gap-2">
-            <AideButton compact />
-            <TeacherNotificationBell />
-          </div>
-        </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span className="font-medium">Semaine du {formatDateRange(weekStart, weekEnd)}</span>
-          <span aria-hidden="true">
-            <StatusBadge tone="neutral" icon={null}>{formatSelectedDate(selectedDate)}</StatusBadge>
-          </span>
-        </div>
-      </header>
-
-      <header className="rounded-lg border bg-card p-4 shadow-sm" data-tour="teacher-app-compliance">
+      <section className={cn("rounded-card bg-card p-4 shadow-soft", TEACHER_BAND_OVERLAP)} data-tour="teacher-app-compliance" aria-label="Taux de conformité du mois">
           {complianceQuery.isLoading ? (
             <div className="space-y-2">
               <Skeleton className="h-5 w-40" />
@@ -267,19 +251,25 @@ export default function TeacherSchedulePage() {
           ) : (
             <>
               <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-medium mb-2">Taux de conformité du mois</p>
+                <p className="mb-2 text-item font-bold">Taux de conformité du mois</p>
                 {/* La couleur suit le taux (mêmes seuils que le tableau de bord) : un taux bas n'est plus affiché en vert. */}
                 <StatusBadge tone={complianceQuery.data?.hasScheduledLessons ? attendanceTone(complianceQuery.data.complianceRate) : "neutral"} icon={null}>
                   {Math.round(complianceQuery.data?.complianceRate ?? 0)}%
                 </StatusBadge>
               </div>
-              <Progress value={complianceQuery.data?.complianceRate ?? 0} aria-label="Taux de conformité du mois" />
+              <Progress value={complianceQuery.data?.complianceRate ?? 0} aria-label="Taux de conformité du mois" className="h-2 bg-border" />
               {complianceQuery.data && !complianceQuery.data.hasScheduledLessons ? (
                 <p className="mt-2 text-xs text-muted-foreground">Aucun cours programmé ce mois</p>
               ) : null}
             </>
           )}
-      </header>
+      </section>
+
+      <InstallPwaCard
+        audience="user"
+        headline="Installez IvoirEdu pour pointer plus vite"
+        className="!my-0"
+      />
 
       <div data-tour="teacher-app-daypicker">
         <DayPicker
@@ -292,7 +282,7 @@ export default function TeacherSchedulePage() {
       {scheduleQuery.isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-[108px] rounded-lg" />
+            <Skeleton key={index} className="h-[108px] rounded-card" />
           ))}
         </div>
       ) : null}
@@ -323,7 +313,7 @@ export default function TeacherSchedulePage() {
       ) : null}
 
       {!scheduleQuery.isLoading && daySlots.length > 0 ? (
-        <ul className="space-y-2" data-testid="teacher-schedule-list">
+        <ul className="space-y-3" data-testid="teacher-schedule-list">
           {daySlots.map((slot, index) => (
             <CourseCard
               key={slot.id}

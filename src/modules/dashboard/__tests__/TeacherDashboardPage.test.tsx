@@ -95,7 +95,9 @@ describe("TeacherDashboardPage", () => {
 
     expect(await screen.findByText("Prochain cours")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Ouvrir l'aide de la page" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Mes notifications" })).toBeInTheDocument()
+    // La cloche vit dans le bandeau commun (TeacherTopBar), plus dans la page.
+    expect(screen.queryByRole("button", { name: /Mes notifications/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Bonjour, Mariam" })).toBeInTheDocument()
     fireEvent.click(await screen.findByRole("button", { name: "Saisir les notes" }))
     expect(navigateMock).toHaveBeenCalledWith("/academic/notes?classId=class-1&gradingPeriodId=period-1")
     fireEvent.click(screen.getAllByRole("button", { name: /6ème A/ })[1])

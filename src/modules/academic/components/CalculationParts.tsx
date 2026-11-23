@@ -17,7 +17,7 @@ export const formatAverage = (average: number | null | undefined) =>
 
 const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 
-/** Trois segments : Notes saisies, Notes par élève, Moyennes. L'étape courante est en gras. */
+/** Trois segments dans une carte : Notes saisies, Notes par élève, Moyennes. Étapes faites : coche verte ; étape courante : en gras. */
 export function CalculationSteps({ current }: { current: 2 | 3 }) {
   const steps = [
     { label: "Notes saisies", done: true, active: false },
@@ -25,13 +25,14 @@ export function CalculationSteps({ current }: { current: 2 | 3 }) {
     { label: "Moyennes", done: false, active: current === 3 },
   ]
   return (
-    <ol data-tour="calc-steps" className="grid grid-cols-3 gap-2" aria-label="Étapes de calcul">
+    <ol data-tour="calc-steps" className="flex gap-2 rounded-card bg-card p-3 shadow-soft min-[400px]:gap-3 min-[400px]:p-4" aria-label="Étapes de calcul">
       {steps.map((step) => (
-        <li key={step.label} aria-current={step.active ? "step" : undefined} className="space-y-1">
-          <span className={cn("block h-1 rounded-full", step.done || step.active ? "bg-blue-600" : "bg-muted")} />
-          <span className={cn("flex items-center gap-1 text-xs", step.active ? "font-semibold text-foreground" : "text-muted-foreground")}>
-            {step.done ? <Check className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden="true" /> : null}
-            <span className="truncate">{step.label}</span>
+        <li key={step.label} aria-current={step.active ? "step" : undefined} className="min-w-0 flex-auto space-y-2">
+          <span className={cn("block h-1 rounded-full", step.done || step.active ? "bg-primary" : "bg-border")} />
+          <span className={cn("flex items-center gap-1 whitespace-nowrap text-xs leading-tight min-[375px]:text-[13px] min-[400px]:text-sm", step.active ? "font-extrabold text-foreground" : "font-medium text-muted-foreground")}>
+            {step.done ? <Check className="h-3.5 w-3.5 shrink-0 text-success-soft-foreground" strokeWidth={2.25} aria-hidden="true" /> : null}
+            <span>{step.label}</span>
+            {step.done ? <span className="sr-only">(terminée)</span> : null}
           </span>
         </li>
       ))}
@@ -43,35 +44,47 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="truncate text-xs text-muted-foreground">{label}</p>
-      <p className="text-lg font-semibold tabular-nums">{value}</p>
+      <p className="text-stat font-extrabold tabular-nums">{value}</p>
     </div>
   )
 }
 
+/** Hauteur de la plus haute barre : les autres lui sont proportionnelles. */
+const MAX_BAR_PX = 96
+
 /** Résumé de la classe : chiffres clés, répartition par tranche, taux d'admis. */
 export function ClassStatsCard({ stats, values }: { stats: ClassStats; values: number[] }) {
   const buckets = averageDistribution(values)
+  const peak = Math.max(1, ...buckets.map((bucket) => bucket.count))
   return (
-    <section aria-label="Résumé de la classe" className="space-y-3 rounded-lg border bg-card p-4 shadow-sm">
+    <section aria-label="Résumé de la classe" className="space-y-4 rounded-card bg-card p-5 shadow-soft">
       <div className="grid grid-cols-4 gap-2">
         <Stat label="Classe" value={formatAverage(stats.mean)} />
         <Stat label="Médiane" value={formatAverage(stats.median)} />
         <Stat label="Max" value={formatAverage(stats.max)} />
         <Stat label="Min" value={formatAverage(stats.min)} />
       </div>
-      <div className="h-28" role="img" aria-label={`Répartition des moyennes : ${buckets.map((bucket) => `${bucket.count} entre ${bucket.label}`).join(", ")}`}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={buckets} margin={{ top: 16, right: 4, bottom: 0, left: 4 }}>
-            <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-            <Bar dataKey="count" radius={4} isAnimationActive={false} label={{ position: "top", fontSize: 11, className: "fill-foreground font-semibold" }}>
-              {buckets.map((bucket) => <Cell key={bucket.label} className={bucket.belowPass ? "fill-red-600" : "fill-blue-600"} />)}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+      <div className="border-b pb-2" role="img" aria-label={`Répartition des moyennes : ${buckets.map((bucket) => `${bucket.count} entre ${bucket.label}`).join(", ")}`}>
+        <div aria-hidden="true" className="grid grid-cols-4 items-end gap-3" style={{ height: MAX_BAR_PX + 28 }}>
+          {buckets.map((bucket) => (
+            <div key={bucket.label} className="flex flex-col items-center justify-end gap-1.5">
+              {/* Une tranche vide n'affiche pas son 0 : un simple trait garde sa place et son libellé. */}
+              {bucket.count > 0 ? <span className="text-xs font-extrabold tabular-nums">{bucket.count}</span> : null}
+              <span
+                className={cn("block w-full", bucket.count === 0 ? "h-0.5 rounded-full bg-border" : cn("rounded-t-field rounded-b-md", bucket.belowPass ? "bg-danger-strong" : "bg-primary"))}
+                style={bucket.count === 0 ? undefined : { height: Math.max(8, Math.round((bucket.count / peak) * MAX_BAR_PX)) }}
+              />
+            </div>
+          ))}
+        </div>
+        <div aria-hidden="true" className="mt-2 grid grid-cols-4 gap-3 text-center text-xs text-muted-foreground">
+          {buckets.map((bucket) => <span key={bucket.label}>{bucket.label}</span>)}
+        </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Admis (≥ {PASS_MARK}) : <span className="font-semibold text-foreground">{stats.passCount} / {stats.count}</span> · {stats.passPercent} %
+      <p className="text-sm text-muted-foreground">
+        Admis (≥ {PASS_MARK}) : <span className="font-extrabold text-foreground">{stats.passCount} / {stats.count}</span> · {stats.passPercent} %
       </p>
+      <Progress value={stats.passPercent} aria-label="Part des élèves admis" className="h-2 bg-border" />
     </section>
   )
 }
@@ -83,17 +96,20 @@ export function AverageFilters({ filter, onChange, counts }: { filter: AverageFi
     { id: "missing", label: `Sans note · ${counts.missing}` },
   ]
   return (
-    <div role="group" aria-label="Filtrer les élèves" className="-mx-4 flex gap-2 overflow-x-auto px-4">
+    <div role="group" aria-label="Filtrer les élèves" className="grid grid-cols-3 gap-2">
       {chips.map((chip) => (
         <Button
           key={chip.id}
           type="button"
           variant="outline"
           aria-pressed={filter === chip.id}
-          className={cn("h-9 min-h-9 min-w-0 shrink rounded-full px-2 text-xs font-semibold", filter === chip.id && "border-foreground bg-muted text-foreground hover:bg-muted")}
+          className={cn(
+            "h-11 min-h-11 min-w-0 rounded-full border-input bg-card px-2 text-[13px] font-extrabold shadow-none hover:translate-y-0 min-[400px]:text-sm",
+            filter === chip.id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground",
+          )}
           onClick={() => onChange(chip.id)}
         >
-          {chip.label}
+          <span className="truncate">{chip.label}</span>
         </Button>
       ))}
     </div>
@@ -109,19 +125,18 @@ export function AverageRow({ row, onOpen }: { row: AverageRowData; onOpen: () =>
       type="button"
       variant="ghost"
       aria-label={`Consulter les notes de ${row.fullName}`}
-      className="h-auto min-h-14 w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-2.5 text-left font-normal"
+      className="h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-none px-4 py-3 text-left font-normal hover:translate-y-0"
       onClick={onOpen}
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-700 dark:bg-blue-950/50 dark:text-blue-200" aria-hidden="true">{initialsOf(row.fullName)}</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-extrabold text-brand-strong" aria-hidden="true">{initialsOf(row.fullName)}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{row.fullName}</span>
-        {row.matricule ? <span className="block text-xs text-muted-foreground">{row.matricule}</span> : null}
+        <span className="block truncate text-item font-bold">{row.fullName}</span>
+        {row.matricule ? <span className="block truncate text-xs text-muted-foreground">{row.matricule}</span> : null}
       </span>
       {row.average === null ? <StatusBadge tone="warning" icon={null}>Sans note</StatusBadge> : (
         <>
-          <Progress value={(row.average / 20) * 100} aria-hidden="true" className={cn("h-1.5 w-10 shrink-0 max-[419px]:hidden", failing && "[&>div]:bg-red-600")} />
-          {row.rank !== null ? <span className="w-12 shrink-0 text-right text-xs text-muted-foreground">{formatRank(row.rank, row.rankTied)}</span> : null}
-          <span className={cn("w-14 shrink-0 text-right text-base font-semibold tabular-nums", failing && "text-red-700 dark:text-red-300")}>{formatAverage(row.average)}</span>
+          {row.rank !== null ? <span className="shrink-0 text-right text-xs text-muted-foreground">{formatRank(row.rank, row.rankTied)}</span> : null}
+          <span className={cn("w-14 shrink-0 text-right text-lg font-extrabold tabular-nums", failing && "text-danger-strong")}>{formatAverage(row.average)}</span>
         </>
       )}
     </Button>

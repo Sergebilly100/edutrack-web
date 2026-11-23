@@ -18,17 +18,40 @@ module.exports = {
         destructive: { DEFAULT: "hsl(var(--destructive))", foreground: "hsl(var(--destructive-foreground))" },
         muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
         accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
-        card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" }
+        card: { DEFAULT: "hsl(var(--card))", foreground: "hsl(var(--card-foreground))" },
+        // Espace professeur (refonte mobile)
+        band: { DEFAULT: "hsl(var(--band))", foreground: "hsl(var(--band-foreground))", muted: "hsl(var(--band-muted))" },
+        brand: { strong: "hsl(var(--brand-strong))", soft: "hsl(var(--brand-soft))", tint: "hsl(var(--brand-tint))" },
+        "success-soft": { DEFAULT: "hsl(var(--success-soft))", foreground: "hsl(var(--success-soft-foreground))" },
+        "danger-strong": "hsl(var(--danger-strong))",
+        "danger-soft": "hsl(var(--danger-soft))",
+        "field-disabled": "hsl(var(--field-disabled))",
+        ink: { DEFAULT: "hsl(var(--ink))", foreground: "hsl(var(--ink-foreground))" },
+        "alert-dot": "hsl(var(--alert-dot))"
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)"
+        sm: "calc(var(--radius) - 4px)",
+        card: "var(--radius-card)",
+        field: "var(--radius-field)",
+        button: "var(--radius-button)",
+        band: "var(--radius-band)",
+        nav: "var(--radius-nav)"
+      },
+      // Échelle typographique de l'espace professeur (maquettes mobiles) : titre d'écran, section, élément de liste, chiffre clé.
+      fontSize: {
+        "screen-title": ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.02em" }],
+        section: ["1.0625rem", { lineHeight: "1.5rem" }],
+        item: ["0.9375rem", { lineHeight: "1.375rem" }],
+        stat: ["1.375rem", { lineHeight: "1.75rem" }]
       },
       fontFamily: {
         sans: ["Inter Variable", "Inter", "system-ui", "-apple-system", "sans-serif"]
       },
       boxShadow: {
+        soft: "var(--shadow-soft)",
+        nav: "var(--shadow-nav)",
         card: "0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06)",
         "card-lg": "0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.06)",
         "card-hover": "0 8px 16px -4px rgb(0 0 0 / 0.08), 0 4px 6px -2px rgb(0 0 0 / 0.06)",

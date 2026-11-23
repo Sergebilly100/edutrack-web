@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label"
 import { EmptyState, PageLayout } from "@/shared/components"
 import { AIDE_PAGES, matchesQuery, visibleAidePages } from "@/shared/aide/aide-registry"
 import { useAideViewer } from "@/shared/aide/useAide"
+import { TeacherPageBand, useTeacherBand } from "@/shared/components/layout/TeacherBand"
+import { cn } from "@/lib/utils"
 
 export default function AideCenterPage() {
   const viewer = useAideViewer()
@@ -20,11 +22,13 @@ export default function AideCenterPage() {
     return [...byEspace.entries()]
   }, [viewer, query])
 
-  return (
-    <PageLayout title="Aide" subtitle="Trouvez comment faire, page par page.">
+  // Espace professeur : le titre passe dans le bandeau bleu commun, le reste de la page est identique.
+  const { hasShell } = useTeacherBand()
+  const body = (
+    <>
       <div className="space-y-1.5">
         <Label htmlFor="aide-centre-recherche">Que voulez-vous faire ?</Label>
-        <Input id="aide-centre-recherche" type="search" className="min-h-12 max-w-xl" placeholder="Ex. paiement, bulletin, emploi du temps" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <Input id="aide-centre-recherche" type="search" className={cn("min-h-12 max-w-xl", hasShell && "rounded-field bg-card text-base shadow-none")} placeholder="Ex. paiement, bulletin, emploi du temps" value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
 
       {groups.length === 0 ? (
@@ -36,18 +40,18 @@ export default function AideCenterPage() {
       ) : (
         groups.map(([espace, pages]) => (
           <section key={espace} aria-label={espace} className="space-y-3">
-            <h2 className="text-lg font-semibold">{espace}</h2>
+            <h2 className={hasShell ? "text-section font-bold" : "text-lg font-semibold"}>{espace}</h2>
             <ul className="grid gap-3 md:grid-cols-2">
               {pages.map((page) => (
-                <li key={page.id} className="space-y-2 rounded-lg border border-border bg-card p-4">
-                  <h3 className="font-medium">{page.titre}</h3>
+                <li key={page.id} className={cn("space-y-2 bg-card p-4", hasShell ? "rounded-card shadow-soft" : "rounded-lg border border-border")}>
+                  <h3 className={hasShell ? "text-item font-bold" : "font-medium"}>{page.titre}</h3>
                   <p className="text-sm text-muted-foreground">{page.resume}</p>
                   {page.chemins[0].includes(":") ? (
                     <p className="text-sm text-muted-foreground">
                       Cette page s'ouvre depuis une liste ou un dossier. Ouvrez-la, puis cliquez sur « Aide ».
                     </p>
                   ) : (
-                    <Button asChild variant="outline" className="min-h-12">
+                    <Button asChild variant="outline" className={cn("min-h-12", hasShell && "w-full rounded-button bg-card font-bold shadow-none hover:translate-y-0")}>
                       <Link to={page.chemins[0]}>Ouvrir la page</Link>
                     </Button>
                   )}
@@ -57,6 +61,16 @@ export default function AideCenterPage() {
           </section>
         ))
       )}
-    </PageLayout>
+    </>
   )
+
+  if (hasShell) {
+    return (
+      <div className="space-y-5">
+        <TeacherPageBand title="Aide" subtitle="Trouvez comment faire, page par page." />
+        {body}
+      </div>
+    )
+  }
+  return <PageLayout title="Aide" subtitle="Trouvez comment faire, page par page.">{body}</PageLayout>
 }
