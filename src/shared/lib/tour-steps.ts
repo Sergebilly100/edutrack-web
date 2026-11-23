@@ -867,7 +867,7 @@ export const teacherAppTourSteps: AideStep[] = [
   {
     target: "[data-tour='teacher-app-course-info']",
     title: "Une carte = un cours",
-    content: "Elle indique l'horaire, la matière, la classe et la salle. Un point vert « En cours » signale le cours du moment.",
+    content: "Elle indique l'horaire, la matière, la classe et la salle. Une pastille bleue « En cours » signale le cours du moment.",
     placement: "bottom",
   },
   {
@@ -882,7 +882,7 @@ export const teacherDashboardTourSteps: Step[] = [
   {
     target: "[data-tour='teacher-dashboard-header']",
     title: "La date et l'aide",
-    content: "La date du jour s'affiche à gauche. À droite, le bouton « Aide » rouvre ce guide et la cloche rassemble vos notifications.",
+    content: "La date du jour s'affiche sous votre nom. Pour rouvrir ce guide, ouvrez le menu de votre profil puis « Aide et support » ; la cloche rassemble vos notifications.",
     placement: "bottom",
     skipBeacon: true,
   },

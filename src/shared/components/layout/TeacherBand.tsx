@@ -4,7 +4,6 @@ import { ChevronLeft } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
-import { AideButton } from "@/shared/aide/AideButton"
 import { cn } from "@/lib/utils"
 
 /**
@@ -14,6 +13,15 @@ import { cn } from "@/lib/utils"
  *    de la zone défilante : il glisse sous la ligne 1 au rythme du doigt, sans saut de mise en page.
  * Quand il a disparu, la ligne 1 affiche le titre court de l'écran (et son retour).
  */
+/**
+ * Recouvrement entre la ligne 1 (fixe) et la zone défilante : la ligne 1 garde en permanence ses coins arrondis
+ * (--radius-band) et le bandeau d'écran passe sous ces coins. Aucune jonction à l'écran, donc plus de filet
+ * clair dû aux hauteurs fractionnaires (police agrandie, DPR 2,75), et plus de bascule d'arrondi au défilement.
+ */
+export const TEACHER_HEADER_OVERLAP = "-mb-[var(--radius-band)]"
+const TEACHER_BAND_TOP_PAD = "pt-[calc(var(--radius-band)+0.75rem)]"
+const TEACHER_BAND_OVERLAP_FALLBACK_PX = 28
+
 export type TeacherPageMeta = { title: string; back?: { to: string; label: string } }
 
 type TeacherBandContextValue = {
@@ -76,6 +84,13 @@ export function TeacherScrollArea({ className, children }: { className?: string;
   const { pathname } = useLocation()
   const ref = useRef<HTMLElement>(null)
   const bandRef = useRef<HTMLDivElement>(null)
+  const overlapRef = useRef(TEACHER_BAND_OVERLAP_FALLBACK_PX)
+
+  useEffect(() => {
+    if (!ref.current) return
+    const radius = Number.parseFloat(getComputedStyle(ref.current).getPropertyValue("--radius-band"))
+    if (Number.isFinite(radius)) overlapRef.current = radius
+  }, [])
 
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = 0
@@ -88,17 +103,29 @@ export function TeacherScrollArea({ className, children }: { className?: string;
       const { scrollTop } = event.currentTarget
       setScrolled(scrollTop > 4)
       // Bascule quand il ne reste que la marge basse de l'en-tête : le titre vient de passer sous la ligne 1.
-      const bandHeight = bandRef.current?.offsetHeight ?? 0
-      setCompact(page !== null && scrollTop > Math.max(48, bandHeight - 32))
+      // La hauteur du bandeau inclut le recouvrement sous la ligne 1, qui n'est jamais visible.
+      const visibleBandHeight = (bandRef.current?.offsetHeight ?? 0) - overlapRef.current
+      setCompact(page !== null && scrollTop > Math.max(48, visibleBandHeight - 32))
     },
     [page, setCompact, setScrolled],
   )
 
   return (
     <main ref={ref} className={className} onScroll={onScroll}>
-      <div ref={bandRef} className={cn("bg-band text-band-foreground", page ? "rounded-b-band" : "hidden")}>
-        <div ref={setSlot} className={cn("mx-auto w-full max-w-lg px-5 pt-3 lg:max-w-4xl", bridged ? "pb-12" : "pb-6")} />
+      <div
+        ref={bandRef}
+        className={cn(
+          "relative bg-band text-band-foreground",
+          // Prolongement bleu au-dessus du bandeau : si le doigt tire la page vers le bas (rebond du haut de page),
+          // le vide laissé sous la ligne 1 reste bleu au lieu de montrer le fond clair.
+          "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[50dvh] before:bg-band before:content-['']",
+          page ? "rounded-b-band" : "hidden",
+        )}
+      >
+        <div ref={setSlot} className={cn("mx-auto w-full max-w-lg px-5 lg:max-w-4xl", TEACHER_BAND_TOP_PAD, bridged ? "pb-12" : "pb-6")} />
       </div>
+      {/* Sans en-tête d'écran, le contenu démarre sous les coins arrondis de la ligne 1. */}
+      {page ? null : <div aria-hidden="true" className="h-[var(--radius-band)]" />}
       {children}
     </main>
   )
@@ -174,14 +201,3 @@ export const TEACHER_BAND_OVERLAP = "relative !-mt-12"
 /** Onglets segmentés posés dans le bandeau bleu (actif : pastille blanche). À passer à TabsList / TabsTrigger. */
 export const BAND_TABS_LIST = "grid h-auto w-full gap-1 rounded-button bg-white/15 p-1 text-band-foreground"
 export const BAND_TABS_TRIGGER = "min-h-11 rounded-field px-1 text-sm font-bold text-band-foreground hover:text-band-foreground data-[state=active]:bg-card data-[state=active]:text-brand-strong data-[state=active]:shadow-soft"
-
-/** Bouton d'aide de la page, habillé pour le bandeau bleu (à passer en `actions` de TeacherPageBand). */
-export function TeacherBandAideButton() {
-  return (
-    <AideButton
-      compact
-      className="h-11 w-11 shrink-0 rounded-button border-0 bg-white/15 text-band-foreground hover:translate-y-0 hover:bg-white/25 hover:text-band-foreground"
-      badgeClassName="border-2 border-band bg-alert-dot"
-    />
-  )
-}

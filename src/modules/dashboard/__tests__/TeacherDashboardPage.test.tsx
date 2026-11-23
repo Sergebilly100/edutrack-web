@@ -94,7 +94,8 @@ describe("TeacherDashboardPage", () => {
     renderWithClient(<TeacherDashboardPage />)
 
     expect(await screen.findByText("Prochain cours")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Ouvrir l'aide de la page" })).toBeInTheDocument()
+    // L'aide s'ouvre depuis « Aide et support » (menu profil du bandeau commun), plus depuis un bouton de la page.
+    expect(screen.queryByRole("button", { name: "Ouvrir l'aide de la page" })).not.toBeInTheDocument()
     // La cloche vit dans le bandeau commun (TeacherTopBar), plus dans la page.
     expect(screen.queryByRole("button", { name: /Mes notifications/ })).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "Bonjour, Mariam" })).toBeInTheDocument()

@@ -9,6 +9,7 @@ import { getSmsFeatureSettings } from "@/modules/subscriptions/subscriptions.api
 import { FINANCE_PATHS, getFinancePathFromLegacyTab } from "@/modules/finance/finance.routes"
 import { useEndOfYearReviewStatus } from "@/modules/class-decisions/useEndOfYearReviewStatus"
 import { AppShell } from "@/shared/components/layout/AppShell"
+import { AideButton } from "@/shared/aide/AideButton"
 import { TeacherBandProvider, TeacherScrollArea } from "@/shared/components/layout/TeacherBand"
 import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
 import { usePermissions } from "@/shared/hooks/usePermissions"
@@ -301,9 +302,11 @@ function TeacherShell({ element }: { element: ReactElement }) {
   return (
     <TeacherBandProvider>
       <div className="relative flex h-dvh min-w-0 flex-col overflow-hidden bg-background">
+        {/* Panneau d'aide de la page, ouvert par « Aide et support » (menu profil) ou par « ? » : plus de bouton dans les pages. */}
+        <AideButton hideTrigger />
         <TeacherTopBar>{!isStudentNotesRoute ? <TeacherNavigation variant="desktop" /> : null}</TeacherTopBar>
         {/* pb-24 : place réservée sous le contenu pour la barre flottante (mobile) ; les barres d'action collantes (bottom-0) se calent au-dessus. */}
-        <TeacherScrollArea className={`min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain ${isStudentNotesRoute ? "" : "pb-24 md:pb-0"}`}>
+        <TeacherScrollArea className={`min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-none ${isStudentNotesRoute ? "" : "pb-24 md:pb-0"}`}>
           <div className="mx-auto w-full min-w-0 max-w-lg px-3 py-3 lg:max-w-4xl lg:py-6">{element}</div>
         </TeacherScrollArea>
         {!isStudentNotesRoute ? <TeacherNavigation variant="mobile" /> : null}

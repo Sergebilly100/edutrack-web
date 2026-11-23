@@ -3,6 +3,7 @@ import type { AxiosError, InternalAxiosRequestConfig } from "axios"
 
 import { friendlyApiMessage } from "@/shared/api/friendly-error"
 import { queryClient } from "@/shared/api/query-client"
+import { reportServerReachable } from "@/shared/api/server-reachability"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { getLoginPathForPathname } from "@/shared/lib/login-path"
 import { useAuthStore } from "@/shared/store/auth.store"
@@ -144,8 +145,15 @@ const redirectToMaintenance = (message?: string): void => {
 }
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    reportServerReachable(true)
+    return response
+  },
   async (error: AxiosError) => {
+    // Pas de réponse (serveur éteint, réseau coupé) : le bandeau hors ligne s'affiche même si le navigateur se croit en ligne.
+    // Une annulation volontaire ou un délai dépassé ne prouvent rien : on ne les compte pas.
+    if (error.response) reportServerReachable(true)
+    else if (error.code === "ERR_NETWORK") reportServerReachable(false)
     const originalRequest = error.config as RetryableRequestConfig | undefined
 
     if (!originalRequest) {

@@ -4,6 +4,7 @@ import axios from "axios"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { readAuthSnapshot, useAuthStore } from "@/shared/store/auth.store"
+import { decodeJwtPayload } from "@/shared/utils/jwt"
 import type { AuthTenant, AuthUser } from "@/shared/store/auth.store"
 
 type RefreshResponse = {
@@ -37,26 +38,6 @@ type JwtPayloadPartial = {
   phone?: string
   fullName?: string
   email?: string
-}
-
-/**
- * Décode la partie payload d'un JWT sans vérification de signature.
- * Utilisé uniquement pour lire schemaName côté client (donnée non-sensible).
- * La vérification de signature reste exclusivement côté backend.
- */
-const decodeJwtPayload = (token: string): JwtPayloadPartial => {
-  try {
-    const parts = token.split(".")
-    if (parts.length !== 3 || !parts[1]) {
-      return {}
-    }
-    const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/")
-    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")
-    const json = atob(padded)
-    return JSON.parse(json) as JwtPayloadPartial
-  } catch {
-    return {}
-  }
 }
 
 const isNetworkUnavailable = (error: unknown): boolean => {
@@ -114,7 +95,7 @@ export function useRestoreSession(): void {
         const newAccessToken = refreshResponse.data.accessToken
 
         // Étape 2 - Extraire claims du JWT (non-sensible, public dans le payload)
-        const jwtClaims = decodeJwtPayload(newAccessToken)
+        const jwtClaims = decodeJwtPayload<JwtPayloadPartial>(newAccessToken)
         const schemaName = jwtClaims.schemaName ?? "unknown"
         const role = jwtClaims.role
 

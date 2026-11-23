@@ -1,9 +1,13 @@
-import { render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { act, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it } from "vitest"
+
+import { reportServerReachable } from "@/shared/api/server-reachability"
 
 import { OfflineIndicator } from "../OfflineIndicator"
 
 describe("OfflineIndicator", () => {
+  afterEach(() => reportServerReachable(true))
+
   it("warns that actions are unavailable when offline on a non-offline-capable page", () => {
     render(<OfflineIndicator forceState="offline" />)
     expect(
@@ -58,5 +62,27 @@ describe("OfflineIndicator", () => {
     Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true })
     const { container } = render(<OfflineIndicator appearance="card" />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it("en pastille (bandeau bleu professeur) : annonce l'état comme un statut vocal, sans bandeau collant", () => {
+    const { container } = render(<OfflineIndicator forceState="offline" appearance="chip" offlineCapable />)
+    expect(screen.getByRole("status")).toHaveTextContent("Hors ligne - vos actions sont sauvegardées localement")
+    expect(container.querySelector(".sticky")).toBeNull()
+  })
+
+  it("en pastille : la région vocale reste montée mais vide quand la connexion est normale", () => {
+    Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true })
+    render(<OfflineIndicator appearance="chip" />)
+    expect(screen.getByRole("status")).toHaveTextContent(/^$/)
+  })
+
+  it("en pastille : s'affiche aussi quand le navigateur se croit en ligne mais que le serveur est injoignable", () => {
+    Object.defineProperty(navigator, "onLine", { value: true, writable: true, configurable: true })
+    render(<OfflineIndicator appearance="chip" />)
+    expect(screen.getByRole("status")).toHaveTextContent(/^$/)
+    act(() => reportServerReachable(false))
+    expect(screen.getByRole("status")).toHaveTextContent("Hors ligne - les actions sur cette page sont indisponibles")
+    act(() => reportServerReachable(true))
+    expect(screen.getByRole("status")).not.toHaveTextContent("Hors ligne")
   })
 })

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
@@ -19,17 +19,20 @@ vi.mock("@/shared/components/layout/TeacherNotificationBell", () => ({
   TeacherNotificationBell: () => <button type="button" aria-label="Mes notifications">cloche</button>,
 }))
 
+import { AideButton } from "@/shared/aide/AideButton"
+import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { TeacherBandProvider, TeacherPageBand, TeacherScrollArea } from "@/shared/components/layout/TeacherBand"
 import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
 import { ThemeProvider } from "@/shared/providers/ThemeProvider"
 import { useAuthStore } from "@/shared/store/auth.store"
 
-const renderBar = () =>
+const renderBar = (path = "/dashboard") =>
   render(
     <ThemeProvider>
-      <MemoryRouter initialEntries={["/dashboard"]}>
+      <MemoryRouter initialEntries={[path]}>
         <QueryClientProvider client={new QueryClient()}>
           <TeacherBandProvider>
+            <AideButton hideTrigger />
             <TeacherTopBar />
             <TeacherScrollArea>
               <TeacherPageBand title="Titre de page" back={{ to: "/academic/notes", label: "Retour aux moyennes" }} />
@@ -37,8 +40,8 @@ const renderBar = () =>
             </TeacherScrollArea>
           </TeacherBandProvider>
           <Routes>
-            <Route path="/dashboard" element={null} />
             <Route path="/aide" element={<p>Centre d’aide</p>} />
+            <Route path="*" element={null} />
           </Routes>
         </QueryClientProvider>
       </MemoryRouter>
@@ -121,12 +124,85 @@ describe("TeacherTopBar — bandeau commun de l'espace professeur", () => {
     expect(document.documentElement).toHaveClass("dark")
   })
 
-  it("« Aide et support » ouvre le centre d'aide et ferme le menu", async () => {
-    renderBar()
+  it("« Aide et support » ouvre l'aide de l'écran courant (avec « Toute l'aide ») et ferme le menu", async () => {
+    renderBar("/dashboard")
+
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir le menu du profil" }))
+    fireEvent.click(screen.getByRole("button", { name: "Aide et support" }))
+
+    const panel = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>("[data-aide-panel]")
+      expect(found).not.toBeNull()
+      return found as HTMLElement
+    })
+    expect(within(panel).getByText(/^Aide :/)).toBeInTheDocument()
+    expect(within(panel).getByRole("link", { name: "Toute l'aide" })).toHaveAttribute("href", "/aide")
+    expect(screen.queryByText("Centre d’aide")).not.toBeInTheDocument()
+  })
+
+  it("« Aide et support » mène au centre d'aide quand l'écran n'a pas d'aide propre", async () => {
+    renderBar("/ecran-sans-aide")
 
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir le menu du profil" }))
     fireEvent.click(screen.getByRole("button", { name: "Aide et support" }))
 
     expect(await screen.findByText("Centre d’aide")).toBeInTheDocument()
+  })
+
+  it("aucun bouton d'aide n'est posé sur les pages : l'aide passe uniquement par « Aide et support »", () => {
+    renderBar("/dashboard")
+    expect(screen.queryByRole("button", { name: "Ouvrir l'aide de la page" })).not.toBeInTheDocument()
+  })
+})
+
+describe("TeacherTopBar — état de la connexion", () => {
+  const setOnline = (value: boolean) => Object.defineProperty(navigator, "onLine", { value, writable: true, configurable: true })
+
+  beforeEach(() => {
+    window.localStorage.clear()
+    useAuthStore.setState({
+      user: {
+        id: "teacher-1", name: "Mariam Coulibaly", role: "teacher", phone: null,
+        email: "mariam@example.com", profilePhotoUrl: null, mustChangePassword: false,
+        tenantId: "tenant-1", schemaName: "school_test", plan: "standard",
+      },
+      permissions: [], accessToken: "token",
+    })
+  })
+  afterEach(() => setOnline(true))
+
+  it("hors ligne : le bandeau commun l'annonce sur l'écran de pointage, rassurant car les actions sont sauvegardées", () => {
+    setOnline(false)
+    renderBar("/attendance")
+    expect(within(screen.getByRole("banner")).getByText("Hors ligne - vos actions sont sauvegardées localement")).toBeInTheDocument()
+  })
+
+  it("hors ligne : il prévient que les actions sont indisponibles sur un écran qui exige le réseau (Notes)", () => {
+    setOnline(false)
+    renderBar("/academic/notes")
+    expect(within(screen.getByRole("banner")).getByText("Hors ligne - les actions sur cette page sont indisponibles")).toBeInTheDocument()
+  })
+
+  it("en ligne : aucun message de connexion n'est affiché", () => {
+    setOnline(true)
+    renderBar("/attendance")
+    expect(screen.queryByText(/Hors ligne/)).not.toBeInTheDocument()
+  })
+
+  it("le bandeau propre à une page s'efface dans le shell professeur (un seul message, jamais deux)", () => {
+    setOnline(false)
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={["/attendance"]}>
+          <QueryClientProvider client={new QueryClient()}>
+            <TeacherBandProvider>
+              <TeacherTopBar />
+              <OfflineIndicator offlineCapable />
+            </TeacherBandProvider>
+          </QueryClientProvider>
+        </MemoryRouter>
+      </ThemeProvider>,
+    )
+    expect(screen.getAllByText("Hors ligne - vos actions sont sauvegardées localement")).toHaveLength(1)
   })
 })

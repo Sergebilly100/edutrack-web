@@ -48,7 +48,9 @@ export default function AideCenterPage() {
                   <p className="text-sm text-muted-foreground">{page.resume}</p>
                   {page.chemins[0].includes(":") ? (
                     <p className="text-sm text-muted-foreground">
-                      Cette page s'ouvre depuis une liste ou un dossier. Ouvrez-la, puis cliquez sur « Aide ».
+                      {hasShell
+                        ? "Cette page s'ouvre depuis une liste ou un dossier. Ouvrez-la, puis choisissez « Aide et support » dans le menu de votre profil."
+                        : "Cette page s'ouvre depuis une liste ou un dossier. Ouvrez-la, puis cliquez sur « Aide »."}
                     </p>
                   ) : (
                     <Button asChild variant="outline" className={cn("min-h-12", hasShell && "w-full rounded-button bg-card font-bold shadow-none hover:translate-y-0")}>

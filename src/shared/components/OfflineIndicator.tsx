@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { cn } from "@/lib/utils"
 import { OfflineIcon, OnlineIcon } from "@/shared/components/icons"
+import { useTeacherBand } from "@/shared/components/layout/TeacherBand"
+import { useServerUnreachable } from "@/shared/api/server-reachability"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
 
 type ForceState = "auto" | "offline" | "recovered"
@@ -13,8 +15,11 @@ type OfflineIndicatorProps = {
   // que ses actions échoueront au lieu de prétendre qu'elles sont
   // sauvegardées localement.
   offlineCapable?: boolean
-  /** « bar » : bandeau pleine largeur (défaut). « card » : carte arrondie aux tokens du thème (portail parent). */
-  appearance?: "bar" | "card"
+  /**
+   * « bar » : bandeau pleine largeur (défaut). « card » : carte arrondie aux tokens du thème (portail parent).
+   * « chip » : pastille posée dans le bandeau bleu de l'espace professeur (rendue une seule fois par TeacherTopBar).
+   */
+  appearance?: "bar" | "card" | "chip"
 }
 
 export function OfflineIndicator({
@@ -22,7 +27,13 @@ export function OfflineIndicator({
   offlineCapable = false,
   appearance = "bar",
 }: OfflineIndicatorProps) {
-  const { isOnline, wasOffline } = useNetworkStatus()
+  const { isOnline: networkOnline, wasOffline } = useNetworkStatus()
+  // En ligne côté navigateur ne suffit pas : un serveur injoignable compte comme une coupure.
+  const serverUnreachable = useServerUnreachable()
+  const isOnline = networkOnline && !serverUnreachable
+  // Dans l'espace professeur, le shell affiche déjà l'état de connexion sur tous les écrans :
+  // les bandeaux propres aux pages s'effacent pour ne pas faire doublon.
+  const { hasShell } = useTeacherBand()
   const [showRecovered, setShowRecovered] = useState(false)
   const previousIsOnline = useRef(isOnline)
 
@@ -67,6 +78,42 @@ export function OfflineIndicator({
   }, [forceState, isOnline, showRecovered])
 
   const isVisible = mode !== "hidden"
+
+  if (appearance === "chip") {
+    const offline = mode === "offline"
+    const message = offline
+      ? offlineCapable
+        ? "Hors ligne - vos actions sont sauvegardées localement"
+        : "Hors ligne - les actions sur cette page sont indisponibles"
+      : offlineCapable
+        ? "Connexion rétablie - synchronisation en cours..."
+        : "Connexion rétablie"
+    // Ligne toujours montée (région vocale stable) : seule sa hauteur s'anime, sans toucher au défilement.
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+          isVisible ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+        )}
+      >
+        <div className="overflow-hidden">
+          {isVisible ? (
+            <p className="mt-3 flex min-h-10 items-center gap-2 rounded-field bg-white/15 px-3 py-2 text-sm font-semibold leading-snug text-band-foreground">
+              <span
+                aria-hidden="true"
+                className={cn("h-2.5 w-2.5 shrink-0 rounded-full", !offline ? "bg-status-present" : offlineCapable ? "bg-alert-dot" : "bg-status-absent")}
+              />
+              <span className="min-w-0">{message}</span>
+            </p>
+          ) : null}
+        </div>
+      </div>
+    )
+  }
+
+  if (hasShell) return null
 
   if (appearance === "card") {
     if (!isVisible) return null

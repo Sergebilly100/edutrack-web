@@ -1,5 +1,7 @@
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useLocation } from "react-router-dom"
 
+import { useAideStore } from "@/shared/aide/aide.store"
+import { useAide } from "@/shared/aide/useAide"
 import { ProfileMenuSheet } from "@/shared/components/layout/ProfileMenuSheet"
 import { useAuthStore } from "@/shared/store/auth.store"
 
@@ -9,10 +11,33 @@ type TeacherProfileMenuProps = {
   onLogout: () => void
 }
 
-/** Panneau du bas ouvert par le bouton profil du professeur : identité, apparence, aide et déconnexion. */
+/** Délai laissé au panneau du bas pour se refermer avant d'ouvrir le panneau d'aide (évite deux volets superposés). */
+const HELP_OPEN_DELAY_MS = 150
+
+/**
+ * Panneau du bas ouvert par le bouton profil du professeur : identité, apparence, aide et déconnexion.
+ * « Aide et support » est le seul point d'entrée de l'aide : il ouvre l'aide de l'écran courant (qui renvoie vers
+ * « Toute l'aide »), ou le centre d'aide quand l'écran n'a pas d'aide propre.
+ */
 export function TeacherProfileMenu({ open, onOpenChange, onLogout }: TeacherProfileMenuProps) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const user = useAuthStore((state) => state.user)
+  const { available: pageHelpAvailable, markOpened } = useAide()
+  const setHelpPanelOpen = useAideStore((state) => state.setPanelOpen)
+
+  const openHelp = () => {
+    onOpenChange(false)
+    if (pathname === "/aide") return
+    if (!pageHelpAvailable) {
+      navigate("/aide")
+      return
+    }
+    window.setTimeout(() => {
+      setHelpPanelOpen(true)
+      markOpened()
+    }, HELP_OPEN_DELAY_MS)
+  }
 
   return (
     <ProfileMenuSheet
@@ -21,10 +46,7 @@ export function TeacherProfileMenu({ open, onOpenChange, onLogout }: TeacherProf
       name={user?.name ?? "Professeur"}
       subtitle="Professeur · IvoirEdu"
       photoUrl={user?.profilePhotoUrl}
-      onHelp={() => {
-        onOpenChange(false)
-        navigate("/aide")
-      }}
+      onHelp={openHelp}
       onLogout={onLogout}
     />
   )

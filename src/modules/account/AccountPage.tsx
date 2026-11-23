@@ -27,13 +27,18 @@ import { updateMyProfile } from "@/modules/auth/auth.api"
 import { changePassword } from "@/modules/settings/settings.api"
 import { OfflineGuard, OfflineIndicator } from "@/shared/components"
 import { AideButton } from "@/shared/aide/AideButton"
-import { TEACHER_BAND_OVERLAP, TeacherBandAideButton, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { TEACHER_BAND_OVERLAP, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { normalizeIvorianPhone, PHONE_CI_REGEX } from "@/shared/utils/phone"
 import { cn } from "@/lib/utils"
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, "Nom requis"),
-  phone: z.string().trim().min(6, "Numéro invalide"),
+  // Même règle que l'API : numéro ivoirien complet (10 chiffres, avec ou sans +225), car il sert à se connecter et aux SMS.
+  phone: z
+    .string()
+    .trim()
+    .refine((value) => PHONE_CI_REGEX.test(normalizeIvorianPhone(value)), "Numéro invalide : saisissez 10 chiffres (ex. 07 00 00 00 01)"),
 })
 
 const passwordSchema = z
@@ -113,7 +118,7 @@ export default function AccountPage() {
     mutationFn: (values: ProfileValues) =>
       updateMyProfile({
         name: values.name,
-        phone: values.phone,
+        phone: normalizeIvorianPhone(values.phone),
         profilePhotoUrl: photoPreview || null,
       }),
     onSuccess: (updatedUser) => {
@@ -189,7 +194,7 @@ export default function AccountPage() {
       <div className={cn("mx-auto w-full min-w-0 max-w-5xl space-y-4 animate-fade-in", isTeacher ? "" : "py-1 md:py-2")}>
         {isTeacher ? (
           <>
-            <TeacherPageBand eyebrow="Espace personnel" title="Mon compte" subtitle="Vos coordonnées et vos accès personnels." actions={<TeacherBandAideButton />} />
+            <TeacherPageBand eyebrow="Espace personnel" title="Mon compte" subtitle="Vos coordonnées et vos accès personnels." />
             <TeacherBandBridge />
           </>
         ) : (

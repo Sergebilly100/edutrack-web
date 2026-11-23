@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherNotesTourSteps } from "@/shared/lib/tour-steps"
-import { BAND_TABS_LIST, BAND_TABS_TRIGGER, TeacherBandAideButton, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { BAND_TABS_LIST, BAND_TABS_TRIGGER, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
 import { cn } from "@/lib/utils"
 import { useQuery } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
@@ -102,7 +102,7 @@ export default function TeacherNotesWorkspace() {
       })
     }}>
       {/* Les onglets vivent dans le bandeau bleu (portail) : le contexte Radix Tabs les suit. */}
-      <TeacherPageBand title="Notes" actions={<TeacherBandAideButton />}>
+      <TeacherPageBand title="Notes">
         <TabsList aria-label="Sections de Notes" data-tour="notes-tabs" className={cn(BAND_TABS_LIST, canConduct ? "grid-cols-3" : "grid-cols-2")}>
           <TabsTrigger ref={evaluationsTabRef} value="evaluations" className={BAND_TABS_TRIGGER}>Évaluations</TabsTrigger>
           <TabsTrigger value="moyennes" className={BAND_TABS_TRIGGER}>Moyennes</TabsTrigger>

@@ -18,7 +18,7 @@ import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
-import { TEACHER_BAND_OVERLAP, TeacherBandAideButton, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { TEACHER_BAND_OVERLAP, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
 import { cn } from "@/lib/utils"
 import { teacherAppTourSteps } from "@/shared/lib/tour-steps"
 import { CalendarIcon } from "@/shared/components/icons"
@@ -232,7 +232,6 @@ export default function TeacherSchedulePage() {
         eyebrow="Aujourd'hui et semaine"
         title="Mon planning"
         subtitle={`Semaine du ${formatDateRange(weekStart, weekEnd)} · ${formatSelectedDate(selectedDate)}`}
-        actions={<TeacherBandAideButton />}
         tourId="teacher-app-header"
       />
       <TeacherBandBridge />
@@ -268,7 +267,7 @@ export default function TeacherSchedulePage() {
       <InstallPwaCard
         audience="user"
         headline="Installez IvoirEdu pour pointer plus vite"
-        className="!my-0"
+        className="!my-2"
       />
 
       <div data-tour="teacher-app-daypicker">

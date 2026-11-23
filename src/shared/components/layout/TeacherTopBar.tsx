@@ -1,15 +1,16 @@
 import { useCallback, useState, type ReactNode } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ChevronDown, ChevronLeft, GraduationCap } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { logout } from "@/modules/auth/auth.api"
 import { LogoutOfflineGuardDialog } from "@/shared/components/LogoutOfflineGuardDialog"
+import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { OfflineQueueBadge } from "@/shared/components/OfflineQueueBadge"
-import { useTeacherBand } from "@/shared/components/layout/TeacherBand"
+import { TEACHER_HEADER_OVERLAP, useTeacherBand } from "@/shared/components/layout/TeacherBand"
 import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
 import { TeacherProfileMenu } from "@/shared/components/layout/TeacherProfileMenu"
 import {
@@ -18,6 +19,11 @@ import {
 } from "@/shared/hooks/useLogoutWithOfflineGuard"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { getInitials } from "@/shared/utils/avatar"
+
+/** Écrans dont les actions fonctionnent hors ligne (pointage, appel, accueil du jour) : le message rassure au lieu d'avertir. */
+const OFFLINE_CAPABLE_PATHS = ["/dashboard", "/attendance"]
+const isOfflineCapablePath = (pathname: string) =>
+  OFFLINE_CAPABLE_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))
 
 const BAND_CONTROL = "h-11 w-11 rounded-button border-0 bg-white/15 text-band-foreground shadow-none hover:translate-y-0 hover:bg-white/25 hover:text-band-foreground"
 
@@ -31,7 +37,10 @@ export function TeacherTopBar({ children }: { children?: ReactNode } = {}) {
   const logoutStore = useAuthStore((state) => state.logout)
   const queryClient = useQueryClient()
   const { page, compact: titleScrolled, scrolled } = useTeacherBand()
+  const { pathname } = useLocation()
   const compact = titleScrolled && page !== null
+  // L'ombre n'apparaît que lorsque la ligne 1 flotte au-dessus du contenu (pas devant le bandeau bleu).
+  const floating = scrolled && (!page || compact)
   const [menuOpen, setMenuOpen] = useState(false)
 
   const performLogout = useCallback(
@@ -54,13 +63,20 @@ export function TeacherTopBar({ children }: { children?: ReactNode } = {}) {
   return (
     <header
       className={cn(
-        "relative z-30 shrink-0 bg-band pb-3 text-band-foreground transition-[box-shadow,border-radius] duration-300 ease-out",
-        // Sans en-tête d'écran, ou une fois celui-ci passé dessous, la ligne 1 se termine par ses coins arrondis.
-        (!page || compact) && "rounded-b-band",
-        scrolled && (!page || compact) && "shadow-nav",
+        // Coins arrondis permanents : le bandeau d'écran passe dessous (voir TEACHER_HEADER_OVERLAP).
+        "relative z-30 shrink-0 rounded-b-band bg-band pb-3 text-band-foreground",
+        TEACHER_HEADER_OVERLAP,
       )}
     >
-      <div className="mx-auto w-full max-w-lg px-5 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-4xl">
+      {/* Ombre portée sur une couche à part : seule son opacité s'anime (pas de repeinture du flou au défilement). */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 rounded-b-band shadow-nav transition-opacity duration-200 ease-out motion-reduce:transition-none",
+          floating ? "opacity-100" : "opacity-0",
+        )}
+      />
+      <div className="relative mx-auto w-full max-w-lg px-5 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-4xl">
         <div className="relative flex min-h-11 items-center justify-between gap-3">
           {/* Les deux identités se superposent et se fondent l'une dans l'autre (pas de saut de largeur). */}
           <div className={cn("flex min-w-0 items-center gap-3 transition-opacity duration-300 ease-out", compact ? "pointer-events-none opacity-0" : "opacity-100")} aria-hidden={compact}>
@@ -104,6 +120,7 @@ export function TeacherTopBar({ children }: { children?: ReactNode } = {}) {
             </Button>
           </div>
         </div>
+        <OfflineIndicator appearance="chip" offlineCapable={isOfflineCapablePath(pathname)} />
       </div>
       {children}
 

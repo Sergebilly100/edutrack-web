@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
@@ -30,7 +30,7 @@ vi.mock("@/shared/store/auth.store", () => ({
         id: "teacher-1",
         name: "Mariam Coulibaly",
         role: "teacher",
-        phone: "+225070100004",
+        phone: "2250701000004",
         email: "mariam.coulibaly@sainte-marie.ci",
         profilePhotoUrl: null,
       },
@@ -40,6 +40,7 @@ vi.mock("@/shared/store/auth.store", () => ({
 }))
 
 import AccountPage from "@/modules/account/AccountPage"
+import { updateMyProfile } from "@/modules/auth/auth.api"
 
 const renderPage = () => {
   const queryClient = new QueryClient({
@@ -69,5 +70,25 @@ describe("Compte professeur", () => {
     expect(fileInput).toHaveClass("!absolute", "!w-px", "!h-px")
     expect(saveButton).not.toHaveClass("fixed")
     expect(screen.getByRole("button", { name: "Changer la photo de profil" })).toBeVisible()
+  })
+
+  describe("numéro de téléphone", () => {
+    const submitPhone = async (value: string) => {
+      renderPage()
+      fireEvent.change(screen.getByLabelText("Numéro de téléphone"), { target: { value } })
+      fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }))
+    }
+
+    it.each(["12345678", "0700", "abcdefghij", "07000000011"])("refuse un numéro incorrect (%s)", async (value) => {
+      await submitPhone(value)
+      expect(await screen.findByText(/Numéro invalide/)).toBeInTheDocument()
+      expect(updateMyProfile).not.toHaveBeenCalled()
+    })
+
+    it("enregistre un numéro saisi à la locale au format complet 225…", async () => {
+      vi.mocked(updateMyProfile).mockResolvedValue({ name: "Mariam Coulibaly", phone: "2250700000001" } as never)
+      await submitPhone("07 00 00 00 01")
+      await waitFor(() => expect(updateMyProfile).toHaveBeenCalledWith(expect.objectContaining({ phone: "2250700000001" })))
+    })
   })
 })

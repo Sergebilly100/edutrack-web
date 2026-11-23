@@ -20,7 +20,7 @@ import {
   PlanningSection,
   TodoSection,
 } from "@/modules/dashboard/components/TeacherTodayParts"
-import { TEACHER_BAND_OVERLAP, TeacherBandAideButton, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { TEACHER_BAND_OVERLAP, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
@@ -116,7 +116,7 @@ export default function TeacherDashboardPage() {
         onFinish={tour.markDone}
       />
 
-      <TeacherPageBand title={greetingOf(userName)} subtitle={formatToday(now)} actions={<TeacherBandAideButton />} tourId="teacher-dashboard-header" />
+      <TeacherPageBand title={greetingOf(userName)} subtitle={formatToday(now)} tourId="teacher-dashboard-header" />
       {/* La première carte (cours, journée terminée ou libre) chevauche le bas du bandeau. */}
       {!scheduleQuery.isError ? <TeacherBandBridge /> : null}
 
@@ -137,7 +137,7 @@ export default function TeacherDashboardPage() {
         {showSummary && dayState.kind === "finished" ? <DayDoneCard className={TEACHER_BAND_OVERLAP} total={dayState.count} absences={absences} onOpenPlanning={goPlanning} /> : null}
         {showSummary && dayState.kind === "free" ? <FreeDayCard className={TEACHER_BAND_OVERLAP} onOpenPlanning={goPlanning} /> : null}
 
-        <InstallPwaCard audience="user" headline="Installez IvoirEdu pour pointer plus vite" className="!my-0" />
+        <InstallPwaCard audience="user" headline="Installez IvoirEdu pour pointer plus vite" className="!my-2" />
 
         {conductQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de charger les avis de conduite à renseigner.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void conductQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
         <TodoSection items={todo} onOpen={(href) => navigate(href)} />

@@ -1,5 +1,5 @@
 import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
-import { TeacherBandAideButton, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { TeacherPageBand } from "@/shared/components/layout/TeacherBand"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherCalculationTourSteps } from "@/shared/lib/tour-steps"
@@ -226,7 +226,6 @@ export default function CalculationPage() {
         <TeacherPageBand
           title="Calcul des moyennes"
           back={{ to: averagesUrl, label: "Retour aux moyennes" }}
-          actions={<TeacherBandAideButton />}
           subtitle={<span data-tour="calc-context">{selectedClass?.name ?? "Classe"} · {subject.name} · {period?.label ?? "Période"}</span>}
         >
           {completion.status === "completed"
