@@ -49,8 +49,9 @@ import {
   addSchoolPayment,
   getSchoolSmsFeatureStats,
   getSchoolCommissionPayments,
+  getSchoolBillingYear,
+  getSchoolBillingYears,
   getSchoolDetails,
-  getSchoolPayments,
   getSchoolUsers,
   getSchoolYearStatus,
   openSchoolYear,
@@ -66,9 +67,10 @@ import {
   updateSchoolConfig,
   updateSchoolSmsFeatureConfig,
 } from "@/modules/admin/admin.api"
-import { OfflineDisabledFieldset, OfflineIndicator, Spinner, StatCard } from "@/shared/components"
+import { OfflineDisabledFieldset, OfflineIndicator, QueryErrorState, Spinner, StatCard } from "@/shared/components"
 import { MidyearImportPanel } from "./components/MidyearImportPanel"
 import SchoolPlanFields from "./components/SchoolPlanFields"
+import SchoolBillingYearPanel from "./components/SchoolBillingYearPanel"
 import {
   draftToSchoolPlanPayload,
   planToDraft,
@@ -122,13 +124,6 @@ const monthEndIso = (ym: string): string => {
   return new Date(year, month, 0).toISOString().slice(0, 10)
 }
 
-const dateToMonthKey = (value: string | null): string | null => {
-  if (!value) return null
-  const parsed = new Date(value)
-  if (Number.isNaN(parsed.getTime())) return null
-  return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}`
-}
-
 const monthLabel = (ym: string): string => {
   const [year, month] = ym.split("-").map(Number)
   if (!year || !month) return ym
@@ -176,11 +171,27 @@ export default function AdminSchoolDetailPage() {
     queryFn: () => getSchoolUsers(tenantId as string),
     enabled: Boolean(tenantId) && user?.role === "super_admin",
   })
-  const paymentsQuery = useQuery({
-    queryKey: ["admin", "school-payments", tenantId],
-    queryFn: () => getSchoolPayments(tenantId as string),
+  // Facturation par année scolaire (onglet Facturation) : calendrier, totaux et versements
+  // calculés côté serveur. L'année par défaut (active) sert aussi au bandeau d'en-tête et au
+  // formulaire de paiement ; une autre année choisie est en lecture seule.
+  const billingYearsQuery = useQuery({
+    queryKey: ["admin", "school-billing-years", tenantId],
+    queryFn: () => getSchoolBillingYears(tenantId as string),
     enabled: Boolean(tenantId) && user?.role === "super_admin",
   })
+  const currentBillingQuery = useQuery({
+    queryKey: ["admin", "school-billing", tenantId, "default"],
+    queryFn: () => getSchoolBillingYear(tenantId as string),
+    enabled: Boolean(tenantId) && user?.role === "super_admin",
+  })
+  const [billingYearKey, setBillingYearKey] = useState<string | null>(null)
+  const selectedBillingKey = billingYearKey && billingYearKey !== billingYearsQuery.data?.defaultKey ? billingYearKey : null
+  const selectedBillingQuery = useQuery({
+    queryKey: ["admin", "school-billing", tenantId, selectedBillingKey],
+    queryFn: () => getSchoolBillingYear(tenantId as string, selectedBillingKey as string),
+    enabled: Boolean(tenantId) && user?.role === "super_admin" && selectedBillingKey !== null,
+  })
+  const billingView = selectedBillingKey ? selectedBillingQuery : currentBillingQuery
   const smsFeatureStatsQuery = useQuery({
     queryKey: ["admin", "school-sms-feature-stats", tenantId],
     queryFn: () => getSchoolSmsFeatureStats(tenantId as string),
@@ -369,7 +380,7 @@ export default function AdminSchoolDetailPage() {
         period_to: monthEndIso(payment.periodTo),
       }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["admin", "school-payments", tenantId] })
+      await queryClient.invalidateQueries({ queryKey: ["admin", "school-billing", tenantId] })
       await queryClient.invalidateQueries({ queryKey: ["admin", "school-detail", tenantId] })
       await queryClient.invalidateQueries({ queryKey: ["admin", "revenue", "summary"] })
       setPayment((prev) => ({ ...prev, amount: "", reference: "", periodFrom: "", periodTo: "" }))
@@ -387,6 +398,7 @@ export default function AdminSchoolDetailPage() {
       setPlanSubmitted(false)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["admin", "school-detail", tenantId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "school-billing", tenantId] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "school-sms-feature-stats", tenantId] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "schools"] }),
         queryClient.invalidateQueries({ queryKey: ["admin", "metrics"] }),
@@ -625,108 +637,22 @@ export default function AdminSchoolDetailPage() {
     (directorPhone.length === 0 || PHONE_CI_REGEX.test(directorPhone)) &&
     (directorEmail.length > 0 || directorPhone.length > 0)
 
-  // ── Calendrier de paiement année scolaire ────────────────────────────────
-  // Calcul global (utilisé dans le header, les badges, et le tab abonnement)
-  const billingCalendar = (() => {
-    if (!school) return { months: [], overdueCount: 0, totalUnpaidFcfa: 0, effectiveMrr: 0, syParsed: null, rawSY: null }
-    const rawSY = school.metadata.activeSchoolYear
-    const syParsed = rawSY && /^\d{2}\/\d{4} - \d{2}\/\d{4}$/.test(rawSY)
-      ? (() => {
-          const [startPart, endPart] = rawSY.split(" - ")
-          const [sm, sy] = startPart!.split("/").map(Number)
-          const [em, ey] = endPart!.split("/").map(Number)
-          return { start: new Date(sy!, sm! - 1, 1), end: new Date(ey!, em!, 0), totalMonths: (ey! - sy!) * 12 + (em! - sm!) + 1 }
-        })()
-      : (() => {
-          const n = new Date()
-          const start = n.getMonth() >= 8 ? new Date(n.getFullYear(), 8, 1) : new Date(n.getFullYear() - 1, 8, 1)
-          return { start, end: new Date(start.getFullYear() + 1, 6, 0), totalMonths: 10 }
-        })()
-
-    // Équivalent mensuel du montant négocié (plan personnalisé).
-    const effectiveMrr = school.usageStats.mrrFcfa
-    const payments = paymentsQuery.data ?? []
-    const now = new Date()
-
-    const months: Array<{
-      ym: string
-      monthStart: Date
-      monthEnd: Date
-      isPast: boolean
-      isCurrent: boolean
-      isFuture: boolean
-      due: number
-      covered: number
-      remaining: number
-      status: "paid" | "partial" | "unpaid" | "future" | "no-mrr"
-    }> = Array.from({ length: syParsed.totalMonths }, (_, i) => {
-      const monthStart = new Date(syParsed.start.getFullYear(), syParsed.start.getMonth() + i, 1)
-      const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0)
-      const ym = `${monthStart.getFullYear()}-${String(monthStart.getMonth() + 1).padStart(2, "0")}`
-      const isPast = monthEnd < now
-      const isCurrent = monthStart <= now && now <= monthEnd
-      const isFuture = monthStart > now
-
-      const due = effectiveMrr
-      const covered = 0
-      const remaining = due
-      let status: "paid" | "partial" | "unpaid" | "future" | "no-mrr"
-      if (effectiveMrr === 0) status = "no-mrr"
-      else if (isFuture) status = "future"
-      else status = "unpaid"
-
-      return { ym, monthStart, monthEnd, isPast, isCurrent, isFuture, due, covered, remaining, status }
-    })
-
-    const monthByKey = new Map(months.map((month) => [month.ym, month]))
-    payments
-      .filter((paymentItem) => paymentItem.status === "success" && paymentItem.periodFrom && paymentItem.periodTo)
-      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-      .forEach((paymentItem) => {
-        const startMonth = dateToMonthKey(paymentItem.periodFrom)
-        const endMonth = dateToMonthKey(paymentItem.periodTo)
-        if (!startMonth || !endMonth || startMonth > endMonth) return
-
-        let amountLeft = paymentItem.amountFcfa
-        let cursor = startMonth
-        while (cursor <= endMonth && amountLeft > 0) {
-          const month = monthByKey.get(cursor)
-          if (month && month.due > 0) {
-            const missing = Math.max(0, month.due - month.covered)
-            const allocated = Math.min(missing, amountLeft)
-            month.covered += allocated
-            month.remaining = Math.max(0, month.due - month.covered)
-            amountLeft -= allocated
-
-            if (month.isFuture) {
-              month.status = "future"
-            } else if (month.covered >= month.due) {
-              month.status = "paid"
-            } else if (month.covered > 0) {
-              month.status = "partial"
-            } else {
-              month.status = "unpaid"
-            }
-          }
-          cursor = nextMonth(cursor)
-        }
-      })
-
-    const overdueMonthsCalc = months.filter((m) => (m.isPast || m.isCurrent) && (m.status === "unpaid" || m.status === "partial"))
-    const totalUnpaidFcfa = overdueMonthsCalc.reduce((s, m) => s + m.remaining, 0)
-
-    return { months, overdueCount: overdueMonthsCalc.length, totalUnpaidFcfa, syParsed, effectiveMrr, rawSY }
-  })()
-
-  const isPaymentOverdue = billingCalendar.overdueCount > 0
-
-  const remainingMonthsToSettle = billingCalendar.months.filter(
-    (m) => !m.isFuture && m.status !== "paid" && m.status !== "no-mrr"
-  )
-  const remainingMonthOptions = remainingMonthsToSettle.map((m) => m.ym)
+  // ── Facturation de l'année par défaut (serveur, règle unique du montant dû) ──
+  const currentBilling = currentBillingQuery.data
+  const overdueCount = currentBilling?.totals.overdueMonths ?? 0
+  const isPaymentOverdue = overdueCount > 0
+  const remainingMonthOptions = (currentBilling?.months ?? [])
+    .filter((m) => !m.isFuture && m.status !== "paid" && m.status !== "no-due")
+    .map((m) => m.month)
   const paymentEndOptions = payment.periodFrom
     ? remainingMonthOptions.filter((ym) => ym >= payment.periodFrom)
     : remainingMonthOptions
+  // Équivalent mensuel du plan actuel (aide à la saisie du montant).
+  const effectiveMrr = school?.plan.monthlyEquivalentFcfa ?? 0
+  const billingYears = billingYearsQuery.data?.years ?? []
+  const shownBillingYear = billingView.data?.year
+  const isBillingReadOnly = shownBillingYear?.isReadOnly ?? false
+  const todayIso = new Date().toISOString().slice(0, 10)
 
   const activeUsersRatePct =
     school && school.usageStats.nbUsers > 0
@@ -741,7 +667,8 @@ export default function AdminSchoolDetailPage() {
         school.usageStats.activeUsers7d > school.usageStats.nbUsers
           ? "Incohérence: actifs 7j > utilisateurs totaux."
           : null,
-        school.usageStats.remainingCurrentPeriodFcfa > school.usageStats.mrrFcfa
+        // Reste dû de la période (mois, trimestre…) comparé au montant négocié de cette période.
+        school.usageStats.remainingCurrentPeriodFcfa > school.usageStats.amountPerPeriodFcfa
           ? "Incohérence: reste à verser > montant attendu."
           : null,
       ].filter((item): item is string => item !== null)
@@ -787,7 +714,7 @@ export default function AdminSchoolDetailPage() {
             {isPaymentOverdue && (
               <Badge variant="destructive" className="gap-1">
                 <AlertTriangle className="h-3 w-3" />
-                {billingCalendar.overdueCount} mois non soldé{billingCalendar.overdueCount > 1 ? "s" : ""}
+                {overdueCount} mois non soldé{overdueCount > 1 ? "s" : ""}
               </Badge>
             )}
             {overdueMonths.length > 0 && (
@@ -811,13 +738,13 @@ export default function AdminSchoolDetailPage() {
 
         {school ? (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-            <TabsList className="flex h-auto flex-wrap">
-              <TabsTrigger value="config">Configuration</TabsTrigger>
-              <TabsTrigger value="users">Utilisateurs</TabsTrigger>
-              <TabsTrigger value="school-year">Cycle scolaire</TabsTrigger>
+            <TabsList className="flex h-auto flex-wrap  min-h-12">
+              <TabsTrigger value="config" className="min-h-12">Configuration</TabsTrigger>
+              <TabsTrigger value="users"  className="min-h-12">Utilisateurs</TabsTrigger>
+              <TabsTrigger value="school-year" className="min-h-12">Cycle scolaire</TabsTrigger>
               <TabsTrigger value="imports" className="min-h-12">Imports de l’école</TabsTrigger>
-              <TabsTrigger value="abonnement">Facturation</TabsTrigger>
-              <TabsTrigger value="sms-revenus">
+              <TabsTrigger value="abonnement" className="min-h-12">Facturation</TabsTrigger>
+              <TabsTrigger value="sms-revenus" className="min-h-12">
                 SMS
                 {overdueMonths.length > 0 && (
                   <span className="ml-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] text-destructive-foreground">
@@ -825,205 +752,209 @@ export default function AdminSchoolDetailPage() {
                   </span>
                 )}
               </TabsTrigger>
-              <TabsTrigger value="stats">Statistiques</TabsTrigger>
+              <TabsTrigger value="stats" className="min-h-12">Statistiques</TabsTrigger>
             </TabsList>
 
             {/* ══════════════════════════════════════════════════
                 ONGLET 1 - CONFIGURATION
             ══════════════════════════════════════════════════ */}
             <TabsContent value="config" className="space-y-5">
-
-              {/* Identité & statut commercial */}
-              <Card className="shadow-sm">
-                <CardHeader>
-                  <CardTitle>Identité & statut</CardTitle>
-                  <CardDescription>Informations de l&apos;établissement et statut commercial. Le plan se règle dans l&apos;onglet Facturation.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label>Nom de l&apos;établissement</Label>
-                    <Input value={config.name} onChange={(e) => setConfig((p) => ({ ...p, name: e.target.value }))} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Ville</Label>
-                    <Input value={config.city} onChange={(e) => setConfig((p) => ({ ...p, city: e.target.value }))} />
-                  </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <Label>Adresse</Label>
-                    <Input value={config.address} onChange={(e) => setConfig((p) => ({ ...p, address: e.target.value }))} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Année scolaire active</Label>
-                    <Input
-                      placeholder="09/2025 - 06/2026"
-                      value={config.activeSchoolYear}
-                      onChange={(e) => setConfig((p) => ({ ...p, activeSchoolYear: e.target.value }))}
-                    />
-                    {config.activeSchoolYear.trim() && !SCHOOL_YEAR_REGEX.test(config.activeSchoolYear.trim()) ? (
-                      <p className="text-xs text-destructive">Format attendu : MM/YYYY - MM/YYYY</p>
-                    ) : null}
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Type d&apos;établissement</Label>
-                    <Select value={config.teachingType} onValueChange={(v) => setConfig((p) => ({ ...p, teachingType: v as TeachingType }))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>{TEACHING_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Terme apprenants</Label>
-                    <Input value={config.studentLabel} onChange={(e) => setConfig((p) => ({ ...p, studentLabel: e.target.value }))} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Titre responsable</Label>
-                    <Input value={config.directorTitle} onChange={(e) => setConfig((p) => ({ ...p, directorTitle: e.target.value }))} />
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <Separator className="my-1" />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Plan</Label>
-                    <div className="flex min-h-10 flex-wrap items-center gap-2">
-                      <Badge variant="outline">{planLabel(school.plan.smsMode)}</Badge>
-                      <Button type="button" variant="link" className="h-auto px-0" onClick={() => setActiveTab("abonnement")}>
-                        Modifier dans Facturation
-                      </Button>
+              
+              <div className="grid gap-3 md:grid-cols-2">
+                {/* Identité & statut commercial */}
+                <Card className="shadow-sm">
+                  <CardHeader className="space-y-1 mb-4">
+                    <CardTitle>Identité & statut</CardTitle>
+                    <CardDescription>Informations de l&apos;établissement et statut commercial. Le plan se règle dans l&apos;onglet Facturation.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label>Nom de l&apos;établissement</Label>
+                      <Input value={config.name} onChange={(e) => setConfig((p) => ({ ...p, name: e.target.value }))} />
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Statut</Label>
-                    <Select value={config.status} onValueChange={(v) => setConfig((p) => ({ ...p, status: v as TenantStatus }))}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>{STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Limites & quotas */}
-              <Card className="shadow-sm">
-                <CardHeader>
-                  <CardTitle>Limites & quotas</CardTitle>
-                  <CardDescription>
-                    Professeurs et staff autorisés par le plan de l&apos;école (onglet Facturation) : ce quota bloque
-                    la création et la réactivation de comptes.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5">
-                  {/* Jauges : professeurs vs quota profs, staff vs quota admin */}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {([
-                      {
-                        label: "Professeurs",
-                        hint: "Plan de l’école",
-                        current: schoolUsersQuery.data?.teachers.filter((u) => u.isActive).length ?? school.usageStats.teachersCount,
-                        max: school.plan.maxTeachers,
-                      },
-                      {
-                        label: "Staff admin",
-                        hint: "Plan de l’école",
-                        current: schoolUsersQuery.data?.staff.filter((u) => u.isActive).length ?? 0,
-                        max: school.plan.maxStaff,
-                      },
-                    ] as const).map(({ label, hint, current, max }) => {
-                      const pct = max > 0 ? Math.round((current / max) * 100) : 0
-                      const isAtLimit = current >= max
-                      const isNearLimit = pct >= 80 && !isAtLimit
-                      return (
-                        <div
-                          key={label}
-                          className={`rounded-lg border p-3 text-sm ${isAtLimit ? "border-destructive bg-destructive/5" : isNearLimit ? "border-amber-300 bg-amber-50" : "bg-muted/30"}`}
-                        >
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className="text-xs text-muted-foreground">{label}</p>
-                            <p className="text-xs text-muted-foreground/60">{hint}</p>
-                          </div>
-                          <p className={`font-semibold ${isAtLimit ? "text-destructive" : ""}`}>
-                            {current} / {max}
-                            {isAtLimit && <span className="ml-2 text-xs font-normal">⚠ Limite atteinte</span>}
-                            {isNearLimit && <span className="ml-2 text-xs font-normal text-amber-900">Proche de la limite</span>}
-                          </p>
-                          <div className="mt-1.5 h-1.5 rounded-full bg-muted">
-                            <div
-                              className={`h-1.5 rounded-full transition-all ${isAtLimit ? "bg-destructive" : isNearLimit ? "bg-amber-400" : "bg-primary"}`}
-                              style={{ width: `${Math.min(100, pct)}%` }}
-                            />
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-
-                  {/* Champs d'édition alignés sur les jauges */}
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label>SMS / mois max</Label>
+                    <div className="space-y-2">
+                      <Label>Ville</Label>
+                      <Input value={config.city} onChange={(e) => setConfig((p) => ({ ...p, city: e.target.value }))} />
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <Label>Adresse</Label>
+                      <Input value={config.address} onChange={(e) => setConfig((p) => ({ ...p, address: e.target.value }))} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Année scolaire active</Label>
                       <Input
-                        type="number" min={0} max={200000}
-                        value={config.maxSmsPerMonth}
-                        onChange={(e) => setConfig((p) => ({ ...p, maxSmsPerMonth: clampInt(e.target.value, 0, 200000, p.maxSmsPerMonth) }))}
+                        placeholder="09/2025 - 06/2026"
+                        value={config.activeSchoolYear}
+                        onChange={(e) => setConfig((p) => ({ ...p, activeSchoolYear: e.target.value }))}
                       />
-                      <p className="text-xs text-muted-foreground">
-                        0 = illimité. Limite l&apos;envoi de SMS par mois.
-                      </p>
+                      {config.activeSchoolYear.trim() && !SCHOOL_YEAR_REGEX.test(config.activeSchoolYear.trim()) ? (
+                        <p className="text-xs text-destructive">Format attendu : MM/YYYY - MM/YYYY</p>
+                      ) : null}
                     </div>
-                    <div className="flex items-start gap-3 pt-6">
-                      <Checkbox
-                        id="can-export-data"
-                        checked={config.canExportData}
-                        onCheckedChange={(checked) => setConfig((p) => ({ ...p, canExportData: Boolean(checked) }))}
-                      />
-                      <div>
-                        <Label htmlFor="can-export-data">Export des données autorisé</Label>
-                        <p className="text-xs text-muted-foreground">
-                          L&apos;école peut exporter élèves, profs, notes, etc.
-                        </p>
+                    <div className="space-y-2">
+                      <Label>Type d&apos;établissement</Label>
+                      <Select value={config.teachingType} onValueChange={(v) => setConfig((p) => ({ ...p, teachingType: v as TeachingType }))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{TEACHING_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Terme apprenants</Label>
+                      <Input value={config.studentLabel} onChange={(e) => setConfig((p) => ({ ...p, studentLabel: e.target.value }))} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Titre responsable</Label>
+                      <Input value={config.directorTitle} onChange={(e) => setConfig((p) => ({ ...p, directorTitle: e.target.value }))} />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <Separator className="my-1" />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Plan</Label>
+                      <div className="flex min-h-10 flex-wrap items-center gap-2">
+                        <Badge variant="outline">{planLabel(school.plan.smsMode)}</Badge>
+                        <Button type="button" variant="link" className="h-auto px-0" onClick={() => setActiveTab("abonnement")}>
+                          Modifier dans Facturation
+                        </Button>
                       </div>
                     </div>
-                  </div>
+                    <div className="space-y-2">
+                      <Label>Statut</Label>
+                      <Select value={config.status} onValueChange={(v) => setConfig((p) => ({ ...p, status: v as TenantStatus }))}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{STATUS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
 
-                </CardContent>
-              </Card>
+                <div  className="flex flex-col gap-4">
+                  {/* Limites & quotas */}
+                  <Card className="shadow-sm">
+                    <CardHeader className="space-y-1 mb-4 border-none">
+                      <CardTitle>Limites & quotas</CardTitle>
+                      <CardDescription>
+                        Professeurs et staff autorisés par le plan de l&apos;école (onglet Facturation) : ce quota bloque
+                        la création et la réactivation de comptes.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-5">
+                      {/* Jauges : professeurs vs quota profs, staff vs quota admin */}
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {([
+                          {
+                            label: "Professeurs",
+                            hint: "Plan de l’école",
+                            current: schoolUsersQuery.data?.teachers.filter((u) => u.isActive).length ?? school.usageStats.teachersCount,
+                            max: school.plan.maxTeachers,
+                          },
+                          {
+                            label: "Staff admin",
+                            hint: "Plan de l’école",
+                            current: schoolUsersQuery.data?.staff.filter((u) => u.isActive).length ?? 0,
+                            max: school.plan.maxStaff,
+                          },
+                        ] as const).map(({ label, hint, current, max }) => {
+                          const pct = max > 0 ? Math.round((current / max) * 100) : 0
+                          const isAtLimit = current >= max
+                          const isNearLimit = pct >= 80 && !isAtLimit
+                          return (
+                            <div
+                              key={label}
+                              className={`rounded-lg border p-3 text-sm ${isAtLimit ? "border-destructive bg-destructive/5" : isNearLimit ? "border-amber-300 bg-amber-50" : "bg-muted/30"}`}
+                            >
+                              <div className="flex items-baseline justify-between gap-2">
+                                <p className="text-xs text-muted-foreground">{label}</p>
+                                <p className="text-xs text-muted-foreground/60">{hint}</p>
+                              </div>
+                              <p className={`font-semibold ${isAtLimit ? "text-destructive" : ""}`}>
+                                {current} / {max}
+                                {isAtLimit && <span className="ml-2 text-xs font-normal">⚠ Limite atteinte</span>}
+                                {isNearLimit && <span className="ml-2 text-xs font-normal text-amber-900">Proche de la limite</span>}
+                              </p>
+                              <div className="mt-1.5 h-1.5 rounded-full bg-muted">
+                                <div
+                                  className={`h-1.5 rounded-full transition-all ${isAtLimit ? "bg-destructive" : isNearLimit ? "bg-amber-400" : "bg-primary"}`}
+                                  style={{ width: `${Math.min(100, pct)}%` }}
+                                />
+                              </div>
+                            </div>
+                          )
+                        })}
+                      </div>
 
-              {/* Permissions SMS templates */}
-              <Card className="shadow-sm">
-                <CardHeader>
-                  <CardTitle>Permissions SMS</CardTitle>
-                  <CardDescription>
-                    Contrôle de la personnalisation des templates SMS côté établissement.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="can-edit-template"
-                      checked={config.canEditSmsTemplate}
-                      onCheckedChange={(checked) => setConfig((p) => ({ ...p, canEditSmsTemplate: Boolean(checked) }))}
-                    />
-                    <Label htmlFor="can-edit-template">Autoriser la personnalisation des templates SMS</Label>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Les templates globaux (absence élève, relance paiement) sont définis dans{" "}
-                    <strong>SMS &amp; Notifs</strong>. Cette option autorise uniquement la personnalisation locale de
-                    l&apos;école.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => forceSmsTemplateResyncMutation.mutate()}
-                      disabled={forceSmsTemplateResyncMutation.isPending}
-                    >
-                      {forceSmsTemplateResyncMutation.isPending ? "Resynchronisation..." : "Forcer resynchronisation templates"}
-                    </Button>
-                    <Button type="button" variant="ghost" className="px-0" onClick={() => navigate("/admin/sms")}>
-                      Ouvrir Revenus SMS →
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                      {/* Champs d'édition alignés sur les jauges */}
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <Label>SMS / mois max</Label>
+                          <Input
+                            type="number" min={0} max={200000}
+                            value={config.maxSmsPerMonth}
+                            onChange={(e) => setConfig((p) => ({ ...p, maxSmsPerMonth: clampInt(e.target.value, 0, 200000, p.maxSmsPerMonth) }))}
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            0 = illimité. Limite l&apos;envoi de SMS par mois.
+                          </p>
+                        </div>
+                        <div className="flex items-start gap-3 pt-6">
+                          <Checkbox
+                            id="can-export-data"
+                            checked={config.canExportData}
+                            onCheckedChange={(checked) => setConfig((p) => ({ ...p, canExportData: Boolean(checked) }))}
+                          />
+                          <div>
+                            <Label htmlFor="can-export-data">Export des données autorisé</Label>
+                            <p className="text-xs text-muted-foreground">
+                              L&apos;école peut exporter élèves, profs, notes, etc.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                    </CardContent>
+                  </Card>
+
+                  {/* Permissions SMS templates */}
+                  <Card className="shadow-sm">
+                    <CardHeader className="space-y-1 mb-4 border-none">
+                      <CardTitle>Permissions SMS</CardTitle>
+                      <CardDescription>
+                        Contrôle de la personnalisation des templates SMS côté établissement.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          id="can-edit-template"
+                          checked={config.canEditSmsTemplate}
+                          onCheckedChange={(checked) => setConfig((p) => ({ ...p, canEditSmsTemplate: Boolean(checked) }))}
+                        />
+                        <Label htmlFor="can-edit-template">Autoriser la personnalisation des templates SMS</Label>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Les templates globaux (absence élève, relance paiement) sont définis dans{" "}
+                        <strong>SMS &amp; Notifs</strong>. Cette option autorise uniquement la personnalisation locale de
+                        l&apos;école.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => forceSmsTemplateResyncMutation.mutate()}
+                          disabled={forceSmsTemplateResyncMutation.isPending}
+                        >
+                          {forceSmsTemplateResyncMutation.isPending ? "Resynchronisation..." : "Forcer resynchronisation templates"}
+                        </Button>
+                        <Button type="button" variant="ghost" className="px-2" onClick={() => navigate("/admin/sms")}>
+                          Ouvrir Revenus SMS →
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
 
               {/* Bouton global de sauvegarde config */}
               <div className="flex justify-end">
@@ -1063,7 +994,7 @@ export default function AdminSchoolDetailPage() {
 
               <div className="grid gap-4 md:grid-cols-3">
                 <Card className="shadow-sm">
-                  <CardHeader className="pb-2">
+                  <CardHeader className="pb-2 border-none">
                     <CardDescription>Responsable école</CardDescription>
                     <CardTitle>{schoolUsersQuery.data?.director?.name ?? "-"}</CardTitle>
                   </CardHeader>
@@ -1072,169 +1003,170 @@ export default function AdminSchoolDetailPage() {
                   </CardContent>
                 </Card>
                 <Card className="shadow-sm">
-                  <CardHeader className="pb-2">
+                  <CardHeader className="pb-2  border-none">
                     <CardDescription>Staff admin</CardDescription>
                     <CardTitle>{schoolUsersQuery.data?.staff.length ?? 0}</CardTitle>
                   </CardHeader>
                   <CardContent className="text-xs text-muted-foreground">Comptes secrétariat / administratif</CardContent>
                 </Card>
                 <Card className="shadow-sm">
-                  <CardHeader className="pb-2">
+                  <CardHeader className="pb-2 border-none">
                     <CardDescription>Professeurs</CardDescription>
                     <CardTitle>{schoolUsersQuery.data?.teachers.length ?? 0}</CardTitle>
                   </CardHeader>
                   <CardContent className="text-xs text-muted-foreground">Comptes enseignants</CardContent>
                 </Card>
               </div>
-
-              <Card className="shadow-sm">
-                <CardHeader>
-                  <div className="flex items-center justify-between gap-3">
-                    <CardTitle className="flex items-center gap-2">
-                      <KeyRound className="h-4 w-4" />
-                      Responsable école
-                    </CardTitle>
-                    {schoolUsersQuery.data?.director && !isDirectorEditing ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="gap-2"
-                        onClick={() => setIsDirectorEditing(true)}
-                      >
-                        <Pencil className="h-4 w-4" />
-                        Modifier
-                      </Button>
-                    ) : null}
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4 text-sm">
-                  {!schoolUsersQuery.data?.director ? (
-                    <p className="text-muted-foreground">Aucun responsable école trouvé.</p>
-                  ) : isDirectorEditing ? (
-                    <div className="space-y-4">
-                      <div className="grid gap-4 md:grid-cols-3">
-                        <div className="space-y-2">
-                          <Label htmlFor="director-name">Nom complet</Label>
-                          <Input
-                            id="director-name"
-                            value={directorDraft.name}
-                            onChange={(event) => setDirectorDraft((prev) => ({ ...prev, name: event.target.value }))}
-                          />
+              <div className="grid gap-4 md:grid-cols-[1fr_2fr]"> 
+                <Card className="shadow-sm">
+                  <CardHeader className="pb-4 border-none">
+                    <div className="flex items-center justify-between gap-3">
+                      <CardTitle className="flex items-center gap-2">
+                        <KeyRound className="h-4 w-4" />
+                        Responsable école
+                      </CardTitle>
+                      {schoolUsersQuery.data?.director && !isDirectorEditing ? (
+                        <Button
+                          type="button"
+                          variant="default"
+                          size="sm"
+                          className="gap-2"
+                          onClick={() => setIsDirectorEditing(true)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                          Modifier
+                        </Button>
+                      ) : null}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4 text-sm">
+                    {!schoolUsersQuery.data?.director ? (
+                      <p className="text-muted-foreground">Aucun responsable école trouvé.</p>
+                    ) : isDirectorEditing ? (
+                      <div className="space-y-4">
+                        <div className="grid gap-4 md:grid-cols-3">
+                          <div className="space-y-2">
+                            <Label htmlFor="director-name">Nom complet</Label>
+                            <Input
+                              id="director-name"
+                              value={directorDraft.name}
+                              onChange={(event) => setDirectorDraft((prev) => ({ ...prev, name: event.target.value }))}
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="director-phone">Téléphone</Label>
+                            <Input
+                              id="director-phone"
+                              value={directorDraft.phone}
+                              onChange={(event) =>
+                                setDirectorDraft((prev) => ({
+                                  ...prev,
+                                  phone: event.target.value.replace(/\D/g, "").slice(0, 13),
+                                }))
+                              }
+                              inputMode="tel"
+                              maxLength={13}
+                              placeholder="2250700000000"
+                            />
+                            {directorPhone.length > 0 && !PHONE_CI_REGEX.test(directorPhone) ? (
+                              <p className="text-xs text-destructive">Format attendu: 225XXXXXXXXXX.</p>
+                            ) : null}
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="director-email">Email</Label>
+                            <Input
+                              id="director-email"
+                              type="email"
+                              value={directorDraft.email}
+                              onChange={(event) => setDirectorDraft((prev) => ({ ...prev, email: event.target.value }))}
+                              placeholder="responsable@ecole.ci"
+                            />
+                          </div>
                         </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="director-phone">Téléphone</Label>
-                          <Input
-                            id="director-phone"
-                            value={directorDraft.phone}
-                            onChange={(event) =>
-                              setDirectorDraft((prev) => ({
-                                ...prev,
-                                phone: event.target.value.replace(/\D/g, "").slice(0, 13),
-                              }))
-                            }
-                            inputMode="tel"
-                            maxLength={13}
-                            placeholder="2250700000000"
-                          />
-                          {directorPhone.length > 0 && !PHONE_CI_REGEX.test(directorPhone) ? (
-                            <p className="text-xs text-destructive">Format attendu: 225XXXXXXXXXX.</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            className="gap-2"
+                            disabled={updateDirectorMutation.isPending || !isDirectorFormValid}
+                            onClick={() => updateDirectorMutation.mutate()}
+                          >
+                            <Save className="h-4 w-4" />
+                            {updateDirectorMutation.isPending ? "Enregistrement..." : "Enregistrer"}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="gap-2"
+                            disabled={updateDirectorMutation.isPending}
+                            onClick={() => {
+                              const director = schoolUsersQuery.data?.director
+                              setDirectorDraft({
+                                name: director?.name ?? "",
+                                phone: director?.phone ?? "",
+                                email: director?.email ?? "",
+                              })
+                              setIsDirectorEditing(false)
+                            }}
+                          >
+                            <X className="h-4 w-4" />
+                            Annuler
+                          </Button>
+                          {!isDirectorFormValid ? (
+                            <p className="text-xs text-muted-foreground">Nom et au moins un contact valide sont requis.</p>
                           ) : null}
                         </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="director-email">Email</Label>
-                          <Input
-                            id="director-email"
-                            type="email"
-                            value={directorDraft.email}
-                            onChange={(event) => setDirectorDraft((prev) => ({ ...prev, email: event.target.value }))}
-                            placeholder="responsable@ecole.ci"
-                          />
-                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          className="gap-2"
-                          disabled={updateDirectorMutation.isPending || !isDirectorFormValid}
-                          onClick={() => updateDirectorMutation.mutate()}
-                        >
-                          <Save className="h-4 w-4" />
-                          {updateDirectorMutation.isPending ? "Enregistrement..." : "Enregistrer"}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="gap-2"
-                          disabled={updateDirectorMutation.isPending}
-                          onClick={() => {
-                            const director = schoolUsersQuery.data?.director
-                            setDirectorDraft({
-                              name: director?.name ?? "",
-                              phone: director?.phone ?? "",
-                              email: director?.email ?? "",
-                            })
-                            setIsDirectorEditing(false)
-                          }}
-                        >
-                          <X className="h-4 w-4" />
-                          Annuler
-                        </Button>
-                        {!isDirectorFormValid ? (
-                          <p className="text-xs text-muted-foreground">Nom et au moins un contact valide sont requis.</p>
-                        ) : null}
+                    ) : (
+                      <div className="space-y-2">
+                        <p>Nom: <strong>{schoolUsersQuery.data.director.name}</strong></p>
+                        <p>Téléphone: <strong>{schoolUsersQuery.data.director.phone ?? "-"}</strong></p>
+                        <p>Email: <strong>{schoolUsersQuery.data.director.email ?? "-"}</strong></p>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      <p>Nom: <strong>{schoolUsersQuery.data.director.name}</strong></p>
-                      <p>Téléphone: <strong>{schoolUsersQuery.data.director.phone ?? "-"}</strong></p>
-                      <p>Email: <strong>{schoolUsersQuery.data.director.email ?? "-"}</strong></p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+                    )}
+                  </CardContent>
+                </Card>
 
-              <Card className="shadow-sm">
-                <CardHeader>
-                  <CardTitle>Staff administratif</CardTitle>
-                  <CardDescription>Comptes secrétariat avec identifiants de connexion.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="overflow-x-auto rounded-md border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Nom</TableHead>
-                          <TableHead>Rôle</TableHead>
-                          <TableHead>Postes</TableHead>
-                          <TableHead>Identifiant</TableHead>
-                          <TableHead>Dernière connexion</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {(schoolUsersQuery.data?.staff ?? []).map((item) => (
-                          <TableRow key={item.id}>
-                            <TableCell>{item.name}</TableCell>
-                            <TableCell>{item.role}</TableCell>
-                            <TableCell>{item.positions.length > 0 ? item.positions.join(", ") : "-"}</TableCell>
-                            <TableCell>{credentialLabel(item.phone, item.email)}</TableCell>
-                            <TableCell>{formatDateTime(item.lastLoginAt)}</TableCell>
-                          </TableRow>
-                        ))}
-                        {!schoolUsersQuery.isLoading && (schoolUsersQuery.data?.staff ?? []).length === 0 ? (
+                <Card className="shadow-sm">
+                  <CardHeader className="pb-4 border-none">
+                    <CardTitle>Staff administratif</CardTitle>
+                    <CardDescription>Comptes secrétariat avec identifiants de connexion.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto rounded-md border">
+                      <Table>
+                        <TableHeader>
                           <TableRow>
-                            <TableCell colSpan={5} className="text-sm text-muted-foreground">Aucun utilisateur staff.</TableCell>
+                            <TableHead>Nom</TableHead>
+                            <TableHead>Rôle</TableHead>
+                            <TableHead>Postes</TableHead>
+                            <TableHead>Identifiant</TableHead>
+                            <TableHead>Dernière connexion</TableHead>
                           </TableRow>
-                        ) : null}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </CardContent>
-              </Card>
+                        </TableHeader>
+                        <TableBody>
+                          {(schoolUsersQuery.data?.staff ?? []).map((item) => (
+                            <TableRow key={item.id}>
+                              <TableCell>{item.name}</TableCell>
+                              <TableCell>{item.role}</TableCell>
+                              <TableCell>{item.positions.length > 0 ? item.positions.join(", ") : "-"}</TableCell>
+                              <TableCell>{credentialLabel(item.phone, item.email)}</TableCell>
+                              <TableCell>{formatDateTime(item.lastLoginAt)}</TableCell>
+                            </TableRow>
+                          ))}
+                          {!schoolUsersQuery.isLoading && (schoolUsersQuery.data?.staff ?? []).length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={5} className="text-sm text-muted-foreground">Aucun utilisateur staff.</TableCell>
+                            </TableRow>
+                          ) : null}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
 
               <Card className="shadow-sm">
-                <CardHeader>
+                <CardHeader className="pb-4 border-none">
                   <CardTitle className="flex items-center gap-2">
                     <Users className="h-4 w-4" />
                     Professeurs
@@ -1276,145 +1208,149 @@ export default function AdminSchoolDetailPage() {
                 ONGLET 3bis - ANNÉE SCOLAIRE (action super admin)
             ══════════════════════════════════════════════════ */}
             <TabsContent value="school-year" className="space-y-5">
-              <Card className="shadow-sm">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <CalendarClock className="h-4 w-4" />
-                    Année scolaire active
-                  </CardTitle>
-                  <CardDescription>
-                    Seul IvoirEdu peut basculer l&apos;école sur une nouvelle année. Le responsable école
-                    configure la revue de fin d&apos;année et les décisions de passage, mais ne peut pas ouvrir
-                    une nouvelle année.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {schoolYearQuery.isLoading ? (
-                    <Skeleton className="h-16 w-full rounded-lg" />
-                  ) : schoolYearQuery.isError ? (
-                    <Alert variant="destructive">
-                      <AlertDescription>Impossible de charger l&apos;année scolaire.</AlertDescription>
-                    </Alert>
-                  ) : schoolYearQuery.data?.hasActiveYear ? (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div className="min-w-40 space-y-1">
-                        <p className="text-xs text-muted-foreground">Libellé</p>
-                        <p className="font-semibold">{schoolYearQuery.data.activeYear?.label}</p>
-                      </div>
-                      <div className="min-w-40 space-y-1">
-                        <p className="text-xs text-muted-foreground">Période</p>
-                        <p className="text-sm">
-                          {formatDate(schoolYearQuery.data.activeYear?.startDate ?? "")} →{" "}
-                          {formatDate(schoolYearQuery.data.activeYear?.endDate ?? "")}
-                        </p>
-                      </div>
-                      {schoolYearQuery.data.activeYear?.endOfYearReviewStartDate ? (
-                        <div className="min-w-40 space-y-1">
-                          <p className="text-xs text-muted-foreground">Revue de fin d&apos;année</p>
-                          <p className="text-sm">{formatDate(schoolYearQuery.data.activeYear.endOfYearReviewStartDate)}</p>
-                        </div>
-                      ) : null}
-                      <div className="min-w-40 space-y-1">
-                        <p className="text-xs text-muted-foreground">Cycle d&apos;évaluation</p>
-                        <p className="text-sm">{schoolYearQuery.data.activeYear?.gradingPeriodType === "semester" ? "2 semestres" : "3 trimestres"}</p>
-                      </div>
-                      <Badge
-                        variant="outline"
-                        className={
-                          schoolYearQuery.data.isEndOfYearWindowOpen
-                            ? "border-green-200 bg-green-50 text-green-700"
-                            : "border-slate-200 bg-slate-50 text-slate-700"
-                        }
-                      >
-                        {schoolYearQuery.data.isEndOfYearWindowOpen
-                          ? "Fenêtre de fin d'année ouverte"
-                          : "Fenêtre de fin d'année fermée"}
-                      </Badge>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">Aucune année scolaire active pour cette école.</p>
-                  )}
-                </CardContent>
-              </Card>
 
-              <Card className="shadow-sm">
-                <CardHeader>
-                  <CardTitle>Ouvrir la nouvelle année scolaire</CardTitle>
-                  <CardDescription>
-                    Action à fort impact : la nouvelle année devient active et l&apos;année active actuelle passe
-                    définitivement au statut &laquo;&nbsp;closé&nbsp;&raquo;.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="open-year-label">Libellé</Label>
-                      <Input
-                        id="open-year-label"
-                        placeholder="2026-2027"
-                        maxLength={25}
-                        value={openYearForm.label}
-                        onChange={(e) => setOpenYearForm((p) => ({ ...p, label: e.target.value }))}
-                      />
+              <div className="grid gap-3 md:grid-cols-[2fr_1fr] md:items-start">
+                <Card className="shadow-sm">
+                  <CardHeader className="space-y-1 mb-4 ">
+                    <CardTitle className="flex items-center gap-2">
+                      <CalendarClock className="h-4 w-4" />
+                      Année scolaire active
+                    </CardTitle>
+                    <CardDescription>
+                      Vous êtes en mesure de basculer l&apos;école sur une nouvelle année. Le responsable école
+                      configure la revue de fin d&apos;année et les décisions de passage, mais ne peut pas ouvrir
+                      une nouvelle année.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {schoolYearQuery.isLoading ? (
+                      <Skeleton className="h-16 w-full rounded-lg" />
+                    ) : schoolYearQuery.isError ? (
+                      <Alert variant="destructive">
+                        <AlertDescription>Impossible de charger l&apos;année scolaire.</AlertDescription>
+                      </Alert>
+                    ) : schoolYearQuery.data?.hasActiveYear ? (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="min-w-40 space-y-1">
+                          <p className="text-xs text-muted-foreground">Libellé</p>
+                          <p className="font-semibold">{schoolYearQuery.data.activeYear?.label}</p>
+                        </div>
+                        <div className="min-w-40 space-y-1">
+                          <p className="text-xs text-muted-foreground">Période</p>
+                          <p className="text-sm">
+                            {formatDate(schoolYearQuery.data.activeYear?.startDate ?? "")} →{" "}
+                            {formatDate(schoolYearQuery.data.activeYear?.endDate ?? "")}
+                          </p>
+                        </div>
+                        {schoolYearQuery.data.activeYear?.endOfYearReviewStartDate ? (
+                          <div className="min-w-40 space-y-1">
+                            <p className="text-xs text-muted-foreground">Revue de fin d&apos;année</p>
+                            <p className="text-sm">{formatDate(schoolYearQuery.data.activeYear.endOfYearReviewStartDate)}</p>
+                          </div>
+                        ) : null}
+                        <div className="min-w-40 space-y-1">
+                          <p className="text-xs text-muted-foreground">Cycle d&apos;évaluation</p>
+                          <p className="text-sm">{schoolYearQuery.data.activeYear?.gradingPeriodType === "semester" ? "2 semestres" : "3 trimestres"}</p>
+                        </div>
+                        <Badge
+                          variant="outline"
+                          className={
+                            schoolYearQuery.data.isEndOfYearWindowOpen
+                              ? "border-green-200 bg-green-50 text-green-700"
+                              : "border-slate-200 bg-slate-50 text-slate-700"
+                          }
+                        >
+                          {schoolYearQuery.data.isEndOfYearWindowOpen
+                            ? "Fenêtre de fin d'année ouverte"
+                            : "Fenêtre de fin d'année fermée"}
+                        </Badge>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Aucune année scolaire active pour cette école.</p>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card className="shadow-sm">
+                  <CardHeader>
+                    <CardTitle>Ouvrir la nouvelle année scolaire</CardTitle>
+                    <CardDescription>
+                      Action à fort impact : la nouvelle année devient active et l&apos;année active actuelle passe
+                      définitivement au statut &laquo;&nbsp;closé&nbsp;&raquo;.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4 mt-4">
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="open-year-label">Libellé</Label>
+                        <Input
+                          id="open-year-label"
+                          placeholder="2026-2027"
+                          maxLength={25}
+                          value={openYearForm.label}
+                          onChange={(e) => setOpenYearForm((p) => ({ ...p, label: e.target.value }))}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="open-year-start">Date de début</Label>
+                        <Input
+                          id="open-year-start"
+                          type="date"
+                          value={openYearForm.startDate}
+                          max={isCivilDate(openYearForm.endDate) ? addDaysIso(openYearForm.endDate, -1) : undefined}
+                          onChange={(e) => changeYearDate("startDate", e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="open-year-end">Date de fin</Label>
+                        <Input
+                          id="open-year-end"
+                          type="date"
+                          value={openYearForm.endDate}
+                          min={isCivilDate(openYearForm.startDate) ? addDaysIso(openYearForm.startDate, 1) : undefined}
+                          onChange={(e) => changeYearDate("endDate", e.target.value)}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="open-year-period-type">Cycle d&apos;évaluation</Label>
+                        <Select value={openYearForm.periodType} onValueChange={(value: "trimester" | "semester") => setOpenYearForm((p) => ({ ...p, periodType: value }))}>
+                          <SelectTrigger id="open-year-period-type" className="min-h-10"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="trimester">Trimestres (3 périodes)</SelectItem>
+                            <SelectItem value="semester">Semestres (2 périodes)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">Les périodes sont créées automatiquement. Le passage à la suivante dépend de la génération complète des bulletins, pas d&apos;une date.</p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="open-year-review">Début revue de fin d&apos;année</Label>
+                        <Input
+                          id="open-year-review"
+                          type="date"
+                          value={openYearForm.reviewDate}
+                          max={isCivilDate(openYearForm.endDate) ? addDaysIso(openYearForm.endDate, -1) : undefined}
+                          onChange={(e) => changeYearDate("reviewDate", e.target.value)}
+                        />
+                        <p className="text-xs text-muted-foreground">Vide = 30 jours avant la date de fin.</p>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="open-year-start">Date de début</Label>
-                      <Input
-                        id="open-year-start"
-                        type="date"
-                        value={openYearForm.startDate}
-                        max={isCivilDate(openYearForm.endDate) ? addDaysIso(openYearForm.endDate, -1) : undefined}
-                        onChange={(e) => changeYearDate("startDate", e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="open-year-end">Date de fin</Label>
-                      <Input
-                        id="open-year-end"
-                        type="date"
-                        value={openYearForm.endDate}
-                        min={isCivilDate(openYearForm.startDate) ? addDaysIso(openYearForm.startDate, 1) : undefined}
-                        onChange={(e) => changeYearDate("endDate", e.target.value)}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="open-year-period-type">Cycle d&apos;évaluation</Label>
-                      <Select value={openYearForm.periodType} onValueChange={(value: "trimester" | "semester") => setOpenYearForm((p) => ({ ...p, periodType: value }))}>
-                        <SelectTrigger id="open-year-period-type" className="min-h-10"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="trimester">Trimestres (3 périodes)</SelectItem>
-                          <SelectItem value="semester">Semestres (2 périodes)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground">Les périodes sont créées automatiquement. Le passage à la suivante dépend de la génération complète des bulletins, pas d&apos;une date.</p>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="open-year-review">Début revue de fin d&apos;année</Label>
-                      <Input
-                        id="open-year-review"
-                        type="date"
-                        value={openYearForm.reviewDate}
-                        max={isCivilDate(openYearForm.endDate) ? addDaysIso(openYearForm.endDate, -1) : undefined}
-                        onChange={(e) => changeYearDate("reviewDate", e.target.value)}
-                      />
-                      <p className="text-xs text-muted-foreground">Vide = 30 jours avant la date de fin.</p>
-                    </div>
-                  </div>
-                  {yearDateMessage ? <p role="alert" className="text-sm text-destructive">{yearDateMessage}</p> : null}
-                  {!isYearFormValid ? (
-                    <p className="text-xs text-muted-foreground">
-                      Libellé requis, début strictement antérieure à la fin, revue avant la fin si renseignée.
-                    </p>
-                  ) : null}
-                  <Button
-                    type="button"
-                    disabled={!isYearFormValid || openYearMutation.isPending}
-                    onClick={() => setConfirmOpenYearOpen(true)}
-                  >
-                    {openYearMutation.isPending ? "Ouverture..." : "Ouvrir la nouvelle année scolaire"}
-                  </Button>
-                </CardContent>
-              </Card>
+                    {yearDateMessage ? <p role="alert" className="text-sm text-destructive">{yearDateMessage}</p> : null}
+                    {!isYearFormValid ? (
+                      <p className="text-xs text-muted-foreground">
+                        Libellé requis, début strictement antérieure à la fin, revue avant la fin si renseignée.
+                      </p>
+                    ) : null}
+                    <Button
+                      type="button"
+                      disabled={!isYearFormValid || openYearMutation.isPending}
+                      onClick={() => setConfirmOpenYearOpen(true)}
+                    >
+                      {openYearMutation.isPending ? "Ouverture..." : "Ouvrir la nouvelle année scolaire"}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+
 
               <AlertDialog open={confirmOpenYearOpen} onOpenChange={setConfirmOpenYearOpen}>
                 <AlertDialogContent>
@@ -1474,434 +1410,320 @@ export default function AdminSchoolDetailPage() {
             </TabsContent>
 
             <TabsContent value="abonnement" className="space-y-5">
-              {(() => {
+              {/* Année scolaire affichée : l'année active par défaut, les autres en lecture seule. */}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div className="space-y-1.5">
+                  <Label htmlFor="billing-school-year">Année scolaire</Label>
+                  {billingYearsQuery.isLoading ? (
+                    <Skeleton className="h-12 w-full sm:w-64" />
+                  ) : billingYears.length > 0 ? (
+                    <Select
+                      value={shownBillingYear?.key ?? billingYearsQuery.data?.defaultKey ?? undefined}
+                      onValueChange={(value) => setBillingYearKey(value)}
+                    >
+                      <SelectTrigger id="billing-school-year" className="min-h-12 w-full sm:w-64" aria-label="Année scolaire">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {billingYears.map((year) => (
+                          <SelectItem key={year.key} value={year.key}>
+                            {year.label}{year.isDefault ? " (en cours)" : year.status === "closed" ? " (clôturée)" : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : null}
+                </div>
+                {billingYearsQuery.data?.source === "platform" ? (
+                  <p className="text-xs text-muted-foreground sm:max-w-sm sm:text-right">
+                    Aucune année scolaire ouverte pour cette école : années de la plateforme, du 1er septembre au 31 août.
+                  </p>
+                ) : null}
+              </div>
+              {billingYearsQuery.isError ? (
+                <QueryErrorState
+                  message="Impossible de charger les années scolaires de l'école."
+                  onRetry={() => void billingYearsQuery.refetch()}
+                  isRetrying={billingYearsQuery.isFetching}
+                />
+              ) : null}
+
+              {isBillingReadOnly && shownBillingYear ? (
+                <Alert>
+                  <AlertDescription>
+                    <strong>
+                      {shownBillingYear.startDate > todayIso ? "Année à venir, lecture seule." : "Année clôturée, lecture seule."}
+                    </strong>{" "}
+                    Le calendrier est recalculé avec le plan en vigueur à l&apos;époque. Pour enregistrer un paiement, modifier le
+                    plan ou relancer l&apos;école, revenez à l&apos;année en cours.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
+              {!isBillingReadOnly && overdueCount > 0 ? (
+                <Alert variant="destructive">
+                  <AlertTriangle className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>{overdueCount} mois non soldé{overdueCount > 1 ? "s" : ""}</strong> - {formatFcfa(currentBilling?.totals.remainingToDateFcfa ?? 0)} restent dus
+                    sur les mensualités échues. Voir le calendrier ci-dessous.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
+              {!isBillingReadOnly ? (() => {
                 const stats = school.usageStats
-                const payments = paymentsQuery.data ?? []
-                const { months, overdueCount, totalUnpaidFcfa, syParsed, effectiveMrr, rawSY } = billingCalendar
                 const plan = school.plan
-                const syLabel = rawSY ?? (syParsed ? `09/${syParsed.start.getFullYear()} - 06/${syParsed.end.getFullYear()}` : "")
-                const syFullYear = effectiveMrr > 0 ? effectiveMrr * (syParsed?.totalMonths ?? 10) : 0
-                const syPaid = months.reduce((s, m) => s + m.covered, 0)
-                const elapsed = months.filter((m) => m.isPast || m.isCurrent).length
-                const syExpected = effectiveMrr * elapsed
-                const syPct = syExpected > 0 ? Math.min(100, Math.round((syPaid / syExpected) * 100)) : 0
-
-                const statusBadge = (s: string) => {
-                  if (s === "paid")    return <span className="inline-flex items-center rounded-full bg-green-100 text-green-700 text-xs px-2 py-0.5 font-medium">Payé</span>
-                  if (s === "partial") return <span className="inline-flex items-center rounded-full bg-amber-100 text-amber-900 text-xs px-2 py-0.5 font-medium">Non soldé</span>
-                  if (s === "unpaid")  return <span className="inline-flex items-center rounded-full bg-red-100 text-red-700 text-xs px-2 py-0.5 font-medium">Impayé</span>
-                  if (s === "future")  return <span className="inline-flex items-center rounded-full bg-muted text-muted-foreground text-xs px-2 py-0.5 font-medium">À venir</span>
-                  return <span className="inline-flex items-center rounded-full bg-muted text-muted-foreground text-xs px-2 py-0.5 font-medium">-</span>
-                }
-
-                const providerLabel = (p: string) => {
-                  if (p === "mtn_momo") return "MTN MoMo"
-                  if (p === "orange_money") return "Orange Money"
-                  if (p === "manual") return "Manuel"
-                  return p
-                }
-
                 return (
                   <>
-                    {/* Alerte retard */}
-                    {overdueCount > 0 && (
-                      <Alert variant="destructive">
-                        <AlertTriangle className="h-4 w-4" />
-                        <AlertDescription>
-                          <strong>{overdueCount} mois non soldé{overdueCount > 1 ? "s" : ""}</strong> - {formatFcfa(totalUnpaidFcfa)} restent dus
-                          sur les mensualités passées. Voir le calendrier ci-dessous.
-                        </AlertDescription>
-                      </Alert>
-                    )}
-
-                    {/* A - Plan personnalisé de l'école (montant négocié, quotas, SMS) */}
-                    <Card className="shadow-sm">
-                      <CardHeader className="pb-3">
-                        <div className="flex flex-wrap items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <CardTitle className="text-base">Plan de l&apos;école</CardTitle>
-                            <CardDescription>{SMS_MODE_DESCRIPTIONS[plan.smsMode]}</CardDescription>
-                          </div>
-                          {!isPlanEditing ? (
-                            <Button type="button" variant="outline" className="min-h-12 gap-2" onClick={() => setIsPlanEditing(true)}>
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                              Modifier le plan
-                            </Button>
-                          ) : null}
-                        </div>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Plan</p>
-                            <p className="font-semibold">{planLabel(plan.smsMode)}</p>
-                            {plan.smsMode === "subscription" ? (
-                              <p className="mt-0.5 text-xs text-muted-foreground">
-                                Commission : {plan.commissionPct} %{plan.commissionPct === 0 ? " (aucun reversement)" : ""}
-                              </p>
-                            ) : null}
-                          </div>
-                          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Montant négocié</p>
-                            <p className="font-semibold">{formatFcfa(plan.amountFcfa)} {BILLING_CYCLE_PER[plan.billingCycle]}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              {BILLING_CYCLE_LABELS[plan.billingCycle]} · {formatFcfa(plan.monthlyEquivalentFcfa)} / mois
-                            </p>
-                          </div>
-                          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Utilisateurs autorisés</p>
-                            <p className="font-semibold">{plan.maxTeachers} professeurs · {plan.maxStaff} staff</p>
-                          </div>
-                          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Période en cours</p>
-                            <p className="font-semibold">{formatDate(stats.currentPeriodStart)} → {formatDate(stats.currentPeriodEnd)}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              Reste dû : {formatFcfa(stats.remainingCurrentPeriodFcfa)} sur {formatFcfa(stats.amountPerPeriodFcfa)}
-                            </p>
-                          </div>
-                        </div>
-
-                        {isPlanEditing ? (
-                          <div className="space-y-4 rounded-lg border border-dashed p-4">
-                            <SchoolPlanFields
-                              value={planDraft}
-                              onChange={setPlanDraft}
-                              errors={planSubmitted ? planErrors : {}}
-                              currentTeachers={schoolUsersQuery.data?.teachers.filter((u) => u.isActive).length}
-                              currentStaff={schoolUsersQuery.data?.staff.filter((u) => u.isActive).length}
-                              disabled={updatePlanMutation.isPending}
-                            />
-                            {planDraft.billingCycle !== plan.billingCycle ? (
-                              <p className="text-xs text-amber-700">
-                                Changer de périodicité recale la fin de la période en cours sur la nouvelle durée.
-                              </p>
-                            ) : null}
-                            <div className="flex flex-wrap justify-end gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                className="min-h-12"
-                                disabled={updatePlanMutation.isPending}
-                                onClick={() => {
-                                  setIsPlanEditing(false)
-                                  setPlanSubmitted(false)
-                                  setPlanDraft(planToDraft(plan))
-                                }}
-                              >
-                                Annuler
-                              </Button>
-                              <Button type="button" className="min-h-12 gap-2" disabled={updatePlanMutation.isPending} onClick={submitPlan}>
-                                {updatePlanMutation.isPending ? <Spinner size="sm" /> : <Save className="h-4 w-4" aria-hidden="true" />}
-                                {updatePlanMutation.isPending ? "Enregistrement..." : "Enregistrer le plan"}
-                              </Button>
-                            </div>
-                          </div>
-                        ) : null}
-                      </CardContent>
-                    </Card>
-
-                    {/* B - Résumé année + calendrier mois par mois */}
-                    <Card className="shadow-sm">
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-base">Calendrier de paiement - {syLabel}</CardTitle>
-                        <CardDescription>
-                          {syParsed?.totalMonths ?? 10} mensualités × {effectiveMrr > 0 ? formatFcfa(effectiveMrr) : "-"} ={" "}
-                          <strong>{effectiveMrr > 0 ? formatFcfa(syFullYear) : "-"} sur l&apos;année.</strong>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            Un mois n&apos;est marqué comme « Payé » que si son montant attendu est entièrement couvert. Les paiements partiels restent non soldés.
-                          </p>
-                          {!rawSY && (
-                            <span className="block mt-1 text-amber-600 text-xs">
-                              Année scolaire non renseignée - bornes estimées. Renseignez-la dans l&apos;onglet Configuration.
-                            </span>
-                          )}
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        {/* KPIs synthèse */}
-                        <div className="grid gap-3 sm:grid-cols-3">
-                          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Attendu à ce jour</p>
-                            <p className="font-semibold">{effectiveMrr > 0 ? formatFcfa(syExpected) : "-"}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{elapsed} mois × {effectiveMrr > 0 ? formatFcfa(effectiveMrr) : "-"}</p>
-                          </div>
-                          <div className="rounded-lg border bg-green-50 border-green-200 p-3 text-sm">
-                            <p className="text-xs text-muted-foreground">Imputé (via périodes)</p>
-                            <p className="font-semibold text-green-700">{formatFcfa(syPaid)}</p>
-                            <p className="text-xs text-muted-foreground mt-0.5">{syPct}% réglé</p>
-                          </div>
-                          <div className={`rounded-lg border p-3 text-sm ${totalUnpaidFcfa > 0 ? "border-red-300 bg-red-50" : "bg-muted/30"}`}>
-                            <p className="text-xs text-muted-foreground">Restant dû (mois passés)</p>
-                            <p className={`font-semibold ${totalUnpaidFcfa > 0 ? "text-red-700" : "text-green-700"}`}>
-                              {effectiveMrr > 0 ? (totalUnpaidFcfa === 0 ? "À jour ✓" : formatFcfa(totalUnpaidFcfa)) : "-"}
-                            </p>
-                            {overdueCount > 0 && (
-                              <p className="text-xs text-red-600 mt-0.5">{overdueCount} mois impayé{overdueCount > 1 ? "s" : ""}</p>
-                            )}
-                          </div>
-                        </div>
-
-                        {effectiveMrr > 0 && (
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-xs text-muted-foreground">
-                              <span>Progression</span><span>{syPct}%</span>
-                            </div>
-                            <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                              <div className={`h-2 rounded-full transition-all ${syPct >= 100 ? "bg-green-500" : syPct >= 50 ? "bg-blue-500" : "bg-amber-500"}`}
-                                style={{ width: `${syPct}%` }} />
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Tableau mois par mois */}
-                        {months.length > 0 && (
-                          <div className="overflow-x-auto rounded-md border">
-                            <Table>
-                              <TableHeader>
-                                <TableRow>
-                                  <TableHead>Mois</TableHead>
-                                  <TableHead className="text-right">Attendu</TableHead>
-                                  <TableHead className="text-right">Imputé</TableHead>
-                                  <TableHead className="text-right">Reste</TableHead>
-                                  <TableHead>Statut</TableHead>
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                {months.map((m) => (
-                                  <TableRow key={m.ym} className={m.isCurrent ? "bg-blue-50/50" : ""}>
-                                    <TableCell className="whitespace-nowrap text-sm font-medium">
-                                      {m.monthStart.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}
-                                      {m.isCurrent && <span className="ml-1.5 text-xs text-blue-600 font-normal">(en cours)</span>}
-                                    </TableCell>
-                                    <TableCell className="text-right text-sm">
-                                      {effectiveMrr > 0 ? formatFcfa(m.due) : "-"}
-                                    </TableCell>
-                                    <TableCell className={`text-right text-sm font-medium ${m.covered > 0 ? "text-green-700" : "text-muted-foreground"}`}>
-                                      {m.covered > 0 ? formatFcfa(m.covered) : m.isFuture ? "-" : "0 FCFA"}
-                                    </TableCell>
-                                    <TableCell className={`text-right text-sm ${m.remaining > 0 && !m.isFuture ? "text-red-600 font-medium" : "text-muted-foreground"}`}>
-                                      {m.isFuture ? "-" : m.remaining > 0 ? formatFcfa(m.remaining) : "-"}
-                                    </TableCell>
-                                    <TableCell>{statusBadge(m.status)}</TableCell>
-                                  </TableRow>
-                                ))}
-                              </TableBody>
-                            </Table>
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
-
-                    {/* C - Enregistrer un paiement */}
-                    <Card className="shadow-sm">
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-base">Enregistrer un paiement</CardTitle>
-                        <CardDescription>
-                          La période couverte est obligatoire et se saisit en mois. Le montant couvre les mois
-                          entiers dans l'ordre ; un mois partiellement couvert reste non soldé.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        <div className="grid gap-4 md:grid-cols-2">
-                          <div className="space-y-2">
-                            <Label>Date de paiement</Label>
-                            <Input type="date" value={payment.date} aria-invalid={Boolean(payment.date && !isCivilDate(payment.date))}
-                              onChange={(e) => setPayment((p) => ({ ...p, date: e.target.value }))} />
-                            {payment.date && !isCivilDate(payment.date) ? <p role="alert" className="text-sm text-destructive">Indiquez une date de paiement réelle.</p> : null}
-                          </div>
-                          <div className="space-y-2">
-                            <Label>
-                              Montant (FCFA)
-                              {effectiveMrr > 0 && (
-                                <span className="ml-2 text-xs font-normal text-muted-foreground">
-                                  Équivalent mensuel : {formatFcfa(effectiveMrr)}
-                                </span>
-                              )}
-                            </Label>
-                            <Input type="number" min={1}
-                              placeholder={effectiveMrr > 0 ? String(effectiveMrr) : "Ex: 50 000"}
-                              value={payment.amount}
-                              onChange={(e) => setPayment((p) => ({ ...p, amount: e.target.value }))} />
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Moyen de paiement</Label>
-                            <Select value={payment.provider}
-                              onValueChange={(v) => setPayment((p) => ({ ...p, provider: v as typeof payment.provider }))}>
-                              <SelectTrigger><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                {PAYMENT_PROVIDERS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Référence transaction</Label>
-                            <Input placeholder="Optionnel" value={payment.reference}
-                              onChange={(e) => setPayment((p) => ({ ...p, reference: e.target.value }))} />
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Mois couvert - début <span className="text-destructive">*</span></Label>
-                            {remainingMonthOptions.length > 0 ? (
-                              <Select value={payment.periodFrom}
-                                onValueChange={(value) => setPayment((p) => ({
-                                  ...p,
-                                  periodFrom: value,
-                                  periodTo: value > p.periodTo ? "" : p.periodTo,
-                                }))}
-                              >
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  {remainingMonthOptions.map((ym) => (
-                                    <SelectItem key={ym} value={ym}>{monthLabel(ym)}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : (
-                              <div className="rounded-md border border-muted/50 bg-muted/10 p-3 text-sm text-muted-foreground">
-                                Aucun mois restant à solder.
-                              </div>
-                            )}
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Mois couvert - fin <span className="text-destructive">*</span></Label>
-                            {payment.periodFrom && paymentEndOptions.length > 0 ? (
-                              <Select value={payment.periodTo}
-                                onValueChange={(value) => setPayment((p) => ({ ...p, periodTo: value }))}
-                              >
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  {paymentEndOptions.map((ym) => (
-                                    <SelectItem key={ym} value={ym}>{monthLabel(ym)}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : (
-                              <div className="rounded-md border border-muted/50 bg-muted/10 p-3 text-sm text-muted-foreground">
-                                Sélectionnez d'abord un mois de début valide.
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <Button onClick={() => addPaymentMutation.mutate()}
-                            disabled={addPaymentMutation.isPending || !canSubmitPayment}>
-                            {addPaymentMutation.isPending ? "Enregistrement..." : "Enregistrer le paiement"}
-                          </Button>
-                          {!canSubmitPayment && Number(payment.amount) > 0 && payment.date.length > 0 && (
-                            <p className="text-xs text-muted-foreground">Renseignez la période couverte pour valider.</p>
-                          )}
-                          {effectiveMrr > 0 && Number(payment.amount) > 0 && Number(payment.amount) < effectiveMrr ? (
-                            <p className="text-xs text-amber-700">
-                              Montant inférieur à une mensualité : le mois restera partiellement couvert, donc non soldé.
-                            </p>
-                          ) : null}
-                        </div>
-                      </CardContent>
-                    </Card>
-
-                    {/* D - Historique brut des versements */}
-                    <Card className="shadow-sm">
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-base">Historique des versements</CardTitle>
-                        <CardDescription>Tous les versements reçus, avec leur période de couverture.</CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="overflow-x-auto rounded-md border">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Date versement</TableHead>
-                                <TableHead>Période couverte</TableHead>
-                                <TableHead className="text-right">Montant</TableHead>
-                                <TableHead>Mode</TableHead>
-                                <TableHead>Référence</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {payments.map((item) => (
-                                <TableRow key={item.id}>
-                                  <TableCell className="whitespace-nowrap">
-                                    {new Date(item.date).toLocaleDateString("fr-FR")}
-                                  </TableCell>
-                                  <TableCell className="whitespace-nowrap text-sm">
-                                    {item.periodFrom && item.periodTo ? (
-                                      <span>
-                                        {monthLabel(dateToMonthKey(item.periodFrom) ?? item.periodFrom)}
-                                        {" → "}
-                                        {monthLabel(dateToMonthKey(item.periodTo) ?? item.periodTo)}
-                                      </span>
-                                    ) : (
-                                      <span className="text-muted-foreground text-xs italic">Non rattaché</span>
-                                    )}
-                                  </TableCell>
-                                  <TableCell className="text-right font-medium">{formatFcfa(item.amountFcfa)}</TableCell>
-                                  <TableCell>{providerLabel(item.provider)}</TableCell>
-                                  <TableCell className="text-muted-foreground">{item.reference ?? "-"}</TableCell>
-                                </TableRow>
-                              ))}
-                              {!paymentsQuery.isLoading && payments.length === 0 && (
-                                <TableRow>
-                                  <TableCell colSpan={5} className="text-sm text-center text-muted-foreground py-6">
-                                    Aucun versement enregistré.
-                                  </TableCell>
-                                </TableRow>
-                              )}
-                            </TableBody>
-                          </Table>
-                        </div>
-                        {payments.length > 0 && (
-                          <p className="mt-2 text-xs text-muted-foreground text-right">
-                            Total encaissé : <strong>{formatFcfa(payments.reduce((s, p) => s + p.amountFcfa, 0))}</strong>
-                            {" - "}{payments.length} versement(s)
-                            {payments.some((p) => !p.periodFrom) && (
-                              <span className="ml-2 text-amber-600">
-                                · {payments.filter((p) => !p.periodFrom).length} sans période (non comptabilisé dans le calendrier)
-                              </span>
-                            )}
-                          </p>
-                        )}
-                      </CardContent>
-                    </Card>
-
-                    {/* E - Relance SMS */}
-                    <Card className="shadow-sm">
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-base">Relance paiement par SMS</CardTitle>
-                        <CardDescription>
-                          Envoie un SMS au responsable école. Disponible dès qu&apos;au moins un mois est impayé.
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div className="grid gap-2 text-sm md:grid-cols-2">
-                          <p>
-                            État:{" "}
-                            <strong className={overdueCount > 0 ? "text-destructive" : "text-green-700"}>
-                              {overdueCount > 0
-                                ? `${overdueCount} mois impayé${overdueCount > 1 ? "s" : ""} - ${formatFcfa(totalUnpaidFcfa)}`
-                                : "À jour"}
-                            </strong>
-                          </p>
-                          <p>Dernière relance: <strong>{formatDateTime(stats.lastPaymentReminderAt)}</strong></p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant={overdueCount > 0 ? "destructive" : "outline"}
-                          className="gap-2"
-                          onClick={() => paymentReminderMutation.mutate()}
-                          disabled={overdueCount === 0 || paymentReminderMutation.isPending}
-                        >
-                          <Send className="h-4 w-4" />
-                          {paymentReminderMutation.isPending ? "Envoi..." : "Envoyer relance SMS"}
+                {/* A - Plan personnalisé de l'école (montant négocié, quotas, SMS) */}
+                <Card className="shadow-sm">
+                  <CardHeader className="pb-4 border-none">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <CardTitle className="text-base">Plan de l&apos;école</CardTitle>
+                        <CardDescription>{SMS_MODE_DESCRIPTIONS[plan.smsMode]}</CardDescription>
+                      </div>
+                      {!isPlanEditing ? (
+                        <Button type="button" variant="outline" className="min-h-10 gap-2" onClick={() => setIsPlanEditing(true)}>
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
+                          Modifier le plan
                         </Button>
-                        {overdueCount === 0 && (
-                          <p className="text-xs text-muted-foreground">
-                            Le bouton se déverrouille dès qu&apos;un mois passé est non couvert.
+                      ) : null}
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+                        <p className="text-xs text-muted-foreground">Plan</p>
+                        <p className="font-semibold">{planLabel(plan.smsMode)}</p>
+                        {plan.smsMode === "subscription" ? (
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            Commission : {plan.commissionPct} %{plan.commissionPct === 0 ? " (aucun reversement)" : ""}
                           </p>
-                        )}
-                      </CardContent>
-                    </Card>
+                        ) : null}
+                      </div>
+                      <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+                        <p className="text-xs text-muted-foreground">Montant négocié</p>
+                        <p className="font-semibold">{formatFcfa(plan.amountFcfa)} {BILLING_CYCLE_PER[plan.billingCycle]}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {BILLING_CYCLE_LABELS[plan.billingCycle]} · {formatFcfa(plan.monthlyEquivalentFcfa)} / mois
+                        </p>
+                      </div>
+                      <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+                        <p className="text-xs text-muted-foreground">Utilisateurs autorisés</p>
+                        <p className="font-semibold">{plan.maxTeachers} professeurs · {plan.maxStaff} staff</p>
+                      </div>
+                      <div className="rounded-lg border bg-muted/30 p-3 text-sm">
+                        <p className="text-xs text-muted-foreground">Période en cours</p>
+                        <p className="font-semibold">{formatDate(stats.currentPeriodStart)} → {formatDate(stats.currentPeriodEnd)}</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Reste dû : {formatFcfa(stats.remainingCurrentPeriodFcfa)} sur {formatFcfa(stats.amountPerPeriodFcfa)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {isPlanEditing ? (
+                      <div className="space-y-4 rounded-lg border border-dashed p-4">
+                        <SchoolPlanFields
+                          value={planDraft}
+                          onChange={setPlanDraft}
+                          errors={planSubmitted ? planErrors : {}}
+                          currentTeachers={schoolUsersQuery.data?.teachers.filter((u) => u.isActive).length}
+                          currentStaff={schoolUsersQuery.data?.staff.filter((u) => u.isActive).length}
+                          disabled={updatePlanMutation.isPending}
+                        />
+                        {planDraft.billingCycle !== plan.billingCycle ? (
+                          <p className="text-xs text-amber-700">
+                            Changer de périodicité recale la fin de la période en cours sur la nouvelle durée.
+                          </p>
+                        ) : null}
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-12"
+                            disabled={updatePlanMutation.isPending}
+                            onClick={() => {
+                              setIsPlanEditing(false)
+                              setPlanSubmitted(false)
+                              setPlanDraft(planToDraft(plan))
+                            }}
+                          >
+                            Annuler
+                          </Button>
+                          <Button type="button" className="min-h-12 gap-2" disabled={updatePlanMutation.isPending} onClick={submitPlan}>
+                            {updatePlanMutation.isPending ? <Spinner size="sm" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+                            {updatePlanMutation.isPending ? "Enregistrement..." : "Enregistrer le plan"}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </CardContent>
+                </Card>
                   </>
                 )
-              })()}
+              })() : null}
+
+              <SchoolBillingYearPanel
+                data={billingView.data}
+                isLoading={billingView.isLoading || billingYearsQuery.isLoading}
+                isError={billingView.isError}
+                isRetrying={billingView.isFetching}
+                onRetry={() => void billingView.refetch()}
+              />
+
+              {!isBillingReadOnly ? (
+                <div className="grid gap-3 md:grid-cols-2 md:items-start">
+                {/* C - Enregistrer un paiement */}
+                <Card className="shadow-sm">
+                  <CardHeader className="pb-4">
+                    <CardTitle className="text-base">Enregistrer un paiement</CardTitle>
+                    <CardDescription>
+                      La période couverte est obligatoire et se saisit en mois. Le montant couvre les mois
+                      entiers dans l'ordre ; un mois partiellement couvert reste non soldé.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4 mt-4">
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label>Date de paiement</Label>
+                        <Input type="date" value={payment.date} aria-invalid={Boolean(payment.date && !isCivilDate(payment.date))}
+                          onChange={(e) => setPayment((p) => ({ ...p, date: e.target.value }))} />
+                        {payment.date && !isCivilDate(payment.date) ? <p role="alert" className="text-sm text-destructive">Indiquez une date de paiement réelle.</p> : null}
+                      </div>
+                      <div className="space-y-2">
+                        <Label>
+                          Montant (FCFA)
+                          {effectiveMrr > 0 && (
+                            <span className="ml-2 text-xs font-normal text-muted-foreground">
+                              Équivalent mensuel : {formatFcfa(effectiveMrr)}
+                            </span>
+                          )}
+                        </Label>
+                        <Input type="number" min={1}
+                          placeholder={effectiveMrr > 0 ? String(effectiveMrr) : "Ex: 50 000"}
+                          value={payment.amount}
+                          onChange={(e) => setPayment((p) => ({ ...p, amount: e.target.value }))} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Moyen de paiement</Label>
+                        <Select value={payment.provider}
+                          onValueChange={(v) => setPayment((p) => ({ ...p, provider: v as typeof payment.provider }))}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {PAYMENT_PROVIDERS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Référence transaction</Label>
+                        <Input placeholder="Optionnel" value={payment.reference}
+                          onChange={(e) => setPayment((p) => ({ ...p, reference: e.target.value }))} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Mois couvert - début <span className="text-destructive">*</span></Label>
+                        {remainingMonthOptions.length > 0 ? (
+                          <Select value={payment.periodFrom}
+                            onValueChange={(value) => setPayment((p) => ({
+                              ...p,
+                              periodFrom: value,
+                              periodTo: value > p.periodTo ? "" : p.periodTo,
+                            }))}
+                          >
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {remainingMonthOptions.map((ym) => (
+                                <SelectItem key={ym} value={ym}>{monthLabel(ym)}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <div className="rounded-md border border-muted/50 bg-muted/10 p-3 text-sm text-muted-foreground">
+                            Aucun mois restant à solder.
+                          </div>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Mois couvert - fin <span className="text-destructive">*</span></Label>
+                        {payment.periodFrom && paymentEndOptions.length > 0 ? (
+                          <Select value={payment.periodTo}
+                            onValueChange={(value) => setPayment((p) => ({ ...p, periodTo: value }))}
+                          >
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {paymentEndOptions.map((ym) => (
+                                <SelectItem key={ym} value={ym}>{monthLabel(ym)}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <div className="rounded-md border border-muted/50 bg-muted/10 p-3 text-sm text-muted-foreground">
+                            Sélectionnez d'abord un mois de début valide.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Button onClick={() => addPaymentMutation.mutate()}
+                        disabled={addPaymentMutation.isPending || !canSubmitPayment}>
+                        {addPaymentMutation.isPending ? "Enregistrement..." : "Enregistrer le paiement"}
+                      </Button>
+                      {!canSubmitPayment && Number(payment.amount) > 0 && payment.date.length > 0 && (
+                        <p className="text-xs text-muted-foreground">Renseignez la période couverte pour valider.</p>
+                      )}
+                      {effectiveMrr > 0 && Number(payment.amount) > 0 && Number(payment.amount) < effectiveMrr ? (
+                        <p className="text-xs text-amber-700">
+                          Montant inférieur à une mensualité : le mois restera partiellement couvert, donc non soldé.
+                        </p>
+                      ) : null}
+                    </div>
+                  </CardContent>
+                </Card>
+
+
+                {/* E - Relance SMS */}
+                <Card className="shadow-sm">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base">
+                      {school.plan.smsMode === "disabled" ? "Relance paiement par e-mail" : "Relance paiement (SMS et e-mail)"}
+                    </CardTitle>
+                    <CardDescription>
+                      {school.plan.smsMode === "disabled"
+                        ? "Envoie un e-mail au responsable école (SMS non inclus dans le plan). Disponible dès qu’au moins un mois est impayé."
+                        : "Envoie un SMS et un e-mail au responsable école. Disponible dès qu’au moins un mois est impayé."}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3 mt-4">
+                    <div className="grid gap-2 text-sm md:grid-cols-2">
+                      <p>
+                        État:{" "}
+                        <strong className={overdueCount > 0 ? "text-destructive" : "text-green-700"}>
+                          {overdueCount > 0
+                            ? `${overdueCount} mois impayé${overdueCount > 1 ? "s" : ""} - ${formatFcfa(currentBilling?.totals.remainingToDateFcfa ?? 0)}`
+                            : "À jour"}
+                        </strong>
+                      </p>
+                      <p>Dernière relance: <strong>{formatDateTime(school.usageStats.lastPaymentReminderAt)}</strong></p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant={overdueCount > 0 ? "destructive" : "outline"}
+                      className="gap-2"
+                      onClick={() => paymentReminderMutation.mutate()}
+                      disabled={overdueCount === 0 || paymentReminderMutation.isPending}
+                    >
+                      <Send className="h-4 w-4" />
+                      {paymentReminderMutation.isPending ? "Envoi..." : "Envoyer relance SMS"}
+                    </Button>
+                    {overdueCount === 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Le bouton se déverrouille dès qu&apos;un mois passé est non couvert.
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+                </div>
+              ) : null}
             </TabsContent>
 
             {/* ══════════════════════════════════════════════════
@@ -1915,106 +1737,107 @@ export default function AdminSchoolDetailPage() {
                 <p className="mb-3 text-xs text-muted-foreground">
                   Ces paramètres contrôlent le comportement du module SMS pour cet établissement.
                 </p>
-                <div className="space-y-4">
+              </div> 
 
-                  {/* Mode SMS : défini par le plan de l'école (onglet Facturation). */}
+              <div className="grid gap-4 sm:grid-cols-3 sm:items-start">
+
+                {/* Mode SMS : défini par le plan de l'école (onglet Facturation). */}
+                <Card className="shadow-sm">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm">Plan SMS de l&apos;école</CardTitle>
+                    <CardDescription>{SMS_MODE_DESCRIPTIONS[school.plan.smsMode]}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center mt-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">{planLabel(school.plan.smsMode)}</p>
+                      {school.plan.smsMode === "subscription" ? (
+                        <p className="text-xs text-muted-foreground">
+                          Commission négociée : {school.plan.commissionPct} %
+                          {school.plan.commissionPct === 0 ? " · aucun reversement" : ""}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">Le portail parent reste ouvert à tous les parents liés à un élève.</p>
+                      )}
+                    </div>
+                    <Button type="button" variant="outline" className="min-h-10 w-full sm:w-auto" onClick={() => { setActiveTab("abonnement"); setBillingYearKey(null); setIsPlanEditing(true) }}>
+                      Modifier le plan
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {school.plan.smsMode === "subscription" ? (
                   <Card className="shadow-sm">
                     <CardHeader className="pb-3">
-                      <CardTitle className="text-sm">Plan SMS de l&apos;école</CardTitle>
-                      <CardDescription>{SMS_MODE_DESCRIPTIONS[school.plan.smsMode]}</CardDescription>
+                      <CardTitle className="text-sm">Plafond des alertes des abonnements</CardTitle>
+                      <CardDescription>Nombre maximal d&apos;alertes SMS par enfant abonné et par mois.</CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium">{planLabel(school.plan.smsMode)}</p>
-                        {school.plan.smsMode === "subscription" ? (
-                          <p className="text-xs text-muted-foreground">
-                            Commission négociée : {school.plan.commissionPct} %
-                            {school.plan.commissionPct === 0 ? " · aucun reversement" : ""}
-                          </p>
-                        ) : (
-                          <p className="text-xs text-muted-foreground">Le portail parent reste ouvert à tous les parents liés à un élève.</p>
-                        )}
-                      </div>
-                      <Button type="button" variant="outline" className="min-h-12 w-full sm:w-auto" onClick={() => { setActiveTab("abonnement"); setIsPlanEditing(true) }}>
-                        Modifier le plan
-                      </Button>
-                    </CardContent>
-                  </Card>
-
-                  {school.plan.smsMode === "subscription" ? (
-                    <Card className="shadow-sm">
-                      <CardHeader className="pb-3">
-                        <CardTitle className="text-sm">Plafond des alertes des abonnements</CardTitle>
-                        <CardDescription>Nombre maximal d&apos;alertes SMS par enfant abonné et par mois.</CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-2 md:max-w-sm">
-                        <Label htmlFor="sms-cap-per-student">Plafond SMS / élève / mois</Label>
-                        <Input
-                          id="sms-cap-per-student"
-                          type="number" min={0}
-                          value={smsConfigDraft.smsCapPerStudent}
-                          onChange={(e) => setSmsConfigDraft((p) => ({ ...p, smsCapPerStudent: e.target.value }))}
-                        />
-                        <Button
-                          type="button" variant="outline" className="min-h-12"
-                          disabled={updateSmsFeatureConfigMutation.isPending}
-                          onClick={() => updateSmsFeatureConfigMutation.mutate({ sms_cap_per_student: Number(smsConfigDraft.smsCapPerStudent) })}
-                        >
-                          {updateSmsFeatureConfigMutation.isPending ? "Enregistrement..." : "Sauvegarder"}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  ) : null}
-
-                  {/* Options pointage : heures réelles / GPS */}
-                  <Card className="shadow-sm">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-sm">Paramètres de pointage</CardTitle>
-                      <CardDescription>Options avancées de calcul des présences et des salaires.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="grid gap-3 md:grid-cols-2">
-                        <div className="flex items-start justify-between gap-3 rounded-md border p-3">
-                          <div className="space-y-1">
-                            <p className="text-sm font-medium">Calcul sur heures réelles</p>
-                            <p className="text-xs text-muted-foreground">
-                              Salaires calculés sur les minutes réellement effectuées (fallback planning si données absentes).
-                            </p>
-                          </div>
-                          <Checkbox
-                            id="use-real-hours"
-                            checked={smsConfigDraft.useRealHours}
-                            onCheckedChange={(checked) => setSmsConfigDraft((p) => ({ ...p, useRealHours: Boolean(checked) }))}
-                          />
-                        </div>
-                        <div className="flex items-start justify-between gap-3 rounded-md border p-3">
-                          <div className="space-y-1">
-                            <p className="text-sm font-medium">Vérification GPS des pointages</p>
-                            <p className="text-xs text-muted-foreground">
-                              Contrôle que le pointage a lieu dans le périmètre des coordonnées de la salle.
-                            </p>
-                          </div>
-                          <Checkbox
-                            id="geo-check-enabled"
-                            checked={smsConfigDraft.geoCheckEnabled}
-                            onCheckedChange={(checked) => setSmsConfigDraft((p) => ({ ...p, geoCheckEnabled: Boolean(checked) }))}
-                          />
-                        </div>
-                      </div>
+                    <CardContent className="space-y-2 md:max-w-sm mt-4">
+                      <Label htmlFor="sms-cap-per-student">Plafond SMS / élève / mois</Label>
+                      <Input
+                        id="sms-cap-per-student"
+                        type="number" min={0}
+                        value={smsConfigDraft.smsCapPerStudent}
+                        onChange={(e) => setSmsConfigDraft((p) => ({ ...p, smsCapPerStudent: e.target.value }))}
+                      />
                       <Button
-                        type="button"
-                        variant="outline"
+                        type="button" variant="outline" className="min-h-12"
                         disabled={updateSmsFeatureConfigMutation.isPending}
-                        onClick={() => updateSmsFeatureConfigMutation.mutate({
-                          useRealHours: smsConfigDraft.useRealHours,
-                          geoCheckEnabled: smsConfigDraft.geoCheckEnabled,
-                        })}
+                        onClick={() => updateSmsFeatureConfigMutation.mutate({ sms_cap_per_student: Number(smsConfigDraft.smsCapPerStudent) })}
                       >
-                        Sauvegarder
+                        {updateSmsFeatureConfigMutation.isPending ? "Enregistrement..." : "Sauvegarder"}
                       </Button>
                     </CardContent>
                   </Card>
-                </div>
+                ) : null}
+
+                {/* Options pointage : heures réelles / GPS */}
+                <Card className="shadow-sm">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm">Paramètres de pointage</CardTitle>
+                    <CardDescription>Options avancées de calcul des présences et des salaires.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4 mt-4">
+                    <div className="grid gap-3 md:grid-cols-2">
+                      <div className="flex items-start justify-between gap-3 rounded-md border p-3">
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium">Calcul sur heures réelles</p>
+                          <p className="text-xs text-muted-foreground">
+                            Salaires calculés sur les minutes réellement effectuées (fallback planning si données absentes).
+                          </p>
+                        </div>
+                        <Checkbox
+                          id="use-real-hours"
+                          checked={smsConfigDraft.useRealHours}
+                          onCheckedChange={(checked) => setSmsConfigDraft((p) => ({ ...p, useRealHours: Boolean(checked) }))}
+                        />
+                      </div>
+                      <div className="flex items-start justify-between gap-3 rounded-md border p-3">
+                        <div className="space-y-1">
+                          <p className="text-sm font-medium">Vérification GPS des pointages</p>
+                          <p className="text-xs text-muted-foreground">
+                            Contrôle que le pointage a lieu dans le périmètre des coordonnées de la salle.
+                          </p>
+                        </div>
+                        <Checkbox
+                          id="geo-check-enabled"
+                          checked={smsConfigDraft.geoCheckEnabled}
+                          onCheckedChange={(checked) => setSmsConfigDraft((p) => ({ ...p, geoCheckEnabled: Boolean(checked) }))}
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={updateSmsFeatureConfigMutation.isPending}
+                      onClick={() => updateSmsFeatureConfigMutation.mutate({
+                        useRealHours: smsConfigDraft.useRealHours,
+                        geoCheckEnabled: smsConfigDraft.geoCheckEnabled,
+                      })}
+                    >
+                      Sauvegarder
+                    </Button>
+                  </CardContent>
+                </Card>
               </div>
 
               {/* Revenus : plan 3, ou ancienne école en plan 3 qui doit encore un reversement. */}
@@ -2327,7 +2150,7 @@ export default function AdminSchoolDetailPage() {
                     <CardDescription>Taux d&apos;activation 7j</CardDescription>
                     <CardTitle>{activeUsersRatePct}%</CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground mt-4">
                     {school.usageStats.activeUsers7d} actifs / {school.usageStats.nbUsers} utilisateurs
                   </CardContent>
                 </Card>
@@ -2336,7 +2159,7 @@ export default function AdminSchoolDetailPage() {
                     <CardDescription>Élèves / professeur</CardDescription>
                     <CardTitle>{studentsPerTeacher}</CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground mt-4">
                     Ratio calculé sur les effectifs actuels.
                   </CardContent>
                 </Card>
@@ -2345,7 +2168,7 @@ export default function AdminSchoolDetailPage() {
                     <CardDescription>Total utilisateurs</CardDescription>
                     <CardTitle>{school.usageStats.nbUsers}</CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
+                  <CardContent className="text-xs text-muted-foreground mt-4">
                     Dernière connexion: {formatDateTime(school.usageStats.lastConnection)}
                   </CardContent>
                 </Card>
@@ -2354,7 +2177,7 @@ export default function AdminSchoolDetailPage() {
                 <CardHeader>
                   <CardTitle>Activité 30 jours (connexions)</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2">
+                <CardContent className="space-y-2 mt-4">
                   {(school.connectionHistory30d ?? []).length > 0 ? (
                     school.connectionHistory30d.map((row) => {
                       const max = Math.max(...school.connectionHistory30d.map((item) => item.uniqueUsers), 1)
@@ -2385,7 +2208,7 @@ export default function AdminSchoolDetailPage() {
           </Tabs>
         ) : null}
 
-        {schoolUsersQuery.isError || paymentsQuery.isError ? (
+        {schoolUsersQuery.isError || currentBillingQuery.isError ? (
           <Alert variant="destructive">
             <AlertDescription>Certaines données n&apos;ont pas pu être chargées.</AlertDescription>
           </Alert>

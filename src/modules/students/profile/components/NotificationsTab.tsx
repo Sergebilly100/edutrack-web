@@ -15,6 +15,8 @@ export function smsStatusPresentation(status: string): { tone: Tone; label: stri
   if (status === "failed") return { tone: "danger", label: "Échoué", failed: true, delivered: false }
   if (status === "sent" || status === "delivered") return { tone: "success", label: "Envoyé", failed: false, delivered: true }
   if (status === "queued") return { tone: "warning", label: "En attente", failed: false, delivered: false }
+  // Plan 1 de l'école : aucun SMS ne part.
+  if (status === "skipped_feature_disabled") return { tone: "neutral", label: "Non envoyé (SMS non inclus dans le plan)", failed: false, delivered: false }
   // skipped_* : le message n'est pas parti (abonnement, plafond, doublon…).
   return { tone: "neutral", label: "Non envoyé", failed: false, delivered: false }
 }

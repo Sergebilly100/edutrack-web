@@ -17,7 +17,6 @@ export type AdminSchoolRowItem = {
 
 type AdminSchoolRowProps = {
   school: AdminSchoolRowItem
-  onViewDetail: (school: AdminSchoolRowItem) => void
   onOpenConfig: (school: AdminSchoolRowItem) => void
 }
 
@@ -77,7 +76,7 @@ const statusClassName = (status: AdminSchoolRowItem["status"]) => {
   return "border-slate-200 bg-slate-100 text-slate-700"
 }
 
-export default function AdminSchoolRow({ school, onViewDetail, onOpenConfig }: AdminSchoolRowProps) {
+export default function AdminSchoolRow({ school, onOpenConfig }: AdminSchoolRowProps) {
   return (
     <TableRow
       className={cn(
@@ -115,9 +114,6 @@ export default function AdminSchoolRow({ school, onViewDetail, onOpenConfig }: A
 
       <TableCell>
         <div className="flex justify-end gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-          <Button size="sm" variant="outline" onClick={() => onViewDetail(school)}>
-            Voir détail
-          </Button>
           <Button size="sm" onClick={() => onOpenConfig(school)}>
             Config
           </Button>

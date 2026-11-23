@@ -7,6 +7,7 @@ import { BulkActionsBar, type BulkValidateAction as BulkBarAction } from "./comp
 import { PageHeader, HEADER_CONTROL_HEIGHT } from "@/shared/components/PageHeader"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
+import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import { validationsTourSteps } from "@/shared/lib/tour-steps"
 import { useAuthStore } from "@/shared/store/auth.store"
 
@@ -135,6 +136,7 @@ const normalizeTeacherSearch = (value: string): string =>
 export default function ValidationsPage() {
   const queryClient = useQueryClient()
   const { toast } = useToast()
+  const { smsEnabled } = useSchoolPlan()
   const [approveTarget, setApproveTarget] = useState<PendingValidationItem | null>(null)
   const [approveShortHoursTarget, setApproveShortHoursTarget] = useState<ApproveShortHoursTarget | null>(null)
   const [rejectTarget, setRejectTarget] = useState<PendingValidationItem | null>(null)
@@ -1955,7 +1957,7 @@ Sélectionnez les heures à valider : elles déterminent la rémunération des v
                     <p className="font-medium">Conséquences de cette action :</p>
                     <ul className="list-disc pl-4 space-y-0.5">
                       <li>Ces sessions seront marquées « Toléré ».</li>
-                      <li>{bulkWarnImpact.teacherCount > 1 ? "Les professeurs" : "Le professeur"} recevr{bulkWarnImpact.teacherCount > 1 ? "ont" : "a"} une notification par SMS et email.</li>
+                      <li>{bulkWarnImpact.teacherCount > 1 ? "Les professeurs" : "Le professeur"} recevr{bulkWarnImpact.teacherCount > 1 ? "ont" : "a"} une notification {smsEnabled ? "par SMS et email" : "par email (SMS non inclus dans le plan)"}.</li>
                       <li>Aucune heure n'est retirée : ni les salaires des vacataires ni les heures effectuées ne changent.</li>
                       <li>Les sanctions et tolérances déjà appliquées ne seront pas modifiées.</li>
                     </ul>

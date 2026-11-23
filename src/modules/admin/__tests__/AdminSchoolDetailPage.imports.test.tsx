@@ -12,11 +12,14 @@ const mocks = vi.hoisted(() => ({
   year: vi.fn(),
   smsStats: vi.fn(),
   updatePlan: vi.fn(),
+  billingYears: vi.fn(),
+  billingYear: vi.fn(),
 }))
 vi.mock('../admin.api', async (load) => ({
   ...(await load<typeof import('../admin.api')>()),
   getSchoolDetails: mocks.details, setMidYearFlag: mocks.flag, getSchoolYearStatus: mocks.year,
-  getSchoolUsers: vi.fn().mockResolvedValue(null), getSchoolPayments: vi.fn().mockResolvedValue([]),
+  getSchoolUsers: vi.fn().mockResolvedValue(null),
+  getSchoolBillingYears: mocks.billingYears, getSchoolBillingYear: mocks.billingYear,
   getSchoolSmsFeatureStats: mocks.smsStats,
   updateSchoolPlan: mocks.updatePlan,
 }))
@@ -53,6 +56,18 @@ const smsStats = (isEnabled: boolean, monetizeParentAlerts: boolean) => ({
   history: [],
   sms_sent_this_month: 0,
 })
+const billingYear = (key: string, label: string, isReadOnly: boolean) => ({
+  key, label, startDate: isReadOnly ? '2025-09-01' : '2026-09-01', endDate: isReadOnly ? '2026-08-31' : '2027-08-31',
+  status: isReadOnly ? 'closed' as const : 'active' as const, isDefault: !isReadOnly, isReadOnly,
+})
+const billingRecap = (key: string, label: string, isReadOnly: boolean, dueFcfa: number) => ({
+  source: 'platform' as const,
+  year: billingYear(key, label, isReadOnly),
+  months: [{ month: isReadOnly ? '2025-09' : '2026-09', dueFcfa, coveredFcfa: 0, remainingFcfa: dueFcfa, status: 'unpaid' as const, isCurrent: false, isFuture: false }],
+  totals: { yearDueFcfa: dueFcfa, expectedToDateFcfa: dueFcfa, coveredFcfa: 0, remainingToDateFcfa: dueFcfa, overdueMonths: 1, collectedFcfa: 0 },
+  plans: [{ effectiveFrom: '2025-09-01', effectiveTo: null, amountFcfa: dueFcfa, billingCycle: 'monthly' as const, monthlyEquivalentFcfa: dueFcfa, maxTeachers: 40, maxStaff: 4, smsMode: 'free' as const, commissionPct: 0, planNumber: 2 as const }],
+  payments: [],
+})
 const mount = (tab = '') => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
   <MemoryRouter initialEntries={[`/admin/schools/tenant-1${tab ? `?tab=${tab}` : ''}`]}><Routes><Route path='/admin/schools/:tenantId' element={<AdminSchoolDetailPage />} /></Routes></MemoryRouter>
 </QueryClientProvider>)
@@ -66,6 +81,13 @@ beforeEach(() => {
   mocks.details.mockResolvedValue(school(false))
   mocks.year.mockResolvedValue({ activeYear: { id: 'year-1', label: '2026-2027' } })
   mocks.smsStats.mockResolvedValue(smsStats(false, false))
+  mocks.billingYears.mockResolvedValue({
+    source: 'platform', defaultKey: '2026-2027',
+    years: [billingYear('2026-2027', '2026-2027', false), billingYear('2025-2026', '2025-2026', true)],
+  })
+  mocks.billingYear.mockImplementation(async (_tenantId: string, key?: string) => key === '2025-2026'
+    ? billingRecap('2025-2026', '2025-2026', true, 20000)
+    : billingRecap('2026-2027', '2026-2027', false, 50000))
   mocks.flag.mockImplementation(async (_id: string, enabled: boolean) => { mocks.details.mockResolvedValue(school(enabled)); return { enabled } })
 })
 
@@ -138,6 +160,33 @@ describe('school imports regrouping', () => {
       amount_fcfa: 150000, billing_cycle: 'quarterly', max_teachers: 40, max_staff: 4, sms_mode: 'subscription', commission_pct: 0,
     }))
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Plan de l’école mis à jour' }))
+  })
+
+  it('shows a past school year in Facturation as read-only (no payment, plan change or reminder)', async () => {
+    mount('abonnement')
+    expect(await screen.findByText('Calendrier de paiement - 2026-2027')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Modifier le plan' })).toBeVisible()
+    expect(screen.getByText('Enregistrer un paiement')).toBeVisible()
+    expect(screen.queryByText(/lecture seule/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Année scolaire' }))
+    fireEvent.click(screen.getByRole('option', { name: '2025-2026 (clôturée)' }))
+
+    expect(await screen.findByText('Calendrier de paiement - 2025-2026')).toBeVisible()
+    expect(mocks.billingYear).toHaveBeenCalledWith('tenant-1', '2025-2026')
+    expect(screen.getByText('Année clôturée, lecture seule.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Modifier le plan' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Enregistrer un paiement')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Envoyer relance/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Aucun versement sur cette année')).toBeVisible()
+  })
+
+  it('offers a retry when the billing of the year cannot be loaded', async () => {
+    mocks.billingYear.mockRejectedValueOnce(new Error('unavailable'))
+    mount('abonnement')
+    expect(await screen.findByText('Impossible de charger la facturation de cette année.')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: /Réessayer/ }))
+    expect(await screen.findByText('Calendrier de paiement - 2026-2027')).toBeVisible()
   })
 
   it('no longer offers the legacy parent-service toggle in the SMS tab', async () => {

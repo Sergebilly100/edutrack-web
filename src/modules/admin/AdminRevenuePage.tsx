@@ -7,9 +7,11 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getRevenueSummary } from "@/modules/admin/admin.api"
+import { monthLabel, useConsoleSchoolYear, yearOverYearTrend } from "@/modules/admin/admin-year"
+import ConsoleYearSelect from "@/modules/admin/components/ConsoleYearSelect"
 import RevenueChart from "@/modules/admin/components/RevenueChart"
 import { BILLING_CYCLE_PER, SMS_MODE_PLAN_NUMBER, SMS_MODE_LABELS, type SchoolSmsMode } from "@/shared/lib/school-plan"
-import { StatCard } from "@/shared/components"
+import { EmptyState, QueryErrorState, StatCard } from "@/shared/components"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 const fmt = (v: number) =>
@@ -42,7 +44,12 @@ export default function AdminRevenuePage() {
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
 
-  const q = useQuery({ queryKey: ["admin", "revenue", "summary"], queryFn: getRevenueSummary })
+  const consoleYear = useConsoleSchoolYear()
+  const q = useQuery({
+    queryKey: ["admin", "revenue", "summary", consoleYear.schoolYear ?? "current"],
+    queryFn: () => getRevenueSummary(consoleYear.schoolYear),
+    enabled: consoleYear.ready,
+  })
 
   if (!user) return <Navigate to="/" replace />
   if (user.role !== "super_admin") {
@@ -65,15 +72,40 @@ export default function AdminRevenuePage() {
   const collectionRate   = (cards?.mrrTotalFcfa ?? 0) > 0
     ? Math.round(((cards?.totalCollectedThisMonthFcfa ?? 0) / (cards?.mrrTotalFcfa ?? 1)) * 100)
     : null
+  // Année choisie et comparaison N-1 (même période à date pour l'année en cours).
+  const schoolYear = q.data?.schoolYear
+  const comparison = q.data?.comparison
+  const previousLabel = schoolYear?.isCurrent ? `${schoolYear.previousKey} à date` : schoolYear?.previousKey ?? "N-1"
+  const isPastYear = schoolYear ? !schoolYear.isCurrent : false
+  const referenceMonthLabel = schoolYear ? monthLabel(schoolYear.referenceMonth) : "ce mois"
+  const isLoading = q.isLoading || !consoleYear.ready
 
   return (
     <div className="space-y-6 px-4 py-6 md:px-6 md:py-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Revenus des Écoles</h1>
-        <p className="text-sm text-muted-foreground">
-          Suivi des encaissements, retards de paiement et santé financière du portefeuille IvoirEdu.
-        </p>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Revenus des Écoles</h1>
+          <p className="text-sm text-muted-foreground">
+            Suivi des encaissements, retards de paiement et santé financière du portefeuille IvoirEdu.
+            Année scolaire du 1er septembre au 31 août.
+          </p>
+        </div>
+        <ConsoleYearSelect
+          years={consoleYear.years}
+          value={consoleYear.schoolYear}
+          onChange={consoleYear.setSchoolYear}
+          currentKey={consoleYear.years[0]?.key}
+        />
       </header>
+
+      {isPastYear ? (
+        <Alert>
+          <AlertDescription>
+            Année {schoolYear!.label} clôturée, lecture seule : attendu recalculé avec le plan de chaque école à l&apos;époque,
+            reste dû à ce jour.
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {/* Alerte globale retard */}
       {(cards?.schoolsWithOverdue ?? 0) > 0 && (
@@ -81,7 +113,8 @@ export default function AdminRevenuePage() {
           <AlertTriangle className="h-4 w-4" />
           <AlertDescription>
             <strong>{cards!.schoolsWithOverdue} école{cards!.schoolsWithOverdue > 1 ? "s" : ""} en retard</strong>
-            {" - "}IvoirEdu est dû <strong>{fmt(totalOverdue)}</strong> au total sur les mensualités impayées.
+            {" - "}IvoirEdu est dû <strong>{fmt(totalOverdue)}</strong> au total sur les mensualités impayées
+            {schoolYear ? ` de l'année ${schoolYear.label}` : ""}.
           </AlertDescription>
         </Alert>
       )}
@@ -89,46 +122,56 @@ export default function AdminRevenuePage() {
       {/* KPIs */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Encaissé ce mois"
+          title={isPastYear ? `Encaissé en ${referenceMonthLabel}` : "Encaissé ce mois"}
           value={fmt(cards?.totalCollectedThisMonthFcfa ?? 0)}
           subtitle={collectionRate !== null ? `${collectionRate}% du MRR attendu` : "-"}
+          trend={yearOverYearTrend(cards?.totalCollectedThisMonthFcfa ?? 0, comparison?.totalCollectedThisMonthFcfa, previousLabel)}
           icon={<Wallet className="h-4 w-4" />}
           variant={collectionRate !== null && collectionRate < 50 ? "warning" : "default"}
-          loading={q.isLoading}
+          loading={isLoading}
         />
         <StatCard
-          title="Encaissé cette année"
+          title={isPastYear ? "Encaissé sur l'année" : "Encaissé cette année"}
           value={fmt(cards?.totalCollectedThisYearFcfa ?? 0)}
-          subtitle="Depuis sept (année scolaire)"
+          subtitle={comparison ? `${previousLabel} : ${fmt(comparison.totalCollectedThisYearFcfa)}` : "Depuis sept (année scolaire)"}
+          trend={yearOverYearTrend(cards?.totalCollectedThisYearFcfa ?? 0, comparison?.totalCollectedThisYearFcfa, previousLabel)}
           icon={<TrendingUp className="h-4 w-4" />}
           variant="success"
-          loading={q.isLoading}
+          loading={isLoading}
         />
         <StatCard
           title="Total impayé dû"
           value={fmt(totalOverdue)}
           subtitle={`${cards?.schoolsWithOverdue ?? 0} école(s) en retard`}
+          trend={yearOverYearTrend(totalOverdue, comparison?.totalOverdueFcfa, previousLabel)}
+          trendSemantic="lower-is-better"
           icon={<TrendingDown className="h-4 w-4" />}
           variant={totalOverdue > 0 ? "danger" : "default"}
-          loading={q.isLoading}
+          loading={isLoading}
         />
         <StatCard
-          title="MRR cible mensuel"
+          title={isPastYear ? "MRR au 31 août" : "MRR cible mensuel"}
           value={fmt(cards?.mrrTotalFcfa ?? 0)}
           subtitle={`ARR : ${fmt(cards?.arrFcfa ?? 0)} · ${mrrKnown} écoles tracées`}
+          trend={yearOverYearTrend(cards?.mrrTotalFcfa ?? 0, comparison?.mrrTotalFcfa, previousLabel)}
           icon={<BarChart3 className="h-4 w-4" />}
-          loading={q.isLoading}
+          loading={isLoading}
         />
       </section>
 
       {q.isError && (
-        <Alert variant="destructive">
-          <AlertDescription>Impossible de charger les données de revenus.</AlertDescription>
-        </Alert>
+        <QueryErrorState
+          message="Impossible de charger les données de revenus."
+          onRetry={() => void q.refetch()}
+          isRetrying={q.isFetching}
+        />
       )}
 
       {/* Graphe encaissements réels vs MRR cible */}
-      <RevenueChart data={monthly.map((e) => ({ month: e.month, mrr_fcfa: e.mrr_fcfa, collected_fcfa: e.collected_fcfa }))} />
+      <RevenueChart
+        title={schoolYear ? `Encaissements réels vs MRR cible - ${schoolYear.label}` : undefined}
+        data={monthly.map((e) => ({ month: e.month, mrr_fcfa: e.mrr_fcfa, collected_fcfa: e.collected_fcfa }))}
+      />
 
       {/* Bloc retard : vue détaillée prioritaire */}
       {overdueSchools.length > 0 && (
@@ -269,10 +312,14 @@ export default function AdminRevenuePage() {
                     </TableRow>
                   )
                 })}
-                {!q.isLoading && schools.length === 0 && (
+                {!isLoading && !q.isError && schools.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center text-muted-foreground py-6 text-sm">
-                      Aucune école enregistrée.
+                    <TableCell colSpan={10}>
+                      <EmptyState
+                        title={schoolYear ? `Aucune école sur l'année ${schoolYear.label}` : "Aucune école enregistrée"}
+                        description="Aucune école n'existait encore sur cette période."
+                        classNameRendu="py-6"
+                      />
                     </TableCell>
                   </TableRow>
                 )}
@@ -285,7 +332,7 @@ export default function AdminRevenuePage() {
                 {upToDateSchools.length} à jour · {overdueSchools.length} en retard · {noMrrSchools.length} sans MRR
               </span>
               <span>
-                Encaissé cette année : <strong>{fmt(schools.reduce((s, r) => s + r.collectedThisYearFcfa, 0))}</strong>
+                Encaissé sur l&apos;année : <strong>{fmt(schools.reduce((s, r) => s + r.collectedThisYearFcfa, 0))}</strong>
               </span>
             </div>
           )}

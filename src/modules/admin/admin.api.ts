@@ -176,6 +176,22 @@ export type UpdateSchoolDirectorPayload = {
   email?: string | null
 }
 
+/** Année plateforme (1er septembre → 31 août) lue par la console. */
+export type ConsoleSchoolYear = {
+  key: string
+  label: string
+  isCurrent: boolean
+  /** Mois des cartes « ce mois » : mois en cours, ou août pour une année passée. */
+  referenceMonth: string
+  /** Année N-1 comparée (même période à date pour l'année en cours). */
+  previousKey: string
+}
+
+export type ConsoleSchoolYearsResponse = {
+  currentKey: string
+  years: Array<{ key: string; label: string }>
+}
+
 export type AdminMetricsResponse = {
   totalSchools: number
   activeSchools: number
@@ -188,6 +204,67 @@ export type AdminMetricsResponse = {
     smsMode: SchoolSmsMode
     count: number
   }>
+  schoolYear?: ConsoleSchoolYear
+  /** false pour une année passée : l'activité sur 7 jours n'a pas d'historique. */
+  activityAvailable?: boolean
+  comparison?: {
+    totalSchools: number
+    mrrTotalFcfa: number
+    schoolsBySmsMode: Array<{ smsMode: SchoolSmsMode; count: number }>
+  }
+}
+
+export type BillingMonthStatus = "paid" | "partial" | "unpaid" | "future" | "no-due"
+
+export type SchoolBillingYearItem = {
+  key: string
+  label: string
+  startDate: string
+  endDate: string
+  status: "draft" | "active" | "closed"
+  isDefault: boolean
+  isReadOnly: boolean
+}
+
+export type SchoolBillingYearsResponse = {
+  source: "school_years" | "platform"
+  defaultKey: string | null
+  years: SchoolBillingYearItem[]
+}
+
+export type SchoolBillingYearResponse = {
+  source: "school_years" | "platform"
+  year: SchoolBillingYearItem
+  months: Array<{
+    month: string
+    dueFcfa: number
+    coveredFcfa: number
+    remainingFcfa: number
+    status: BillingMonthStatus
+    isCurrent: boolean
+    isFuture: boolean
+  }>
+  totals: {
+    yearDueFcfa: number
+    expectedToDateFcfa: number
+    coveredFcfa: number
+    remainingToDateFcfa: number
+    overdueMonths: number
+    collectedFcfa: number
+  }
+  plans: Array<{
+    effectiveFrom: string
+    effectiveTo: string | null
+    amountFcfa: number
+    billingCycle: SchoolBillingCycle
+    monthlyEquivalentFcfa: number
+    maxTeachers: number
+    maxStaff: number
+    smsMode: SchoolSmsMode
+    commissionPct: number
+    planNumber: 1 | 2 | 3
+  }>
+  payments: SchoolPaymentItem[]
 }
 
 export type RevenueMetricsResponse = Array<{
@@ -230,6 +307,14 @@ export type RevenueSummaryResponse = {
     lastPaymentAmount: number
     paymentMode: string | null
   }>
+  schoolYear?: ConsoleSchoolYear
+  comparison?: {
+    mrrTotalFcfa: number
+    totalCollectedThisYearFcfa: number
+    totalCollectedThisMonthFcfa: number
+    schoolsWithOverdue: number
+    totalOverdueFcfa: number
+  }
 }
 
 export type SmsTemplateType =
@@ -371,6 +456,24 @@ export type SmsFeatureGlobalStatsItem = {
   sms_sent_this_month: number
   is_overdue: boolean
   last_payment_at: string | null
+}
+
+export type SmsGlobalStatsTotals = {
+  total_collected_fcfa: number
+  commission_due_fcfa: number
+  commission_paid_fcfa: number
+  commission_remaining_fcfa: number
+  collected_ytd_fcfa: number
+  commission_ytd_fcfa: number
+  sms_sent: number
+}
+
+export type SmsFeatureGlobalYearStats = {
+  items: SmsFeatureGlobalStatsItem[]
+  month: string
+  schoolYear: ConsoleSchoolYear
+  totals: SmsGlobalStatsTotals
+  comparison: SmsGlobalStatsTotals
 }
 
 export type AddSchoolPaymentPayload = {
@@ -547,14 +650,22 @@ export const updateSchoolDirector = (tenantId: string, userId: string, payload: 
 export const updateSchoolConfig = (tenantId: string, payload: UpdateSchoolConfigPayload) =>
   api.patch<{ success: boolean }>(`/admin/schools/${tenantId}/config`, payload).then((response) => response.data)
 
-export const getAdminMetrics = () =>
-  api.get<AdminMetricsResponse>("/admin/metrics").then((response) => response.data)
+export const getAdminMetrics = (schoolYear?: string) =>
+  api
+    .get<AdminMetricsResponse>("/admin/metrics", { params: schoolYear ? { school_year: schoolYear } : undefined })
+    .then((response) => response.data)
+
+/** Années plateforme proposées par la console (de la plus ancienne école à l'année en cours). */
+export const getConsoleSchoolYears = () =>
+  api.get<ConsoleSchoolYearsResponse>("/admin/school-years").then((response) => response.data)
 
 export const getRevenueMetrics = () =>
   api.get<RevenueMetricsResponse>("/admin/metrics/revenue").then((response) => response.data)
 
-export const getRevenueSummary = () =>
-  api.get<RevenueSummaryResponse>("/admin/revenue/summary").then((response) => response.data)
+export const getRevenueSummary = (schoolYear?: string) =>
+  api
+    .get<RevenueSummaryResponse>("/admin/revenue/summary", { params: schoolYear ? { school_year: schoolYear } : undefined })
+    .then((response) => response.data)
 
 export const getTenants = (query: TenantListQuery = {}) =>
   api
@@ -565,6 +676,16 @@ export const getTenants = (query: TenantListQuery = {}) =>
 
 export const getTenantStats = (tenantId: string) =>
   api.get<TenantStatsResponse>(`/admin/tenants/${tenantId}/stats`).then((response) => response.data)
+
+/** Fiche école > Facturation : années disponibles (année active par défaut). */
+export const getSchoolBillingYears = (tenantId: string) =>
+  api.get<SchoolBillingYearsResponse>(`/admin/schools/${tenantId}/billing/years`).then((response) => response.data)
+
+/** Récapitulatif de facturation d'une année (sans clé : l'année par défaut). */
+export const getSchoolBillingYear = (tenantId: string, yearKey?: string) =>
+  api
+    .get<SchoolBillingYearResponse>(`/admin/schools/${tenantId}/billing`, { params: yearKey ? { year: yearKey } : undefined })
+    .then((response) => response.data)
 
 export const getSchoolPayments = (tenantId: string) =>
   api
@@ -713,6 +834,14 @@ export const getSmsFeatureGlobalStats = (month?: string) =>
       params: month ? { month } : undefined,
     })
     .then((response) => response.data.items)
+
+/** Revenus SMS d'une année plateforme : mois ciblé (par défaut le mois de référence) et N-1. */
+export const getSmsFeatureGlobalYearStats = (schoolYear: string, month?: string) =>
+  api
+    .get<SmsFeatureGlobalYearStats>("/admin/sms-feature/global-stats", {
+      params: month ? { school_year: schoolYear, month } : { school_year: schoolYear },
+    })
+    .then((response) => response.data)
 
 export const setMidYearFlag = async (tenantId: string, enabled: boolean): Promise<void> => {
   await api.patch<{ success: boolean }>(`/admin/schools/${tenantId}/mid-year-flag`, { enabled })

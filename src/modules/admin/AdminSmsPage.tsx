@@ -215,11 +215,11 @@ const user = useAuthStore((state) => state.user)
           </section>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="border-none pb-4">
               <CardTitle>Usage SMS par école</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto rounded-md border">
+              <div className="overflow-x-auto rounded-md border mt-4">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -354,13 +354,13 @@ const user = useAuthStore((state) => state.user)
 
         <TabsContent value="governance" className="space-y-4">
           <Card>
-            <CardHeader>
+            <CardHeader className="border-none pb-4">
               <CardTitle>Templates globaux SMS</CardTitle>
               <CardDescription>
                 Modèles maintenus par le super admin. Seuls les templates absence élève et relance paiement sont actifs.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 mt-4">
               <div className="flex flex-wrap gap-2">
                 {GLOBAL_TEMPLATE_OPTIONS.map((item) => (
                   <Button
@@ -420,16 +420,16 @@ const user = useAuthStore((state) => state.user)
             </CardContent>
           </Card>
 
-          <section className="grid gap-4 lg:grid-cols-2">
+          <section className="grid gap-4 lg:grid-cols-2 items-start">
             <Card>
-              <CardHeader>
+              <CardHeader className="border-none pb-4">
                 <CardTitle className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-emerald-600" />
                   Configuration SMS plateforme
                 </CardTitle>
                 <CardDescription>Paramètres globaux IvoirEdu: fournisseur, clé API, sender, alertes, maintenance.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 mt-4">
                 <div className="space-y-3 rounded-md border p-3">
                   <p className="text-sm font-medium">Fournisseur</p>
                   <div className="space-y-2">
@@ -547,12 +547,12 @@ const user = useAuthStore((state) => state.user)
             </Card>
 
             <Card>
-              <CardHeader>
+              <CardHeader className="border-none pb-4">
                 <CardTitle>Audit admin SMS</CardTitle>
                 <CardDescription>Traçabilité des changements de configuration plateforme.</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto rounded-md border">
+                <div className="overflow-x-auto rounded-md border mt-4">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -591,7 +591,7 @@ const user = useAuthStore((state) => state.user)
           </section>
 
           <Card>
-            <CardHeader>
+            <CardHeader className="border-none pb-4">
               <CardTitle>Top types de messages</CardTitle>
               <CardDescription>Distribution des types observés sur l&apos;historique consolidé.</CardDescription>
             </CardHeader>

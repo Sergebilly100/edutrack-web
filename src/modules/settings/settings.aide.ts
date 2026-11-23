@@ -73,7 +73,7 @@ export const settingsAide: AidePage = {
         "Choisissez le responsable : professeur principal, direction de l'école ou éducateur délégué.",
         "Réglez le coefficient annuel, puis cliquez sur « Enregistrer ».",
         "Pour un éducateur délégué, choisissez un utilisateur administratif habilité et une classe ou un niveau.",
-        "L'éducateur affecté est prévenu par SMS, et par email s'il en a un.",
+        "L'éducateur affecté est prévenu par email s'il en a un, et par SMS si le plan de l'école les inclut.",
       ],
       requires: ["conduct.finalize", "settings.positions"],
       reserve: "Réservé aux personnes qui gèrent la conduite",

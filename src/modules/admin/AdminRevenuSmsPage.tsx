@@ -1,41 +1,66 @@
 import { useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
-import { AlertTriangle, ChevronLeft, ChevronRight, MessageSquare, TrendingUp, Wallet } from "lucide-react"
+import { AlertTriangle, MessageSquare, TrendingUp, Wallet } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { getSmsFeatureGlobalStats } from "@/modules/admin/admin.api"
-import { StatCard } from "@/shared/components"
+import {
+  getSmsFeatureGlobalStats,
+  getSmsFeatureGlobalYearStats,
+  type ConsoleSchoolYear,
+  type SmsFeatureGlobalStatsItem,
+  type SmsGlobalStatsTotals,
+} from "@/modules/admin/admin.api"
+import { monthLabel, platformYearMonths, useConsoleSchoolYear, yearOverYearTrend } from "@/modules/admin/admin-year"
+import ConsoleYearSelect from "@/modules/admin/components/ConsoleYearSelect"
+import { EmptyState, QueryErrorState, StatCard } from "@/shared/components"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 const fmt = (v: number) =>
   `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(v)} FCFA`
 
+type SmsRevenueView = {
+  items: SmsFeatureGlobalStatsItem[]
+  month: string
+  schoolYear?: ConsoleSchoolYear
+  comparison?: SmsGlobalStatsTotals
+}
+
 const toMonth = (d: Date) =>
   `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`
-
-const monthLabel = (m: string) => {
-  const [y, mo] = m.split("-").map(Number)
-  return new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(
-    new Date(Date.UTC(y!, (mo ?? 1) - 1, 1))
-  )
-}
 
 export default function AdminRevenuSmsPage() {
   const navigate = useNavigate()
   const user = useAuthStore((state) => state.user)
-  const now = new Date()
-  const [cursor, setCursor] = useState(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)))
-  const month = toMonth(cursor)
-  const currentMonth = toMonth(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)))
+  const currentMonth = toMonth(new Date())
+  const consoleYear = useConsoleSchoolYear()
+  // Mois choisi dans l'année affichée ; sans choix, le serveur prend le mois de référence
+  // (mois en cours, ou août pour une année passée).
+  const [monthChoice, setMonthChoice] = useState<{ schoolYear: string; month: string } | null>(null)
+  const chosenMonth = monthChoice && monthChoice.schoolYear === consoleYear.schoolYear ? monthChoice.month : undefined
 
   const q = useQuery({
-    queryKey: ["admin", "sms-feature", "global-stats", month],
-    queryFn: () => getSmsFeatureGlobalStats(month),
+    queryKey: ["admin", "sms-feature", "global-stats", consoleYear.schoolYear ?? "current", chosenMonth ?? "reference"],
+    queryFn: (): Promise<SmsRevenueView> => consoleYear.schoolYear
+      ? getSmsFeatureGlobalYearStats(consoleYear.schoolYear, chosenMonth)
+      // Liste des années indisponible : mois en cours, sans comparaison (comportement d'origine).
+      : getSmsFeatureGlobalStats(chosenMonth).then((items) => ({ items, month: chosenMonth ?? currentMonth })),
+    enabled: consoleYear.ready,
   })
+  const month = q.data?.month ?? chosenMonth ?? currentMonth
+  const monthOptions = consoleYear.schoolYear
+    ? platformYearMonths(consoleYear.schoolYear).filter((option) => option <= currentMonth)
+    : []
+  const comparison = q.data?.comparison
+  const schoolYear = q.data?.schoolYear
+  const previousLabel = schoolYear?.previousKey ?? "N-1"
+  // Même mois de l'année précédente (base des écarts des cartes du mois).
+  const previousMonthLabel = monthLabel(`${Number(month.slice(0, 4)) - 1}${month.slice(4)}`)
 
   if (!user) return <Navigate to="/" replace />
   if (user.role !== "super_admin") {
@@ -46,7 +71,8 @@ export default function AdminRevenuSmsPage() {
     )
   }
 
-  const rows = q.data ?? []
+  const rows = q.data?.items ?? []
+  const isLoading = q.isLoading || !consoleYear.ready
 
   // KPIs mois ciblé
   const totalDue          = rows.reduce((s, r) => s + r.commission_due_fcfa, 0)
@@ -71,18 +97,39 @@ export default function AdminRevenuSmsPage() {
           Commissions IvoirEdu sur la feature SMS - abonnements parents par école.
           Les SMS comptés sont les <strong>notifications d&apos;absence envoyées aux parents</strong> abonnés.
         </p>
-        <div className="flex items-center gap-2 pt-2">
-          <Button type="button" variant="outline" size="icon" aria-label="Mois précédent"
-            onClick={() => setCursor((p) => new Date(Date.UTC(p.getUTCFullYear(), p.getUTCMonth() - 1, 1)))}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="min-w-44 text-center text-sm font-medium capitalize">{monthLabel(month)}</span>
-          <Button type="button" variant="outline" size="icon" disabled={isCurrentMonth} aria-label="Mois suivant"
-            onClick={() => setCursor((p) => new Date(Date.UTC(p.getUTCFullYear(), p.getUTCMonth() + 1, 1)))}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:gap-6">
+          <ConsoleYearSelect
+            years={consoleYear.years}
+            value={consoleYear.schoolYear}
+            onChange={consoleYear.setSchoolYear}
+            currentKey={consoleYear.years[0]?.key}
+          />
+          {monthOptions.length > 0 ? (
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+              <Label htmlFor="sms-revenue-month" className="text-sm text-muted-foreground">Mois</Label>
+              <Select
+                value={month}
+                onValueChange={(value) => setMonthChoice({ schoolYear: consoleYear.schoolYear!, month: value })}
+              >
+                <SelectTrigger id="sms-revenue-month" className="min-h-12 w-full capitalize sm:w-52" aria-label="Mois">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {monthOptions.map((option) => (
+                    <SelectItem key={option} value={option} className="capitalize">{monthLabel(option)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
         </div>
       </header>
+
+      {schoolYear && !schoolYear.isCurrent ? (
+        <Alert>
+          <AlertDescription>Année {schoolYear.label} clôturée, lecture seule.</AlertDescription>
+        </Alert>
+      ) : null}
 
       {overdueRows.length > 0 && (
         <Alert variant="destructive">
@@ -104,15 +151,17 @@ export default function AdminRevenuSmsPage() {
             title="Encaissé (école)"
             value={fmt(totalCollected)}
             subtitle="Abonnements parents facturés ce mois"
+            trend={yearOverYearTrend(totalCollected, comparison?.total_collected_fcfa, previousMonthLabel)}
             icon={<Wallet className="h-4 w-4" />}
-            loading={q.isLoading}
+            loading={isLoading}
           />
           <StatCard
             title="Commission due"
             value={fmt(totalDue)}
+            trend={yearOverYearTrend(totalDue, comparison?.commission_due_fcfa, previousMonthLabel)}
             subtitle={`Taux moyen : ${rows.length > 0 ? Math.round(rows.reduce((s, r) => s + r.commission_pct, 0) / rows.length) : 0}%`}
             icon={<TrendingUp className="h-4 w-4" />}
-            loading={q.isLoading}
+            loading={isLoading}
           />
           <StatCard
             title="Reste à percevoir"
@@ -120,14 +169,14 @@ export default function AdminRevenuSmsPage() {
             subtitle={recoveryRate !== null ? `${recoveryRate}% reversé` : overdueRows.length === 0 ? "Tout reversé" : undefined}
             icon={<Wallet className="h-4 w-4" />}
             variant={totalRemaining > 0 ? "danger" : "default"}
-            loading={q.isLoading}
+            loading={isLoading}
           />
           <StatCard
             title="SMS abonnements"
             value={totalSms}
             subtitle={`${rows.length} école(s) avec feature active`}
             icon={<MessageSquare className="h-4 w-4" />}
-            loading={q.isLoading}
+            loading={isLoading}
           />
         </section>
       </div>
@@ -143,6 +192,11 @@ export default function AdminRevenuSmsPage() {
               <p className="text-xs text-muted-foreground">Total encaissé par les écoles (abonnements parents)</p>
               <p className="text-2xl font-bold mt-1">{fmt(totalCollectedYtd)}</p>
               <p className="text-xs text-muted-foreground mt-0.5">Base de calcul de nos commissions</p>
+              {comparison ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {previousLabel} (même période) : <strong>{fmt(comparison.collected_ytd_fcfa)}</strong>
+                </p>
+              ) : null}
             </CardContent>
           </Card>
           <Card className="shadow-sm border-green-200 bg-green-50/30">
@@ -152,20 +206,27 @@ export default function AdminRevenuSmsPage() {
               <p className="text-xs text-muted-foreground mt-0.5">
                 Gain annuel estimé - {rows.length > 0 ? `taux moyen ${Math.round(rows.reduce((s, r) => s + r.commission_pct, 0) / rows.length)}%` : "-"}
               </p>
+              {comparison ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {previousLabel} (même période) : <strong>{fmt(comparison.commission_ytd_fcfa)}</strong>
+                </p>
+              ) : null}
             </CardContent>
           </Card>
         </section>
       </div>
 
       {q.isError && (
-        <Alert variant="destructive">
-          <AlertDescription>Impossible de charger les revenus SMS.</AlertDescription>
-        </Alert>
+        <QueryErrorState
+          message="Impossible de charger les revenus SMS."
+          onRetry={() => void q.refetch()}
+          isRetrying={q.isFetching}
+        />
       )}
 
       {/* Tableau par école */}
       <Card className="shadow-sm">
-        <CardHeader className="pb-3">
+        <CardHeader className="pb-3 border-none pt-4">
           <CardTitle className="text-base">Détail par école - {monthLabel(month)}</CardTitle>
           <CardDescription>
             Écoles en plan 3 (SMS via abonnement), et anciennes écoles en plan 3 qui doivent encore un reversement.
@@ -174,7 +235,7 @@ export default function AdminRevenuSmsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto rounded-md border">
+          <div className="overflow-x-auto rounded-md border mt-4">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -238,10 +299,14 @@ export default function AdminRevenuSmsPage() {
                     </TableRow>
                   )
                 })}
-                {!q.isLoading && rows.length === 0 && (
+                {!isLoading && !q.isError && rows.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={12} className="text-center text-muted-foreground py-6 text-sm">
-                      Aucune école avec feature SMS activée.
+                    <TableCell colSpan={12}>
+                      <EmptyState
+                        title="Aucune école en plan 3 sur ce mois"
+                        description="Aucune école n'avait de SMS via abonnement ni de reversement en attente sur cette période."
+                        classNameRendu="py-6"
+                      />
                     </TableCell>
                   </TableRow>
                 )}

@@ -14,6 +14,7 @@ import {
   getAdminMetrics,
   getRevenueSummary,
   getSmsFeatureGlobalStats,
+  getSmsFeatureGlobalYearStats,
   getAllRecentPayments,
   getSmsDashboard,
   listAllActiveSchools,
@@ -23,9 +24,11 @@ import {
 } from "@/modules/admin/admin.api"
 import { SCHOOL_SMS_MODES, SMS_MODE_LABELS, SMS_MODE_PLAN_NUMBER, planLabel, type SchoolSmsMode } from "@/shared/lib/school-plan"
 import AdminSchoolRow from "@/modules/admin/components/AdminSchoolRow"
+import ConsoleYearSelect from "@/modules/admin/components/ConsoleYearSelect"
+import { monthLabel, useConsoleSchoolYear, yearOverYearTrend } from "@/modules/admin/admin-year"
 import RevenueChart from "@/modules/admin/components/RevenueChart"
 import SchoolFormModal from "@/modules/admin/components/SchoolFormModal"
-import { OfflineGuard, OfflineIndicator, StatCard } from "@/shared/components"
+import { OfflineGuard, OfflineIndicator, QueryErrorState, StatCard } from "@/shared/components"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 type FilterPlan = "all" | SchoolSmsMode
@@ -93,15 +96,20 @@ export default function AdminPage() {
     enabled: !isSchoolsView,
   })
 
+  // Tableau de bord : année plateforme choisie (septembre → août), comparée à N-1.
+  const consoleYear = useConsoleSchoolYear()
+  const dashboardYear = isSchoolsView ? undefined : consoleYear.schoolYear
+
   const metricsQuery = useQuery({
-    queryKey: ["admin", "metrics"],
-    queryFn: getAdminMetrics,
+    queryKey: ["admin", "metrics", dashboardYear ?? "current"],
+    queryFn: () => getAdminMetrics(dashboardYear),
+    enabled: isSchoolsView || consoleYear.ready,
   })
 
   const revenueQuery = useQuery({
-    queryKey: ["admin", "revenue", "summary"],
-    queryFn: getRevenueSummary,
-    enabled: !isSchoolsView,
+    queryKey: ["admin", "revenue", "summary", dashboardYear ?? "current"],
+    queryFn: () => getRevenueSummary(dashboardYear),
+    enabled: !isSchoolsView && consoleYear.ready,
   })
 
   const smsDashboardQuery = useQuery({
@@ -117,8 +125,11 @@ export default function AdminPage() {
       ),
   })
   const smsFeatureGlobalStatsQuery = useQuery({
-    queryKey: ["admin", "sms-feature", "global-stats"],
-    queryFn: () => getSmsFeatureGlobalStats(),
+    queryKey: ["admin", "sms-feature", "global-stats", dashboardYear ?? "current", "reference"],
+    queryFn: () => dashboardYear
+      ? getSmsFeatureGlobalYearStats(dashboardYear).then((stats) => stats.items)
+      : getSmsFeatureGlobalStats(),
+    enabled: !isSchoolsView && consoleYear.ready,
   })
 
   useEffect(() => {
@@ -153,6 +164,14 @@ export default function AdminPage() {
   const retentionRate = computeRetentionRate(schoolsQuery.data?.schools ?? recentSchoolsQuery.data?.schools ?? [])
   const dau7d = metrics?.dauLast7d[metrics.dauLast7d.length - 1]?.uniqueUsers ?? 0
   const pagination = schoolsQuery.data?.pagination
+  const schoolYear = revenue?.schoolYear ?? metrics?.schoolYear
+  const isPastYear = schoolYear ? !schoolYear.isCurrent : false
+  const previousLabel = schoolYear?.isCurrent ? `${schoolYear.previousKey} à date` : schoolYear?.previousKey ?? "N-1"
+  const revenueComparison = revenue?.comparison
+  const metricsComparison = metrics?.comparison
+  const commissionToCollect = (smsFeatureGlobalStatsQuery.data ?? []).reduce((acc, r) => acc + r.commission_remaining_fcfa, 0)
+  const failedDashboardQueries = [metricsQuery, revenueQuery, schoolsQuery, smsDashboardQuery, recentSchoolsQuery, activeSchoolsForPaymentsQuery]
+    .filter((query) => query.isError)
   const selectedSmsStats =
     selectedSchoolId === ALL_ACTIVE_SCHOOLS_VALUE
       ? {
@@ -188,8 +207,24 @@ export default function AdminPage() {
               Créer une école
             </Button>
           </OfflineGuard>
-        ) : null}
+        ) : (
+          <ConsoleYearSelect
+            years={consoleYear.years}
+            value={consoleYear.schoolYear}
+            onChange={consoleYear.setSchoolYear}
+            currentKey={consoleYear.years[0]?.key}
+          />
+        )}
       </header>
+
+      {!isSchoolsView && isPastYear ? (
+        <Alert>
+          <AlertDescription>
+            Année {schoolYear!.label} clôturée, lecture seule : chiffres au 31 août recalculés avec l&apos;historique des plans.
+            L&apos;activité sur 7 jours n&apos;a pas d&apos;historique et n&apos;est montrée que pour l&apos;année en cours.
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {!isSchoolsView ? (
         <>
@@ -199,75 +234,103 @@ export default function AdminPage() {
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
                 <strong>{revenue!.cards.schoolsWithOverdue} école{revenue!.cards.schoolsWithOverdue > 1 ? "s" : ""} en retard</strong>
-                {" - "}IvoirEdu est dû <strong>{fmt(revenue!.cards.totalOverdueFcfa)}</strong> sur les mensualités impayées.
+                {" - "}IvoirEdu est dû <strong>{fmt(revenue!.cards.totalOverdueFcfa)}</strong> sur les mensualités impayées
+                {schoolYear ? ` de l'année ${schoolYear.label}` : ""}.
                 {" "}<Button variant="link" type="button" className="underline underline-offset-2 ml-1 h-auto p-0 align-baseline font-normal text-inherit hover:translate-y-0" onClick={() => navigate("/admin/revenue")}>Voir détail →</Button>
               </AlertDescription>
             </Alert>
           )}
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
-              title="Encaissé ce mois"
+              title={isPastYear && schoolYear ? `Encaissé en ${monthLabel(schoolYear.referenceMonth)}` : "Encaissé ce mois"}
               value={fmt(revenue?.cards?.totalCollectedThisMonthFcfa ?? 0)}
               subtitle={`MRR cible : ${fmt(revenue?.cards?.mrrTotalFcfa ?? 0)}`}
+              trend={yearOverYearTrend(revenue?.cards?.totalCollectedThisMonthFcfa ?? 0, revenueComparison?.totalCollectedThisMonthFcfa, previousLabel)}
               icon={<TrendingUp className="h-4 w-4" />}
               variant="success"
-              loading={revenueQuery.isLoading}
+              loading={revenueQuery.isLoading || !consoleYear.ready}
+            />
+            <StatCard
+              title={isPastYear ? "Encaissé sur l'année" : "Encaissé cette année"}
+              value={fmt(revenue?.cards?.totalCollectedThisYearFcfa ?? 0)}
+              subtitle={revenueComparison ? `${previousLabel} : ${fmt(revenueComparison.totalCollectedThisYearFcfa)}` : "Depuis septembre (année scolaire)"}
+              trend={yearOverYearTrend(revenue?.cards?.totalCollectedThisYearFcfa ?? 0, revenueComparison?.totalCollectedThisYearFcfa, previousLabel)}
+              icon={<TrendingUp className="h-4 w-4" />}
+              loading={revenueQuery.isLoading || !consoleYear.ready}
             />
             <StatCard
               title="Impayé cumulé"
               value={fmt(revenue?.cards?.totalOverdueFcfa ?? 0)}
               subtitle={`${revenue?.cards?.schoolsWithOverdue ?? 0} école(s) en retard`}
+              trend={yearOverYearTrend(revenue?.cards?.totalOverdueFcfa ?? 0, revenueComparison?.totalOverdueFcfa, previousLabel)}
+              trendSemantic="lower-is-better"
               icon={<TrendingDown className="h-4 w-4" />}
               variant={(revenue?.cards?.totalOverdueFcfa ?? 0) > 0 ? "danger" : "default"}
-              loading={revenueQuery.isLoading}
+              loading={revenueQuery.isLoading || !consoleYear.ready}
             />
-            <StatCard
-              title="Écoles actives (7j)"
-              value={metrics?.activeSchools ?? 0}
-              subtitle={`${metrics?.totalSchools ?? 0} total · DAU : ${dau7d}`}
-              icon={<Building2 className="h-4 w-4" />}
-              loading={metricsQuery.isLoading}
-            />
+
             <StatCard
               title="Commission SMS à percevoir"
-              value={fmt((smsFeatureGlobalStatsQuery.data ?? []).reduce((acc, r) => acc + r.commission_remaining_fcfa, 0))}
-              subtitle="Reversements en attente des écoles"
+              value={fmt(commissionToCollect)}
+              subtitle={isPastYear && schoolYear ? `Reste à reverser sur ${monthLabel(schoolYear.referenceMonth)}` : "Reversements en attente des écoles"}
               icon={<BarChart3 className="h-4 w-4" />}
-              variant={(smsFeatureGlobalStatsQuery.data ?? []).reduce((acc, r) => acc + r.commission_remaining_fcfa, 0) > 0 ? "danger" : "default"}
-              loading={smsFeatureGlobalStatsQuery.isLoading}
+              variant={commissionToCollect > 0 ? "danger" : "default"}
+              loading={smsFeatureGlobalStatsQuery.isLoading || !consoleYear.ready}
             />
           </section>
-          {/* Ligne 2 - Utilisation */}
+          {/* Ligne 2 - Utilisation (activité sur 7 jours : année en cours seulement) */}
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              title="Encaissé cette année"
-              value={fmt(revenue?.cards?.totalCollectedThisYearFcfa ?? 0)}
-              subtitle="Depuis septembre (année scolaire)"
-              icon={<TrendingUp className="h-4 w-4" />}
-              loading={revenueQuery.isLoading}
-            />
+            {metrics?.activityAvailable === false ? (
+              <StatCard
+                title="Écoles au 31 août"
+                value={metrics.totalSchools}
+                subtitle={metricsComparison ? `${previousLabel} : ${metricsComparison.totalSchools}` : "Écoles existantes en fin d'année"}
+                trend={yearOverYearTrend(metrics.totalSchools, metricsComparison?.totalSchools, previousLabel)}
+                icon={<Building2 className="h-4 w-4" />}
+              />
+            ) : (
+              <StatCard
+                title="Écoles actives (7j)"
+                value={metrics?.activeSchools ?? 0}
+                subtitle={`${metrics?.totalSchools ?? 0} total · DAU : ${dau7d}`}
+                icon={<Building2 className="h-4 w-4" />}
+                loading={metricsQuery.isLoading || !consoleYear.ready}
+              />
+            )}
             <StatCard
               title="Nouvelles souscriptions"
               value={revenue?.cards?.newSubscriptionsThisMonth ?? 0}
-              subtitle="Ce mois-ci"
+              subtitle={isPastYear && schoolYear ? `En ${monthLabel(schoolYear.referenceMonth)}` : "Ce mois-ci"}
               icon={<Users className="h-4 w-4" />}
-              loading={revenueQuery.isLoading}
+              loading={revenueQuery.isLoading || !consoleYear.ready}
             />
-            <StatCard
-              title="Taux de rétention"
-              value={`${retentionRate}%`}
-              subtitle="Écoles avec connexion ≤ 30j"
-              icon={<BarChart3 className="h-4 w-4" />}
-              variant={retentionRate >= 70 ? "success" : retentionRate >= 40 ? "warning" : "danger"}
-              loading={metricsQuery.isLoading}
-            />
-            <StatCard
-              title="DAU"
-              value={dau7d}
-              subtitle="Utilisateurs actifs sur 7j (dernier jour)"
-              icon={<Users className="h-4 w-4" />}
-              loading={metricsQuery.isLoading}
-            />
+            {metrics?.activityAvailable === false ? (
+              <StatCard
+                title="MRR au 31 août"
+                value={fmt(metrics.mrrTotalFcfa)}
+                subtitle={metricsComparison ? `${previousLabel} : ${fmt(metricsComparison.mrrTotalFcfa)}` : "Attendu mensuel des écoles"}
+                trend={yearOverYearTrend(metrics.mrrTotalFcfa, metricsComparison?.mrrTotalFcfa, previousLabel)}
+                icon={<BarChart3 className="h-4 w-4" />}
+              />
+            ) : (
+              <>
+                <StatCard
+                  title="Taux de rétention"
+                  value={`${retentionRate}%`}
+                  subtitle="Écoles avec connexion ≤ 30j"
+                  icon={<BarChart3 className="h-4 w-4" />}
+                  variant={retentionRate >= 70 ? "success" : retentionRate >= 40 ? "warning" : "danger"}
+                  loading={metricsQuery.isLoading || !consoleYear.ready}
+                />
+                <StatCard
+                  title="DAU"
+                  value={dau7d}
+                  subtitle="Utilisateurs actifs sur 7j (dernier jour)"
+                  icon={<Users className="h-4 w-4" />}
+                  loading={metricsQuery.isLoading || !consoleYear.ready}
+                />
+              </>
+            )}
           </section>
           {/* Ligne 3 - Répartition des écoles par plan personnalisé */}
           <section className="grid gap-4 sm:grid-cols-3" aria-label="Écoles par plan">
@@ -276,9 +339,10 @@ export default function AdminPage() {
                 key={row.smsMode}
                 title={`Plan ${SMS_MODE_PLAN_NUMBER[row.smsMode]} · ${SMS_MODE_LABELS[row.smsMode]}`}
                 value={row.count}
-                subtitle={`${row.count > 1 ? "écoles" : "école"} · voir la liste`}
+                subtitle={`${row.count > 1 ? "écoles" : "école"}${isPastYear ? " au 31 août" : ""} · voir la liste`}
+                trend={yearOverYearTrend(row.count, metricsComparison?.schoolsBySmsMode.find((item) => item.smsMode === row.smsMode)?.count, previousLabel)}
                 icon={<Building2 className="h-4 w-4" />}
-                loading={metricsQuery.isLoading}
+                loading={metricsQuery.isLoading || !consoleYear.ready}
                 onClick={() => navigate("/admin/schools")}
               />
             ))}
@@ -286,20 +350,27 @@ export default function AdminPage() {
         </>
       ) : null}
 
-      {metricsQuery.isError || revenueQuery.isError || schoolsQuery.isError || smsDashboardQuery.isError || recentSchoolsQuery.isError || activeSchoolsForPaymentsQuery.isError ? (
-        <Alert variant="destructive">
-          <AlertDescription>Impossible de charger la console admin. Vérifiez la connexion API.</AlertDescription>
-        </Alert>
+      {failedDashboardQueries.length > 0 ? (
+        <QueryErrorState
+          message="Impossible de charger la console admin. Vérifiez la connexion API."
+          onRetry={() => failedDashboardQueries.forEach((query) => void query.refetch())}
+          isRetrying={failedDashboardQueries.some((query) => query.isFetching)}
+        />
       ) : null}
 
       {!isSchoolsView ? (
-        revenueQuery.isLoading
+        revenueQuery.isLoading || !consoleYear.ready
           ? <Skeleton className="h-[280px] w-full rounded-lg" />
-          : <RevenueChart data={(revenue?.monthly ?? []).map((e) => ({ month: e.month, mrr_fcfa: e.mrr_fcfa, collected_fcfa: e.collected_fcfa }))} />
+          : (
+            <RevenueChart
+              title={schoolYear ? `Encaissements réels vs MRR cible - ${schoolYear.label}` : undefined}
+              data={(revenue?.monthly ?? []).map((e) => ({ month: e.month, mrr_fcfa: e.mrr_fcfa, collected_fcfa: e.collected_fcfa }))}
+            />
+          )
       ) : null}
 
       {!isSchoolsView ? (
-        <section className="grid gap-4 xl:grid-cols-2">
+        <section className="grid gap-4 xl:grid-cols-2 xl:items-start">
           <Card>
             <CardHeader className="space-y-1">
               <CardTitle className="text-lg">Paiements récents</CardTitle>
@@ -482,7 +553,6 @@ export default function AdminPage() {
                   lastConnectionAt: school.lastConnection,
                   mrrFcfa: school.mrrFcfa,
                 }}
-                onViewDetail={(target) => navigate(`/admin/schools/${target.id}`)}
                 onOpenConfig={(target) => navigate(`/admin/schools/${target.id}`)}
               />
             ))}

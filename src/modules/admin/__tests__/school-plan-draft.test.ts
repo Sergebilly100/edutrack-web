@@ -62,3 +62,13 @@ describe("brouillon du plan de l'école", () => {
     expect(monthlyEquivalentFcfa(100000, "quarterly")).toBe(33333)
   })
 })
+
+describe("statut d'un SMS retenu par le plan", () => {
+  it("affiche la raison au lieu d'un simple « Non envoyé »", async () => {
+    const { smsStatusPresentation } = await import("@/modules/students/profile/components/NotificationsTab")
+    expect(smsStatusPresentation("skipped_feature_disabled")).toEqual({
+      tone: "neutral", label: "Non envoyé (SMS non inclus dans le plan)", failed: false, delivered: false,
+    })
+    expect(smsStatusPresentation("skipped_cap_reached").label).toBe("Non envoyé")
+  })
+})

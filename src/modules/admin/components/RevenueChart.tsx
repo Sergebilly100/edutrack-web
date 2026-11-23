@@ -20,6 +20,8 @@ export type RevenuePoint = {
 
 type RevenueChartProps = {
   data: RevenuePoint[]
+  /** Titre de la carte ; par défaut, les 12 derniers mois. */
+  title?: string
 }
 
 const formatFcfa = (v: number) => `${new Intl.NumberFormat("fr-FR").format(v)} FCFA`
@@ -50,14 +52,14 @@ function RevenueTooltip({ active, payload, label }: TooltipContentProps) {
   )
 }
 
-export default function RevenueChart({ data }: RevenueChartProps) {
+export default function RevenueChart({ data, title = "Encaissements réels vs MRR cible - 12 mois" }: RevenueChartProps) {
   const hasCollected = data.some((d) => (d.collected_fcfa ?? 0) > 0)
 
   return (
     <Card>
       <CardHeader className="pb-2">
         <CardTitle className="text-base font-semibold">
-          Encaissements réels vs MRR cible - 12 mois
+          {title}
         </CardTitle>
       </CardHeader>
       <CardContent>
