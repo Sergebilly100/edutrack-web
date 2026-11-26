@@ -27,6 +27,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useToast } from "@/components/ui/use-toast"
 import { OfflineIndicator, QueryErrorState } from "@/shared/components"
 import {
@@ -41,6 +42,7 @@ import {
   bulkValidate,
   bulkWarnEndScans,
   cancelEndScanSanction,
+  cancelValidationDecision,
   fetchMissingEndScans,
   fetchValidationHistory,
   getPendingValidations,
@@ -175,6 +177,11 @@ export default function ValidationsPage() {
   const [warnedHoursChoice, setWarnedHoursChoice] = useState<"planned" | "estimated">("planned")
   const [cancelSanctionTarget, setCancelSanctionTarget] = useState<CancelSanctionTarget | null>(null)
   const [cancelSanctionReason, setCancelSanctionReason] = useState("")
+  // Annulation d'une décision déjà prise (historique) : une décision est définitive, sa correction passe par ce geste.
+  const [cancelDecisionTarget, setCancelDecisionTarget] = useState<ValidationHistoryItem | null>(null)
+  const [cancelDecisionReason, setCancelDecisionReason] = useState("")
+  const { hasPermission } = usePermissions()
+  const canCancelDecision = hasPermission("validations.reject")
   const [bulkWarnTarget, setBulkWarnTarget] = useState<BulkWarnTarget | null>(null)
   const [endScanStatusFilter, setEndScanStatusFilter] = useState<"all" | EndScanStatus>("all")
   // Vue affichée dans chaque onglet : « À traiter » ou « Historique ».
@@ -396,6 +403,19 @@ export default function ValidationsPage() {
         queryClient.invalidateQueries({ queryKey: ["salaries"] }),
       ])
       toast({ title: "Sanction annulée", description: "Le professeur a été informé de l'annulation." })
+    },
+  })
+
+  const cancelDecisionMutation = useMutation({
+    mutationFn: (input: { attendanceId: string; reason: string }) => cancelValidationDecision(input),
+    onSuccess: async () => {
+      setCancelDecisionTarget(null)
+      setCancelDecisionReason("")
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["validations"] }),
+        queryClient.invalidateQueries({ queryKey: ["salaries"] }),
+      ])
+      toast({ title: "Décision annulée", description: "Le cours est revenu en attente de décision ; le professeur a été informé." })
     },
   })
 
@@ -672,6 +692,11 @@ export default function ValidationsPage() {
                   </div>
                 )}
               </dl>
+              {canCancelDecision && (
+                <Button type="button" size="sm" variant="outline" className="mt-3 w-full" onClick={() => setCancelDecisionTarget(item)}>
+                  Annuler la décision
+                </Button>
+              )}
             </article>
           ))}
         </div>
@@ -693,6 +718,7 @@ export default function ValidationsPage() {
                 )}
                 <TableHead>Statut</TableHead>
                 <TableHead>Motif</TableHead>
+                {canCancelDecision && <TableHead><span className="sr-only">Actions</span></TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -726,6 +752,13 @@ export default function ValidationsPage() {
                   <TableCell className="max-w-[200px] truncate text-muted-foreground text-sm">
                     {item.validationReason ?? "-"}
                   </TableCell>
+                  {canCancelDecision && (
+                    <TableCell className="text-right">
+                      <Button type="button" size="sm" variant="outline" onClick={() => setCancelDecisionTarget(item)}>
+                        Annuler la décision
+                      </Button>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>
@@ -1923,6 +1956,66 @@ Sélectionnez les heures à valider : elles déterminent la rémunération des v
               }}
             >
               {cancelSanctionMutation.isPending ? "Annulation..." : "Confirmer l'annulation"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Modale annulation d'une décision ────────────────────────────────── */}
+      <Dialog
+        open={cancelDecisionTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCancelDecisionTarget(null)
+            setCancelDecisionReason("")
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Annuler la décision</DialogTitle>
+            <DialogDescription>
+              {cancelDecisionTarget ? `${withMatricule(cancelDecisionTarget.teacherName, cancelDecisionTarget.teacherMatricule)} - ${cancelDecisionTarget.courseDisplay} du ${formatDate(cancelDecisionTarget.date)}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Input
+              value={cancelDecisionReason}
+              onChange={(event) => setCancelDecisionReason(event.target.value)}
+              placeholder="Motif de l'annulation (ex: erreur de clic, nouvelle information...)"
+              aria-label="Motif de l'annulation de la décision"
+            />
+            <div className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Le cours revient en attente de décision et ne compte plus dans la paie tant que vous ne l'avez pas décidé à nouveau.
+                Le professeur recevra une notification. Impossible si le salaire du mois a déjà été versé.
+              </span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setCancelDecisionTarget(null)
+                setCancelDecisionReason("")
+              }}
+            >
+              Fermer
+            </Button>
+            <Button
+              type="button"
+              disabled={cancelDecisionMutation.isPending || cancelDecisionReason.trim().length < 3 || !cancelDecisionTarget}
+              onClick={() => {
+                if (!cancelDecisionTarget) return
+                cancelDecisionMutation.mutate({
+                  attendanceId: cancelDecisionTarget.attendanceId,
+                  reason: cancelDecisionReason.trim(),
+                })
+              }}
+            >
+              {cancelDecisionMutation.isPending ? "Annulation..." : "Confirmer l'annulation"}
             </Button>
           </DialogFooter>
         </DialogContent>

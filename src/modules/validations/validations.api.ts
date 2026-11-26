@@ -316,6 +316,20 @@ export const applyEndScanAction = async (input: {
   })
 }
 
+/**
+ * Annule la décision de la direction sur une séance (approbation ou rejet) : retour en file, professeur prévenu.
+ * Une décision est définitive tant qu'on ne l'annule pas ; le motif est obligatoire (audit F2-U4-01).
+ */
+export const cancelValidationDecision = async (input: {
+  attendanceId: string
+  reason: string
+}): Promise<void> => {
+  await api.post("/validations/cancel-decision", {
+    attendance_id: input.attendanceId,
+    reason: input.reason,
+  })
+}
+
 export const cancelEndScanSanction = async (input: {
   attendanceId: string
   reason: string

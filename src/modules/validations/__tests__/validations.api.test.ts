@@ -19,6 +19,7 @@ import {
   approveValidation,
   bulkWarnEndScans,
   cancelEndScanSanction,
+  cancelValidationDecision,
   fetchMissingEndScans,
   fetchTeacherNotifications,
   getPendingValidationCount,
@@ -342,6 +343,21 @@ describe("validations.api", () => {
       expect(postMock).toHaveBeenCalledWith("/validations/cancel-end-scan-sanction", {
         attendance_id: "att-1",
         reason: "Erreur de saisie",
+      })
+    })
+  })
+
+  // ── cancelValidationDecision ──────────────────────────────────────────────
+
+  describe("cancelValidationDecision", () => {
+    it("POST /validations/cancel-decision avec le motif", async () => {
+      postMock.mockResolvedValueOnce({ data: {} })
+
+      await cancelValidationDecision({ attendanceId: "att-1", reason: "Erreur de clic" })
+
+      expect(postMock).toHaveBeenCalledWith("/validations/cancel-decision", {
+        attendance_id: "att-1",
+        reason: "Erreur de clic",
       })
     })
   })

@@ -12,6 +12,9 @@ const rejectValidationMock = vi.fn()
 const applyEndScanActionMock = vi.fn()
 const cancelEndScanSanctionMock = vi.fn()
 const bulkWarnEndScansMock = vi.fn()
+const fetchValidationHistoryMock = vi.fn()
+const cancelDecisionMock = vi.fn()
+const permissions = vi.hoisted(() => ({ canReject: true }))
 
 vi.mock("../validations.api", () => ({
   getPendingValidations: () => getPendingValidationsMock(),
@@ -23,7 +26,12 @@ vi.mock("../validations.api", () => ({
   bulkWarnEndScans: (ids: unknown, month: unknown) => bulkWarnEndScansMock(ids, month),
   bulkValidate: vi.fn(async () => ({ approved: 0, rejected: 0, skipped: 0, results: [] })),
   invalidateSession: vi.fn(),
-  fetchValidationHistory: vi.fn(async () => ({ items: [], total: 0 })),
+  fetchValidationHistory: (params: unknown) => fetchValidationHistoryMock(params),
+  cancelValidationDecision: (input: unknown) => cancelDecisionMock(input),
+}))
+
+vi.mock("@/shared/hooks/usePermissions", () => ({
+  usePermissions: () => ({ hasPermission: (key: string) => (key === "validations.reject" ? permissions.canReject : true) }),
 }))
 
 vi.mock("@/shared/utils/month", () => ({
@@ -152,6 +160,48 @@ describe("ValidationsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     fetchMissingEndScansMock.mockResolvedValue([])
+    fetchValidationHistoryMock.mockResolvedValue({ items: [], total: 0 })
+    permissions.canReject = true
+  })
+
+  // ── Annuler la décision (historique) : F2-U4-01, Q2-U4-1 ─────────────────
+
+  describe("historique : annuler la décision", () => {
+    const decided = {
+      ...makeShortHoursItem({ attendanceId: "att-9", teacherName: "M. Traoré" }),
+      validationStatus: "approved" as const,
+      validatedHours: 1,
+    }
+
+    const openHistory = async () => {
+      getPendingValidationsMock.mockResolvedValue(emptyGroups)
+      fetchValidationHistoryMock.mockResolvedValue({ items: [decided], total: 1 })
+      render(<ValidationsPage />, { wrapper })
+      clickTab(/heures à valider/i)
+      openHistoryView()
+      await waitFor(() => expect(screen.getAllByText(/M\. Traoré/).length).toBeGreaterThan(0))
+    }
+
+    it("exige un motif puis envoie l'annulation de la décision", async () => {
+      cancelDecisionMock.mockResolvedValue(undefined)
+      await openHistory()
+
+      fireEvent.click(screen.getAllByRole("button", { name: "Annuler la décision" })[0]!)
+      const confirm = await screen.findByRole("button", { name: "Confirmer l'annulation" })
+      expect(confirm).toBeDisabled()
+
+      fireEvent.change(screen.getByLabelText("Motif de l'annulation de la décision"), { target: { value: "Erreur de clic" } })
+      expect(confirm).toBeEnabled()
+      fireEvent.click(confirm)
+
+      await waitFor(() => expect(cancelDecisionMock).toHaveBeenCalledWith({ attendanceId: "att-9", reason: "Erreur de clic" }))
+    })
+
+    it("sans le droit validations.reject, aucun bouton d'annulation", async () => {
+      permissions.canReject = false
+      await openHistory()
+      expect(screen.queryByRole("button", { name: "Annuler la décision" })).toBeNull()
+    })
   })
 
   // ── Rendu initial ─────────────────────────────────────────────────────────
