@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearchParams } from "react-router-dom"
 import { Plus, X } from "lucide-react"
@@ -28,6 +28,8 @@ import { NewOverrideModal, NewScheduleModal } from "./AgreementDialogs"
 type AgreementKind = "overrides" | "schedules"
 
 const statuses = AGREEMENT_STATUS_LABELS
+type AgreementFilters = { status: string; payment: string; q: string }
+const NO_FILTERS: AgreementFilters = { status: "", payment: "", q: "" }
 const formatDate = (value: string | null) => value ? new Intl.DateTimeFormat("fr-CI", { dateStyle: "medium" }).format(new Date(`${value.slice(0, 10)}T12:00:00`)) : "Non planifiée"
 
 export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
@@ -57,6 +59,12 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
     useState<AgreementRegisterEntry | null>(null);
   const [editingSchedule, setEditingSchedule] =
     useState<AgreementRegisterEntry | null>(null);
+  // Filtres propres à chaque onglet : l'URL ne porte que ceux de l'onglet affiché ; ceux de l'autre onglet sont gardés ici
+  // pour être restaurés au retour (avant, `payment` et `q` restaient dans l'URL et s'appliquaient aux deux onglets).
+  const filtersByKind = useRef<Record<AgreementKind, AgreementFilters>>({
+    overrides: { ...NO_FILTERS },
+    schedules: { ...NO_FILTERS },
+  });
   const set = (next: Record<string, string>) =>
     setParams((current) => {
       Object.entries(next).forEach(([key, value]) =>
@@ -64,6 +72,13 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
       );
       return current;
     });
+  const switchKind = (next: AgreementKind) => {
+    if (next === kind) return;
+    filtersByKind.current[kind] = { status: params.get("status") ?? "", payment: params.get("payment") ?? "", q: searchInput.trim() };
+    const saved = filtersByKind.current[next];
+    setSearchInput(saved.q);
+    set({ kind: next, status: saved.status, payment: saved.payment, q: saved.q, page: "1", detail: "" });
+  };
   useEffect(() => {
     if (debouncedSearch === search) return;
     setParams(
@@ -109,9 +124,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
             className="min-h-12"
             aria-selected={kind === "overrides"}
             variant={kind === "overrides" ? "outline" : "ghost"}
-            onClick={() =>
-              set({ kind: "overrides", status: "all", page: "1", detail: "" })
-            }
+            onClick={() => switchKind("overrides")}
           >
             Remises et ajustements
           </Button>
@@ -120,9 +133,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
             className="min-h-12"
             aria-selected={kind === "schedules"}
             variant={kind === "schedules" ? "outline" : "ghost"}
-            onClick={() =>
-              set({ kind: "schedules", status: "all", page: "1", detail: "" })
-            }
+            onClick={() => switchKind("schedules")}
           >
             Échéanciers négociés
           </Button>
