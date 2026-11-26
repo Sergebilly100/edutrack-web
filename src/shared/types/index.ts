@@ -84,7 +84,6 @@ export type PermissionKey =
   | 'schedule.view'
   | 'schedule.edit'
   | 'attendance.view'
-  | 'attendance.mark_students'
   | 'salary.view'
   | 'salary.compute'
   | 'salary.mark_paid'

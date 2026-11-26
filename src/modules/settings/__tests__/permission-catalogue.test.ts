@@ -3,12 +3,12 @@ import { changePermissions, isPermissionRequired } from "../permission-catalogue
 import { buildPermissionCatalogue } from "../../../../../edutrack-api/src/modules/permissions/permissions.catalogue"
 
 const entries = buildPermissionCatalogue({ canEditSmsTemplate: true, smsEnabled: true, monetizeParentAlerts: true }).permissions
-const mark = entries.find((entry) => entry.key === "attendance.mark_students")!
-const view = entries.find((entry) => entry.key === "attendance.view")!
+const mark = entries.find((entry) => entry.key === "schedule.edit")!
+const view = entries.find((entry) => entry.key === "schedule.view")!
 
 describe("sélection explicite des permissions", () => {
   it("ajoute la dépendance de lecture sans modifier les autres attributions", () => {
-    expect(changePermissions(["legacy.custom"], [mark], true, entries)).toEqual(["attendance.mark_students", "attendance.view", "legacy.custom"])
+    expect(changePermissions(["legacy.custom"], [mark], true, entries)).toEqual(["legacy.custom", "schedule.edit", "schedule.view"])
   })
   it("empêche de retirer une lecture requise et permet de retirer le domaine entier", () => {
     const selected = [mark.key, view.key]

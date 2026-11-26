@@ -10,11 +10,11 @@ describe("getMyPermissions", () => {
 
   it("conserve les permissions financières reconnues et écarte les clés inconnues", async () => {
     getMock.mockResolvedValue({ data: { permissions: [
-      "payments.record", "payments.view", "tuition.edit", "subscription_plans.edit", "unknown.permission",
+      "payments.record", "payments.view", "tuition.edit", "payments.cancel", "unknown.permission",
     ] } })
 
     await expect(getMyPermissions()).resolves.toEqual([
-      "payments.record", "payments.view", "tuition.edit", "subscription_plans.edit",
+      "payments.record", "payments.view", "tuition.edit", "payments.cancel",
     ])
   })
   it("conserve les droits de publication et de conduite attribués au personnel", async () => {

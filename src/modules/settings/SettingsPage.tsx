@@ -96,7 +96,7 @@ export default function SettingsPage() {
   const canViewFinancialAlerts = user?.role === "director" || hasPermission("payments.view")
   const canEditFinancialAlerts = user?.role === "director" || hasPermission("financial_alerts.edit")
   const canManageRiskAlerts = user?.role === "director" || hasPermission("risk_alerts.edit")
-  const canViewFinanceSettings = canManageSchoolSettings || user?.role === "director" || hasPermission("subscription_plans.view")
+  const canViewFinanceSettings = canManageSchoolSettings || user?.role === "director"
   const canManageFinance = canViewTuition || canViewFinancialAlerts || canViewFinanceSettings
   const canReadSchoolYears = hasPermission("school_years.view")
   const schoolYearsQuery = useQuery({ queryKey: ["academic", "school-years"], queryFn: listSchoolYears, enabled: canReadSchoolYears })
