@@ -291,7 +291,7 @@ export default function CreateSubscriptionModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
         <DialogHeader className="px-6 pb-4 pr-12 pt-6">
           <DialogTitle>Nouvel abonnement parent</DialogTitle>
           <DialogDescription>

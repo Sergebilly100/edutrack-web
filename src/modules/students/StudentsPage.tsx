@@ -339,7 +339,7 @@ export default function StudentsPage() {
       subtitle={`Liste des ${studentLabels.pluralLower} et suivi des absences`}
       actions={
         <div className="flex flex-wrap gap-2">
-          {canViewStudents ? <Button asChild variant="outline" className="min-h-10" data-tour="students-dossiers-btn"><Link to="/students/history">Tous les dossiers élèves</Link></Button> : null}
+          {canViewStudents ? <Button asChild variant="default" className="min-h-10" data-tour="students-dossiers-btn"><Link to="/students/history">Tous les dossiers élèves</Link></Button> : null}
           {canViewStudents ? (
             <StudentsExportButton noun={studentLabels.pluralLower} levelFilter={levelFilter} classFilter={classFilter} statusFilter={statusFilter} searchTerm={searchTerm} />
           ) : null}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { isAxiosError } from "axios"
-import { Banknote, BookOpen, Briefcase, CalendarDays, Flag, Hash, Mail, MapPin, Phone, ShieldCheck, User, UserRound, type LucideIcon } from "lucide-react"
+import { Banknote, BookOpen, Briefcase, CalendarDays, CircleCheck, Flag, Hash, KeyRound, Mail, MapPin, Phone, Plus, ShieldCheck, User, UserRound, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,6 +13,7 @@ import TeacherForm, { type TeacherFormServerError } from "@/modules/teachers/com
 import { getTeacherById, resetTeacherPassword, updateTeacher, type TeacherListItem, type TeacherUpsertPayload } from "@/modules/teachers/teachers.api"
 import { ConfirmActionDialog, QueryErrorState, StatusPill } from "@/shared/components"
 import { SEX_LABELS, formatNationality } from "@/shared/lib/identity"
+import { cn } from "@/lib/utils"
 import { formatPersonName } from "@/shared/utils/person-name"
 
 const SERVER_ERROR_MESSAGES: Record<string, string> = {
@@ -54,25 +55,25 @@ const resolveGenericMessage = (error: unknown): string => {
 }
 
 const TO_FILL = "À renseigner"
-const TRACKED_FIELDS = 6
 
-/** Ligne d'information : icône, libellé à gauche, valeur à droite. Une valeur vide propose « Ajouter ». */
-function InfoRow({ label, value, icon: Icon, onAdd, stacked = false }: { label: string; value: string | null | undefined; icon: LucideIcon; onAdd?: () => void; stacked?: boolean }) {
+/** Tuile d'information : icône + libellé, puis la valeur. Une valeur vide devient une tuile en pointillés avec « Ajouter ». */
+function InfoTile({ label, value, icon: Icon, onAdd }: { label: string; value: string | null | undefined; icon: LucideIcon; onAdd?: () => void }) {
   const filled = Boolean(value && value.trim())
   return (
-    <div className={`flex flex-col gap-1 border-b border-border py-3 last:border-b-0 ${stacked ? "" : "sm:flex-row sm:items-center sm:gap-4"}`}>
-      <dt className={`flex items-center gap-2 text-sm text-muted-foreground ${stacked ? "" : "sm:w-48 sm:shrink-0"}`}>
+    <div className={cn("flex min-w-0 flex-col gap-1 rounded-lg border p-3", filled ? "border-border bg-card" : "border-dashed border-input bg-muted/30")}>
+      <dt className="flex items-center gap-2 text-sm text-muted-foreground">
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
         {label}
       </dt>
-      <dd className="flex min-w-0 flex-1 items-center justify-between gap-2">
+      <dd className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
         {filled ? (
           <span className="break-all text-base font-semibold">{value}</span>
         ) : (
           <>
             <span className="text-base italic text-muted-foreground">{TO_FILL}</span>
             {onAdd ? (
-              <Button type="button" variant="link" className="h-auto min-h-11 px-2 text-sm" onClick={onAdd}>
+              <Button type="button" variant="secondary" className="min-h-12 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-800 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900" onClick={onAdd}>
+                <Plus aria-hidden="true" />
                 Ajouter<span className="sr-only"> {label.toLowerCase()}</span>
               </Button>
             ) : null}
@@ -85,8 +86,10 @@ function InfoRow({ label, value, icon: Icon, onAdd, stacked = false }: { label: 
 
 function SectionTitle({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
   return (
-    <CardTitle className="flex items-center gap-2 text-lg">
-      <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+    <CardTitle className="flex items-center gap-3 text-xl">
+      <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-primary dark:bg-blue-950">
+        <Icon className="h-5 w-5" />
+      </span>
       {children}
     </CardTitle>
   )
@@ -95,7 +98,7 @@ function SectionTitle({ icon: Icon, children }: { icon: LucideIcon; children: st
 const formatBirthDate = (value: string | null): string | null =>
   value ? new Date(`${value.slice(0, 10)}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : null
 
-const formatAmount = (value: number | null): string | null => (value ? `${new Intl.NumberFormat("fr-FR").format(value)} FCFA` : null)
+const formatAmount = (value: number | null): string | null => (value ? new Intl.NumberFormat("fr-FR").format(value) : null)
 
 const formatPhone = (value: string | null): string | null => {
   if (!value) return null
@@ -219,10 +222,19 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
     setDirty(false)
     setDiscardOpen(false)
   }
-  const tracked = [teacher.birthDate, teacher.birthPlace, teacher.sex, teacher.nationality, teacher.phone, teacher.matricule]
-  const filledCount = tracked.filter(Boolean).length
-  const missingCount = tracked.length - filledCount
+  const tracked = [
+    { label: "Date de naissance", value: teacher.birthDate },
+    { label: "Lieu de naissance", value: teacher.birthPlace },
+    { label: "Sexe", value: teacher.sex },
+    { label: "Nationalité", value: teacher.nationality },
+    { label: "Matricule", value: teacher.matricule },
+    { label: "Téléphone", value: teacher.phone },
+  ]
+  const missingLabels = tracked.filter((field) => !field.value).map((field) => field.label)
+  const filledCount = tracked.length - missingLabels.length
+  const missingCount = missingLabels.length
   const completion = Math.round((filledCount / tracked.length) * 100)
+  const amount = formatAmount(teacher.type === "vacataire" ? teacher.hourlyRate : teacher.monthlySalary)
   const addHandler = canEditTeacher ? () => setEditing(true) : undefined
   const accountLabel = !teacher.isActive ? "Inactif" : teacher.isBlocked ? "Bloqué" : "Actif"
   const accountTone = !teacher.isActive ? "neutral" : teacher.isBlocked ? "danger" : "success"
@@ -231,16 +243,17 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
         <Card data-tour="teacher-detail-account">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <SectionTitle icon={ShieldCheck}>Compte</SectionTitle>
-            <StatusPill tone={accountTone}>{accountLabel}</StatusPill>
+            <StatusPill tone={accountTone} icon={accountTone === "success" ? CircleCheck : undefined}>{accountLabel}</StatusPill>
           </CardHeader>
           <CardContent className="space-y-3">
             {canResetTeacherPassword ? (
               <>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground mt-4">
                   Génère un mot de passe temporaire {hasEmail ? `envoyé à ${teacher.email}` : "(aucun email renseigné : il sera affiché à l'écran)"}.
                   Le professeur devra le changer à sa prochaine connexion.
                 </p>
                 <Button type="button" variant="outline" className="min-h-11" disabled={resetPasswordMutation.isPending} onClick={() => setResetConfirmOpen(true)}>
+                  <KeyRound aria-hidden="true" />
                   {resetPasswordMutation.isPending ? "Réinitialisation..." : "Réinitialiser le mot de passe"}
                 </Button>
               </>
@@ -304,10 +317,21 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
                   <p className="text-base font-semibold">
                     {missingCount === 0 ? "Fiche complète" : `Fiche complétée à ${completion}\u00a0%`}
                   </p>
-                  <span className="text-sm text-muted-foreground">{`${filledCount} / ${TRACKED_FIELDS} informations facultatives renseignées`}</span>
+                  <span className="text-sm text-muted-foreground">{`${filledCount} / ${tracked.length} informations facultatives renseignées`}</span>
                 </div>
                 <Progress value={completion} aria-label="Complétion de la fiche" />
                 {lastUpdate ? <p className="text-sm text-muted-foreground">{lastUpdate}</p> : null}
+                {canEditTeacher && missingCount > 0 ? (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-sm text-muted-foreground">À compléter :</span>
+                    {missingLabels.map((label) => (
+                      <Button key={label} type="button" variant="outline" className="min-h-12 rounded-full border-dashed px-4 text-sm" onClick={() => setEditing(true)}>
+                        <Plus aria-hidden="true" />
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
               </div>
               {canEditTeacher ? (
                 <Button type="button" className="min-h-11 shrink-0" onClick={() => setEditing(true)}>Modifier</Button>
@@ -318,21 +342,21 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
           <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="space-y-4">
               <Card>
-                <CardHeader className="pb-2"><SectionTitle icon={User}>Identité</SectionTitle></CardHeader>
+                <CardHeader className="pb-3 border-none"><SectionTitle icon={User}>Identité</SectionTitle></CardHeader>
                 <CardContent>
-                  <dl>
-                    <InfoRow icon={User} label="Prénom" value={teacher.firstName} />
-                    <InfoRow icon={User} label="Nom" value={teacher.lastName} />
-                    <InfoRow icon={CalendarDays} label="Date de naissance" value={formatBirthDate(teacher.birthDate)} onAdd={addHandler} />
-                    <InfoRow icon={MapPin} label="Lieu de naissance" value={teacher.birthPlace} onAdd={addHandler} />
-                    <InfoRow icon={UserRound} label="Sexe" value={teacher.sex ? SEX_LABELS[teacher.sex] : null} onAdd={addHandler} />
-                    <InfoRow icon={Flag} label="Nationalité" value={formatNationality(teacher.nationality, teacher.sex)} onAdd={addHandler} />
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    <InfoTile icon={User} label="Prénom" value={teacher.firstName} />
+                    <InfoTile icon={User} label="Nom" value={teacher.lastName} />
+                    <InfoTile icon={CalendarDays} label="Date de naissance" value={formatBirthDate(teacher.birthDate)} onAdd={addHandler} />
+                    <InfoTile icon={MapPin} label="Lieu de naissance" value={teacher.birthPlace} onAdd={addHandler} />
+                    <InfoTile icon={UserRound} label="Sexe" value={teacher.sex ? SEX_LABELS[teacher.sex] : null} onAdd={addHandler} />
+                    <InfoTile icon={Flag} label="Nationalité" value={formatNationality(teacher.nationality, teacher.sex)} onAdd={addHandler} />
                   </dl>
                 </CardContent>
               </Card>
 
               <Card>
-                <CardHeader className="space-y-1 pb-3">
+                <CardHeader className="space-y-1 pb-3  border-none">
                   <SectionTitle icon={BookOpen}>Affectations pédagogiques</SectionTitle>
                   <p className="text-sm text-muted-foreground">Une matière par bloc, plusieurs classes possibles</p>
                 </CardHeader>
@@ -356,32 +380,37 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
 
             <div className="space-y-4">
               <Card>
-                <CardHeader className="pb-2"><SectionTitle icon={Briefcase}>Contrat</SectionTitle></CardHeader>
-                <CardContent>
-                  <div className="mb-2 flex items-center gap-3 rounded-lg bg-primary/10 p-4">
-                    <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                      <Banknote className="h-5 w-5" />
+                <CardHeader className="pb-3  border-none"><SectionTitle icon={Briefcase}>Contrat</SectionTitle></CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center gap-4 rounded-lg bg-blue-700 p-4 text-white">
+                    <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
+                      <Banknote className="h-6 w-6" />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm text-muted-foreground">{teacher.type === "vacataire" ? "Taux horaire" : "Salaire fixe"}</p>
-                      <p className="text-xl font-bold">
-                        {formatAmount(teacher.type === "vacataire" ? teacher.hourlyRate : teacher.monthlySalary) ?? TO_FILL}
-                      </p>
+                      <p className="text-sm text-blue-50">{teacher.type === "vacataire" ? "Taux horaire" : "Salaire fixe"}</p>
+                      {amount ? (
+                        <p className="flex flex-wrap items-baseline gap-x-1.5 text-3xl font-bold tabular-nums">
+                          <span>{amount}</span>
+                          <span className="text-base font-semibold">FCFA</span>
+                        </p>
+                      ) : (
+                        <p className="text-xl font-bold">{TO_FILL}</p>
+                      )}
                     </div>
                   </div>
-                  <dl>
-                    <InfoRow icon={Briefcase} label="Type de contrat" value={teacher.type === "vacataire" ? "Vacataire" : "Permanent"}  stacked />
-                    <InfoRow icon={Hash} label="Matricule" value={teacher.matricule} onAdd={addHandler}  stacked />
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    <InfoTile icon={Briefcase} label="Type de contrat" value={teacher.type === "vacataire" ? "Vacataire" : "Permanent"} />
+                    <InfoTile icon={Hash} label="Matricule" value={teacher.matricule} onAdd={addHandler} />
                   </dl>
                 </CardContent>
               </Card>
 
               <Card>
-                <CardHeader className="pb-2"><SectionTitle icon={Phone}>Contact</SectionTitle></CardHeader>
+                <CardHeader className="pb-3  border-none"><SectionTitle icon={Phone}>Contact</SectionTitle></CardHeader>
                 <CardContent>
-                  <dl>
-                    <InfoRow icon={Phone} label="Téléphone" value={formatPhone(teacher.phone)} onAdd={addHandler}  stacked />
-                    <InfoRow icon={Mail} label="Email" value={teacher.email} onAdd={addHandler}  stacked />
+                  <dl className="grid gap-3">
+                    <InfoTile icon={Phone} label="Téléphone" value={formatPhone(teacher.phone)} onAdd={addHandler} />
+                    <InfoTile icon={Mail} label="Email" value={teacher.email} onAdd={addHandler} />
                   </dl>
                 </CardContent>
               </Card>

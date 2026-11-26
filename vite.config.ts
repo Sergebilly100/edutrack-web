@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { fileURLToPath, URL } from "node:url"
 import { defineConfig, loadEnv } from "vite"
 import react from "@vitejs/plugin-react"
@@ -46,9 +47,39 @@ const assertProductionApiUrl = (mode: string): void => {
   }
 }
 
+/**
+ * Serveur de développement.
+ *
+ * API en même origine : avec `VITE_API_URL=/api/v1`, le proxy Vite relaie `/api` vers l'API
+ * (`VITE_DEV_API_PROXY_TARGET`, défaut http://localhost:3000). Le cookie de session
+ * `refresh_token` (SameSite=Strict) est alors first-party quel que soit l'hôte utilisé pour
+ * ouvrir l'app (localhost, IP du réseau local, HTTPS). Avec une URL absolue vers un autre hôte
+ * (ex. page sur localhost, API sur 192.168.x.x), le navigateur ne renvoie jamais ce cookie et
+ * chaque actualisation déconnecte l'utilisateur.
+ *
+ * HTTPS (caméra sur téléphone, qui exige un contexte sécurisé) : VITE_DEV_HTTPS_KEY /
+ * VITE_DEV_HTTPS_CERT → chemins d'un certificat local (mkcert).
+ */
+const DEFAULT_DEV_API_TARGET = "http://localhost:3000"
+
+const devServerOptions = (mode: string) => {
+  if (mode === "production") return {}
+  const env = loadEnv(mode, process.cwd(), "VITE_")
+  const keyPath = env.VITE_DEV_HTTPS_KEY?.trim()
+  const certPath = env.VITE_DEV_HTTPS_CERT?.trim()
+  const apiUrl = env.VITE_API_URL?.trim() ?? ""
+  const proxyTarget = env.VITE_DEV_API_PROXY_TARGET?.trim() || DEFAULT_DEV_API_TARGET
+  const isSameOriginApi = apiUrl.startsWith("/") && !apiUrl.startsWith("//")
+  return {
+    ...(keyPath && certPath ? { https: { key: readFileSync(keyPath), cert: readFileSync(certPath) } } : {}),
+    ...(isSameOriginApi ? { proxy: { "/api": { target: proxyTarget, changeOrigin: false, xfwd: true } } } : {}),
+  }
+}
+
 export default defineConfig(({ mode }) => {
   assertProductionApiUrl(mode)
   return {
+  server: devServerOptions(mode),
   plugins: [
     react(),
     ...(isAnalyze

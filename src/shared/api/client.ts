@@ -57,7 +57,7 @@ type RetryableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean
 }
 
-let refreshPromise: Promise<string | null> | null = null
+let refreshPromise: Promise<string> | null = null
 let isLogoutInProgress = false
 
 /**
@@ -84,14 +84,20 @@ export const endLogout = (): void => {
   isLogoutInProgress = false
 }
 
-const requestTokenRefresh = async (): Promise<string | null> => {
+/**
+ * Refresh unique et partagé (single-flight). Le refresh token est à rotation : un
+ * second POST /auth/refresh avec le même cookie est refusé. La restauration de
+ * session au démarrage et l'intercepteur 401 (ex. synchro hors ligne lancée avant
+ * que le jeton existe) passent TOUS par cette fonction, sinon ils se disputent le
+ * cookie et le perdant déconnecte l'utilisateur à chaque actualisation.
+ * Ne touche à aucun store : chaque appelant range le jeton où il le doit.
+ */
+export const requestSharedTokenRefresh = async (): Promise<string> => {
   if (isLogoutInProgress) {
     throw new Error("Déconnexion en cours")
   }
   if (!refreshPromise) {
     refreshPromise = (async () => {
-      const authState = useAuthStore.getState()
-
       const response = await axios.post<{ accessToken: string }>(
         "/auth/refresh",
         {},
@@ -100,20 +106,23 @@ const requestTokenRefresh = async (): Promise<string | null> => {
           withCredentials: true,
         }
       )
-
-      const newAccessToken = response.data.accessToken
-      if (window.location.pathname.startsWith("/parent")) {
-        useParentAuthStore.getState().setAccessToken(newAccessToken)
-      } else {
-        authState.setAccessToken(newAccessToken)
-      }
-      return newAccessToken
+      return response.data.accessToken
     })().finally(() => {
       refreshPromise = null
     })
   }
 
-  return refreshPromise
+  return refreshPromise as Promise<string>
+}
+
+const requestTokenRefresh = async (): Promise<string | null> => {
+  const newAccessToken = await requestSharedTokenRefresh()
+  if (window.location.pathname.startsWith("/parent")) {
+    useParentAuthStore.getState().setAccessToken(newAccessToken)
+  } else {
+    useAuthStore.getState().setAccessToken(newAccessToken)
+  }
+  return newAccessToken
 }
 
 const redirectToSessionExpired = (): void => {

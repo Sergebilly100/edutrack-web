@@ -96,7 +96,7 @@ export function NotificationsPopup({
         aria-modal="true"
         aria-labelledby="notifications-popup-title"
         className={cn(
-          "fixed inset-x-3 bottom-auto top-[7.5rem] z-[1001] flex min-h-0 max-h-[82vh] flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-xl md:inset-x-auto md:bottom-auto md:right-8 md:top-14 md:w-[calc(100vw-1.5rem)] md:max-w-md bg-[var(--stat-default-bg)] text-[var(--stat-default-fg)]",
+          "fixed inset-x-3 bottom-auto top-[7.5rem] z-[1001] flex min-h-0 max-h-[82dvh] flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-xl md:inset-x-auto md:bottom-auto md:right-8 md:top-14 md:w-[calc(100vw-1.5rem)] md:max-w-md bg-[var(--stat-default-bg)] text-[var(--stat-default-fg)]",
           className
         )}
         onClick={(event) => event.stopPropagation()}

@@ -126,7 +126,7 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
             <CardDescription>Situation des échéances et de la trésorerie sur l’année scolaire</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 p-3 xl:grid-cols-2 sm:p-3">
-            <section aria-labelledby="to-date-heading" className="space-y-4 rounded-lg bg-muted/40 p-4 sm:p-5">
+            <section aria-labelledby="to-date-heading" className="space-y-2 rounded-lg bg-muted/40 p-3 sm:p-3">
               <div>
                 <h2 id="to-date-heading" className="font-semibold">À ce jour · retards</h2>
                 <p className="text-sm text-muted-foreground">Échéances échues, aujourd’hui inclus</p>
@@ -162,7 +162,7 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
               </div>
             </section>
 
-            <section aria-labelledby="annual-heading" className="space-y-4 rounded-lg bg-muted/40 p-4 sm:p-5">
+            <section aria-labelledby="annual-heading" className="space-y-2 rounded-lg bg-muted/40 p-3 sm:p-3">
               <div>
                 <h2 id="annual-heading" className="font-semibold">Sur l’année · trésorerie</h2>
                 <p className="text-sm text-muted-foreground">Total annuel après remises</p>

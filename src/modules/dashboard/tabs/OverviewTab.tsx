@@ -339,7 +339,7 @@ function WatchList({ items, isLoading, isError, onRetry }: { items: DashboardPri
     <Card data-tour="dashboard-priorities" className="rounded-lg shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between gap-3 border-none p-5 pb-3">
         <div><CardTitle className="text-lg">Actions prioritaires</CardTitle><CardDescription>Situations qui nécessitent votre décision</CardDescription></div>
-        <Badge variant="outline" className="border-border bg-muted text-foreground">{orderedItems.length} sujet{orderedItems.length > 1 ? "s" : ""}</Badge>
+        <Badge variant="default">{orderedItems.length} sujet{orderedItems.length > 1 ? "s" : ""}</Badge>
       </CardHeader>
       <CardContent className="space-y-2 px-5 pb-5">
         {visibleItems.length === 0 && isLoading ? <Skeleton className="h-16 w-full" /> : null}

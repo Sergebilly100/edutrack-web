@@ -624,7 +624,7 @@ export default function DashboardPage() {
                         <OfflineGuard message="Actualisation indisponible hors ligne">
                           <Button
                             type="button"
-                            variant="outline"
+                            variant="default"
                             className={HEADER_CONTROL_HEIGHT}
                             aria-label="Mettre à jour les données"
                             disabled={isRefreshing}
@@ -640,7 +640,7 @@ export default function DashboardPage() {
                               </>
                             ) : refreshSuccess ? (
                               <>
-                                <CheckCircle2 className="mr-1 h-4 w-4 text-green-600" />À jour
+                                <CheckCircle2 className="mr-1 h-4 w-4 text-white" />À jour
                               </>
                             ) : (
                               <>

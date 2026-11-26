@@ -20,8 +20,14 @@ const QR_READER_ELEMENT_ID = "qr-reader"
 export const QR_SCAN_TIMEOUT_MS = 30000
 
 const PERMISSION_ERROR_MESSAGE =
-  "Autorisez l'accès à la caméra dans les paramètres de votre navigateur"
+  "Autorisez l'accès à la caméra dans les réglages de votre navigateur, puis réessayez"
 const CAMERA_UNAVAILABLE_ERROR_MESSAGE = "Aucune caméra disponible sur cet appareil"
+const INSECURE_CONTEXT_ERROR_MESSAGE =
+  "La caméra n'est utilisable que sur une page sécurisée (HTTPS). Saisissez le code manuellement ou ouvrez l'application en HTTPS"
+const CAMERA_BUSY_ERROR_MESSAGE =
+  "La caméra est utilisée par une autre application. Fermez-la puis réessayez"
+const UNSUPPORTED_BROWSER_ERROR_MESSAGE =
+  "Ce navigateur ne permet pas d'accéder à la caméra. Saisissez le code manuellement"
 export const QR_TIMEOUT_ERROR_MESSAGE = "QR code non reconnu après 30 secondes"
 
 type Html5QrcodeCtor = typeof Html5Qrcode
@@ -30,30 +36,75 @@ type TestWindow = Window & {
   __EDUTRACK_HTML5_QRCODE__?: Html5QrcodeCtor
 }
 
-function toScannerError(error: unknown): string {
-  if (!(error instanceof Error)) {
+/** Erreurs getUserMedia qui signifient « cette contrainte/caméra précise n'est pas disponible ». */
+const isConstraintOrMissingDeviceError = (error: unknown): boolean => {
+  const text = describeError(error).toLowerCase()
+  return (
+    text.includes("overconstrained") ||
+    text.includes("notfounderror") ||
+    text.includes("devicesnotfound") ||
+    text.includes("requested device not found")
+  )
+}
+
+/** html5-qrcode rejette parfois avec une simple chaîne : on normalise en texte. */
+function describeError(error: unknown): string {
+  if (typeof error === "string") return error
+  // DOMException (erreurs getUserMedia) n'hérite pas toujours d'Error selon le navigateur.
+  if (typeof error === "object" && error !== null) {
+    const { name, message } = error as { name?: unknown; message?: unknown }
+    return `${typeof name === "string" ? name : ""} ${typeof message === "string" ? message : ""}`.trim()
+  }
+  return ""
+}
+
+/**
+ * Pourquoi la caméra est inaccessible AVANT toute tentative. Hors contexte
+ * sécurisé (HTTP sur une IP de réseau local, par ex.), iOS et Chrome ne
+ * définissent pas `navigator.mediaDevices` : ce n'est PAS une caméra absente.
+ */
+function getCameraSupportError(): string | null {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return CAMERA_UNAVAILABLE_ERROR_MESSAGE
+  }
+  if (window.isSecureContext === false) {
+    return INSECURE_CONTEXT_ERROR_MESSAGE
+  }
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+    return UNSUPPORTED_BROWSER_ERROR_MESSAGE
+  }
+  return null
+}
+
+export function toScannerError(error: unknown): string {
+  const text = describeError(error)
+  const normalizedMessage = text.toLowerCase()
+
+  if (!text) {
     return "Erreur inconnue lors du scan QR"
   }
 
-  const normalizedMessage = error.message.toLowerCase()
-
   if (
-    normalizedMessage.includes("permission") ||
     normalizedMessage.includes("notallowed") ||
+    normalizedMessage.includes("permission") ||
     normalizedMessage.includes("denied")
   ) {
     return PERMISSION_ERROR_MESSAGE
   }
 
-  if (
-    normalizedMessage.includes("camera") ||
-    normalizedMessage.includes("notfound") ||
-    normalizedMessage.includes("not readable")
-  ) {
+  if (normalizedMessage.includes("notreadable") || normalizedMessage.includes("not readable") || normalizedMessage.includes("trackstart")) {
+    return CAMERA_BUSY_ERROR_MESSAGE
+  }
+
+  if (normalizedMessage.includes("securityerror") || normalizedMessage.includes("secure context")) {
+    return INSECURE_CONTEXT_ERROR_MESSAGE
+  }
+
+  if (isConstraintOrMissingDeviceError(error) || normalizedMessage.includes("no camera")) {
     return CAMERA_UNAVAILABLE_ERROR_MESSAGE
   }
 
-  return error.message
+  return "Impossible de démarrer la caméra"
 }
 
 const getHtml5QrcodeCtor = (): Html5QrcodeCtor => {
@@ -121,33 +172,14 @@ export function useQRScanner(options: UseQRScannerOptions): UseQRScannerResult {
     setError(null)
     setLastResult(null)
 
-    if (typeof window === "undefined" || typeof navigator === "undefined") {
-      setError(CAMERA_UNAVAILABLE_ERROR_MESSAGE)
+    const supportError = getCameraSupportError()
+    if (supportError) {
+      setError(supportError)
       setHasPermission(false)
       return
     }
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError(CAMERA_UNAVAILABLE_ERROR_MESSAGE)
-      setHasPermission(false)
-      return
-    }
-
-    try {
-      const Html5QrcodeImpl = getHtml5QrcodeCtor()
-      const cameras = await Html5QrcodeImpl.getCameras()
-
-      if (cameras.length === 0) {
-        setError(CAMERA_UNAVAILABLE_ERROR_MESSAGE)
-        setHasPermission(false)
-        return
-      }
-    } catch (scanError) {
-      setError(toScannerError(scanError))
-      setHasPermission(false)
-      return
-    }
-
+    // Libère toute caméra encore ouverte (relance du scan sans recharger la page).
     await stopScan()
 
     const readerElement = document.getElementById(QR_READER_ELEMENT_ID)
@@ -157,32 +189,52 @@ export function useQRScanner(options: UseQRScannerOptions): UseQRScannerResult {
     }
 
     const Html5QrcodeImpl = getHtml5QrcodeCtor()
-    const scanner = new Html5QrcodeImpl(QR_READER_ELEMENT_ID)
-    scannerRef.current = scanner
+    // `enumerateDevices()` est vide tant que la permission n'est pas accordée
+    // (iOS) : on ne s'en sert JAMAIS pour conclure qu'il n'y a pas de caméra
+    // avant d'avoir demandé l'accès via start().
+    const scanConfig = {
+      fps: 10,
+      qrbox: (viewfinderWidth: number, viewfinderHeight: number) => {
+        const edge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.7)
+        return { width: edge, height: edge }
+      },
+    }
+
+    const onDecoded = (decodedText: string) => {
+      clearScanTimeout()
+      setLastResult(decodedText)
+      setError(null)
+      onDetectedRef.current?.(decodedText)
+
+      void stopScan()
+    }
+    const onFrameError = () => {
+      // Ignore scan frame errors and keep scanning.
+    }
+
+    const startWith = async (cameraConfig: string | MediaTrackConstraints): Promise<void> => {
+      const scanner = new Html5QrcodeImpl(QR_READER_ELEMENT_ID, false)
+      scannerRef.current = scanner
+      await scanner.start(cameraConfig, scanConfig, onDecoded, onFrameError)
+    }
 
     try {
-      await scanner.start(
-        { facingMode: "environment" },
-        {
-          fps: 10,
-          qrbox: {
-            width: 250,
-            height: 250,
-          },
-          aspectRatio: 1,
-        },
-        (decodedText) => {
-          clearScanTimeout()
-          setLastResult(decodedText)
-          setError(null)
-          onDetectedRef.current?.(decodedText)
-
-          void stopScan()
-        },
-        () => {
-          // Ignore scan frame errors and keep scanning.
+      try {
+        await startWith({ facingMode: { ideal: "environment" } })
+      } catch (firstError) {
+        if (!isConstraintOrMissingDeviceError(firstError)) {
+          throw firstError
         }
-      )
+        // Contrainte refusée : permission désormais accordée, la liste des
+        // caméras est fiable → on retente avec un identifiant précis.
+        await stopScan()
+        const cameras = await Html5QrcodeImpl.getCameras()
+        if (cameras.length === 0) {
+          throw firstError
+        }
+        const backCamera = cameras.find((camera) => /back|rear|arrière|environment/i.test(camera.label))
+        await startWith((backCamera ?? cameras[cameras.length - 1]).id)
+      }
 
       isScanningRef.current = true
       setIsScanning(true)

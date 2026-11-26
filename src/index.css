@@ -195,6 +195,20 @@
     height: 100%;
   }
 
+  /* Échelle mobile unique : les tailles Tailwind sont en rem, donc tout le rendu des
+     téléphones (≤ 480 px) se réduit d'un cran (≈ zoom Chrome 90 %) ici et nulle part ailleurs.
+     Tablette et ordinateur gardent 100 %. -webkit-text-size-adjust empêche iOS de regonfler le texte. */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  @media (max-width: 480px) {
+    html {
+      font-size: 90%;
+    }
+  }
+
   * {
     @apply border-border;
   }
@@ -408,5 +422,17 @@
     --button-disabled-bg: 220 20% 22%;
     --button-disabled-fg: 215 20% 72%;
     --surface-base: hsl(222 40% 8%);
+  }
+}
+
+/* iOS Safari/Chrome zoome la page au focus d'un champ dont le texte fait moins de 16 px, et ne
+   dézoome jamais ensuite. L'échelle mobile (html à 90 %) ramène `text-base` à 14,4 px : on garde donc
+   16 px sur les champs de saisie, uniquement sur iOS (-webkit-touch-callout). Hors @layer pour
+   l'emporter sur les utilitaires `text-sm` des composants. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
   }
 }

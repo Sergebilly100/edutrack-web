@@ -56,7 +56,7 @@ export default function LevelsPage() {
   const columns = useMemo<ColumnDef<Level>[]>(() => [
     { accessorKey: "name", header: "Niveau", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
     { accessorKey: "orderIndex", header: "Ordre" },
-    { id: "exam", header: "Type", cell: ({ row }) => row.original.isExamClass ? <Badge variant="outline">Classe d’examen</Badge> : <span className="text-sm text-muted-foreground">Classe standard</span> },
+    { id: "exam", header: "Type", cell: ({ row }) => row.original.isExamClass ? <Badge variant="default">Classe d’examen</Badge> : <span className="text-sm text-muted-foreground">Classe standard</span> },
     { id: "actions", header: "Actions", cell: ({ row }) => canEdit ? <Button type="button" variant="ghost" size="sm" onClick={() => openEdit(row.original)}><EditIcon className="mr-2 h-4 w-4" />Modifier</Button> : null },
   ], [canEdit])
 

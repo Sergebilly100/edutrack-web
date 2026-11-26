@@ -93,7 +93,7 @@ export function RecoveryStudentsDialog({ open, onClose, schoolYearId, levelId, s
   ]
 
   return <Dialog open={open} onOpenChange={(next) => { if (!next) onClose() }}>
-    <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); returnFocusRef?.current?.focus() }} className="flex h-[100dvh] max-h-none w-full max-w-none flex-col gap-0 rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:max-w-3xl sm:rounded-lg">
+    <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); returnFocusRef?.current?.focus() }} className="flex h-[100dvh] max-h-none w-full max-w-none flex-col gap-0 rounded-none p-0 sm:h-auto sm:max-h-[90dvh] sm:max-w-3xl sm:rounded-lg">
       <DialogHeader className="border-b p-6 pr-12 text-left">
         <DialogTitle className="text-xl">{pluralCap} de {schoolClass?.className ?? "la classe"}</DialogTitle>
         <DialogDescription>{schoolClass ? `${countedStudents(labels, schoolClass.studentCount)} · ${schoolClass.studentsToFollow} à suivre` : ""}</DialogDescription>

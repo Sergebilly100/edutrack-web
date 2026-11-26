@@ -382,7 +382,7 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
   }
 
   return (
-    <nav aria-label="Navigation professeur mobile" className="absolute inset-x-4 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-40 mx-auto max-w-lg rounded-nav bg-card p-2 shadow-nav md:hidden">
+    <nav aria-label="Navigation professeur mobile" className="absolute inset-x-4 bottom-[max(env(safe-area-inset-bottom),0.4rem)] z-40 mx-auto max-w-lg rounded-nav bg-card p-2 shadow-nav md:hidden">
       <div className="flex w-full min-w-0 items-center justify-around gap-1">
         {mobileItems.map((item) => {
           const Icon = item.icon

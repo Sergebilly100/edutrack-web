@@ -1,26 +1,53 @@
 import { useMemo } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useQueries, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { fetchWeeklySchedule } from "@/modules/teachers/teachers.api"
-import { QueryErrorState, SubjectPill } from "@/shared/components"
+import { fetchWeeklySchedule, getTeacherMonthlyAttendance, type TeacherMonthlyAttendanceRow } from "@/modules/teachers/teachers.api"
+import { QueryErrorState, StatusPill, SubjectPill } from "@/shared/components"
+import type { StatusTone } from "@/shared/components/StatusPill"
 import { buildSubjectToneIndex } from "@/shared/components/SubjectPill"
 import { businessToday } from "@/shared/lib/academic-calendar"
 import { cn } from "@/lib/utils"
 
-import { isoDayOfWeek, WEEK_DAYS } from "./teacher-detail.helpers"
+import { isoDayOfWeek, resolveWeekSlotState, WEEK_DAYS, WEEK_SLOT_CARD_CLASS, weekDayDates } from "./teacher-detail.helpers"
 
-export function TeacherWeekScheduleCard({ teacherId }: { teacherId: string }) {
+const LEGEND: ReadonlyArray<{ label: string; tone: StatusTone }> = [
+  { label: "Présent", tone: "success" },
+  { label: "À valider", tone: "warning" },
+  { label: "Absent", tone: "danger" },
+  { label: "En cours", tone: "info" },
+  { label: "À venir", tone: "neutral" },
+]
+
+export function TeacherWeekScheduleCard({ teacherId, canViewAttendance }: { teacherId: string; canViewAttendance: boolean }) {
   const navigate = useNavigate()
   const query = useQuery({
     queryKey: ["schedule", "weekly", teacherId],
     queryFn: () => fetchWeeklySchedule(),
   })
 
-  const todayIso = isoDayOfWeek(businessToday())
+  const today = businessToday()
+  const todayIso = isoDayOfWeek(today)
+  const dayDates = useMemo(() => weekDayDates(today), [today])
+
+  // Les pointages viennent du détail mensuel (même clé que l'onglet Présences) : une semaine peut chevaucher deux mois.
+  const months = useMemo(() => [...new Set(Object.values(dayDates).map((date) => date.slice(0, 7)))], [dayDates])
+  const attendanceQueries = useQueries({
+    queries: months.map((month) => ({
+      queryKey: ["teacher", teacherId, "monthly-attendance", month],
+      queryFn: () => getTeacherMonthlyAttendance(teacherId, month),
+      enabled: canViewAttendance,
+    })),
+  })
+  const attendanceRows = attendanceQueries.flatMap((attendanceQuery) => attendanceQuery.data?.rows ?? [])
+  const attendanceBySlot = new Map(
+    attendanceRows.filter((row) => row.scheduleId).map((row) => [`${row.scheduleId}|${row.date}`, row] as const)
+  )
+  const hasAttendance = attendanceQueries.length > 0 && attendanceQueries.every((attendanceQuery) => attendanceQuery.isSuccess)
+  const now = new Date()
 
   const slots = useMemo(
     () =>
@@ -87,22 +114,41 @@ export function TeacherWeekScheduleCard({ teacherId }: { teacherId: string }) {
                         ) : null}
                       </div>
                       {daySlots.length === 0 ? <p className="text-xs text-muted-foreground">—</p> : null}
-                      {daySlots.map((slot) => (
-                        <div key={slot.id} className="space-y-1 rounded-md border border-l-4 border-border border-l-primary bg-card p-2">
+                      {daySlots.map((slot) => {
+                        const attendance = hasAttendance ? attendanceBySlot.get(`${slot.id}|${dayDates[day.iso]}`) : undefined
+                        const state = attendance ? resolveWeekSlotState(attendance, now) : null
+                        return (
+                        <div
+                          key={slot.id}
+                          className={cn("space-y-1 rounded-md border p-2", state ? WEEK_SLOT_CARD_CLASS[state.key] : "border-border bg-card")}
+                        >
                           <p className="whitespace-nowrap text-sm font-semibold tabular-nums">
-                            {slot.timeSlot.startTime} – {slot.timeSlot.endTime}
+                            {slot.timeSlot.startTime} – {slot.timeSlot.endTime} 
                           </p>
                           {showSubjectOnSlots ? <SubjectPill name={slot.subject} toneIndex={toneIndex.get(slot.subject)} /> : null}
                           <p className="whitespace-nowrap text-xs text-muted-foreground">
                             {slot.class.name} · {slot.room.name}
                           </p>
+                          {state ? (
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              {state.detail ? <span className="text-xs text-muted-foreground"><StatusPill className=" p-0" tone={state.tone}>{cn( "(", state.detail, ")")}</StatusPill> </span> : null}
+                            </div>
+                          ) : null}
                         </div>
-                      ))}
+                        )
+                      })}
                     </section>
                   )
                 })}
               </div>
             </div>
+            {hasAttendance ? (
+              <ul className="flex flex-wrap items-center gap-2" aria-label="Légende des états de cours">
+                {LEGEND.map((item) => (
+                  <li key={item.label}><StatusPill tone={item.tone}>{item.label}</StatusPill></li>
+                ))}
+              </ul>
+            ) : null}
             {weekendCount > 0 ? (
               <p className="text-xs text-muted-foreground">
                 + {weekendCount} créneau{weekendCount > 1 ? "x" : ""} le week-end, visible{weekendCount > 1 ? "s" : ""} dans l'EDT complet.

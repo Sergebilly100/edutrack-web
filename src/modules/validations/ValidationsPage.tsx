@@ -633,7 +633,7 @@ export default function ValidationsPage() {
                 <div className="min-w-0">
                   <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
                     <ContractBadge type={item.teacherType} />
-                  <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
+                  <p className="text-sm text-muted-foreground">{item.courseDisplay} • {item.className}</p>
                 </div>
                 <HistoryStatusBadge
                   status={item.validationStatus}
@@ -704,7 +704,7 @@ export default function ValidationsPage() {
                       <ContractBadge type={item.teacherType} />
                     </div>
                   </TableCell>
-                  <TableCell>{item.courseName} • {item.className}</TableCell>
+                  <TableCell>{item.courseDisplay} • {item.className}</TableCell>
                   <TableCell>{formatDate(item.date)}</TableCell>
                   <TableCell>{item.slotLabel ?? "-"}</TableCell>
                   {kind === "short_hours" && (
@@ -779,7 +779,7 @@ export default function ValidationsPage() {
               <div className="min-w-0">
                 <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
                     <ContractBadge type={item.teacherType} />
-                <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
+                <p className="text-sm text-muted-foreground">{item.courseDisplay} • {item.className}</p>
               </div>
               <KindBadges kinds={item.kinds} />
             </div>
@@ -842,7 +842,7 @@ export default function ValidationsPage() {
                       <ContractBadge type={item.teacherType} />
                     </div>
                   </TableCell>
-                <TableCell>{item.courseName} • {item.className}</TableCell>
+                <TableCell>{item.courseDisplay} • {item.className}</TableCell>
                 <TableCell><KindBadges kinds={safeKinds(item)} /></TableCell>
                 <TableCell>{formatDate(item.date)}</TableCell>
                 <TableCell>{item.slotLabel ?? "-"}</TableCell>
@@ -918,7 +918,7 @@ export default function ValidationsPage() {
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-semibold">{withMatricule(item.teacherName, item.teacherMatricule)}</h3>
                     <ContractBadge type={item.teacherType} />
-                    <p className="text-sm text-muted-foreground">{item.courseName} • {item.className}</p>
+                    <p className="text-sm text-muted-foreground">{item.courseDisplay} • {item.className}</p>
                   </div>
                 </div>
                 <KindBadges kinds={safeKinds(item)} />
@@ -1017,7 +1017,7 @@ export default function ValidationsPage() {
                       <ContractBadge type={item.teacherType} />
                     </div>
                   </TableCell>
-                  <TableCell>{item.courseName} • {item.className}</TableCell>
+                  <TableCell>{item.courseDisplay} • {item.className}</TableCell>
                   <TableCell><KindBadges kinds={safeKinds(item)} /></TableCell>
                   <TableCell>{formatDate(item.date)}</TableCell>
                   <TableCell>{item.slotLabel ?? "-"}</TableCell>
@@ -1287,7 +1287,7 @@ export default function ValidationsPage() {
                         <article key={session.attendanceId} className="rounded-xl border bg-muted/30 p-3">
                           <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="font-medium">{session.subject}</p>
+                              <p className="font-medium">{session.subjectDisplay}</p>
                               <p className="text-sm text-muted-foreground">{formatDate(session.date)} • {session.timeSlot}</p>
                             </div>
                             <EndScanStatusBadge session={session} />
@@ -1378,7 +1378,7 @@ export default function ValidationsPage() {
                           return (
                             <TableRow key={session.attendanceId}>
                               <TableCell>{formatDate(session.date)}</TableCell>
-                              <TableCell>{session.subject}</TableCell>
+                              <TableCell>{session.subjectDisplay}</TableCell>
                               <TableCell>{session.timeSlot}</TableCell>
                               <TableCell>{session.roomName ?? "-"}</TableCell>
                               <TableCell

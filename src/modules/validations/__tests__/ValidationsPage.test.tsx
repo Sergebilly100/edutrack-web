@@ -55,6 +55,7 @@ const makeGpsItem = (overrides = {}) => ({
   teacherId: "t-1",
   teacherName: "M. Koné",
   courseName: "Maths",
+  courseDisplay: "Maths",
   className: "3A",
   date: "2026-05-01",
   checkedInAt: "2026-05-01T08:00:00",
@@ -77,6 +78,7 @@ const makeShortHoursItem = (overrides = {}) => ({
   teacherId: "t-2",
   teacherName: "Mme Bah",
   courseName: "Français",
+  courseDisplay: "Français",
   className: "5B",
   date: "2026-05-02",
   checkedInAt: "2026-05-02T08:00:00",
@@ -106,6 +108,7 @@ const makeEndScanTeacher = (overrides = {}) => ({
       scheduleId: "sch-1",
       attendanceId: "att-3",
       subject: "Sciences",
+      subjectDisplay: "Sciences",
       timeSlot: "10h-11h",
       roomName: "Salle C3",
       endScanAction: null,
@@ -202,6 +205,22 @@ describe("ValidationsPage", () => {
         expect(screen.getAllByText("8h-9h").length).toBeGreaterThan(0)
         expect(screen.getAllByText("Salle A1").length).toBeGreaterThan(0)
       })
+    })
+
+    it("affiche l'abréviation de la matière dans la colonne Cours quand elle existe", async () => {
+      getPendingValidationsMock.mockResolvedValue({
+        gps_suspicious: [makeGpsItem({ courseDisplay: "Math." })],
+        short_hours: [],
+      })
+
+      render(<ValidationsPage />, { wrapper })
+
+      clickTab(/présences suspectes/i)
+
+      await waitFor(() => {
+        expect(screen.getAllByText("Math. • 3A").length).toBeGreaterThan(0)
+      })
+      expect(screen.queryByText("Maths • 3A")).not.toBeInTheDocument()
     })
 
     it("ouvre la modale de confirmation au clic Valider", async () => {
@@ -446,6 +465,7 @@ describe("ValidationsPage", () => {
               scheduleId: "sch-1",
               attendanceId: "att-3",
               subject: "Sciences",
+      subjectDisplay: "Sciences",
               timeSlot: "10h-11h",
               roomName: "Salle C3",
               endScanAction: "warned",
@@ -483,6 +503,7 @@ describe("ValidationsPage", () => {
               scheduleId: "sch-1",
               attendanceId: "att-3",
               subject: "Sciences",
+      subjectDisplay: "Sciences",
               timeSlot: "10h-11h",
               roomName: "Salle C3",
               endScanAction: "sanctioned",
@@ -517,6 +538,7 @@ describe("ValidationsPage", () => {
               scheduleId: "sch-1",
               attendanceId: "att-3",
               subject: "Sciences",
+      subjectDisplay: "Sciences",
               timeSlot: "10h-11h",
               roomName: null,
               endScanAction: "sanctioned",

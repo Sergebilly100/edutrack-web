@@ -140,7 +140,7 @@ export default function FinancePage({ view, studentId, initialSchoolYearId }: { 
           {view === "dashboard" ? (
             <HeaderAction note={school?.last_computed_at ? `Dernier calcul : ${formatDateTimeFr(school.last_computed_at)}` : "Aucun calcul disponible"}>
               <Button
-                variant="outline"
+                variant="default"
                 className={HEADER_CONTROL_HEIGHT}
                 disabled={recalculateMutation.isPending}
                 onClick={() => recalculateMutation.mutate()}

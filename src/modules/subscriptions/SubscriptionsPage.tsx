@@ -813,7 +813,7 @@ export default function SubscriptionsPage() {
       ) : null}
 
       <Dialog open={Boolean(detailsTarget)} onOpenChange={(open) => !open && setDetailsTarget(null)}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Dossier abonnement parent</DialogTitle>
             <DialogDescription>

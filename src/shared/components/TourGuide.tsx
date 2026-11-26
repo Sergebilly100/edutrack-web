@@ -52,7 +52,7 @@ function TourTooltip({ step, index, size, isLastStep, backProps, primaryProps, c
           {step.title as string}
         </h3>
       ) : null}
-      <p id={contentId} className="max-h-[40vh] overflow-y-auto text-sm leading-relaxed text-muted-foreground">
+      <p id={contentId} className="max-h-[40dvh] overflow-y-auto text-sm leading-relaxed text-muted-foreground">
         {step.content as string}
       </p>
       <div className="mt-4 flex flex-col gap-2">

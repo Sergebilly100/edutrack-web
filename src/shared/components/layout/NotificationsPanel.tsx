@@ -51,7 +51,7 @@ export function NotificationsPanel({
         role="dialog"
         aria-modal="false"
         aria-labelledby="notifications-panel-title"
-        className="fixed inset-x-3 bottom-auto top-14 z-[1001] max-h-[82vh] overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-xl md:inset-x-auto md:bottom-auto md:right-8 md:top-14 md:w-[calc(100vw-1.5rem)] md:max-w-md bg-[var(--stat-default-bg)] text-[var(--stat-default-fg)]"
+        className="fixed inset-x-3 bottom-auto top-14 z-[1001] max-h-[82dvh] overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-xl md:inset-x-auto md:bottom-auto md:right-8 md:top-14 md:w-[calc(100vw-1.5rem)] md:max-w-md bg-[var(--stat-default-bg)] text-[var(--stat-default-fg)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b px-3 py-3">
@@ -73,7 +73,7 @@ export function NotificationsPanel({
           </div>
         </div>
 
-        <div className="max-h-[62vh] space-y-2 overflow-y-auto p-3 md:max-h-[70vh]">
+        <div className="max-h-[62dvh] space-y-2 overflow-y-auto p-3 md:max-h-[70dvh]">
           {isLoading ? (
             Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="h-20 animate-pulse rounded-lg border bg-muted" />

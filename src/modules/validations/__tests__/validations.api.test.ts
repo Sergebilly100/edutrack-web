@@ -36,6 +36,20 @@ describe("validations.api", () => {
   // ── getPendingValidations ─────────────────────────────────────────────────
 
   describe("getPendingValidations", () => {
+    it("lit l'abréviation de la matière (courseDisplay) et retombe sur le nom complet sinon", async () => {
+      getMock.mockResolvedValueOnce({
+        data: {
+          gps_suspicious: [
+            { attendanceId: "a-1", courseName: "Mathématiques", courseDisplay: "Maths" },
+            { attendance_id: "a-2", course_name: "Histoire-Géographie" },
+          ],
+          short_hours: [],
+        },
+      })
+      const groups = await getPendingValidations()
+      expect(groups.gps_suspicious.map((item) => item.courseDisplay)).toEqual(["Maths", "Histoire-Géographie"])
+    })
+
     it("lit le contrat du professeur (permanent ou teacher_type) et retombe sur vacataire sinon", async () => {
       getMock.mockResolvedValueOnce({
         data: {

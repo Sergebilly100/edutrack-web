@@ -18,6 +18,7 @@ import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -36,6 +37,8 @@ import { OFFLINE_QUEUE_KEYS } from "@/shared/store/offline-processors"
 import { syncOfflineQueue } from "@/shared/store/offline.store"
 import { getRoomByToken } from "@/shared/utils/indexedDB"
 import { AbsentIcon, CheckIcon, PresentIcon } from "@/shared/components/icons"
+import { X } from "lucide-react"
+
 import { cn } from "@/lib/utils"
 
 interface TeacherCheckInFlowProps {
@@ -780,9 +783,10 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
         <SheetContent
           side="bottom"
           data-testid="teacher-checkin-flow"
-          className="max-h-[95vh] space-y-4 overflow-y-auto rounded-t-2xl px-4 pb-6 pt-4 md:mx-auto md:max-w-3xl lg:max-w-5xl"
+          className="max-h-[calc(100dvh-0.5rem)] space-y-4 overflow-y-auto rounded-t-2xl px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-0 md:mx-auto md:max-w-3xl lg:max-w-5xl [&>[data-sheet-close]]:hidden"
         >
-          <SheetHeader className="space-y-1 text-left">
+          <SheetHeader className="sticky top-0 z-10 -mx-4 flex flex-row items-start justify-between gap-3 space-y-0 border-b border-border bg-background px-4 pb-3 pt-4 text-left">
+            <div className="min-w-0 space-y-1">
             <SheetTitle>
               {isRollCallPending
                 ? `Pointage des ${studentLabels.pluralLower}`
@@ -798,6 +802,12 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
               {slot.subject_name} - {slot.class_name} ({formatTime(slot.start_time)} -{" "}
               {formatTime(slot.end_time)})
             </SheetDescription>
+            </div>
+            <SheetClose asChild>
+              <Button variant="ghost" size="icon" className="min-h-12 min-w-12 shrink-0" aria-label="Fermer">
+                <X className="h-5 w-5" aria-hidden="true" />
+              </Button>
+            </SheetClose>
           </SheetHeader>
 
           {/* Indicateur d'étapes - masqué en mode reprise */}
@@ -957,7 +967,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
 
               {studentsQuery.data?.length ? (
                 <div
-                  className="max-h-[60vh] space-y-2 overflow-y-auto pr-1"
+                  className="max-h-[60dvh] space-y-2 overflow-y-auto pr-1"
                   data-testid="teacher-student-list"
                 >
                   {studentsQuery.data.map((student) => {

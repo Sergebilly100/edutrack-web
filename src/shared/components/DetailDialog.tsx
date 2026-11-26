@@ -32,7 +32,7 @@ export function DetailDialog({ open, onOpenChange, title, subtitle, initialsOf, 
         onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           "flex h-[100dvh] max-h-[100dvh] w-full max-w-none flex-col gap-0 rounded-none p-0",
-          "sm:h-auto sm:max-h-[90vh] sm:rounded-lg",
+          "sm:h-auto sm:max-h-[90dvh] sm:rounded-lg",
           sizeClass[size],
         )}
       >

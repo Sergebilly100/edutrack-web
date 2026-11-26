@@ -295,7 +295,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
         ))}
       </div>
 
-      <Button type="button" variant="outline" className="min-h-12" onClick={() => addRowAfter()}><Plus className="mr-2 h-4 w-4" />Ajouter une ligne</Button>
+      <Button type="button" variant="default" className="min-h-10" onClick={() => addRowAfter()}><Plus className="mr-2 h-4 w-4" />Ajouter une ligne</Button>
     </section>
   )
 }

@@ -25,6 +25,8 @@ export type PendingValidationItem = {
   /** Contrat : un permanent a un salaire fixe, ses heures n'ont pas d'impact financier. */
   teacherType: TeacherContractType
   courseName: string
+  /** Abréviation EDT quand elle existe, sinon le nom complet (colonne « Cours »). */
+  courseDisplay: string
   className: string
   date: string
   checkedInAt: string | null
@@ -78,6 +80,7 @@ const normalizeItem = (value: unknown): PendingValidationItem => {
     teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
     teacherType: normalizeTeacherType(row.teacherType ?? row.teacher_type),
     courseName: asString(row.courseName ?? row.course_name, "Cours"),
+    courseDisplay: asString(row.courseDisplay ?? row.course_display, asString(row.courseName ?? row.course_name, "Cours")),
     className: asString(row.className ?? row.class_name, "Classe"),
     date: asString(row.date),
     checkedInAt: asNullableString(row.checkedInAt ?? row.checked_in_at),
@@ -188,6 +191,8 @@ export type MissingEndScanSession = {
   scheduleId: string
   attendanceId: string
   subject: string
+  /** Abréviation EDT quand elle existe, sinon le nom complet. */
+  subjectDisplay: string
   timeSlot: string
   roomName: string | null
   startScanAt: string | null
@@ -235,6 +240,7 @@ const normalizeMissingEndScanTeacher = (value: unknown): MissingEndScanTeacher =
           scheduleId: asString(session.scheduleId ?? session.schedule_id),
           attendanceId: asString(session.attendanceId ?? session.attendance_id),
           subject: asString(session.subject, "--"),
+          subjectDisplay: asString(session.subjectDisplay ?? session.subject_display, asString(session.subject, "--")),
           timeSlot: asString(session.timeSlot ?? session.time_slot, "--"),
           roomName: asNullableString(session.roomName ?? session.room_name),
           startScanAt: asNullableString(session.startScanAt ?? session.start_scan_at ?? session.room_scan_start_at),
@@ -332,6 +338,8 @@ export type ValidationHistoryItem = {
   /** Contrat : un permanent a un salaire fixe, ses heures n'ont pas d'impact financier. */
   teacherType: TeacherContractType
   courseName: string
+  /** Abréviation EDT quand elle existe, sinon le nom complet (colonne « Cours »). */
+  courseDisplay: string
   className: string
   date: string
   validationStatus: ValidationHistoryStatus
@@ -369,6 +377,7 @@ const normalizeHistoryItem = (value: unknown): ValidationHistoryItem => {
     teacherMatricule: asNullableString(row.teacherMatricule ?? row.teacher_matricule),
     teacherType: normalizeTeacherType(row.teacherType ?? row.teacher_type),
     courseName: asString(row.courseName ?? row.course_name, "Cours"),
+    courseDisplay: asString(row.courseDisplay ?? row.course_display, asString(row.courseName ?? row.course_name, "Cours")),
     className: asString(row.className ?? row.class_name, "Classe"),
     date: asString(row.date),
     validationStatus: status as ValidationHistoryStatus,

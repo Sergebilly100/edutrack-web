@@ -1,4 +1,5 @@
-import { computeAbsenceHours, computeRemainingHours } from "@/shared/utils/salary-helpers"
+import type { StatusTone } from "@/shared/components/StatusPill"
+import { computeAbsenceHours, computeRemainingHours, toSortableTime } from "@/shared/utils/salary-helpers"
 
 type BreakdownRow = Parameters<typeof computeAbsenceHours>[0][number] & { startTime: string }
 
@@ -115,3 +116,60 @@ export const ATTENDANCE_STATUS_META: Record<string, { label: string; tone: "dang
 }
 
 export const PAGE_SIZE = 12
+
+export type WeekSlotStateKey = "present" | "absent" | "pending" | "ongoing" | "upcoming"
+
+export type WeekSlotState = {
+  key: WeekSlotStateKey
+  label: string
+  tone: StatusTone
+  /** Précision affichée sous la pastille (ex. « Retard 10 min »). */
+  detail: string | null
+}
+
+export type WeekSlotAttendance = {
+  date: string
+  startTime: string
+  endTime: string
+  attendanceStatus: string
+  validationStatus: string | null
+  lateMinutes: number | null
+}
+
+const slotMoment = (date: string, time: string): number => new Date(`${date}T${toSortableTime(time)}:00`).getTime()
+
+/**
+ * État d'un créneau de la semaine : mêmes règles que les heures du mois (présent / absent / à valider / à venir).
+ * Un pointage en attente de validation prime sur « Présent » ; sans pointage, le créneau est « à venir » avant
+ * son début, « en cours » jusqu'à sa fin, puis « absent ».
+ */
+export const resolveWeekSlotState = (row: WeekSlotAttendance, now: Date): WeekSlotState => {
+  const present = row.attendanceStatus === "present" || row.attendanceStatus === "late"
+  if (present && row.validationStatus === "pending") return { key: "pending", label: "À valider", tone: "warning", detail: null }
+  if (present) {
+    const late = row.attendanceStatus === "late" && row.lateMinutes ? `Retard ${row.lateMinutes} min` : null
+    return { key: "present", label: "Présent", tone: "success", detail: late }
+  }
+  if (row.attendanceStatus === "absent") return { key: "absent", label: "Absent", tone: "danger", detail: null }
+  if (slotMoment(row.date, row.startTime) > now.getTime()) return { key: "upcoming", label: "À venir", tone: "neutral", detail: null }
+  if (slotMoment(row.date, row.endTime) > now.getTime()) return { key: "ongoing", label: "En cours", tone: "info", detail: null }
+  return { key: "absent", label: "Absent", tone: "danger", detail: null }
+}
+
+/** Fond et bordure de la carte de créneau selon son état (tokens DESIGN.md §2). */
+export const WEEK_SLOT_CARD_CLASS: Record<WeekSlotStateKey, string> = {
+  present: "border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950",
+  absent: "border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950",
+  pending: "border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950",
+  ongoing: "border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950",
+  upcoming: "border-border bg-muted/40",
+}
+
+/** Dates « AAAA-MM-JJ » du lundi au vendredi de la semaine qui contient `todayIso`, indexées par jour ISO (1 à 5). */
+export const weekDayDates = (todayIso: string): Record<number, string> => {
+  const base = new Date(`${todayIso}T00:00:00Z`).getTime()
+  const monday = base - (isoDayOfWeek(todayIso) - 1) * 86_400_000
+  return Object.fromEntries(
+    WEEK_DAYS.map((day) => [day.iso, new Date(monday + (day.iso - 1) * 86_400_000).toISOString().slice(0, 10)])
+  )
+}

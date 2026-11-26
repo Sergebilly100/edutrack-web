@@ -183,7 +183,7 @@ export default function StudentAbsenceDetail({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 py-6 max-h-[48vh] min-h-[12rem] overflow-y-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring border-t border-b">
+          <div className="space-y-3 py-6 max-h-[48dvh] min-h-[12rem] overflow-y-scroll focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring border-t border-b">
             {detailQuery.isLoading ? (
               <div className="space-y-3">
                 {Array.from({ length: 4 }).map((_, index) => (

@@ -43,7 +43,7 @@ export function OverridesSummary({ schoolYearId }: { schoolYearId: string }) {
           <p className="text-xs text-muted-foreground">
             {summary.customTotalCount > 0
               ? `dont ${plural(summary.customTotalCount, "montant personnalisé", "montants personnalisés")}`
-              : "Aucun montant personnalisé"}
+              : "Aucun montant personnalisé à l'inscription"}
           </p>
         </StatCard>
         <StatCard title="Bénéficiaires en retard">

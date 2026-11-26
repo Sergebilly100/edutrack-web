@@ -219,9 +219,9 @@ function ImportTypePanel({
 }: ImportTypePanelProps) {
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-4 bg-[var(--surface-chrome)]">
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground font-semibold">
             Téléchargez le modèle {label.toLowerCase()} conforme au format IvoirEdu, remplissez-le, puis importez votre fichier.
           </p>
           {type === "teachers" ? (
@@ -237,7 +237,7 @@ function ImportTypePanel({
         </div>
         <Button
           type="button"
-          variant="outline"
+          variant="default"
           size="sm"
           className="min-h-[48px]"
           onClick={() => void onTemplateDownload(type)}
@@ -905,8 +905,8 @@ export default function ImportWizard({
       </AlertDialog>
 
       <Card className="w-full">
-        <CardHeader className="space-y-4">
-          <CardTitle>{availableTypes.length === 1 ? tabConfig[availableTypes[0]].title : "Assistant d'import Excel"}</CardTitle>
+        <CardHeader className="space-y-4 border-none">
+          <CardTitle className="text-lg">{availableTypes.length === 1 ? tabConfig[availableTypes[0]].title : "Assistant d'import Excel"}</CardTitle>
           <CardDescription>
             {availableTypes.length === 1 ? tabConfig[availableTypes[0]].description : "Upload → Validation → Confirmation"}
           </CardDescription>

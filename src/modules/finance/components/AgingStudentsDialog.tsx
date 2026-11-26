@@ -78,7 +78,7 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
 
   return (
     <Dialog open={bucket !== null} onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="flex max-h-[90vh] w-full flex-col gap-0 p-0 sm:max-w-3xl">
+      <DialogContent className="flex max-h-[90dvh] w-full flex-col gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="border-b p-6 pr-12 text-left">
           <DialogTitle className="text-xl">Impayés de {label}</DialogTitle>
           <DialogDescription>
@@ -111,7 +111,7 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
             onScroll={refreshScrollHint}
             tabIndex={0}
             aria-label={`Liste des élèves en retard (${label}), défilante`}
-            className="max-h-[48vh] min-h-[12rem] overflow-y-scroll px-6 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className="max-h-[48dvh] min-h-[12rem] overflow-y-scroll px-6 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {query.isLoading ? <div aria-label="Chargement des élèves" className="space-y-3">{Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-14 w-full" />)}</div> : null}
             {query.isError ? <QueryErrorState message="Impossible de charger les élèves de cette tranche." onRetry={() => void query.refetch()} /> : null}

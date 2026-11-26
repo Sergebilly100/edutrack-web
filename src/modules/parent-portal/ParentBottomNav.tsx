@@ -35,7 +35,7 @@ export function ParentBottomNav() {
     <nav
       data-tour="parent-nav"
       aria-label="Navigation principale"
-      className="fixed inset-x-5 bottom-[max(env(safe-area-inset-bottom),1.25rem)] z-40 mx-auto max-w-2xl"
+      className="fixed inset-x-5 bottom-[max(env(safe-area-inset-bottom),0.4rem)] z-40 mx-auto max-w-2xl"
     >
       <ul className="flex h-16 items-center justify-between rounded-nav bg-band px-3 text-band-foreground shadow-nav">
         {PARENT_TABS.map((tab) => {

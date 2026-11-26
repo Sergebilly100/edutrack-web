@@ -135,7 +135,7 @@ export function ReportCardsTab({ studentId, schoolYearId, className, canViewResu
       ) : null}
 
       <Dialog open={Boolean(selectedCardId)} onOpenChange={(open) => { if (!open) setSelectedCardId(null) }}>
-        <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-h-[85dvh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Bulletin · {detailQuery.data?.periodLabel ?? "Chargement…"}</DialogTitle>
             <DialogDescription>{selectedCard ? `${selectedCard.className} · ${selectedCard.schoolYearLabel}` : "Détail du bulletin publié"}</DialogDescription>

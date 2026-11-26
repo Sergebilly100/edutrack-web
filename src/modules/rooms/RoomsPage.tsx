@@ -403,7 +403,7 @@ export default function RoomsPage() {
           <Card>
             <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <CardTitle>Salles de l&apos;établissement</CardTitle>
+                <CardTitle className="text-lg">Salles de l&apos;établissement</CardTitle>
                 <CardDescription>Création, édition, suppression et gestion des QR codes.</CardDescription>
               </div>
             </CardHeader>

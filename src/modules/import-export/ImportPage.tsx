@@ -266,10 +266,10 @@ export default function ImportPage() {
 
         {canViewHistory ? (
           <Card data-tour="import-history">
-            <CardHeader>
+            <CardHeader className=" border-none">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-lg">
                     <CalendarClockIcon className="h-5 w-5" />
                     Historique des imports
                   </CardTitle>

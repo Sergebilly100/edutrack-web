@@ -87,7 +87,7 @@ export function NewOverrideModal({ schoolYearId, editing, open, onChange, locked
   })
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editing ? "Modifier l’ajustement individuel" : "Nouvel ajustement individuel"}</DialogTitle>
           <DialogDescription>{editing ? "Le nouvel ajustement remplacera l’accord actif, sans effacer son historique." : "Cette décision est tracée et recalcule le montant dû de l’élève."}</DialogDescription>
@@ -181,7 +181,7 @@ export function NewScheduleModal({ schoolYearId, editing, open, onChange, locked
   })
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+      <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editing ? "Modifier l’échéancier négocié" : current.data?.agreement ? "Remplacer l’échéancier négocié" : "Nouvel échéancier négocié"}</DialogTitle>
           <DialogDescription>Seul le reste à payer est planifié : les paiements déjà confirmés ne sont jamais reprogrammés.</DialogDescription>

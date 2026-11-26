@@ -45,7 +45,7 @@ vi.mock("html5-qrcode", () => {
   }
 })
 
-import { QR_TIMEOUT_ERROR_MESSAGE, useQRScanner } from "@/shared/hooks/useQRScanner"
+import { QR_TIMEOUT_ERROR_MESSAGE, toScannerError, useQRScanner } from "@/shared/hooks/useQRScanner"
 
 describe("useQRScanner", () => {
   beforeEach(() => {
@@ -114,4 +114,64 @@ describe("useQRScanner", () => {
 
     vi.useRealTimers()
   }, 10000)
+
+  it("distingue un contexte non sécurisé (HTTP) d'une caméra absente", async () => {
+    document.body.innerHTML = '<div id="qr-reader"></div>'
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: false })
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined })
+
+    const { result } = renderHook(() => useQRScanner({ scheduleId: "s", scanType: "start" }))
+    await act(async () => {
+      await result.current.startScan()
+    })
+
+    expect(result.current.error).toContain("HTTPS")
+    expect(result.current.error).not.toContain("Aucune caméra")
+    expect(scannerInstances).toHaveLength(0)
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true })
+  })
+
+  it("ne conclut pas à l'absence de caméra quand enumerateDevices est vide avant permission", async () => {
+    document.body.innerHTML = '<div id="qr-reader"></div>'
+    getCamerasMock.mockResolvedValue([])
+
+    const { result } = renderHook(() => useQRScanner({ scheduleId: "s", scanType: "start" }))
+    await act(async () => {
+      await result.current.startScan()
+    })
+
+    expect(scannerInstances[0].start).toHaveBeenCalledTimes(1)
+    expect(result.current.isScanning).toBe(true)
+  })
+
+  it("retente avec un identifiant de caméra quand facingMode est refusé", async () => {
+    document.body.innerHTML = '<div id="qr-reader"></div>'
+    const { Html5Qrcode } = await import("html5-qrcode")
+    vi.mocked(Html5Qrcode).mockImplementationOnce(() => {
+      const instance = {
+        start: vi.fn(async () => {
+          throw new Error("OverconstrainedError")
+        }),
+        stop: vi.fn(async () => undefined),
+        clear: vi.fn(async () => undefined),
+      }
+      scannerInstances.push(instance)
+      return instance as never
+    })
+
+    const { result } = renderHook(() => useQRScanner({ scheduleId: "s", scanType: "start" }))
+    await act(async () => {
+      await result.current.startScan()
+    })
+
+    expect(scannerInstances).toHaveLength(2)
+    expect(scannerInstances[1].start.mock.calls[0][0]).toBe("cam-1")
+    expect(result.current.isScanning).toBe(true)
+  })
+
+  it("traduit les erreurs getUserMedia en messages précis", () => {
+    expect(toScannerError("NotAllowedError: Permission denied")).toContain("Autorisez")
+    expect(toScannerError(new DOMException("x", "NotReadableError"))).toContain("autre application")
+    expect(toScannerError("NotFoundError: Requested device not found")).toBe("Aucune caméra disponible sur cet appareil")
+  })
 })

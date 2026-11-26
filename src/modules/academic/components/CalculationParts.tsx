@@ -279,12 +279,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, classHe
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="flex max-h-[92dvh] flex-col gap-0 rounded-t-2xl p-0">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-          <div className="flex items-center gap-2 pr-8">
-            <Button type="button" variant="outline" size="icon" className="h-12 w-12" aria-label="Élève précédent" disabled={position <= 0} onClick={() => onStep(-1)}><ChevronLeft className="h-4 w-4" /></Button>
-            <Button type="button" variant="outline" size="icon" className="h-12 w-12" aria-label="Élève suivant" disabled={isLast} onClick={() => onStep(1)}><ChevronRight className="h-4 w-4" /></Button>
-            <span className="text-sm text-muted-foreground">{position + 1} / {total}</span>
-          </div>
-          <SheetHeader className="text-left">
+          <SheetHeader className="sticky top-0 pr-4 space-y-0 border-b border-border bg-background pb-3 text-left">
             <SheetTitle className="text-lg">Notes de {row?.fullName ?? "l’élève"}</SheetTitle>
             <SheetDescription className="text-sm">{row?.matricule ? `${row.matricule} · ` : ""}{showResults ? "Moyenne, rang et détail des notes." : "Détail des notes retenues."}</SheetDescription>
           </SheetHeader>

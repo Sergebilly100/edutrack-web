@@ -52,11 +52,28 @@ describe("TeacherInfosTab", () => {
 
   it("affiche la lecture par défaut avec « À renseigner », le salaire formaté et la dernière modification", async () => {
     renderTab()
-    expect(await screen.findByText("180 000 FCFA")).toBeInTheDocument()
+    expect(await screen.findByText("180 000")).toBeInTheDocument()
+    expect(screen.getByText("FCFA")).toBeInTheDocument()
     expect(screen.getAllByText("À renseigner").length).toBeGreaterThan(3)
     expect(screen.getByText("Dernière modification le 01/10/2026 à 18:47")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Modifier" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Réinitialiser le mot de passe" })).toBeInTheDocument()
+  })
+
+  it("propose les informations manquantes en raccourcis « À compléter » qui ouvrent l'édition", async () => {
+    renderTab()
+    await screen.findByText("À compléter :")
+    for (const label of ["Date de naissance", "Lieu de naissance", "Sexe", "Nationalité", "Matricule", "Téléphone"]) {
+      expect(screen.getByRole("button", { name: label })).toBeInTheDocument()
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Téléphone" }))
+    expect(await screen.findByRole("button", { name: "Enregistrer" })).toBeInTheDocument()
+  })
+
+  it("masque les raccourcis « À compléter » sans permission d'édition", async () => {
+    renderTab({ canEditTeacher: false })
+    await screen.findByText("180 000")
+    expect(screen.queryByText("À compléter :")).not.toBeInTheDocument()
   })
 
   it("garde la zone de réinitialisation du mot de passe visible en mode édition", async () => {
@@ -68,7 +85,7 @@ describe("TeacherInfosTab", () => {
 
   it("cache « Modifier » sans permission d'édition", async () => {
     renderTab({ canEditTeacher: false })
-    await screen.findByText("180 000 FCFA")
+    await screen.findByText("180 000")
     expect(screen.queryByRole("button", { name: "Modifier" })).not.toBeInTheDocument()
   })
 

@@ -91,11 +91,11 @@ export default function QRScanner({ onTokenDetected, scheduleId, scanType, showM
         <div
           id="qr-reader"
           data-testid="teacher-qr-reader"
-          className="mx-auto aspect-square w-full max-w-md rounded-lg bg-black/80"
+          className="mx-auto aspect-square max-h-[40dvh] w-full max-w-md rounded-lg bg-black/80"
         />
 
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-72 w-72 max-w-[80%] rounded-lg border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
+          <div className="aspect-square h-[70%] max-h-72 rounded-lg border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
         </div>
 
         {lastResult ? (

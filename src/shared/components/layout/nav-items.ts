@@ -16,6 +16,16 @@ import { FINANCE_PATHS } from "@/modules/finance/finance.routes"
 
 import { isStaffRole, type AuthRole, type PermissionKey } from "@/shared/store/auth.store"
 
+/**
+ * L'import de l'EDT vit sur /import (alias /imports), sans entrée de menu : il appartient à « Emploi du temps ».
+ * Les imports d'amorçage (?type=teachers / ?type=students, lancés depuis l'assistant de configuration) n'en font pas partie.
+ */
+export const isScheduleImportLocation = (pathname: string, search: string): boolean => {
+  if (pathname !== "/import" && pathname !== "/imports") return false
+  const type = new URLSearchParams(search).get("type")
+  return type === null || type === "schedule"
+}
+
 export interface NavItem {
   label: string
   href: string
@@ -30,6 +40,8 @@ export interface NavItem {
   matchExact?: boolean
   activePaths?: string[]
   excludedPaths?: string[]
+  /** Page sans lien direct dans le menu qui doit tout de même allumer cet item (ex. l'import de l'EDT). */
+  activeWhen?: (pathname: string, search: string) => boolean
   requiresEndOfYearReview?: boolean
 }
 
@@ -86,6 +98,7 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["director", "staff"],
     requiredPermissions: ["schedule.view"],
     mobileVisible: false,
+    activeWhen: isScheduleImportLocation,
   },
   {
     label: "Salles & QR Codes",
@@ -356,6 +369,8 @@ export function isNavItemActive(item: NavItem, pathname: string, search: string)
   const [itemPath, itemQuery = ""] = item.href.split("?")
 
   if (item.excludedPaths?.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return false
+
+  if (item.activeWhen?.(pathname, search)) return true
 
   if (item.activePaths) {
     return item.activePaths.includes(pathname)

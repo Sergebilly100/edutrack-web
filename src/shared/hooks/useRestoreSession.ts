@@ -1,17 +1,12 @@
 import { useEffect, useRef } from "react"
 import axios from "axios"
 
+import { requestSharedTokenRefresh } from "@/shared/api/client"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { readAuthSnapshot, useAuthStore } from "@/shared/store/auth.store"
 import { decodeJwtPayload } from "@/shared/utils/jwt"
 import type { AuthTenant, AuthUser } from "@/shared/store/auth.store"
-
-type RefreshResponse = {
-  accessToken: string
-  tokenType: "Bearer"
-  expiresIn: string
-}
 
 type MeResponse = {
   user: {
@@ -45,7 +40,9 @@ const isNetworkUnavailable = (error: unknown): boolean => {
     return true
   }
 
-  return axios.isAxiosError(error) && !error.response
+  // Serveur injoignable ou en erreur (5xx, délai dépassé) : la session n'est PAS invalidée,
+  // seul un refus explicite (401/403) du serveur prouve qu'elle est expirée ou révoquée.
+  return axios.isAxiosError(error) && (!error.response || error.response.status >= 500)
 }
 
 /**
@@ -83,16 +80,9 @@ export function useRestoreSession(): void {
     const restoreSession = async (): Promise<void> => {
       try {
         // Étape 1 - Obtenir un nouveau accessToken via le cookie refresh HttpOnly
-        const refreshResponse = await axios.post<RefreshResponse>(
-          "/auth/refresh",
-          {},
-          {
-            baseURL: import.meta.env.VITE_API_URL,
-            withCredentials: true,
-          }
-        )
-
-        const newAccessToken = refreshResponse.data.accessToken
+        // Refresh partagé avec l'intercepteur 401 : le refresh token est à rotation, deux
+        // POST concurrents avec le même cookie feraient échouer le second (= déconnexion).
+        const newAccessToken = await requestSharedTokenRefresh()
 
         // Étape 2 - Extraire claims du JWT (non-sensible, public dans le payload)
         const jwtClaims = decodeJwtPayload<JwtPayloadPartial>(newAccessToken)
