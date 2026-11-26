@@ -39,12 +39,13 @@ type Props = {
 const initials = (name: string): string => name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("")
 export const daysLateText = (days: number): string => `${days} jour${days > 1 ? "s" : ""} de retard`
 
-function StudentRow({ student, href }: { student: RecoveryStudent; href: string | null }) {
+/** Ligne d'un élève du recouvrement ; `detail` précise où il se trouve (classe) dans une recherche globale. */
+export function StudentRow({ student, href, detail }: { student: RecoveryStudent; href: string | null; detail?: string | null }) {
   const pill = student.status === "late" ? <StatusPill tone="danger">En retard</StatusPill> : student.status === "up_to_date" ? <StatusPill tone="success">À jour</StatusPill> : <StatusPill tone="neutral">À calculer</StatusPill>
   const note = student.status === "late" && student.daysLate !== null ? daysLateText(student.daysLate) : student.remaining === 0 ? "Rien à payer" : null
   const content = <>
     <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">{initials(student.name)}</span>
-    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{student.name}</span><span className="block truncate text-sm text-muted-foreground">{student.matricule ?? "Sans matricule"}</span></span>
+    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{student.name}</span><span className="block truncate text-sm text-muted-foreground">{[student.matricule ?? "Sans matricule", detail].filter(Boolean).join(" · ")}</span></span>
     <span className="shrink-0">{pill}</span>
     <span className="w-36 shrink-0 text-right"><span className="block font-semibold tabular-nums">{formatFcfa(student.remaining)}</span>{note ? <span className={cn("block text-sm", student.status === "late" ? "text-red-700 dark:text-red-300" : "text-muted-foreground")}>{note}</span> : null}</span>
     {href ? <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" /> : <span className="w-5 shrink-0" />}

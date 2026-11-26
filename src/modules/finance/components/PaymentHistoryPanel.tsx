@@ -1,7 +1,7 @@
 import { dateRangeIssue, updateDateRange } from "@/shared/lib/date-validation"
 import { useEffect, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ChevronLeft, ChevronRight, Download, Loader2, MoreHorizontal, ReceiptText } from "lucide-react"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ChevronLeft, ChevronRight, Download, Loader2, MoreHorizontal, ReceiptText, Search, X } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
@@ -20,6 +20,7 @@ import { EmptyState } from "@/shared/components/EmptyState"
 import { KeyFigure } from "@/shared/components/KeyFigure"
 import { ProgressMeter } from "@/shared/components/ProgressMeter"
 import { StatusPill } from "@/shared/components/StatusPill"
+import { useDebounce } from "@/shared/hooks/useDebounce"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { getInitials } from "@/shared/utils/avatar"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
@@ -65,8 +66,11 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
   const [classId, setClassId] = useState("all")
   const [status, setStatus] = useState<FinancialCacheStatus | "all">("all")
   const [page, setPage] = useState(1)
-  const filter = { schoolYearId, from, to, levelId: levelId === "all" ? undefined : levelId, classId: classId === "all" ? undefined : classId, status: status === "all" ? undefined : status }
-  const historyQuery = useQuery({ queryKey: ["finance", "payment-history", filter, page], queryFn: () => getPaymentHistory({ ...filter, page, limit: HISTORY_PAGE_SIZE }), enabled: Boolean(schoolYearId && from && to && !rangeError) })
+  // Recherche par nom, matricule ou référence de paiement : saisie locale instantanée, requête après 300 ms de pause.
+  const [searchInput, setSearchInput] = useState("")
+  const search = useDebounce(searchInput.trim(), 300)
+  const filter = { schoolYearId, from, to, levelId: levelId === "all" ? undefined : levelId, classId: classId === "all" ? undefined : classId, status: status === "all" ? undefined : status, search: search || undefined }
+  const historyQuery = useQuery({ queryKey: ["finance", "payment-history", filter, page], queryFn: () => getPaymentHistory({ ...filter, page, limit: HISTORY_PAGE_SIZE }), enabled: Boolean(schoolYearId && from && to && !rangeError), placeholderData: keepPreviousData })
   const levelsQuery = useQuery({ queryKey: ["academic", "levels"], queryFn: listLevels })
   const classesQuery = useQuery({ queryKey: ["academic", "classes", schoolYearId], queryFn: () => listClasses(schoolYearId), enabled: Boolean(schoolYearId) })
   const classes = (classesQuery.data?.classes ?? []).filter((schoolClass) => levelId === "all" || schoolClass.level.id === levelId)
@@ -75,12 +79,28 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
   const pageStart = total === 0 ? 0 : ((pagination?.page ?? page) - 1) * (pagination?.limit ?? HISTORY_PAGE_SIZE) + 1
   const pageEnd = Math.min((pagination?.page ?? page) * (pagination?.limit ?? HISTORY_PAGE_SIZE), total)
 
-  useEffect(() => { setPage(1) }, [schoolYearId, from, to, levelId, classId, status])
+  useEffect(() => { setPage(1) }, [schoolYearId, from, to, levelId, classId, status, search])
   useEffect(() => { if (classId !== "all" && !classes.some((schoolClass) => schoolClass.id === classId)) setClassId("all") }, [classId, classes])
 
   return (
     <section className="space-y-5">
       <div className="grid gap-4 rounded-lg border bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-5" data-tour="finance-history-filters">
+        <div className="relative sm:col-span-2 xl:col-span-5">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="min-h-12 pl-9 pr-12"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Nom, matricule ou référence (reçu, Mobile Money, reçu papier)"
+            aria-label="Rechercher un paiement"
+            data-tour="finance-history-search"
+          />
+          {searchInput ? (
+            <Button type="button" size="icon" variant="ghost" className="absolute inset-y-0 right-1 my-auto h-10 w-10" aria-label="Effacer la recherche" onClick={() => setSearchInput("")}>
+              <X className="h-4 w-4" />
+            </Button>
+          ) : null}
+        </div>
         <FilterDate
           label="Du"
           id="history-from"
@@ -161,8 +181,8 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
       {historyQuery.data?.entries.length === 0 ? (
         <EmptyState
           icon={ReceiptText}
-          title="Aucun paiement sur cette période"
-          message="Modifiez les filtres ou élargissez la période."
+          title={search ? "Aucun paiement trouvé" : "Aucun paiement sur cette période"}
+          message={search ? `Aucun paiement ne correspond à « ${search} » avec ces filtres. Vérifiez l’orthographe ou élargissez la période.` : "Modifiez les filtres ou élargissez la période."}
         />
       ) : null}
       {historyQuery.data && historyQuery.data.entries.length > 0 ? (

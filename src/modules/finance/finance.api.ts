@@ -87,6 +87,8 @@ export type PaymentHistoryFilter = {
   levelId?: string
   classId?: string
   status?: FinancialCacheStatus
+  /** Nom de l'élève, matricule ou référence du paiement (reçu, Mobile Money, reçu papier). */
+  search?: string
   page?: number
   limit?: number
 }
@@ -302,6 +304,7 @@ export async function getPaymentHistory(filter: PaymentHistoryFilter): Promise<P
       level_id: filter.levelId,
       class_id: filter.classId,
       status: filter.status,
+      search: filter.search || undefined,
       page: filter.page,
       limit: filter.limit,
     },
@@ -760,6 +763,17 @@ export async function fetchRecoveryYears(): Promise<RecoveryYear[]> {
 export async function fetchRecoverySummary(schoolYearId: string, levelId?: string, classId?: string): Promise<RecoverySummary> {
   const response = await apiClient.get<RecoverySummary>("/finance/recovery", {
     params: { school_year_id: schoolYearId, level_id: levelId, class_id: classId },
+  })
+  return response.data
+}
+
+/** Élève trouvé par la recherche globale du recouvrement, avec sa classe et son niveau. */
+export type RecoverySearchStudent = RecoveryStudent & { classId: string; className: string; levelId: string; levelName: string }
+export type RecoverySearchResult = { students: RecoverySearchStudent[]; pagination: { page: number; limit: number; total: number; totalPages: number } }
+
+export async function searchRecoveryStudents(params: { schoolYearId: string; search: string; levelId?: string; classId?: string; page?: number; limit?: number }): Promise<RecoverySearchResult> {
+  const response = await apiClient.get<RecoverySearchResult>("/finance/recovery/search", {
+    params: { school_year_id: params.schoolYearId, search: params.search, level_id: params.levelId || undefined, class_id: params.classId || undefined, page: params.page ?? 1, limit: params.limit ?? 20 },
   })
   return response.data
 }

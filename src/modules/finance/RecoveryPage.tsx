@@ -17,6 +17,7 @@ import { todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { studentNoun, studentPlural } from "@/shared/utils/student-label"
 import { RateBar, ratePercent } from "./components/RateBar"
+import { RecoveryStudentSearch } from "./components/RecoveryStudentSearch"
 import { RecoveryStudentsDialog } from "./components/RecoveryStudentsDialog"
 import { RecoveryTable } from "./components/RecoveryTable"
 import { StatCard } from "./components/StatCard"
@@ -82,6 +83,8 @@ export default function RecoveryPage() {
       </Select>
       <p className="text-sm text-muted-foreground sm:ml-auto">Situation au {schoolToday()}</p>
     </section>
+
+    {schoolYearId ? <RecoveryStudentSearch schoolYearId={schoolYearId} levelId={levelId || undefined} classId={classId || undefined} labels={labels} canOpenStudent={hasPermission("payments.view")} /> : null}
 
     {loading ? <div aria-label="Chargement du recouvrement" className="space-y-4"><Skeleton className="h-36 w-full" /><Skeleton className="h-64 w-full" /></div> : null}
     {!years.isLoading && !schoolYearId ? <EmptyState icon={WalletCards} title="Aucune année scolaire" message="Créez une année scolaire pour consulter le recouvrement." /> : null}
