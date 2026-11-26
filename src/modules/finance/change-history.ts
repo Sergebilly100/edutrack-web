@@ -71,6 +71,16 @@ const adjustmentLabel = (payload: Payload): string =>
     ? `montant personnalisé de ${amount(payload.overrideTotalAmount)}`
     : `remise de ${amount(payload?.discountAmount)}`
 
+/** Minimum de caisse fixé avec un accord (audit F2-U2-04) : ligne « ancien → nouveau », absente si non touché. */
+const minimumLine = (after: Payload): string[] => {
+  if (!after || after.enrollmentMinimumAmount === undefined) return []
+  const label = (value: unknown) => (typeof value === "number" ? amount(value) : "règle par défaut du plan")
+  return [`Minimum de caisse : ${label(after.previousEnrollmentMinimumAmount)} → ${label(after.enrollmentMinimumAmount)}`]
+}
+
+const dayText = (value: unknown): string =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10).split("-").reverse().join("/") : "—"
+
 export const summarizeChange = (event: ChangeHistoryEvent): ChangeSummary => {
   const { before, after } = event
   switch (event.action) {
@@ -83,7 +93,7 @@ export const summarizeChange = (event: ChangeHistoryEvent): ChangeSummary => {
     case "tuition.override.created":
       return {
         title: before ? "Ajustement des frais remplacé" : "Ajustement des frais accordé",
-        lines: [before ? `${adjustmentLabel(before)} → ${adjustmentLabel(after)}` : adjustmentLabel(after), `Motif : ${text(after.reason)}`],
+        lines: [before ? `${adjustmentLabel(before)} → ${adjustmentLabel(after)}` : adjustmentLabel(after), ...minimumLine(after), `Motif : ${text(after.reason)}`],
       }
     case "tuition.override.withdrawn":
       return { title: "Ajustement des frais retiré", lines: [adjustmentLabel(before ?? after), `Motif : ${text(after.reason)}`] }
@@ -93,9 +103,17 @@ export const summarizeChange = (event: ChangeHistoryEvent): ChangeSummary => {
       const verb = event.action.endsWith("created") ? "créé" : event.action.endsWith("updated") ? "modifié" : "réinitialisé"
       return {
         title: `Échéancier négocié ${verb}`,
-        lines: [`${stepCount(after.scheduleSteps)} échéance(s)`, `Motif : ${text(after.reason)}`],
+        lines: [`${stepCount(after.scheduleSteps)} échéance(s)`, ...minimumLine(after), `Motif : ${text(after.reason)}`],
       }
     }
+    case "payment.backdated":
+      return {
+        title: "Paiement saisi à une date antérieure",
+        lines: [
+          `${amount(after.amount)} daté du ${dayText(after.paymentDate)}, saisi le ${dayText(after.recordedAt)}`,
+          `Reçu : ${text(after.receiptNumber)}`,
+        ],
+      }
     default:
       return { title: "Modification financière", lines: [] }
   }

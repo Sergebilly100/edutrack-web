@@ -63,3 +63,31 @@ describe("ChangeHistory", () => {
     expect(await screen.findByText("Aucune modification enregistrée.")).toBeInTheDocument()
   })
 })
+
+describe("summarizeChange : minimum de caisse et paiement rétrodaté (Lot 3)", () => {
+  it("consigne le minimum de caisse fixé avec une remise ou un échéancier (avant → après)", () => {
+    const granted = summarizeChange(event("tuition.override.created", null, {
+      type: "discount", discountAmount: 20000, reason: "Accord", enrollmentMinimumAmount: 33333, previousEnrollmentMinimumAmount: null,
+    }))
+    expect(granted.lines.map(plain)).toEqual(["remise de 20 000 FCFA", "Minimum de caisse : règle par défaut du plan → 33 333 FCFA", "Motif : Accord"])
+
+    const schedule = summarizeChange(event("tuition.student_schedule.updated", null, {
+      scheduleSteps: [{}, {}], reason: "Étalement", enrollmentMinimumAmount: 40000, previousEnrollmentMinimumAmount: 30000,
+    }))
+    expect(schedule.lines.map(plain)).toEqual(["2 échéance(s)", "Minimum de caisse : 30 000 FCFA → 40 000 FCFA", "Motif : Étalement"])
+  })
+
+  it("n'ajoute aucune ligne de minimum quand l'accord n'y touche pas", () => {
+    const granted = summarizeChange(event("tuition.override.created", null, { type: "discount", discountAmount: 10000, reason: "Fratrie" }))
+    expect(granted.lines.map(plain)).toEqual(["remise de 10 000 FCFA", "Motif : Fratrie"])
+  })
+
+  it("décrit un paiement saisi à une date antérieure : date, jour de saisie, reçu", () => {
+    const backdated = summarizeChange(event("payment.backdated", null, {
+      amount: 30000, paymentDate: "2026-11-20", recordedAt: "2026-11-26T10:00:00.000Z", receiptNumber: "REC-20261126-0007",
+    }))
+    expect(backdated.title).toBe("Paiement saisi à une date antérieure")
+    expect(backdated.lines.map(plain)).toEqual(["30 000 FCFA daté du 20/11/2026, saisi le 26/11/2026", "Reçu : REC-20261126-0007"])
+  })
+})
+

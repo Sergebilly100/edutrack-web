@@ -26,7 +26,7 @@ import { getInitials } from "@/shared/utils/avatar"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 import { formatFcfa } from "@/shared/utils/formatting"
-import { formatPaymentMoment, formatReceiptNumber } from "@/shared/utils/receipt"
+import { formatPaymentMoment, formatReceiptNumber, isBackdatedPayment, recordedOnText } from "@/shared/utils/receipt"
 import { FINANCE_PATHS } from "../finance.routes"
 import { buildFinancialGap, hasActiveDiscount, paymentPlural, sortPaymentsMostRecentFirst, summarizeConfirmedPayments } from "../payment-detail.helpers"
 import { cancelPayment, getFinancialStatus, getPaymentHistory, getStudentAccountStatement, requestPaymentReceipt, type FinancialCacheStatus, type Payment } from "../finance.api"
@@ -211,6 +211,9 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
                       {new Intl.DateTimeFormat("fr-FR").format(
                         new Date(`${entry.paymentDate}T00:00:00`),
                       )}
+                      {isBackdatedPayment(entry) ? (
+                        <p className="mt-1"><Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">Rétrodaté</Badge> <span className="text-xs text-muted-foreground">{recordedOnText(entry.createdAt)}</span></p>
+                      ) : null}
                     </TableCell>
                     <TableCell>
                       <p className="font-medium">{entry.studentName}</p>
@@ -380,9 +383,14 @@ function StudentPaymentDetails({ schoolYearId, schoolYearLabel, canCancel, stude
   </section>
 }
 
-function PaymentDate({ payment }: { payment: Pick<Payment, "paymentDate" | "paidAt"> }) {
+function PaymentDate({ payment }: { payment: Pick<Payment, "paymentDate" | "paidAt" | "source" | "createdAt"> }) {
   const { date, time } = formatPaymentMoment(payment)
-  return <><p className="font-semibold">{date}</p>{time ? <p className="text-sm text-muted-foreground">{time}</p> : null}</>
+  const backdated = isBackdatedPayment(payment)
+  return <>
+    <p className="font-semibold">{date}</p>
+    {time ? <p className="text-sm text-muted-foreground">{time}</p> : null}
+    {backdated ? <p className="mt-1"><Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-800">Rétrodaté</Badge> <span className="text-xs text-muted-foreground">{recordedOnText(payment.createdAt)}</span></p> : null}
+  </>
 }
 
 function PaymentActions({ payment, canDownloadReceipt, canCancel, isReceiptRunning, onReceipt, onCancel }: { payment: Payment; canDownloadReceipt: boolean; canCancel: boolean; isReceiptRunning: boolean; onReceipt: () => void; onCancel: () => void }) {

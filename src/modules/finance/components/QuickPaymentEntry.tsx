@@ -12,6 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useToast } from "@/components/ui/use-toast"
 import type { StudentItem } from "@/modules/students/students.api"
 import { formatFcfa } from "@/shared/utils/formatting"
+import { addDaysIso, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { generateId } from "@/shared/utils/generateId"
 import { getFinancialStatus, recordPayment, type PaymentMethod } from "../finance.api"
 import { StudentSearch } from "./StudentSearch"
@@ -35,17 +36,29 @@ const methodLabels: Record<PaymentMethod, string> = {
   bank_transfer: "Virement bancaire",
 }
 
+/** Fenêtre de rétrodatage acceptée par l'API (même constante côté serveur : PAYMENT_BACKDATE_MAX_DAYS). */
+export const PAYMENT_BACKDATE_MAX_DAYS = 30
+
 type QuickPaymentEntryProps = {
   schoolYearId: string
   schoolYearLabel: string
+  /** Début de l'année affichée : la date d'un paiement ne peut pas la précéder. */
+  schoolYearStartDate?: string
   /** Élève pré-sélectionné sur la première ligne (ex. depuis le détail financier). */
   initialStudent?: StudentItem | null
 }
 
-export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStudent = null }: QuickPaymentEntryProps) {
+export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearStartDate, initialStudent = null }: QuickPaymentEntryProps) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const [method, setMethod] = useState<PaymentMethod>("cash")
+  // Date des paiements de la feuille (saisie de paiements reçus les jours précédents) : aujourd'hui par défaut.
+  const today = todayInBusinessTimezone()
+  const [paymentDate, setPaymentDate] = useState(today)
+  const windowStart = addDaysIso(today, -PAYMENT_BACKDATE_MAX_DAYS)
+  const oldestDate = schoolYearStartDate && schoolYearStartDate > windowStart ? schoolYearStartDate : windowStart
+  const dateInvalid = !paymentDate || paymentDate > today || paymentDate < oldestDate
+  const isBackdated = !dateInvalid && paymentDate !== today
   const [rows, setRows] = useState<EntryRow[]>(() => [{ ...newRow(), student: initialStudent }])
   // Tableau (bureau) et cartes (téléphone) sont rendus tous les deux : on focalise
   // le champ visible. Retour Serge (14/11) : passer d'un champ à l'autre sans souris.
@@ -109,6 +122,10 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
   const saveRow = async (row: EntryRow) => {
     if (row.status === "saved" || pendingRowIds.current.has(row.id)) return
     const amount = Number(row.amount)
+    if (dateInvalid) {
+      updateRow(row.id, { status: "error", error: "Choisissez une date de paiement valide (pas dans le futur, au plus 30 jours en arrière)." })
+      return
+    }
     if (!row.student || !Number.isFinite(amount) || amount <= 0) {
       updateRow(row.id, { status: "error", error: "Sélectionnez un élève et saisissez un montant positif." })
       focusField(row.id, row.student ? "amount" : "student")
@@ -135,6 +152,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
         amount,
         method,
         ...(row.reference.trim() ? { schoolReceiptReference: row.reference.trim() } : {}),
+        ...(isBackdated ? { paymentDate } : {}),
       })
       updateRow(row.id, { status: "saved", debtRemainingDue: row.student.blockedReEnrollment ? result.financialStatus.remainingDue : undefined })
       await Promise.all([
@@ -163,6 +181,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
 
   const resetSession = () => {
     const first = newRow()
+    setPaymentDate(today)
     setRows([first])
     focusRow(first.id)
   }
@@ -185,7 +204,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
                 Recherchez un inscrit confirmé ou une réinscription bloquée par un impayé. Pour un dossier bloqué, le règlement est affecté à l’année de la dette.
               </p>
             </div>
-            <div className="grid gap-2 sm:grid-cols-[minmax(15rem,1fr)_auto] lg:min-w-[29rem]">
+            <div className="grid gap-2 sm:grid-cols-[minmax(15rem,1fr)_minmax(10rem,auto)_auto] lg:min-w-[40rem]">
               <div className="space-y-1.5">
                 <Label htmlFor="quick-payment-method">Mode appliqué aux nouvelles lignes</Label>
                 <Select value={method} onValueChange={(value) => setMethod(value as PaymentMethod)}>
@@ -194,6 +213,22 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
                     {Object.entries(methodLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="quick-payment-date">Date du paiement</Label>
+                <Input
+                  id="quick-payment-date"
+                  type="date"
+                  className="min-h-12"
+                  value={paymentDate}
+                  min={oldestDate}
+                  max={today}
+                  aria-invalid={dateInvalid}
+                  aria-describedby="quick-payment-date-help"
+                  disabled={rows.some((row) => row.status === "saving")}
+                  onChange={(event) => setPaymentDate(event.target.value)}
+                  data-tour="finance-entry-date"
+                />
               </div>
               <div className="flex items-end">
                 <Button type="button" variant="outline" className="min-h-12 w-full" onClick={resetSession} disabled={rows.some((row) => row.status === "saving")}>
@@ -204,6 +239,14 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, initialStuden
           </div>
         </div>
       </div>
+
+      <p id="quick-payment-date-help" role={dateInvalid ? "alert" : undefined} className={dateInvalid ? "text-sm text-destructive" : isBackdated ? "rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" : "sr-only"}>
+        {dateInvalid
+          ? `La date doit être comprise entre le ${oldestDate.split("-").reverse().join("/")} et aujourd’hui.`
+          : isBackdated
+            ? `Paiements enregistrés à la date du ${paymentDate.split("-").reverse().join("/")} : ils seront marqués « rétrodaté » (heure non enregistrée) et la modification sera consignée.`
+            : "Les paiements sont enregistrés à la date d’aujourd’hui."}
+      </p>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3 text-sm">
         <span><strong>{savedRows.length}</strong> paiement{savedRows.length > 1 ? "s" : ""} enregistré{savedRows.length > 1 ? "s" : ""}</span>

@@ -33,3 +33,22 @@ export const formatPaymentMoment = (input: { paymentDate: string | null | undefi
   const time = known ? SHORT_TIME.format(paidAt) : null
   return { date, time, text: time ? `${date} à ${time}` : date }
 }
+
+/**
+ * Paiement saisi à la caisse pour une date antérieure à celle de la saisie (« rétrodaté », demande du 26/11/2026).
+ * Les imports ne comptent pas : leur date est par nature celle du fichier. Jour de saisie lu dans le fuseau de l'école.
+ */
+export const isBackdatedPayment = (input: { source?: string; paymentDate: string | null | undefined; createdAt?: string | null }): boolean => {
+  if (input.source !== "cashier_manual" && input.source !== "in_app_button") return false
+  const day = input.paymentDate?.slice(0, 10)
+  const created = input.createdAt ? new Date(input.createdAt) : null
+  if (!day || !created || Number.isNaN(created.getTime())) return false
+  return day < LOCAL_DAY.format(created)
+}
+
+/** « saisi le 26 nov. 2026 » : jour de la saisie d'un paiement (fuseau de l'école). */
+export const recordedOnText = (createdAt: string | null | undefined): string | null => {
+  const created = createdAt ? new Date(createdAt) : null
+  if (!created || Number.isNaN(created.getTime())) return null
+  return `saisi le ${DAY.format(new Date(`${LOCAL_DAY.format(created)}T00:00:00Z`))}`
+}

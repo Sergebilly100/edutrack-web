@@ -65,4 +65,46 @@ describe("QuickPaymentEntry", () => {
     await waitFor(() => expect(amount).toHaveFocus())
     expect(recordMock).not.toHaveBeenCalled()
   })
+
+  describe("date du paiement (Lot 3, demande du 26/11)", () => {
+    const mount = (props: Record<string, unknown> = {}) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QuickPaymentEntry schoolYearId="year-1" schoolYearLabel="2026-2027" schoolYearStartDate="2000-01-01" {...props} /></QueryClientProvider>)
+    const enter = async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Choisir Awa Koné" })[0]!)
+      const amount = screen.getByLabelText("Montant ligne 1")
+      fireEvent.change(amount, { target: { value: "25000" } })
+      fireEvent.keyDown(amount, { key: "Enter" })
+    }
+    const isoDaysAgo = (days: number) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10) }
+
+    it("par défaut : date du jour, aucune date envoyée (l'heure réelle est conservée)", async () => {
+      mount()
+      const input = screen.getByLabelText("Date du paiement") as HTMLInputElement
+      expect(input.max).toBe(input.value)
+      await enter()
+      await waitFor(() => expect(recordMock).toHaveBeenCalledTimes(1))
+      expect(recordMock.mock.calls[0]![0]).not.toHaveProperty("paymentDate")
+    })
+
+    it("date antérieure : envoyée avec le paiement et signalée comme rétrodatée", async () => {
+      mount()
+      const date = isoDaysAgo(3)
+      fireEvent.change(screen.getByLabelText("Date du paiement"), { target: { value: date } })
+      expect(screen.getByText(/seront marqués « rétrodaté »/)).toBeInTheDocument()
+      await enter()
+      await waitFor(() => expect(recordMock).toHaveBeenCalledWith(expect.objectContaining({ amount: 25000, paymentDate: date })))
+    })
+
+    it("fenêtre bornée : au plus 30 jours en arrière et pas avant le début de l'année ; date invalide = rien n'est envoyé", async () => {
+      mount({ schoolYearStartDate: isoDaysAgo(10) })
+      const input = screen.getByLabelText("Date du paiement") as HTMLInputElement
+      expect(input.min).toBe(isoDaysAgo(10))
+      fireEvent.change(input, { target: { value: isoDaysAgo(15) } })
+      expect(screen.getByRole("alert")).toHaveTextContent("La date doit être comprise entre")
+      await enter()
+      await waitFor(() => expect(screen.getAllByText(/Choisissez une date de paiement valide/).length).toBeGreaterThan(0))
+      expect(recordMock).not.toHaveBeenCalled()
+    })
+  })
 })
+

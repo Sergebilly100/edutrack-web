@@ -433,6 +433,8 @@ export async function recordPayment(payload: {
   method: PaymentMethod
   providerReference?: string
   schoolReceiptReference?: string
+  /** Date réelle du paiement (AAAA-MM-JJ) ; absente = aujourd'hui. Jamais future, au plus 30 jours en arrière. */
+  paymentDate?: string
 }): Promise<{ payment: Payment; financialStatus: FinancialStatus; receiptJobId?: string }> {
   const response = await apiClient.post("/payments", payload)
   return {

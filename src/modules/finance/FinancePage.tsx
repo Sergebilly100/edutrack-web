@@ -162,7 +162,7 @@ export default function FinancePage({ view, studentId, initialSchoolYearId }: { 
           <TabsTrigger value="enregistrement" className="min-h-12">Enregistrement</TabsTrigger>
           <TabsTrigger value="import" className="min-h-12">Importer les paiements</TabsTrigger>
         </TabsList>
-        <TabsContent value="enregistrement"><QuickPaymentEntry key={`${schoolYearId}-${initialStudent?.id ?? "none"}`} schoolYearId={schoolYearId} schoolYearLabel={selectedYear.label} initialStudent={initialStudent} /></TabsContent>
+        <TabsContent value="enregistrement"><QuickPaymentEntry key={`${schoolYearId}-${initialStudent?.id ?? "none"}`} schoolYearId={schoolYearId} schoolYearLabel={selectedYear.label} schoolYearStartDate={selectedYear.startDate} initialStudent={initialStudent} /></TabsContent>
         <TabsContent value="import"><PaymentImportPanel /></TabsContent>
       </Tabs>
       ) : null}
