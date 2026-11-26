@@ -379,12 +379,21 @@ export default function AdminSchoolDetailPage() {
         period_from: monthStartIso(payment.periodFrom),
         period_to: monthEndIso(payment.periodTo),
       }),
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["admin", "school-billing", tenantId] })
       await queryClient.invalidateQueries({ queryKey: ["admin", "school-detail", tenantId] })
       await queryClient.invalidateQueries({ queryKey: ["admin", "revenue", "summary"] })
       setPayment((prev) => ({ ...prev, amount: "", reference: "", periodFrom: "", periodTo: "" }))
-      toast({ title: "Paiement enregistré" })
+      if (result.replayed) {
+        toast({ title: "Paiement déjà enregistré", description: "Ce versement existait déjà : rien n’a été ajouté." })
+      } else if (result.warning) {
+        toast({
+          title: "Paiement enregistré",
+          description: `${formatFcfa(result.warning.surplusFcfa)} dépassent la période choisie : ce surplus est reporté sur les mois suivants.`,
+        })
+      } else {
+        toast({ title: "Paiement enregistré" })
+      }
     },
     onError: () => {
       toast({ title: "Erreur", description: "Impossible d'enregistrer le paiement", variant: "destructive" })
@@ -888,14 +897,14 @@ export default function AdminSchoolDetailPage() {
                       {/* Champs d'édition alignés sur les jauges */}
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
-                          <Label>SMS / mois max</Label>
+                          <Label>Seuil d&apos;alerte SMS / mois</Label>
                           <Input
                             type="number" min={0} max={200000}
                             value={config.maxSmsPerMonth}
                             onChange={(e) => setConfig((p) => ({ ...p, maxSmsPerMonth: clampInt(e.target.value, 0, 200000, p.maxSmsPerMonth) }))}
                           />
                           <p className="text-xs text-muted-foreground">
-                            0 = illimité. Limite l&apos;envoi de SMS par mois.
+                            0 = pas de seuil. Simple alerte : aucun SMS n&apos;est bloqué quand le seuil est dépassé.
                           </p>
                         </div>
                         <div className="flex items-start gap-3 pt-6">

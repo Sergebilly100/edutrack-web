@@ -23,7 +23,7 @@ import {
   type SchoolBillingCycle,
   type SchoolSmsMode,
 } from "@/shared/lib/school-plan"
-import { integerIn, type SchoolPlanDraft, type SchoolPlanDraftErrors } from "@/modules/admin/school-plan-draft"
+import { DEFAULT_SUBSCRIPTION_COMMISSION_PCT, integerIn, type SchoolPlanDraft, type SchoolPlanDraftErrors } from "@/modules/admin/school-plan-draft"
 import { formatFcfa } from "@/shared/utils/formatting"
 
 type SchoolPlanFieldsProps = {
@@ -133,7 +133,14 @@ export default function SchoolPlanFields({
 
       <fieldset className="space-y-3" disabled={disabled}>
         <legend className="text-sm font-medium">Envoi de SMS</legend>
-        <RadioGroup value={value.smsMode} onValueChange={(next) => set("smsMode", next as SchoolSmsMode)} className="gap-2">
+        <RadioGroup value={value.smsMode} onValueChange={(next) => onChange({
+            ...value,
+            smsMode: next as SchoolSmsMode,
+            // Plan 3 : commission préremplie à 70 % tant que rien n'est saisi.
+            commissionPct: next === "subscription" && value.commissionPct.trim() === ""
+              ? DEFAULT_SUBSCRIPTION_COMMISSION_PCT
+              : value.commissionPct,
+          })} className="gap-2">
           {SCHOOL_SMS_MODES.map((mode) => (
             <div key={mode} className="flex items-start gap-3 rounded-md border p-3">
               <RadioGroupItem id={`${id}-sms-${mode}`} value={mode} className="mt-0.5" />

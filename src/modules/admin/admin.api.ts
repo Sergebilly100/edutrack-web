@@ -699,8 +699,15 @@ export const getAllRecentPayments = (tenantId?: string) =>
     })
     .then((response) => response.data)
 
+export type AddSchoolPaymentResponse = {
+  success: boolean
+  replayed?: boolean
+  /** Versement supérieur à la période déclarée : le surplus est reporté sur les mois suivants. */
+  warning?: { code: "PAYMENT_EXCEEDS_PERIOD"; surplusFcfa: number }
+}
+
 export const addSchoolPayment = (tenantId: string, payload: AddSchoolPaymentPayload) =>
-  api.post<{ success: boolean }>(`/admin/schools/${tenantId}/payments`, payload).then((response) => response.data)
+  api.post<AddSchoolPaymentResponse>(`/admin/schools/${tenantId}/payments`, payload).then((response) => response.data)
 
 /** Plan personnalisé : montant négocié, périodicité, quotas, mode SMS, commission. */
 export const updateSchoolPlan = (tenantId: string, payload: SchoolPlanPayload) =>
