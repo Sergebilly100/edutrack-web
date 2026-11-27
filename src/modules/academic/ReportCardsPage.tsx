@@ -47,6 +47,7 @@ import { invalidateAcademicReportScope } from "./academic-report-cache"
 import { CLAIM_STAGE_BADGE, claimQueue, claimStage } from "./report-card-claims"
 import { isClassUnderCorrection } from "./period-state"
 import { StatusBadge } from "@/shared/components/StatusBadge"
+import { roundHalfUp } from "@/shared/utils/rounding"
 
 export default function ReportCardsPage() {
   const tour = useTourGuide("report-cards", true)
@@ -475,8 +476,8 @@ export default function ReportCardsPage() {
                           {formatStudentRank(card.rank, card.rankTied) ?? "-"}
                         </TableCell>
                         <TableCell className="font-medium"><p>{card.studentName}</p>{card.studentMatricule ? <p className="text-xs font-normal text-muted-foreground">{card.studentMatricule}</p> : null}</TableCell>
-                        <TableCell>{card.generalAverage.toFixed(2)}/20</TableCell>
-                        {hasAnnualAverage ? <TableCell className="font-medium">{typeof card.annualAverage === "number" ? `${card.annualAverage.toFixed(2)}/20` : "-"}</TableCell> : null}
+                        <TableCell>{roundHalfUp(card.generalAverage, 2).toFixed(2)}/20</TableCell>
+                        {hasAnnualAverage ? <TableCell className="font-medium">{typeof card.annualAverage === "number" ? `${roundHalfUp(card.annualAverage, 2).toFixed(2)}/20` : "-"}</TableCell> : null}
                         {hasAnnualAverage ? <TableCell>{card.yearEndDecision ? <Badge variant={card.yearEndDecision === "promoted" ? "success" : card.yearEndDecision === "repeat" ? "destructive" : "destructive"} className="font-semibold">{{ promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" }[card.yearEndDecision]}</Badge> : "-"}</TableCell> : null}
                         <TableCell>
                           {card.status === "published" ? (

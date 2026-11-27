@@ -1,5 +1,7 @@
 /** Lecture d'une classe à partir des moyennes enregistrées par le serveur (aucun recalcul de moyenne ici). */
 
+import { roundHalfUp } from "@/shared/utils/rounding"
+
 export const PASS_MARK = 10
 
 export type ClassStats = {
@@ -56,7 +58,7 @@ export type RankedAverage<T extends { average: number | null }> = T & { rank: nu
 export function rankAverages<T extends { average: number | null }>(rows: T[]): Array<RankedAverage<T>> {
   const withAverage = rows
     .filter((row): row is T & { average: number } => row.average !== null)
-    .map((row) => ({ row, displayedAverage: Number(row.average.toFixed(2)) }))
+    .map((row) => ({ row, displayedAverage: roundHalfUp(row.average, 2) }))
     .sort((left, right) => right.displayedAverage - left.displayedAverage)
   const countsByAverage = new Map<number, number>()
   for (const { displayedAverage } of withAverage) {

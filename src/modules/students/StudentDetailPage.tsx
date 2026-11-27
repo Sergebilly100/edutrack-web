@@ -46,6 +46,7 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { studentDetailTourSteps } from "@/shared/lib/tour-steps"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { formatPersonName } from "@/shared/utils/person-name"
+import { roundHalfUp } from "@/shared/utils/rounding"
 
 const ABSENCE_HISTORY_RANGE = { from: "2000-01-01", to: "2100-12-31" } as const
 
@@ -395,7 +396,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
                         <div>
                           <div className="flex flex-wrap items-center gap-2"><strong className="text-base">{year.schoolYearLabel}</strong><span className="text-muted-foreground">· {year.className}</span><Badge variant="outline">{year.enrollmentStatus ? enrollmentStatusLabel[year.enrollmentStatus] : "Classe historique"}</Badge></div>
                           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                            <span>Moyenne annuelle : <strong className="text-foreground">{typeof year.annualAverage === "number" ? `${year.annualAverage.toFixed(2)}/20` : "non disponible"}</strong></span>
+                            <span>Moyenne annuelle : <strong className="text-foreground">{typeof year.annualAverage === "number" ? `${roundHalfUp(year.annualAverage, 2).toFixed(2)}/20` : "non disponible"}</strong></span>
                             <span>Décision de fin d’année : <Badge variant="outline" className="ml-1 text-sm font-semibold text-foreground">{year.decision}</Badge></span>
                           </p>
                         </div>

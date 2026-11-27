@@ -10,10 +10,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { cn } from "@/lib/utils"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { formatScoreFr } from "@/shared/lib/grade-points"
+import { roundHalfUp } from "@/shared/utils/rounding"
 import { averageDistribution, formatRank, PASS_MARK, type AverageFilter, trendDelta, type ClassStats, type EvaluationPoint, type PeriodTrendPoint } from "../averages-overview.logic"
 
 export const formatAverage = (average: number | null | undefined) =>
-  average === null || average === undefined ? "–" : average.toFixed(2).replace(".", ",")
+  average === null || average === undefined ? "–" : roundHalfUp(average, 2).toFixed(2).replace(".", ",")
 
 const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase()
 
