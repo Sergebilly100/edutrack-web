@@ -152,7 +152,7 @@ describe("StudentAbsenceDetail", () => {
     expect(screen.getByText("Absences de Bamba Mariam")).toBeInTheDocument()
   })
 
-  it("affiche le badge Absent pour une absence non excusée", async () => {
+  it("n'affiche pas de pastille pour une absence non excusée (toutes les lignes sont des absences)", async () => {
     server.use(
       http.get("*/students/stu-1/absences", () =>
         HttpResponse.json([baseAbsence])
@@ -171,10 +171,11 @@ describe("StudentAbsenceDetail", () => {
     )
 
     await screen.findByText("05/05/2026 - Maths")
-    expect(screen.getByText("Absent")).toBeInTheDocument()
+    expect(screen.queryByText("Absent")).not.toBeInTheDocument()
+    expect(screen.queryByText("Absence justifiée")).not.toBeInTheDocument()
   })
 
-  it("affiche le badge Excusé pour une absence excusée", async () => {
+  it("affiche la pastille « Absence justifiée » pour une absence excusée", async () => {
     server.use(
       http.get("*/students/stu-1/absences", () =>
         HttpResponse.json([{ ...baseAbsence, status: "excused", excuseReason: "Maladie" }])
@@ -193,7 +194,7 @@ describe("StudentAbsenceDetail", () => {
     )
 
     await screen.findByText("05/05/2026 - Maths")
-    expect(screen.getByText("Excusé")).toBeInTheDocument()
+    expect(screen.getByText("Absence justifiée")).toBeInTheDocument()
     expect(screen.getByText("Motif : Maladie")).toBeInTheDocument()
   })
 
@@ -218,32 +219,6 @@ describe("StudentAbsenceDetail", () => {
 
     await screen.findByText("05/05/2026 - Maths")
     expect(screen.queryByRole("button", { name: "Excuser" })).not.toBeInTheDocument()
-  })
-
-  it("affiche le bouton Excuser avec la permission students.excuse sur une absence non excusée", async () => {
-    vi.mocked(usePermissions).mockReturnValue({
-      hasPermission: (key: string) => key === "students.excuse",
-      refreshPermissions: vi.fn(),
-    })
-    server.use(
-      http.get("*/students/stu-1/absences", () =>
-        HttpResponse.json([baseAbsence])
-      )
-    )
-
-    render(
-      <StudentAbsenceDetail
-        open
-        onOpenChange={vi.fn()}
-        student={student}
-        from="2026-05-01"
-        to="2026-05-31"
-      />,
-      { wrapper }
-    )
-
-    await screen.findByText("05/05/2026 - Maths")
-    expect(screen.getByRole("button", { name: "Excuser" })).toBeInTheDocument()
   })
 
   it("n'affiche pas le bouton Excuser sur une absence déjà excusée", async () => {
@@ -272,18 +247,13 @@ describe("StudentAbsenceDetail", () => {
     expect(screen.queryByRole("button", { name: "Excuser" })).not.toBeInTheDocument()
   })
 
-  it("ouvre la dialog Excuser et envoie le motif au clic sur Confirmer", async () => {
+  it("ne propose plus d'excuser depuis ce panneau, même avec la permission (l'action est sur la fiche élève)", async () => {
     vi.mocked(usePermissions).mockReturnValue({
       hasPermission: (key: string) => key === "students.excuse",
       refreshPermissions: vi.fn(),
     })
     server.use(
-      http.get("*/students/stu-1/absences", () =>
-        HttpResponse.json([baseAbsence])
-      ),
-      http.patch("*/students/absences/att-1/excuse", () =>
-        HttpResponse.json({ data: { id: "att-1", status: "excused", excuseReason: "Maladie" } })
-      )
+      http.get("*/students/stu-1/absences", () => HttpResponse.json([baseAbsence]))
     )
 
     render(
@@ -297,20 +267,7 @@ describe("StudentAbsenceDetail", () => {
       { wrapper }
     )
 
-    await screen.findByRole("button", { name: "Excuser" })
-    fireEvent.click(screen.getByRole("button", { name: "Excuser" }))
-
-    expect(await screen.findByText("Excuser l'absence")).toBeInTheDocument()
-
-    const textarea = screen.getByPlaceholderText("Motif de l'excuse…")
-    fireEvent.change(textarea, { target: { value: "Maladie" } })
-
-    const confirmBtn = screen.getByRole("button", { name: "Confirmer" })
-    expect(confirmBtn).not.toBeDisabled()
-    fireEvent.click(confirmBtn)
-
-    await waitFor(() =>
-      expect(screen.queryByText("Excuser l'absence")).not.toBeInTheDocument()
-    )
+    await screen.findByText("05/05/2026 - Maths")
+    expect(screen.queryByRole("button", { name: "Excuser" })).not.toBeInTheDocument()
   })
 })

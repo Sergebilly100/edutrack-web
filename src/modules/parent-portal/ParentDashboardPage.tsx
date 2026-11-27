@@ -340,7 +340,9 @@ export default function ParentDashboardPage() {
                 {typeof latestCard.annualAverage === "number" ? (
                   <span className="block text-sm">Moy. annuelle {formatAverageFr(latestCard.annualAverage)}/20</span>
                 ) : null}
-
+                {formatStudentRank(latestCard.rank, latestCard.rankTied) ? (
+                  <span className="block text-sm">Rang {formatStudentRank(latestCard.rank, latestCard.rankTied)} / {latestCard.classHeadcount}</span>
+                ) : null}
               </span>
             </Link>
           ) : !overviewQuery.isLoading ? (

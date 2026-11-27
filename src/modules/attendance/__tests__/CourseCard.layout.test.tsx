@@ -10,10 +10,10 @@ vi.mock("@/shared/hooks/useStudentLabel", () => ({
 }))
 
 const today = new Date().toISOString().slice(0, 10)
-// Créneau couvrant toute la journée : le cours est toujours « en cours » à l'heure du test.
+// Créneau couvrant toute la journée (00:00-23:59) : « en cours » à toute heure du test (08:05 le rendait rouge avant 8 h 05).
 const slot: ScheduleSlot = {
   id: "schedule-1", class_id: "class-1", class_name: "6ème A", subject_name: "Mathématiques",
-  room_id: "room-1", room_name: "Salle 1", day_of_week: 2, start_time: "08:05", end_time: "23:59", date: today,
+  room_id: "room-1", room_name: "Salle 1", day_of_week: 2, start_time: "00:00", end_time: "23:59", date: today,
 }
 const checkedIn: TeacherAttendance = {
   schedule_id: slot.id, status: "present", date: today, checked_in_at: new Date().toISOString(),
@@ -28,7 +28,7 @@ describe("CourseCard · présentation", () => {
   it("sépare l'horaire (début / fin), la matière, la classe et la salle", () => {
     render(<CourseCard slot={slot} onStartCourse={vi.fn()} />)
     const card = screen.getByTestId("teacher-course-card-schedule-1")
-    expect(within(card).getByText("08h05")).toBeInTheDocument()
+    expect(within(card).getByText("00h00")).toBeInTheDocument()
     expect(within(card).getByText("23h59")).toBeInTheDocument()
     expect(within(card).getByText("Mathématiques")).toBeInTheDocument()
     expect(within(card).getByText("6ème A")).toBeInTheDocument()

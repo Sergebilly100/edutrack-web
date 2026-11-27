@@ -38,7 +38,7 @@ describe("OverridesSummary", () => {
     summaryMock.mockResolvedValue({ beneficiaries: 0, discountCount: 0, customTotalCount: 0, totalDiscounts: 0, lateCount: 0, lateAmount: 0, totalPaid: 0, remainingDue: 0 })
     mount()
     expect(await screen.findByText("0 remise sur frais")).toBeInTheDocument()
-    expect(screen.getByText("Aucun montant personnalisé")).toBeInTheDocument()
+    expect(screen.getByText("Aucun montant personnalisé à l'inscription")).toBeInTheDocument()
     expect(screen.getByText("Aucun retard de paiement")).toBeInTheDocument()
     expect(screen.getByText("0 élève")).toBeInTheDocument()
   })

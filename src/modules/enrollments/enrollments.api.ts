@@ -396,6 +396,12 @@ export async function confirmEnrollmentPayment(id: string, payload: {
   return response.data
 }
 
+/** F2-U2-03 : confirme un élève dont le reste dû est nul (bourse à 100 %, scolarité soldée), sans paiement ni reçu. */
+export async function confirmEnrollmentWithoutPayment(id: string): Promise<{ documentWarning: string | null }> {
+  const response = await apiClient.post<{ documentWarning: string | null }>(`/enrollments/${id}/confirm-without-payment`, {})
+  return response.data
+}
+
 export async function listRequiredDocumentTypes(levelId?: string): Promise<RequiredDocumentType[]> {
   const response = await apiClient.get<{ documentTypes: unknown[] }>("/required-document-types", {
     params: levelId ? { level_id: levelId } : undefined,

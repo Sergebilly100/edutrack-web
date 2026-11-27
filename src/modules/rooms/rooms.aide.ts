@@ -61,7 +61,6 @@ export const roomsAide: AidePage = {
     "Régénérer un QR code rend l'ancien code inutilisable tout de suite.",
     "Sans coordonnées GPS, le lieu du scan n'est pas contrôlé.",
     "La colonne « EDT / semaine » compte les cours prévus. La colonne « Scans » compte les scans du QR code actuel de la salle.",
-    "Quand un QR code a été scanné un très grand nombre de fois, son nombre de scans passe au rouge et une alerte conseille de le régénérer. Régénérer remet le compteur à zéro.",
-    "Le même signal apparaît aussi dans « Actions prioritaires » du tableau de bord et dans les notifications (cloche), une ligne par salle concernée.",
+    "Quand un QR code a été scanné un très grand nombre de fois, son nombre de scans passe au rouge et une alerte conseille de le régénérer (aussi dans « Actions prioritaires » et la cloche). Régénérer remet le compteur à zéro.",
   ],
 }

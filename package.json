@@ -10,6 +10,7 @@
     "build:analyze": "ANALYZE=true npm run build",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
+    "docs:aide": "npx tsx scripts/aide-to-markdown.mts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

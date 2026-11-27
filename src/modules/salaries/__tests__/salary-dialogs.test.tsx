@@ -36,7 +36,7 @@ describe("MarkPaidDialog", () => {
     fireEvent.click(screen.getByLabelText("Un nombre d'heures précis"))
     fireEvent.change(screen.getByLabelText("Nombre d'heures à payer"), { target: { value: "40" } })
     expect(screen.getByText(/= 140.000 FCFA/)).toBeInTheDocument()
-    expect(screen.getByText(/Reste après paiement : 26.h/)).toBeInTheDocument()
+    expect(screen.getByText(/Reste après paiement : 26\s?h/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /Confirmer le paiement de 140.000 FCFA/ })).toBeEnabled()
   })
 
@@ -110,12 +110,12 @@ describe("SalaryDetailsDialog – permissions", () => {
 describe("SalaryDetailsDialog – contenu", () => {
   it("absences en rouge seulement si > 0 ; reste à payer jamais en rouge", () => {
     const { unmount } = detailsDialog({ details: details({ absenceHours: 12, absenceAmount: 42000, amountRemainingToPayNow: 0 }) })
-    expect(screen.getByText(/^12.h$/).className).toMatch(/red/)
+    expect(screen.getByText(/^12\s?h$/).className).toMatch(/red/)
     expect(screen.getByText(/− 42.000 FCFA/).className).toMatch(/red/)
     expect(screen.getAllByText(/^0 FCFA$/).at(-1)?.className ?? "").not.toMatch(/red/)
     unmount()
     detailsDialog()
-    expect(screen.getAllByText(/^0.h$/)[1]?.className ?? "").not.toMatch(/red/)
+    expect(screen.getAllByText(/^0\s?h$/)[1]?.className ?? "").not.toMatch(/red/)
   })
   it("filtres avec compteurs et « Afficher les N autres cours »", () => {
     const rows = [...Array.from({ length: 7 }, (_, i) => course(i, "absent")), course(8, "present"), course(9, "not_marked")]

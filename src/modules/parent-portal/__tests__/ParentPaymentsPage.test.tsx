@@ -52,8 +52,8 @@ describe("ParentPaymentsPage", () => {
 
     const notice = await screen.findByTestId("parent-payments-late-notice")
     expect(notice).toHaveTextContent(/70\s000\sFCFA à régler maintenant/)
-    expect(notice).toHaveTextContent(/150\s000\sFCFA devaient avoir été versés/)
-    expect(notice).toHaveTextContent(/80\s000\sFCFA l’ont été/)
+    expect(notice).toHaveTextContent(/150\s000\sFCFA étaient attendus selon le calendrier/)
+    expect(notice).toHaveTextContent(/80\s000\sFCFA ont été versés/)
     expect(notice).toHaveTextContent(/reste à payer sur toute l’année est de 220\s000\sFCFA/)
     expect(notice).toHaveTextContent("caisse de l’école")
     expect(screen.getByText("En retard")).toBeInTheDocument()

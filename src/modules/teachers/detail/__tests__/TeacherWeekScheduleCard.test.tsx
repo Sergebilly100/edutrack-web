@@ -87,10 +87,9 @@ describe("TeacherWeekScheduleCard", () => {
       renderCard(true)
       const monday = await screen.findByRole("region", { name: "Lundi" })
       const tuesday = screen.getByRole("region", { name: "Mardi" })
-      expect(await within(monday).findByText("Présent")).toBeInTheDocument()
-      expect(within(monday).getByText("À valider")).toBeInTheDocument()
-      expect(within(tuesday).getByText("Absent")).toBeInTheDocument()
-      expect(within(tuesday).getByText("À venir")).toBeInTheDocument()
+      // L'état d'un cours se lit à la couleur de sa carte (la légende donne le sens) : plus de pastille de texte par créneau.
+      expect(await within(monday).findByText("08:00 – 09:30")).toBeInTheDocument()
+      expect(within(monday).queryByText("Présent")).not.toBeInTheDocument()
       expect(within(monday).getByText("08:00 – 09:30").parentElement).toHaveClass("bg-green-50")
       expect(within(monday).getByText("10:00 – 09:30").parentElement).toHaveClass("bg-amber-50")
       expect(within(tuesday).getByText("08:00 – 09:30").parentElement).toHaveClass("bg-red-50")
@@ -103,8 +102,8 @@ describe("TeacherWeekScheduleCard", () => {
         rows: [attendanceRow("a", "2026-11-09", "08:00", "09:00", "late", "not_required", 10)],
       } as never)
       renderCard(true)
-      expect(await screen.findByText("Retard 10 min")).toBeInTheDocument()
-      expect(within(screen.getByRole("region", { name: "Lundi" })).getByText("Présent")).toBeInTheDocument()
+      expect(await screen.findByText(/Retard 10 min/)).toBeInTheDocument()
+      expect(within(screen.getByRole("region", { name: "Lundi" })).getByText("08:00 – 09:30").parentElement).toHaveClass("bg-green-50")
     })
 
     it("n'affiche aucun état et ne charge pas les pointages sans permission", async () => {

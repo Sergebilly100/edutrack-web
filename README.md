@@ -1,171 +1,64 @@
-# IvoirEdu (EduTrack CI)
+# IvoirEdu : application web (`edutrack-web`)
 
-> **IvoirEdu** - SaaS de gestion scolaire **offline-first** pour les écoles privées de
-> Côte d'Ivoire.
-> *« Le seul outil qui prouve que les cours ont été donnés. »*
->
-> Le nom *EduTrack* étant déjà utilisé par d'autres plateformes, le produit est
-> commercialisé sous la marque **IvoirEdu**. Le code et les dépôts conservent encore le
-> préfixe `edutrack-` ; les deux noms désignent le même projet.
+> Application React 18 + Vite de la plateforme **IvoirEdu** (installable, PWA, utilisable hors ligne pour le pointage). Le code garde le préfixe `edutrack-` ; le produit s'appelle IvoirEdu.
+> Vue d'ensemble : [README du dépôt](../README.md) · documentation : [`../docs`](../docs/README.md) · API : [`../edutrack-api`](../edutrack-api/README.md).
 
-Version : **1.0.0**
+## Ce que contient l'application
 
----
+Une seule application sert cinq publics, selon le rôle de l'utilisateur connecté :
 
-## Ce que fait l'application
-
-- **Onboarding par import Excel** : une nouvelle école importe ses élèves, professeurs et
-  emploi du temps via des modèles `.xlsx` générés par l'app, avec prévisualisation
-  (dry-run) avant validation et historique des imports.
-- **Présence professeurs & élèves offline-first** : pointage par scan de QR code de salle,
-  fonctionnant sans réseau (PWA) puis synchronisé automatiquement.
-- **Validations horaires** : contrôle des heures réelles, géolocalisation, scans de fin
-  manquants, sanctions et recalcul de salaire.
-- **Facturation & salaires** : fiches de salaire professeur, suivi des paiements et
-  génération de **PDF réels** (relevé de présences, historique de paiements, revenus,
-  fiche de salaire).
-- **Abonnements parents & revenus** : souscriptions SMS/email, commission plateforme.
-- **Portail parent** : consultation des présences, absences et emploi du temps des enfants.
-- **Notifications multi-canal** : SMS (AfricasTalking), e-mail (Brevo), in-app, et
-  **notifications push PWA** (prof + parent) via Web Push/VAPID - en complément, jamais
-  en remplacement des SMS/email. L'app guide l'utilisateur pour s'installer sur son
-  téléphone et activer les notifications.
-- **Documents administratifs** : upload de pièces (diplôme, CNI, contrat, photo, relevé)
-  sur Cloudflare R2 (repli local en dev).
-- **Console super-admin multi-tenant**, rôles & permissions granulaires.
-
-> ℹ️ L'application **ne gère pas encore** les notes ni les bulletins scolaires.
-
----
-
-## Architecture (2 dépôts)
-
-Le projet est composé de deux applications, chacune avec son propre dépôt git, versionnées
-ensemble en `1.0.0` :
-
-| Dossier | Rôle | Stack |
+| Public | Écrans | Où dans le code |
 |---|---|---|
-| `edutrack-api/` | API backend | Fastify 5, TypeScript strict, Drizzle ORM, BullMQ, PostgreSQL, Redis |
-| `edutrack-web/` | Frontend PWA | React 18, Vite 5, vite-plugin-pwa (Workbox), shadcn/ui, TanStack Query v5 |
+| **Direction et personnel** | Tableau de bord, validations horaires, inscriptions, élèves, professeurs, emploi du temps, salles, structure scolaire, évaluations, conduite, bulletins, finance, salaires, abonnements, paramètres, import | `src/modules/*` |
+| **Professeur** (mobile) | Aujourd'hui, mes cours (pointage en 3 étapes), notes, calcul des moyennes, compte | `modules/attendance`, `modules/academic`, `modules/dashboard` |
+| **Parent** (mobile) | Accueil, absences, emploi du temps, notes, bulletins, frais, compte | `modules/parent-portal` |
+| **Équipe IvoirEdu** | Console `/admin` : écoles, revenus, SMS, maintenance | `modules/admin` |
+| **Public** | Page de présentation du produit et demande de démo | `modules/marketing` |
 
-- **Multi-tenancy** : un schéma PostgreSQL dédié par école, isolation totale des données.
-- **Jobs asynchrones** : SMS, e-mails et exports PDF passent par des files **BullMQ** sur
-  Redis (jamais synchrones).
-- **Offline-first** : la PWA met les pointages en file locale et les synchronise au retour
-  du réseau.
+Transversal : **aide intégrée** (centre d'aide, visites guidées, `src/shared/aide`), **file hors ligne** (`src/shared/store/offline*.ts`), permissions côté interface (`usePermissions`, jamais un menu sans le droit correspondant), design tokens (aucune valeur de couleur ou d'espacement codée en dur).
 
----
+## Démarrer en local
 
-## Prérequis
+```bash
+cp .env.example .env     # VITE_API_URL pointe vers l'API locale (http://localhost:3000/api/v1)
+npm install
+npm run dev              # http://localhost:5173  (l'API doit tourner : voir edutrack-api)
+```
 
-- **Node.js 20 LTS**
-- **PostgreSQL 16** (ou 17)
-- **Redis 7**
-- *(optionnel)* **Cloudflare R2** pour le stockage des documents - sinon repli sur le
-  disque local en développement.
-- *(optionnel)* Comptes **Africa's Talking** / **smsmode** (SMS) et **Brevo** (e-mail) -
-  un mode mock est disponible (`SMS_MOCK`, `EMAIL_MOCK`).
+Sur `localhost` il n'y a pas de sous-domaine : l'école est désignée par `VITE_DEFAULT_TENANT_SCHEMA` (par défaut `school_sainte_marie`, créée par `npm run db:seed` côté API). Hors `localhost`, l'école est résolue par le domaine ou sous-domaine (`VITE_TENANT_*`).
 
-Le plus simple en local : lancer Postgres et Redis via le `docker-compose.yml` fourni dans
-`edutrack-api/`.
-
----
-
-# Config FRONTEND
+Pour une démonstration sur une école fictive : `VITE_DEFAULT_TENANT_SCHEMA=<schéma> VITE_FORCE_TENANT_SCHEMA=true VITE_TENANT_SUBDOMAIN='' npm run dev -- --port 5175 --strictPort`, **avec l'API lancée par `npm run demo:api`** (services simulés) : [guide de démo](../docs/demo/README.md).
 
 ## Variables d'environnement
 
-Chaque dépôt fournit un fichier d'exemple à copier :
-
-```bash
-cp edutrack-api/.env.example edutrack-api/.env
-```
-
-### Frontend (`edutrack-web/.env`)
+Toutes les variables `VITE_*` sont **écrites dans le bundle au build : elles sont publiques**, n'y mettre aucun secret. Exemple commenté : `.env.example`. `.env.production` (suivi par Git) ne contient que des valeurs publiques.
 
 | Variable | Rôle |
 |---|---|
-| `VITE_API_URL` | URL de base de l'API (avec `/api/v1`) |
-| `VITE_DEFAULT_TENANT_SCHEMA` | Schéma tenant par défaut au login (ex. démo) |
-| `VITE_E2E_SCHEMA_NAME` | Schéma réservé aux tests Playwright (laisser vide en dev) |
-| `VITE_VAPID_PUBLIC_KEY` | Clé publique VAPID pour le Web Push (identique à celle du backend) |
+| `VITE_API_URL` | URL de l'API avec `/api/v1`. **Le build de production échoue** si elle est absente, en HTTP, locale ou privée |
+| `VITE_DEFAULT_TENANT_SCHEMA`, `VITE_FORCE_TENANT_SCHEMA` | École utilisée sur `localhost` (et forçage pour une démo) |
+| `VITE_TENANT_BASE_DOMAINS`, `VITE_TENANT_ENV_PREFIXES`, `VITE_TENANT_HOST_MAPPINGS`, `VITE_TENANT_SUBDOMAIN` | Résolution de l'école par domaine |
+| `VITE_PUBLIC_SITE_HOSTS` | Domaines qui affichent la page de présentation (aussi disponible sur `/site`) |
+| `VITE_SUPPORT_EMAIL`, `VITE_VAPID_PUBLIC_KEY` | Adresse d'aide affichée ; clé publique du Web Push (identique à celle de l'API) |
 
----
+## Commandes
 
-## Démarrage local
+| Commande | Effet |
+|---|---|
+| `npm run dev` · `npm run build` · `npm run preview` | Développement, build de production (PWA : service worker + manifestes), prévisualisation sur `localhost:4173` |
+| `npm run typecheck` · `npm run lint` · `npm test` | Vérifications obligatoires avant tout commit (≈ 1 800 tests Vitest à côté des sources, `__tests__/`) |
+| `npm run size` | **Budgets** : chargement initial (260 Kio gzip au plus), précache, taille des paquets. Mesure actuelle : 241 Kio |
+| `npm run e2e` | Parcours Playwright (`e2e/`) contre une vraie API ; `e2e:qa` pour la configuration de recette |
+| `npm run docs:aide` | Régénère les guides « écran par écran » de `../docs/guides` depuis l'aide intégrée |
 
-IvoirEdu expose un **site web/PWA** en plus de l'API. En local, le site est servi
-par Vite depuis `edutrack-web/` et consomme l'API Fastify depuis `edutrack-api/`.
+## Règles à retenir
 
-```bash
-# Frontend (dans un autre terminal, depuis edutrack-web/)
-cd ../edutrack-web
-cp .env.example .env
-npm install
-npm run dev                     # web sur http://localhost:5173
-```
+- **Composants shadcn/ui** : ajouter par `npx shadcn@latest add`, ne jamais recoder un composant.
+- **Mutations** : toujours par un fichier `*.api.ts` et TanStack Query ; celles qui doivent marcher sans réseau passent par la file hors ligne (enregistrement des processors au démarrage, voir `src/shared/store/offline-processors.ts`).
+- **Poids** : le chargement initial est un critère de livraison (professeurs sur téléphones Android de 2 Go). Les modules lourds sont chargés à la demande (aide, API de rejeu hors ligne, pages) ; ne pas importer un module d'API dans le point d'entrée.
+- **Aide** : tout nouvel écran apporte son fichier `*.aide.ts` (résumé, 3 à 6 étapes par tâche, 2 à 4 points « à savoir ») ; les tests d'aide vérifient la structure.
+- **Tests** : un test qui dépend de l'heure ou de la date du jour doit figer l'horloge.
 
-- Site web / PWA IvoirEdu : <http://localhost:5173>
+## Documentation liée
 
-### Accès au site local
-
-1. Démarrer l'API sur `http://localhost:3000`.
-2. Démarrer le frontend sur `http://localhost:5173`.
-3. Ouvrir <http://localhost:5173> dans le navigateur.
-
-Le site détecte `localhost` et peut envoyer `VITE_DEFAULT_TENANT_SCHEMA` au login pour
-travailler sur une école de démonstration, par défaut `school_sainte_marie`. Hors
-localhost, le tenant est résolu par le domaine/sous-domaine. Pour rattacher un host
-précis à un tenant qui ne porte pas le même nom, utiliser `VITE_TENANT_HOST_MAPPINGS`.
-Exemple : `dev.ivoiredu.novatrixsys.com:school_sainte_marie` force ce domaine vers le
-schéma tenant `school_sainte_marie`.
-
-La page vitrine est affichée sur `ivoiredu.ci`, `www.ivoiredu.ci`, ou les hosts listés
-dans `VITE_PUBLIC_SITE_HOSTS`. Elle reste aussi disponible explicitement sur `/site`.
-Sur un domaine public configuré, l'accès application se fait via `/login`.
-
-### Configuration serveur locale
-
-Frontend (`edutrack-web/.env`) :
-
-```env
-VITE_API_URL=http://localhost:3000/api/v1
-VITE_DEFAULT_TENANT_SCHEMA=school_sainte_marie
-VITE_PUBLIC_SITE_HOSTS=
-VITE_FORCE_TENANT_SCHEMA=false
-VITE_TENANT_BASE_DOMAINS=
-VITE_TENANT_ENV_PREFIXES=dev,staging,preprod
-VITE_TENANT_HOST_MAPPINGS=
-VITE_TENANT_SUBDOMAIN=
-VITE_VAPID_PUBLIC_KEY=
-```
-
-Pour tester les notifications push en local, renseigner une paire VAPID côté API
-(`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) et recopier la clé publique
-dans `edutrack-web/.env` via `VITE_VAPID_PUBLIC_KEY`.
-
-### Build du site
-
-Le frontend est une PWA. En production, `VITE_API_URL` est inliné dans le bundle : il
-doit pointer vers une URL publique d'API incluant `/api/v1`, pas vers `localhost`.
-
-```bash
-cd edutrack-web
-VITE_API_URL=https://api.ivoiredu.ci/api/v1 npm run build
-```
-
-Pour prévisualiser le build localement :
-
-```bash
-npm run preview
-# ouvre http://localhost:4173
-```
-
-## Commandes de build & vérification
-
-### Frontend (`edutrack-web/`)
-
-```bash
-npm run typecheck && npm run lint && npm run build   # build PWA (service worker + manifest)
-npm run size                                         # vérifie les budgets de bundle
-```
+[Architecture](../docs/technique/architecture.md) · [guides utilisateur](../docs/guides/README.md) · [design system](../archives/DESIGN.md) · [règles de code](../archives/AGENTS.md).

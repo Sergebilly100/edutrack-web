@@ -82,7 +82,7 @@ describe("ParentAbsenceHistoryPage - absences justifiées et non justifiées", (
     ])
     renderPage()
 
-    expect(await screen.findByText(/absence\(s\) en .* dont 1 justifiée\(s\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/absences en .* dont 1 justifiée\(s\)/)).toBeInTheDocument()
     expect(screen.getByText("2")).toBeInTheDocument()
     expect(screen.getByText("Justifiée")).toBeInTheDocument()
     expect(screen.getByText("Non justifiée")).toBeInTheDocument()

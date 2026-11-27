@@ -6,12 +6,13 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { readTuitionRecovery } from "@/modules/finance/tuition-recovery"
 import { ApiError } from "@/shared/api/client"
 
-const apiMocks = vi.hoisted(() => ({ summary: vi.fn(), confirm: vi.fn() }))
+const apiMocks = vi.hoisted(() => ({ summary: vi.fn(), confirm: vi.fn(), confirmWithout: vi.fn() }))
 
 vi.mock("../enrollments.api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../enrollments.api")>()),
   getEnrollmentPaymentSummary: apiMocks.summary,
   confirmEnrollmentPayment: apiMocks.confirm,
+  confirmEnrollmentWithoutPayment: apiMocks.confirmWithout,
 }))
 
 import EnrollmentPaymentPage from "../EnrollmentPaymentPage"
@@ -114,5 +115,16 @@ describe("EnrollmentPaymentPage", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["conduct-overview"], refetchType: "none" })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["class-decisions"], refetchType: "none" })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["attendance"], refetchType: "none" })
+  })
+  it("propose de confirmer sans paiement quand il n'y a plus rien à payer (bourse intégrale)", async () => {
+    apiMocks.summary.mockResolvedValue({ ...(await apiMocks.summary()), amountDue: 0, totalDue: 0, confirmedPaid: 0 })
+    apiMocks.confirmWithout.mockResolvedValue({ documentWarning: null })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/enrollments/enrollment-1/payment"]}><Routes><Route path="/enrollments/:enrollmentId/payment" element={<EnrollmentPaymentPage />} /><Route path="/enrollments" element={<p>Liste</p>} /></Routes></MemoryRouter></QueryClientProvider>)
+    const button = await screen.findByRole("button", { name: "Confirmer l’inscription sans paiement" })
+    expect(screen.queryByLabelText("Montant reçu *")).not.toBeInTheDocument()
+    fireEvent.click(button)
+    await waitFor(() => expect(apiMocks.confirmWithout).toHaveBeenCalledWith("enrollment-1"))
+    expect(apiMocks.confirm).not.toHaveBeenCalled()
   })
 })

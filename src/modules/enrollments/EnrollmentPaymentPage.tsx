@@ -17,7 +17,7 @@ import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { getMissingTuition, tuitionSettingsUrl } from "@/modules/finance/tuition-recovery"
-import { confirmEnrollmentPayment, getEnrollmentPaymentSummary } from "./enrollments.api"
+import { confirmEnrollmentPayment, confirmEnrollmentWithoutPayment, getEnrollmentPaymentSummary } from "./enrollments.api"
 import { enrollmentStatusLabel } from "./enrollments.helpers"
 import { refreshConfirmedPopulation } from "./confirmed-population-cache"
 
@@ -58,6 +58,15 @@ export default function EnrollmentPaymentPage() {
       }
       toast({ title: "Confirmation impossible", description: error instanceof Error ? error.message : "Le paiement n’a pas été confirmé.", variant: "destructive" })
     },
+  })
+  const withoutPaymentMutation = useMutation({
+    mutationFn: () => confirmEnrollmentWithoutPayment(enrollmentId!),
+    onSuccess: async (result) => {
+      await refreshConfirmedPopulation(queryClient)
+      toast({ title: "Inscription confirmée", description: result.documentWarning ?? "Aucun montant à payer : l’inscription est confirmée sans encaissement." })
+      navigate("/enrollments")
+    },
+    onError: (error) => toast({ title: "Confirmation impossible", description: error instanceof Error ? error.message : "L’inscription n’a pas été confirmée.", variant: "destructive" }),
   })
   const summary = summaryQuery.data
   const missingTuition = getMissingTuition(mutation.error) ?? getMissingTuition(summaryQuery.error)
@@ -137,6 +146,14 @@ export default function EnrollmentPaymentPage() {
                 <Alert variant="destructive"><AlertDescription>Cette réinscription est bloquée par un impayé antérieur. Le solde concerné doit d’abord être régularisé.</AlertDescription></Alert>
               ) : enrollment?.status === "confirmed" ? (
                 <Alert><CheckCircle2 className="h-4 w-4" /><AlertDescription>Le paiement de cette inscription est déjà confirmé.</AlertDescription></Alert>
+              ) : summary.amountDue <= 0 && !summary.parentAlerts.required ? (
+                <div className="space-y-3">
+                  <Alert><CheckCircle2 className="h-4 w-4" /><AlertDescription>Il n’y a plus rien à payer pour cet élève (bourse intégrale ou scolarité déjà soldée). L’inscription se confirme sans encaissement ; aucun reçu n’est édité.</AlertDescription></Alert>
+                  <Button className="min-h-12 w-full" disabled={Boolean(missingTuition) || withoutPaymentMutation.isPending} onClick={() => withoutPaymentMutation.mutate()}>
+                    {withoutPaymentMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                    {withoutPaymentMutation.isPending ? "Confirmation…" : "Confirmer l’inscription sans paiement"}
+                  </Button>
+                </div>
               ) : (
                 <>
                   <div className="space-y-2">

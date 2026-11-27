@@ -8,39 +8,19 @@
 // Pour les actions critiques (paiements, planning), on enregistre les
 // processors au démarrage de l'app, indépendamment de la vie des composants.
 import { queryClient } from "@/shared/api/query-client"
-import {
-  bulkStudents,
-  checkIn,
-  checkOut,
-  qrScan,
-  qrSkip,
-  type BulkStudentsPayload,
-  type BulkStudentsResponse,
-  type CheckOutPayload,
-  type CheckOutResponse,
-  type CheckInPayload,
-  type CheckInResponse,
-  type QrScanPayload,
-  type QrScanResponse,
-  type QrSkipPayload,
+import type {
+  BulkStudentsPayload,
+  BulkStudentsResponse,
+  CheckOutPayload,
+  CheckOutResponse,
+  CheckInPayload,
+  CheckInResponse,
+  QrScanPayload,
+  QrScanResponse,
+  QrSkipPayload,
 } from "@/modules/attendance/attendance.api"
-import {
-  computeSalaries,
-  updateSalaryStatus,
-  type UpdateSalaryStatusInput,
-} from "@/modules/salaries/salaries.api"
-import {
-  deleteScheduleSlot,
-  deleteScheduleSlotFromDate,
-  updateScheduleSlot,
-  type ScheduleDeleteScope,
-  type ScheduleUpdatePayload,
-} from "@/modules/schedule/schedule.api"
-import { excuseAbsence } from "@/modules/students/students.api"
-import {
-  approveValidation,
-  rejectValidation,
-} from "@/modules/validations/validations.api"
+import type { UpdateSalaryStatusInput } from "@/modules/salaries/salaries.api"
+import type { ScheduleDeleteScope, ScheduleUpdatePayload } from "@/modules/schedule/schedule.api"
 import { useAuthStore } from "@/shared/store/auth.store"
 import {
   registerGlobalOfflineProcessor,
@@ -87,6 +67,15 @@ export type StudentAbsenceExcuseOfflinePayload = {
   reason: string
 }
 
+// F2-U8 / budget du chargement initial : les modules d'API (et zod avec eux) ne sont plus importés au démarrage.
+// L'ENREGISTREMENT des processors reste synchrone (condition de l'offline-first : aucun item ne reste sans processor) ;
+// seul le CODE de rejeu est chargé à la demande, au moment où un item est rejoué (réseau revenu, chunk précaché par le SW).
+const attendanceApi = () => import("@/modules/attendance/attendance.api")
+const salariesApi = () => import("@/modules/salaries/salaries.api")
+const scheduleApi = () => import("@/modules/schedule/schedule.api")
+const studentsApi = () => import("@/modules/students/students.api")
+const validationsApi = () => import("@/modules/validations/validations.api")
+
 let installed = false
 
 export function installOfflineProcessors(): void {
@@ -100,7 +89,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<void, UpdateSalaryStatusInput>(
     OFFLINE_QUEUE_KEYS.salaryMarkPaid,
     {
-      mutationFn: updateSalaryStatus,
+      mutationFn: async (input) => (await salariesApi()).updateSalaryStatus(input),
       onSync: () => {
         void queryClient.invalidateQueries({ queryKey: ["salaries"], refetchType: "active" })
         void queryClient.invalidateQueries({ queryKey: ["salaries-stats"], refetchType: "active" })
@@ -112,7 +101,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<{ month: string; updatedCount: number }, string>(
     OFFLINE_QUEUE_KEYS.salaryCompute,
     {
-      mutationFn: computeSalaries,
+      mutationFn: async (month) => (await salariesApi()).computeSalaries(month),
       onSync: () => {
         void queryClient.invalidateQueries({ queryKey: ["salaries"], refetchType: "active" })
       },
@@ -123,7 +112,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<{ id: string }, ScheduleUpdateOfflinePayload>(
     OFFLINE_QUEUE_KEYS.scheduleUpdate,
     {
-      mutationFn: ({ scheduleId, payload }) => updateScheduleSlot(scheduleId, payload),
+      mutationFn: async ({ scheduleId, payload }) => (await scheduleApi()).updateScheduleSlot(scheduleId, payload),
       onSync: () => {
         void queryClient.invalidateQueries({ queryKey: ["schedule"], refetchType: "active" })
       },
@@ -134,7 +123,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<void, string>(
     OFFLINE_QUEUE_KEYS.scheduleDelete,
     {
-      mutationFn: deleteScheduleSlot,
+      mutationFn: async (scheduleId) => (await scheduleApi()).deleteScheduleSlot(scheduleId),
       onSync: () => {
         void queryClient.invalidateQueries({ queryKey: ["schedule"], refetchType: "active" })
       },
@@ -145,8 +134,8 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<void, ScheduleDeleteFromDateOfflinePayload>(
     OFFLINE_QUEUE_KEYS.scheduleDeleteFromDate,
     {
-      mutationFn: ({ scheduleId, effectiveFrom, deleteScope }) =>
-        deleteScheduleSlotFromDate(scheduleId, effectiveFrom, deleteScope),
+      mutationFn: async ({ scheduleId, effectiveFrom, deleteScope }) =>
+        (await scheduleApi()).deleteScheduleSlotFromDate(scheduleId, effectiveFrom, deleteScope),
       onSync: () => {
         void queryClient.invalidateQueries({ queryKey: ["schedule"], refetchType: "active" })
       },
@@ -182,7 +171,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<CheckInResponse, CheckInPayload>(
     OFFLINE_QUEUE_KEYS.attendanceCheckin,
     {
-      mutationFn: checkIn,
+      mutationFn: async (payload) => (await attendanceApi()).checkIn(payload),
       onSync: invalidateAttendance,
       maxRetries: 3,
     }
@@ -191,7 +180,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<QrScanResponse, QrScanPayload>(
     OFFLINE_QUEUE_KEYS.attendanceQrScan,
     {
-      mutationFn: qrScan,
+      mutationFn: async (payload) => (await attendanceApi()).qrScan(payload),
       onSync: invalidateAttendance,
       maxRetries: 3,
     }
@@ -200,7 +189,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<{ success: true }, QrSkipPayload>(
     OFFLINE_QUEUE_KEYS.attendanceQrSkip,
     {
-      mutationFn: qrSkip,
+      mutationFn: async (payload) => (await attendanceApi()).qrSkip(payload),
       onSync: invalidateAttendance,
       maxRetries: 3,
     }
@@ -212,7 +201,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<QrScanResponse, QrScanPayload>(
     OFFLINE_QUEUE_KEYS.attendanceQrEndScan,
     {
-      mutationFn: qrScan,
+      mutationFn: async (payload) => (await attendanceApi()).qrScan(payload),
       onSync: invalidateAttendance,
       maxRetries: 3,
     }
@@ -221,7 +210,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<{ success: true }, QrSkipPayload>(
     OFFLINE_QUEUE_KEYS.attendanceQrEndSkip,
     {
-      mutationFn: qrSkip,
+      mutationFn: async (payload) => (await attendanceApi()).qrSkip(payload),
       onSync: invalidateAttendance,
       maxRetries: 3,
     }
@@ -230,7 +219,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<BulkStudentsResponse, BulkStudentsPayload>(
     OFFLINE_QUEUE_KEYS.attendanceStudentsBulk,
     {
-      mutationFn: bulkStudents,
+      mutationFn: async (payload) => (await attendanceApi()).bulkStudents(payload),
       onSync: invalidateAttendance,
       maxRetries: 3,
     }
@@ -239,7 +228,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<CheckOutResponse, CheckOutPayload>(
     OFFLINE_QUEUE_KEYS.attendanceCheckout,
     {
-      mutationFn: checkOut,
+      mutationFn: async (payload) => (await attendanceApi()).checkOut(payload),
       onSync: invalidateAttendance,
       maxRetries: 3,
     }
@@ -256,7 +245,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<void, { attendanceId: string; validatedHours?: number }>(
     OFFLINE_QUEUE_KEYS.validationApprove,
     {
-      mutationFn: approveValidation,
+      mutationFn: async (input) => (await validationsApi()).approveValidation(input),
       onSync: invalidateValidations,
       maxRetries: 3,
     }
@@ -265,7 +254,7 @@ export function installOfflineProcessors(): void {
   registerGlobalOfflineProcessor<void, { attendanceId: string; reason: string }>(
     OFFLINE_QUEUE_KEYS.validationReject,
     {
-      mutationFn: rejectValidation,
+      mutationFn: async (input) => (await validationsApi()).rejectValidation(input),
       onSync: invalidateValidations,
       maxRetries: 3,
     }
@@ -276,7 +265,7 @@ export function installOfflineProcessors(): void {
     { id: string; status: string; excuseReason: string },
     StudentAbsenceExcuseOfflinePayload
   >(OFFLINE_QUEUE_KEYS.studentAbsenceExcuse, {
-    mutationFn: ({ id, reason }) => excuseAbsence(id, reason),
+    mutationFn: async ({ id, reason }) => (await studentsApi()).excuseAbsence(id, reason),
     onSync: () => {
       void queryClient.invalidateQueries({ queryKey: ["students"], refetchType: "active" })
       void queryClient.invalidateQueries({ queryKey: ["attendance"], refetchType: "active" })
