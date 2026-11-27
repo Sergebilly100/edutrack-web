@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
-import { beforeEach, expect, it, vi } from "vitest"
+import { beforeAll, beforeEach, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
   user: {
@@ -43,6 +43,12 @@ vi.mock("@/shared/hooks/useTourGuide", () => ({
 }))
 
 import ParentPortalLayout from "../ParentPortalLayout"
+import { loadAidePages } from "@/shared/aide/useAidePages"
+
+// Le contenu de l'aide est chargé à la demande (F2-U8-05) : on le précharge pour des rendus synchrones.
+beforeAll(async () => {
+  await loadAidePages()
+})
 
 beforeEach(() => {
   sessionStorage.clear()

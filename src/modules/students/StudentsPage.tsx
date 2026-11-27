@@ -1,5 +1,5 @@
 import { formatPersonName } from "@/shared/utils/person-name"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { Column, ColumnDef } from "@tanstack/react-table"
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
@@ -98,6 +98,15 @@ export default function StudentsPage() {
   const statusFilter: "all" | "active" | "inactive" =
     rawStatus === "active" || rawStatus === "inactive" ? rawStatus : "all"
   const searchTerm = searchParams.get("list_search") ?? ""
+  // F2-U8-10 : la saisie est locale ; l'adresse (donc la requête) n'est mise à jour que 300 ms après la dernière frappe.
+  const [searchInput, setSearchInput] = useState(searchTerm)
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    setSearchInput((previous) => (previous.trim() === searchTerm ? previous : searchTerm))
+  }, [searchTerm])
+  useEffect(() => () => {
+    if (searchTimerRef.current !== null) clearTimeout(searchTimerRef.current)
+  }, [])
   const requestedPage = Number(searchParams.get("list_page") ?? "1")
   const listPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
   const returnTo = `${window.location.pathname}${window.location.search}`
@@ -497,10 +506,13 @@ export default function StudentsPage() {
                 <FilterIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   className="min-h-12 pl-9"
-                  value={searchTerm}
-                  onChange={(event) =>
-                    setListParam("list_search", event.target.value.trim(), "")
-                  }
+                  value={searchInput}
+                  onChange={(event) => {
+                    const next = event.target.value
+                    setSearchInput(next)
+                    if (searchTimerRef.current !== null) clearTimeout(searchTimerRef.current)
+                    searchTimerRef.current = setTimeout(() => setListParam("list_search", next.trim(), ""), 300)
+                  }}
                   placeholder="Rechercher par nom"
                 />
               </div>

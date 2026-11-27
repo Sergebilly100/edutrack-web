@@ -1,25 +1,26 @@
 import { describe, expect, it } from "vitest"
 
 import type { AidePage, AideViewer } from "../aide.types"
-import { AIDE_PAGES, canView, findAideByPath, isTaskAvailable, matchesQuery, visibleAidePages } from "../aide-registry"
+import { AIDE_PAGES } from "../aide-pages"
+import { canView, findAideByPath, isTaskAvailable, matchesQuery, visibleAidePages } from "../aide-registry"
 
 const director = (perms: string[] = []): AideViewer => ({ role: "director", hasPermission: (key) => perms.includes(key) })
 
 describe("registre d'aide", () => {
   it("retrouve la page par sa route, y compris avec un motif", () => {
-    expect(findAideByPath("/students")?.id).toBe("students")
-    expect(findAideByPath("/students/history")?.id).toBe("students-history")
-    expect(findAideByPath("/students/abc-123")?.id).toBe("student-detail")
-    expect(findAideByPath("/students/abc-123/history")?.id).toBe("student-detail")
-    expect(findAideByPath("/teachers/42")?.id).toBe("teacher-detail")
-    expect(findAideByPath("/enrollments")?.id).toBe("enrollments")
-    expect(findAideByPath("/enrollments/new")?.id).toBe("enrollment-new")
-    expect(findAideByPath("/enrollments/9/edit")?.id).toBe("enrollment-new")
-    expect(findAideByPath("/enrollments/9/payment")?.id).toBe("enrollment-payment")
-    expect(findAideByPath("/enrollments/students/7/documents")?.id).toBe("enrollment-documents")
-    expect(findAideByPath("/nulle-part")).toBeUndefined()
-    expect(findAideByPath("/attendance")?.id).toBe("teacher-app")
-    expect(findAideByPath("/academic/notes")?.id).toBe("teacher-notes")
+    expect(findAideByPath("/students", AIDE_PAGES)?.id).toBe("students")
+    expect(findAideByPath("/students/history", AIDE_PAGES)?.id).toBe("students-history")
+    expect(findAideByPath("/students/abc-123", AIDE_PAGES)?.id).toBe("student-detail")
+    expect(findAideByPath("/students/abc-123/history", AIDE_PAGES)?.id).toBe("student-detail")
+    expect(findAideByPath("/teachers/42", AIDE_PAGES)?.id).toBe("teacher-detail")
+    expect(findAideByPath("/enrollments", AIDE_PAGES)?.id).toBe("enrollments")
+    expect(findAideByPath("/enrollments/new", AIDE_PAGES)?.id).toBe("enrollment-new")
+    expect(findAideByPath("/enrollments/9/edit", AIDE_PAGES)?.id).toBe("enrollment-new")
+    expect(findAideByPath("/enrollments/9/payment", AIDE_PAGES)?.id).toBe("enrollment-payment")
+    expect(findAideByPath("/enrollments/students/7/documents", AIDE_PAGES)?.id).toBe("enrollment-documents")
+    expect(findAideByPath("/nulle-part", AIDE_PAGES)).toBeUndefined()
+    expect(findAideByPath("/attendance", AIDE_PAGES)?.id).toBe("teacher-app")
+    expect(findAideByPath("/academic/notes", AIDE_PAGES)?.id).toBe("teacher-notes")
     const page: AidePage = { ...AIDE_PAGES[0], id: "x", chemins: ["/x/:id"] }
     expect(findAideByPath("/x/42", [page])?.id).toBe("x")
   })
@@ -39,15 +40,15 @@ describe("registre d'aide", () => {
   })
 
   it("masque les pages non autorisées dans le centre d'aide", () => {
-    const sansDroit = visibleAidePages(director()).map((page) => page.id)
+    const sansDroit = visibleAidePages(director(), AIDE_PAGES).map((page) => page.id)
     expect(sansDroit).not.toContain("students")
     expect(sansDroit).not.toContain("salaries")
-    const ids = visibleAidePages(director(["students.view"])).map((page) => page.id)
+    const ids = visibleAidePages(director(["students.view"]), AIDE_PAGES).map((page) => page.id)
     expect(ids).toContain("students")
     expect(ids).not.toContain("enrollments")
-    const teacherIds = visibleAidePages({ role: "teacher", hasPermission: () => true }).map((page) => page.id)
+    const teacherIds = visibleAidePages({ role: "teacher", hasPermission: () => true }, AIDE_PAGES).map((page) => page.id)
     expect(teacherIds).toEqual(expect.arrayContaining(["account", "teacher-dashboard", "teacher-app", "teacher-notes", "teacher-calculation"]))
-    const parentIds = visibleAidePages({ role: "parent", hasPermission: () => false }).map((page) => page.id)
+    const parentIds = visibleAidePages({ role: "parent", hasPermission: () => false }, AIDE_PAGES).map((page) => page.id)
     expect(parentIds).toEqual(expect.arrayContaining(["parent-dashboard", "parent-payments", "parent-account"]))
     expect(parentIds.every((id) => id.startsWith("parent-"))).toBe(true)
     expect(teacherIds).not.toContain("students")

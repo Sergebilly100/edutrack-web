@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
+
+import { useDebounce } from "@/shared/hooks/useDebounce"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CircleX, Clock, History, Info, TriangleAlert } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -199,6 +201,8 @@ export default function ValidationsPage() {
   const [shortHoursFilter, setShortHoursFilter] = useState<ShortHoursHistoryFilter>("all")
   const [gpsFilter, setGpsFilter] = useState<GpsHistoryFilter>("all")
   const [historySearch, setHistorySearch] = useState("")
+  // F2-U8-10 : une requête par pause de frappe (300 ms), pas une par lettre.
+  const debouncedHistorySearch = useDebounce(historySearch, 300)
   const [historyPage, setHistoryPage] = useState(1)
   const historyMonthOptions = useMemo(() => getRecentMonthOptions(getCurrentMonth(), 12), [])
   const HISTORY_LIMIT = 20
@@ -423,13 +427,13 @@ export default function ValidationsPage() {
 
   const shortHoursResolved = resolveShortHoursFilter(shortHoursFilter)
   const shortHoursHistoryQuery = useQuery({
-    queryKey: ["validations", "history", "short_hours", effectiveHistoryMonth, shortHoursFilter, historySearch, historyPage],
+    queryKey: ["validations", "history", "short_hours", effectiveHistoryMonth, shortHoursFilter, debouncedHistorySearch, historyPage],
     queryFn: () => fetchValidationHistory({
       kind: "short_hours",
       month: effectiveHistoryMonth,
       status: shortHoursResolved.status,
       approvalType: shortHoursResolved.approvalType,
-      search: historySearch || undefined,
+      search: debouncedHistorySearch || undefined,
       page: historyPage,
       limit: HISTORY_LIMIT,
     }),
@@ -438,12 +442,12 @@ export default function ValidationsPage() {
 
   const gpsResolved = resolveGpsFilter(gpsFilter)
   const gpsHistoryQuery = useQuery({
-    queryKey: ["validations", "history", "gps_suspicious", effectiveHistoryMonth, gpsFilter, historySearch, historyPage],
+    queryKey: ["validations", "history", "gps_suspicious", effectiveHistoryMonth, gpsFilter, debouncedHistorySearch, historyPage],
     queryFn: () => fetchValidationHistory({
       kind: "gps_suspicious",
       month: effectiveHistoryMonth,
       status: gpsResolved.status,
-      search: historySearch || undefined,
+      search: debouncedHistorySearch || undefined,
       page: historyPage,
       limit: HISTORY_LIMIT,
     }),

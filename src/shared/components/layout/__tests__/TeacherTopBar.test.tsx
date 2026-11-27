@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
@@ -25,6 +25,12 @@ import { TeacherBandProvider, TeacherPageBand, TeacherScrollArea } from "@/share
 import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
 import { ThemeProvider } from "@/shared/providers/ThemeProvider"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { loadAidePages } from "@/shared/aide/useAidePages"
+
+// Le contenu de l'aide est chargé à la demande (F2-U8-05) : on le précharge pour des rendus synchrones.
+beforeAll(async () => {
+  await loadAidePages()
+})
 
 const renderBar = (path = "/dashboard") =>
   render(

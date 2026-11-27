@@ -1,12 +1,18 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useAuthStore, type AuthUser } from "@/shared/store/auth.store"
 import { useAideStore } from "../aide.store"
 import { AideButton } from "../AideButton"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { aideKey } from "../aide-storage"
+import { loadAidePages } from "@/shared/aide/useAidePages"
+
+// Le contenu de l'aide est chargé à la demande (F2-U8-05) : on le précharge pour des rendus synchrones.
+beforeAll(async () => {
+  await loadAidePages()
+})
 
 vi.mock("@/shared/hooks/usePermissions", () => ({
   usePermissions: () => ({

@@ -6,21 +6,23 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { EmptyState, PageLayout } from "@/shared/components"
-import { AIDE_PAGES, matchesQuery, visibleAidePages } from "@/shared/aide/aide-registry"
+import { matchesQuery, visibleAidePages } from "@/shared/aide/aide-registry"
+import { useAidePages } from "@/shared/aide/useAidePages"
 import { useAideViewer } from "@/shared/aide/useAide"
 import { TeacherPageBand, useTeacherBand } from "@/shared/components/layout/TeacherBand"
 import { cn } from "@/lib/utils"
 
 export default function AideCenterPage() {
   const viewer = useAideViewer()
+  const allPages = useAidePages()
   const [query, setQuery] = useState("")
 
   const groups = useMemo(() => {
-    const pages = visibleAidePages(viewer, AIDE_PAGES).filter((page) => matchesQuery(page, query))
+    const pages = visibleAidePages(viewer, allPages ?? []).filter((page) => matchesQuery(page, query))
     const byEspace = new Map<string, typeof pages>()
     for (const page of pages) byEspace.set(page.espace, [...(byEspace.get(page.espace) ?? []), page])
     return [...byEspace.entries()]
-  }, [viewer, query])
+  }, [viewer, query, allPages])
 
   // Espace professeur : le titre passe dans le bandeau bleu commun, le reste de la page est identique.
   const { hasShell } = useTeacherBand()

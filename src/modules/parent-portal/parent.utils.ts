@@ -81,3 +81,9 @@ export const formatAverageFr = (value: number): string => averageFormatter.forma
 /** Montant déjà échu et non versé : ce que l'école attendait à ce jour moins ce qui est réellement encaissé. */
 export const computeOverdueAmount = (cumulativeExpectedAtDate: number, confirmedPaid: number): number =>
   Math.max(0, Math.round(cumulativeExpectedAtDate - confirmedPaid))
+
+/**
+ * Délai d'actualisation des notes et bulletins chez le parent (Q2-U8-1) : 60 s. L'écran se met aussi à jour
+ * tout de suite à l'ouverture et au retour sur l'onglet (`refetchOnWindowFocus: "always"`).
+ */
+export const PARENT_POLL_INTERVAL_MS = 60_000

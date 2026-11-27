@@ -32,7 +32,7 @@ import {
   ParentPill,
   type ParentTone,
 } from "./ParentUi"
-import { formatAverageFr } from "./parent.utils"
+import { formatAverageFr, PARENT_POLL_INTERVAL_MS } from "./parent.utils"
 
 const YEAR_END_DECISION_LABELS = { promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" } as const
 const YEAR_END_DECISION_TONES: Record<keyof typeof YEAR_END_DECISION_LABELS, ParentTone> = { promoted: "success", repeat: "warning", expelled: "danger" }
@@ -53,7 +53,8 @@ export default function ParentReportCardsPage() {
     queryKey: ["parent", "report-cards", studentId, "years"],
     queryFn: () => listParentReportCards(studentId),
     staleTime: 0,
-    refetchInterval: 15000,
+    refetchInterval: PARENT_POLL_INTERVAL_MS,
+    refetchOnWindowFocus: "always",
     enabled: Boolean(studentId),
   })
   const availableSchoolYears = yearsQuery.data?.availableSchoolYears ?? []
@@ -66,7 +67,8 @@ export default function ParentReportCardsPage() {
     queryFn: () => listParentReportCards(studentId, schoolYearId),
     // A publication can occur in another session while this empty list is cached.
     staleTime: 0,
-    refetchInterval: 15000,
+    refetchInterval: PARENT_POLL_INTERVAL_MS,
+    refetchOnWindowFocus: "always",
     enabled: Boolean(studentId && schoolYearId),
   })
 

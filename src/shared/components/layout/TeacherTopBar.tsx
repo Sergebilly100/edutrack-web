@@ -81,7 +81,7 @@ export function TeacherTopBar({ children }: { children?: ReactNode } = {}) {
           {/* Les deux identités se superposent et se fondent l'une dans l'autre (pas de saut de largeur). */}
           <div className={cn("flex min-w-0 items-center gap-3 transition-opacity duration-300 ease-out", compact ? "pointer-events-none opacity-0" : "opacity-100")} aria-hidden={compact}>
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-field bg-white text-primary" aria-hidden="true">
-              <img src="/logo-white.png" alt="Logo white IvoirEdu"/>
+              <img src="/logo-white.webp" alt="Logo white IvoirEdu"/>
             </span>
             <div className="min-w-0">
               <p className="truncate text-section font-extrabold leading-tight">IvoirEdu</p>

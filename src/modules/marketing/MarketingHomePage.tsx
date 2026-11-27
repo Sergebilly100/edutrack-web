@@ -180,7 +180,7 @@ function SectionDivider({ label }: { label: string }) {
 function DashboardPreview() {
   return (
     <div className="ie-dashboard" aria-label="Aperçu du tableau de bord IvoirEdu">
-        <img src="/dashboardIvoirEdu.png" alt="Aperçu du tableau de bord IvoirEdu" />
+        <img src="/dashboardIvoirEdu.webp" width={1600} height={916} alt="Aperçu du tableau de bord IvoirEdu" />
     </div>
   )
 }

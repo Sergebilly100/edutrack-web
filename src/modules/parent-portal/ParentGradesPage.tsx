@@ -24,7 +24,7 @@ import {
   ParentPageHeader,
   ParentPill,
 } from "./ParentUi"
-import { describePointsAdjustment, formatAverageFr, sumPoints } from "./parent.utils"
+import { describePointsAdjustment, formatAverageFr, PARENT_POLL_INTERVAL_MS, sumPoints } from "./parent.utils"
 
 const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
 
@@ -229,7 +229,8 @@ export default function ParentGradesPage() {
     queryFn: () => listParentReportCards(selectedStudentId),
     enabled: students.some((student) => student.id === selectedStudentId),
     staleTime: 0,
-    refetchInterval: 15000,
+    refetchInterval: PARENT_POLL_INTERVAL_MS,
+    refetchOnWindowFocus: "always",
   })
 
   useEffect(() => {

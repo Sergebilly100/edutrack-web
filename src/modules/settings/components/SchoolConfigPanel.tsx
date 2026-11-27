@@ -64,7 +64,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Badge } from "@/components/ui/badge"
 import { OfflineGuard } from "@/shared/components/OfflineGuard"
 import { ContextualHelp } from "@/shared/components/ContextualHelp"
-import { zodResolver } from "@hookform/resolvers/zod/dist/zod.js"
+import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, type Control } from "react-hook-form"
 import { z } from "zod"
 

@@ -8,6 +8,7 @@ import type { AidePage, AideViewer } from "./aide.types"
 import { canView, findAideByPath } from "./aide-registry"
 import { markAideOpened, readHideBadges, wasAideOpened, writeHideBadges, type AideScope } from "./aide-storage"
 import { useAideStore } from "./aide.store"
+import { useAidePages } from "./useAidePages"
 
 export function useAideViewer(): AideViewer {
   const staffRole = useAuthStore((state) => state.user?.role)
@@ -35,10 +36,12 @@ export function useAide() {
   const revision = useAideStore((state) => state.revision)
   const bumpRevision = useAideStore((state) => state.bumpRevision)
 
+  const pages = useAidePages()
   const entry: AidePage | undefined = useMemo(() => {
-    const found = findAideByPath(location.pathname, undefined, viewer)
+    if (!pages) return undefined
+    const found = findAideByPath(location.pathname, pages, viewer)
     return found && canView(found, viewer) ? found : undefined
-  }, [location.pathname, viewer])
+  }, [location.pathname, viewer, pages])
 
   // Avec une aide de page, on ne propose que SA visite, et seulement si la page l'a enregistrée
   // (une visite réservée à la direction n'est pas proposée au personnel). Sans aide de page : la dernière visite enregistrée.
