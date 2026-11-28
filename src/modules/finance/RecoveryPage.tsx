@@ -69,7 +69,7 @@ export default function RecoveryPage() {
   return <>
   <TourGuide steps={financeRecoveryTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
   <PageLayout title="Recouvrement détaillé" subtitle={`Suivi des encaissements par niveau, classe et ${studentNoun(labels, 1)}.`} actions={yearSelect}>
-    <section aria-label="Filtres de recouvrement" data-tour="finance-recovery-filters" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+    <section aria-label="Filtres de recouvrement" data-tour="finance-recovery-filters" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center md:grid-cols-3">
       <Select value={levelId || "all"} onValueChange={(value) => updateParams({ niveau: value === "all" ? "" : value, classe: "" })} disabled={!schoolYearId || base.isLoading}>
         <SelectTrigger className="min-h-12 w-full sm:w-72" aria-label="Niveau"><SelectValue>Niveau : {levelName ?? "Tous les niveaux"}</SelectValue></SelectTrigger>
         <SelectContent><SelectItem value="all">Tous les niveaux</SelectItem>{allLevels.map((item) => <SelectItem key={item.levelId} value={item.levelId}>{item.levelName}</SelectItem>)}</SelectContent>
@@ -81,10 +81,10 @@ export default function RecoveryPage() {
         <SelectTrigger className="min-h-12 w-full sm:w-72" aria-label="Classe"><SelectValue>Classe : {className ?? "Toutes les classes"}</SelectValue></SelectTrigger>
         <SelectContent><SelectItem value="all">Toutes les classes</SelectItem>{allClasses.map((item) => <SelectItem key={item.classId} value={item.classId}>{item.className}</SelectItem>)}</SelectContent>
       </Select>
+      {schoolYearId ? <RecoveryStudentSearch schoolYearId={schoolYearId} levelId={levelId || undefined} classId={classId || undefined} labels={labels} canOpenStudent={hasPermission("payments.view")} /> : null}
       <p className="text-sm text-muted-foreground sm:ml-auto">Situation au {schoolToday()}</p>
     </section>
 
-    {schoolYearId ? <RecoveryStudentSearch schoolYearId={schoolYearId} levelId={levelId || undefined} classId={classId || undefined} labels={labels} canOpenStudent={hasPermission("payments.view")} /> : null}
 
     {loading ? <div aria-label="Chargement du recouvrement" className="space-y-4"><Skeleton className="h-36 w-full" /><Skeleton className="h-64 w-full" /></div> : null}
     {!years.isLoading && !schoolYearId ? <EmptyState icon={WalletCards} title="Aucune année scolaire" message="Créez une année scolaire pour consulter le recouvrement." /> : null}

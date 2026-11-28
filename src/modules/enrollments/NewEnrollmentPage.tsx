@@ -360,7 +360,7 @@ function EnrollmentForm() {
         !historicalForbidden &&
         step === 1 ? (
           <Card className="rounded-lg shadow-sm">
-            <CardContent className="space-y-8 p-4 sm:p-6 [&_input]:min-h-12">
+            <CardContent className="space-y-8 sm:px-6 pb-0 [&_input]:min-h-12">
               <section
                 className="space-y-4"
                 aria-labelledby="student-identity-title"
@@ -778,7 +778,7 @@ function EnrollmentForm() {
                 </div>
               </section>
 
-              <div data-tour="enrollment-new-submit" className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col gap-2 border-t bg-card px-4 py-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <div data-tour="enrollment-new-submit" className="sticky -bottom-[22px] z-10 -mx-4 -mb-4 flex flex-col gap-2 border-t !bg-[var(--surface-chrome)] px-4 py-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                 <p aria-live="polite" className="text-sm text-muted-foreground">
                   {blockedReason ??
                     "Les informations sont prêtes pour la suite du dossier."}

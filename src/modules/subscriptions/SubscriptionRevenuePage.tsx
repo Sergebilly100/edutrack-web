@@ -240,7 +240,7 @@ export default function SubscriptionRevenuePage() {
             <h2 className="text-sm font-semibold">Commission IvoirEdu</h2>
             <p className="text-sm text-muted-foreground">
               {Number(summary.commission_pct) === 0
-                ? "Votre plan ne prévoit aucune commission : aucun reversement à IvoirEdu."
+                ? "Votre plan actuel ne prévoit aucune commission : aucun reversement à IvoirEdu."
                 : `Commission de ${summary.commission_pct}% sur les revenus de ce mois (plan de l’école).`}
             </p>
           </div>
@@ -256,9 +256,9 @@ export default function SubscriptionRevenuePage() {
       ) : null}
 
       <Tabs defaultValue="subscriptions" className="space-y-3">
-        <TabsList>
-          <TabsTrigger value="subscriptions" data-tour="revenue-tab-subscriptions">Détail abonnements du mois ({monthSubscriptions.length})</TabsTrigger>
-          <TabsTrigger value="payments" data-tour="revenue-tab-payments">Historique des reversements du mois</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="subscriptions" data-tour="revenue-tab-subscriptions" className="min-h-12">Détail abonnements du mois ({monthSubscriptions.length})</TabsTrigger>
+          <TabsTrigger value="payments" data-tour="revenue-tab-payments"  className="min-h-12">Historique des reversements du mois</TabsTrigger>
         </TabsList>
         <TabsContent value="subscriptions" className="rounded-lg border p-4">
           <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
