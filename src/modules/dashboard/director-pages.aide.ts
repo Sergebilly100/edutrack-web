@@ -8,7 +8,7 @@ export const directorDashboardAide: AidePage = {
   roles: ["director", "staff"],
   visite: "dashboard",
   resume:
-    "Le tableau de bord donne l'état de l'école en un coup d'œil : présence des professeurs et des élèves, actions à traiter, performance académique, risques et finances. Il suit toujours l'année scolaire active et la période que vous choisissez.",
+    "Le tableau de bord donne l'état de l'école en un coup d'œil : présence des professeurs et des élèves, actions à traiter, progression pédagogique, risques et finances. Il suit toujours l'année scolaire active et la période que vous choisissez.",
   taches: [
     {
       id: "changer-periode",
@@ -16,7 +16,7 @@ export const directorDashboardAide: AidePage = {
       etapes: [
         "Ouvrez le menu « Période » en haut de la page, à gauche du bouton « Actualiser ».",
         "Choisissez la période.",
-        "La performance académique et les élèves à suivre se mettent à jour. L'année active est rappelée sous le titre.",
+        "La progression pédagogique et les élèves à suivre se mettent à jour. L'année active est rappelée sous le titre.",
       ],
     },
     {
@@ -58,7 +58,7 @@ export const directorDashboardAide: AidePage = {
   ],
   bonASavoir: [
     "Les blocs affichés dépendent de vos droits : le suivi financier demande le droit de consulter les paiements.",
-    "La performance académique n'apparaît qu'une fois les moyennes de la période calculées.",
+    "La carte « Progression pédagogique » montre, par niveau, la moyenne, les matières clôturées, les notes ≥ 10/20 et le cahier de textes ; « Provisoire » tant qu'une matière n'est pas clôturée.",
     "Les seuils des risques se règlent dans Paramètres, onglet Risques.",
   ],
 }

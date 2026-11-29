@@ -3,6 +3,7 @@ import { isCivilDate } from "@/shared/lib/date-validation"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Navigate, useNavigate } from "react-router-dom"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { cn } from "@/lib/utils"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -48,6 +49,7 @@ import {
   DeleteIcon,
   EditIcon,
   InfoIcon,
+  DayColumnsIcon,
   LayoutGridIcon,
   ListIcon,
   ScheduleIcon,
@@ -69,7 +71,12 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { scheduleTourSteps } from "@/shared/lib/tour-steps"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 
+import SlotClusterCard from "./components/SlotClusterCard"
+import SlotClusterSheet from "./components/SlotClusterSheet"
+import DayResourceView, { type ResourceAxis } from "./components/DayResourceView"
 import WeekGrid from "./components/WeekGrid"
+import { buildSubjectColorMap, getSubjectColor } from "./schedule.colors"
+import { buildCellCluster, formatClusterTitle, formatMinutes, type SlotCluster } from "./schedule.layout"
 import {
   createScheduleSlot,
   deleteScheduleSlotFromDate,
@@ -187,6 +194,8 @@ export default function SchedulePage() {
   const formTimeErrors = getScheduleTimeErrors(formState.startTime, formState.endTime)
   const [scopeChoiceOpen, setScopeChoiceOpen] = useState(false)
   const [editScope, setEditScope] = useState<"this" | "this_and_following" | "all" | null>(null)
+  const [dayAxis, setDayAxis] = useState<ResourceAxis>("class")
+  const [clusterView, setClusterView] = useState<{ title: string; slotIds: string[] } | null>(null)
 
   const weeklyQueryKey = useMemo(
     () => ["schedule-weekly", selectedWeekMonday] as const,
@@ -341,6 +350,43 @@ export default function SchedulePage() {
       })
     )
   }, [classFilter, data, levelFilter, teacherFilter])
+
+  // Une couleur par matière, calculée sur toute la semaine et tout le catalogue (stable sous filtre).
+  const subjectColors = useMemo(
+    () =>
+      buildSubjectColorMap([
+        ...(data?.schedules ?? []).map((item) => item.subject),
+        ...(data?.catalog.teachers ?? []).flatMap((teacher) =>
+          teacher.teachingAssignments.map((assignment) => assignment.subjectName)
+        ),
+      ]),
+    [data?.catalog.teachers, data?.schedules]
+  )
+
+  // Les cours du panneau de regroupement suivent les données : une suppression les retire aussitôt.
+  const clusterSlots = useMemo(() => {
+    const ids = new Set(clusterView?.slotIds)
+    return filteredSchedules.filter((item) => ids.has(item.id))
+  }, [clusterView, filteredSchedules])
+
+  const openCluster = (cluster: SlotCluster) =>
+    setClusterView({ title: formatClusterTitle(cluster), slotIds: cluster.slotIds })
+
+  // Vue liste sur mobile : cours du jour choisi, regroupés par plage horaire.
+  const mobileGroups = useMemo(() => {
+    const groups = new Map<string, ScheduleRow[]>()
+    for (const item of filteredSchedules) {
+      if (String(item.dayOfWeek) !== mobileDay) continue
+      const key = slotKey(item.timeSlot)
+      groups.set(key, [...(groups.get(key) ?? []), item])
+    }
+    return [...groups.values()]
+  }, [filteredSchedules, mobileDay])
+
+  const openSlotDetail = (item: ScheduleRow) => {
+    setSelectedSchedule(item)
+    setDetailOpen(true)
+  }
 
   // Vue liste : lignes + index d'affectation par plage horaire
   const { rows: listRows, assign: listAssign } = useMemo(
@@ -797,7 +843,7 @@ export default function SchedulePage() {
 
           <div className="h-7 w-px bg-border" aria-hidden="true" />
 
-          {/* Vue grille / liste */}
+          {/* Vue liste / grille / jour */}
           <div className="flex items-center rounded-md border bg-muted/40 p-0.5" data-tour="schedule-view-toggle">
             <Button
               type="button"
@@ -820,6 +866,17 @@ export default function SchedulePage() {
             >
               <LayoutGridIcon className="h-3.5 w-3.5" />
               Grille
+            </Button>
+            <Button
+              type="button"
+              variant={viewMode === "day" ? "secondary" : "ghost"}
+              size="sm"
+              className="min-h-9 gap-1.5 px-2.5 text-xs"
+              onClick={() => setViewMode("day")}
+              aria-pressed={viewMode === "day"}
+            >
+              <DayColumnsIcon className="h-3.5 w-3.5" />
+              Jour
             </Button>
           </div>
 
@@ -907,7 +964,7 @@ export default function SchedulePage() {
           <AlertDescription>Impossible de charger l'emploi du temps. Vérifiez la connexion, puis réessayez.</AlertDescription>
         </Alert>
       ) : null}
-      {!scheduleQuery.isLoading && data && !data.period && viewMode === "list" ? (
+      {!scheduleQuery.isLoading && data && !data.period && viewMode !== "grid" ? (
         <Alert>
           <AlertDescription>Aucune période active. Importez l'emploi du temps avec ses dates d&apos;application avant d&apos;ajouter ou modifier des créneaux.</AlertDescription>
         </Alert>
@@ -933,8 +990,24 @@ export default function SchedulePage() {
           onWeekChange={(next) => setWeekFromIso(toISODate(next))}
           onToday={() => setWeekFromIso(currentWeekMonday)}
           isBlockedTeacher={(id) => blockedTeachers.has(id)}
+          subjectColors={subjectColors}
+          onClusterOpen={openCluster}
         />
         </div>
+      ) : null}
+
+      {!scheduleQuery.isLoading && data?.period && viewMode === "day" ? (
+        <DayResourceView
+          slots={filteredSchedules}
+          day={mobileDay}
+          onDayChange={setMobileDay}
+          axis={dayAxis}
+          onAxisChange={setDayAxis}
+          todayDayValue={todayDayValue}
+          subjectColors={subjectColors}
+          isBlockedTeacher={(id) => blockedTeachers.has(id)}
+          onSlotClick={openSlotDetail}
+        />
       ) : null}
 
       {!scheduleQuery.isLoading && data && viewMode === "list" ? (
@@ -982,25 +1055,38 @@ export default function SchedulePage() {
                         {DAYS.map((day) => {
                           const cellItems =
                             listAssign.get(slotKey(row))?.get(day.value) ?? []
+                          const cellCluster = buildCellCluster(cellItems)
                           return (
                             <td
                               key={`${day.value}-${slotKey(row)}`}
                               className="w-[14.66%] min-h-[80px] border p-1.5 align-top"
                             >
                               <div className="space-y-1">
-                                {cellItems.map((item) => (
+                                {cellCluster ? (
+                                  <SlotClusterCard
+                                    variant="cell"
+                                    count={cellItems.length}
+                                    timeLabel={`${formatMinutes(cellCluster.startMinutes)} – ${formatMinutes(cellCluster.endMinutes)}`}
+                                    subjectColors={[...new Set(cellItems.map((item) => getSubjectColor(subjectColors, item)))]}
+                                    onClick={() => openCluster(cellCluster)}
+                                  />
+                                ) : null}
+                                {cellCluster ? null : cellItems.map((item) => (
                                   <Button
                                     key={item.id}
                                     type="button"
                                     variant="ghost"
-                                    onClick={() => { setSelectedSchedule(item); setDetailOpen(true) }}
-                                    className="h-auto w-full justify-start whitespace-normal rounded-md border bg-muted/30 p-2 text-left text-xs break-words shadow-sm hover:bg-muted/60 hover:shadow-md"
+                                    onClick={() => openSlotDetail(item)}
+                                    className={cn(
+                                      "h-auto w-full justify-start whitespace-normal rounded-md border p-2 text-left text-xs break-words shadow-sm hover:shadow-md",
+                                      getSubjectColor(subjectColors, item).card
+                                    )}
                                   >
                                     <div className="flex w-full flex-col items-start">
                                       <p className="font-semibold leading-tight">{withMatricule(item.teacher.name, item.teacher.matricule)}</p>
-                                      <p className="text-muted-foreground">{item.class.name}</p>
-                                      <p className="text-muted-foreground">{item.subjectDisplay || item.subject}</p>
-                                      <p className="mt-0.5 text-[10px] text-muted-foreground">
+                                      <p className="opacity-80">{item.class.name}</p>
+                                      <p className="opacity-80">{item.subjectDisplay || item.subject}</p>
+                                      <p className="mt-0.5 text-[10px] opacity-70">
                                         {item.timeSlot.startTime} – {item.timeSlot.endTime}
                                       </p>
                                       {blockedTeachers.has(item.teacher.id) ? (
@@ -1041,27 +1127,43 @@ export default function SchedulePage() {
                 </TabsList>
               </Tabs>
               <div className="space-y-2">
-                {filteredSchedules
-                  .filter((item) => String(item.dayOfWeek) === mobileDay)
-                  .map((item) => (
+                {mobileGroups.map((group) => {
+                  const cluster = buildCellCluster(group)
+                  if (cluster) {
+                    return (
+                      <SlotClusterCard
+                        key={cluster.id}
+                        variant="cell"
+                        count={group.length}
+                        timeLabel={`${formatMinutes(cluster.startMinutes)} – ${formatMinutes(cluster.endMinutes)}`}
+                        subjectColors={[...new Set(group.map((item) => getSubjectColor(subjectColors, item)))]}
+                        onClick={() => openCluster(cluster)}
+                      />
+                    )
+                  }
+                  return group.map((item) => (
                     <Button
                       key={item.id}
                       type="button"
                       variant="ghost"
-                      onClick={() => { setSelectedSchedule(item); setDetailOpen(true) }}
-                      className="h-auto w-full justify-start whitespace-normal rounded-lg border bg-muted/30 p-3 text-left shadow-sm hover:bg-muted/60 hover:shadow-md"
+                      onClick={() => openSlotDetail(item)}
+                      className={cn(
+                        "h-auto min-h-[48px] w-full justify-start whitespace-normal rounded-lg border p-3 text-left shadow-sm hover:shadow-md",
+                        getSubjectColor(subjectColors, item).card
+                      )}
                     >
                       <div className="flex w-full flex-col items-start">
                         <p className="text-xs font-semibold">{item.timeSlot.label}</p>
                         <p className="text-sm font-medium">{item.subjectDisplay || item.subject}</p>
-                        <p className="text-xs text-muted-foreground">{withMatricule(item.teacher.name, item.teacher.matricule)} · {item.class.name}</p>
+                        <p className="text-xs opacity-80">{withMatricule(item.teacher.name, item.teacher.matricule)} · {item.class.name}</p>
                         {blockedTeachers.has(item.teacher.id) ? (
                           <Badge variant="destructive" className="mt-1">Prof bloqué</Badge>
                         ) : null}
                       </div>
                     </Button>
-                  ))}
-                {filteredSchedules.filter((s) => String(s.dayOfWeek) === mobileDay).length === 0 ? (
+                  ))
+                })}
+                {mobileGroups.length === 0 ? (
                   <EmptyState
                     icon={ScheduleIcon}
                     title="Aucun cours ce jour"
@@ -1078,6 +1180,15 @@ export default function SchedulePage() {
           </Card>
         </>
       ) : null}
+
+      <SlotClusterSheet
+        open={clusterView !== null}
+        onOpenChange={(open) => { if (!open) setClusterView(null) }}
+        title={clusterView?.title ?? ""}
+        slots={clusterSlots}
+        subjectColors={subjectColors}
+        onSlotClick={openSlotDetail}
+      />
 
       {/* ── Dialog détail ────────────────────────────────────────────────── */}
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>

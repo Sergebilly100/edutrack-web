@@ -48,7 +48,7 @@ export function RecoveryStudentSearch({ schoolYearId, levelId, classId, labels, 
   const hrefFor = (id: string) => (canOpenStudent ? `${FINANCE_PATHS.historyDetail(id)}?schoolYearId=${encodeURIComponent(schoolYearId)}` : null)
 
   return (
-    <section aria-label={`Rechercher un ${noun}`} data-tour="finance-recovery-search" className="space-y-3">
+    <section aria-label={`Rechercher un ${noun}`} data-tour="finance-recovery-search" className="w-full space-y-3 sm:min-w-[28rem] sm:flex-1">
       <div className="relative">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input

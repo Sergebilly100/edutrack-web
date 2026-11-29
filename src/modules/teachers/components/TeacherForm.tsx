@@ -619,7 +619,7 @@ export default function TeacherForm({
                 <Input placeholder="Ex. MAT-2026-001" className={`min-h-12 ${FIELD_PLACEHOLDER}`} {...field} />
               </FormControl>
               <p className="text-xs text-muted-foreground">
-                Identifiant interne pour distinguer les professeurs homonymes.
+                Identifiant interne pour distinguer les professeurs.
               </p>
               <FormMessage />
             </FormItem>

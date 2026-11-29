@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { CalendarDays, ChevronDown, ScrollText, TrendingDown, TrendingUp, X, type LucideIcon } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -12,6 +12,7 @@ import { Link } from "react-router-dom"
 import { cn } from "@/lib/utils"
 import { statusToneIconBg, statusToneText, type StatusTone } from "@/shared/utils/status-tone"
 import { getParentGrades, listParentReportCards, listParentStudents } from "./parent.api"
+import { markParentNotificationsReadForTarget } from "@/modules/lesson-log/lesson-log.api"
 import type { ParentGradeAdjustment, ParentGradeEvaluation, ParentGradeSubject } from "./parent.api"
 import { ParentStudentSelector } from "./ParentStudentSelector"
 import {
@@ -181,9 +182,17 @@ export default function ParentGradesPage() {
   })
   const students = studentsQuery.data ?? []
 
+  // Lien d'une notification (« ?student= ») prioritaire sur l'enfant mémorisé.
   const [selectedStudentId, setSelectedStudentId] = useState(
-    () => sessionStorage.getItem(SELECTED_STUDENT_STORAGE_KEY) ?? ""
+    () => new URLSearchParams(window.location.search).get("student") ?? sessionStorage.getItem(SELECTED_STUDENT_STORAGE_KEY) ?? ""
   )
+  const readNotifications = useMutation({ mutationFn: markParentNotificationsReadForTarget })
+  useEffect(() => {
+    // Lecture automatique : ouvrir les notes marque lues les notifications « évaluations / notes » de l'enfant.
+    if (selectedStudentId && students.some((student) => student.id === selectedStudentId)) {
+      readNotifications.mutate({ studentId: selectedStudentId, target: "grades" })
+    }
+  }, [selectedStudentId, students]) // eslint-disable-line react-hooks/exhaustive-deps -- une fois par enfant affiché
   const [selectedGradingPeriodId, setSelectedGradingPeriodId] = useState<string | null>(null)
   const [periods, setPeriods] = useState<Array<{ id: string; label: string; isCurrent: boolean }>>([])
   const [dismissedReportCardId, setDismissedReportCardId] = useState<string | null>(null)

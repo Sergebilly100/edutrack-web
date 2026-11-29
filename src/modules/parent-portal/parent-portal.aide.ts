@@ -59,7 +59,7 @@ export const parentDashboardAide: AidePage = {
     },
   ],
   bonASavoir: [
-    "Un point bleu sur la cloche signale des notifications non lues.",
+    "La cloche signale les évaluations prévues, les nouvelles notes et le cahier de textes ; la carte « Cahier de textes » ouvre les devoirs.",
     "Un taux d'absence du mois au-dessus de 20 % s'affiche en rouge. Il ne compte que les cours où l'appel a été fait : un cours non assuré (professeur absent) n'est jamais une absence de votre enfant.",
     "Un bandeau « Abonnement bientôt expiré » apparaît quand il reste peu de jours : voir « Compte ».",
     "Sans abonnement, vous ne recevez pas les alertes d'absence en temps réel, mais vous pouvez toujours consulter les pages.",
@@ -270,6 +270,7 @@ export const parentAccountAide: AidePage = {
     "Le nouveau mot de passe doit comporter au moins 6 caractères et être saisi deux fois à l'identique.",
     "Mot de passe oublié : contactez l'administration de l'école.",
     "Un bandeau vous prévient quand votre abonnement expire bientôt.",
+    "Le bloc « Notifications » choisit ce que la cloche vous signale : évaluations prévues, nouvelles notes, cahier de textes.",
   ],
 }
 

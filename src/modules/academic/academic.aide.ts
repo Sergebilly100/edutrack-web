@@ -230,7 +230,7 @@ export const evaluationsAide: AidePage = {
       id: "voir-manquantes",
       titre: "Comment voir quelles notes manquent ?",
       etapes: [
-        "Lisez les cartes « Notes saisies » et « Notes manquantes ».",
+        "Lisez la carte « Notes saisies » : les notes saisies sur le total attendu.",
         "Triez la liste par « Retard » pour voir les plus en retard d'abord.",
         "Ouvrez une évaluation pour voir la progression des notes de la classe.",
       ],
@@ -334,9 +334,9 @@ export const reportCardsAide: AidePage = {
       titre: "Comment générer les bulletins d'une classe ?",
       etapes: [
         "Choisissez l'année scolaire, la classe et la période.",
-        "Dans « Préparation de la classe », vérifiez que chaque matière est terminée.",
-        "Lisez le message à côté du bouton : il dit ce qui manque.",
-        "Cliquez sur « Générer les bulletins de la classe ».",
+        "Lisez la carte d'état : elle dit ce qui manque et montre l'avancement en quatre étapes.",
+        "Dans « Préparation de la classe », vérifiez que chaque matière affiche « Moyennes validées ».",
+        "Cliquez sur « Générer les bulletins ».",
       ],
       requires: ["report_cards.publish"],
       reserve: "Réservé aux personnes qui peuvent publier les bulletins",
@@ -356,16 +356,26 @@ export const reportCardsAide: AidePage = {
       id: "telecharger-bulletin",
       titre: "Comment télécharger un bulletin en PDF ?",
       etapes: [
-        "Repérez l'élève dans « Bulletins de la classe ».",
-        "Cliquez sur « PDF » sur sa ligne.",
+        "Repérez l'élève dans « Bulletins de la classe », au besoin avec la recherche.",
+        "Cliquez sur l'icône de téléchargement au bout de sa ligne.",
         "Attendez la préparation du fichier.",
+      ],
+    },
+    {
+      id: "relancer-professeur",
+      titre: "Comment relancer un professeur qui n'a pas validé ses moyennes ?",
+      etapes: [
+        "Dans « Préparation de la classe », repérez la matière « Moyennes non validées ».",
+        "Cliquez sur « Relancer le professeur » sur sa ligne.",
+        "Le professeur reçoit une notification ; la date de la relance s'affiche sous l'état.",
+        "Moins de 24 h après une relance, confirmez avec « Relancer quand même ».",
       ],
     },
     {
       id: "matiere-sans-evaluation",
       titre: "Que faire si un professeur n'a aucune évaluation ?",
       etapes: [
-        "Dans « Préparation de la classe », repérez la matière bloquée : état « Saisie en cours ».",
+        "Dans « Préparation de la classe », repérez la matière marquée « Saisie en cours ».",
         "Cliquez sur « Déclarer sans évaluation » sur sa ligne, puis confirmez.",
         "La matière est validée à vide : sans moyenne, hors moyenne générale, absente des bulletins.",
       ],
@@ -376,7 +386,7 @@ export const reportCardsAide: AidePage = {
       id: "corriger-note",
       titre: "Comment corriger une erreur après la génération ?",
       etapes: [
-        "Dans « Préparation de la classe », cliquez sur « Ouvrir une réclamation » sur la matière.",
+        "Dans « Préparation de la classe », cliquez sur l'icône de réclamation de la matière.",
         "Décrivez l'erreur constatée : le professeur est prévenu et les bulletins générés sont invalidés.",
         "Quand il a répondu, régénérez puis republiez les bulletins.",
       ],
@@ -388,6 +398,7 @@ export const reportCardsAide: AidePage = {
     "Une réclamation envoyée au professeur retire les bulletins publiés et impose une nouvelle publication.",
     "Une année clôturée est en lecture seule : on ne génère plus de bulletins.",
     "La génération est figée par période : choisissez la bonne période avant de lancer.",
+    "Un bandeau orange signale les autres classes bloquées : « Voir la classe » l'ouvre.",
   ],
 }
 

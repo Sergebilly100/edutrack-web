@@ -11,7 +11,7 @@ import {
   TeachersIcon,
   ClassIcon,
 } from "@/shared/components/icons"
-import { BookText, Building2, CalendarCheck, ClipboardCheck, Coins, FilePenLine, HandCoins, Handshake, History, Landmark, MessageSquareCode, MessageSquareWarning, NotebookPen, Presentation, ReceiptText, ScrollText, Scale, Settings2, Smartphone, Sun, TrendingUp, User, UserCog, UserPlus, WalletCards } from "lucide-react"
+import { BookText, Building2, CalendarCheck, ClipboardCheck, Coins, FilePenLine, HandCoins, Handshake, History, Landmark, MessageSquareCode, MessageSquareWarning, NotebookPen, NotebookText, Presentation, ReceiptText, ScrollText, Scale, Settings2, Smartphone, Sun, TrendingUp, User, UserCog, UserPlus, WalletCards } from "lucide-react"
 import { FINANCE_PATHS } from "@/modules/finance/finance.routes"
 
 import { isStaffRole, type AuthRole, type PermissionKey } from "@/shared/store/auth.store"
@@ -126,6 +126,15 @@ export const NAV_ITEMS: NavItem[] = [
     group: "Académique",
     roles: ["director", "staff"],
     requiredPermissions: ["evaluations.view"],
+    mobileVisible: false,
+  },
+  {
+    label: "Cahier de textes",
+    href: "/academic/cahier-de-textes",
+    icon: NotebookText,
+    group: "Académique",
+    roles: ["director", "staff"],
+    requiredPermissions: ["cahier_textes.consulter"],
     mobileVisible: false,
   },
   {

@@ -63,7 +63,7 @@ export const teacherDashboardAide: AidePage = {
     "Les cours listés sont ceux de l'emploi du temps : ils sont placés par la direction.",
     "L'appel n'est proposé que pendant le cours et 15 minutes après sa fin ; ensuite, le cours affiche « Appel non fait ».",
     "Les avis de conduite disparaissent de la liste « À faire » quand la revue est terminée.",
-    "Une journée sans cours affiche « Journée libre ».",
+    "La ligne « Cahier de textes » compte les séances assurées à rédiger ; l'icône cahier d'un cours ouvre sa séance.",
   ],
 }
 

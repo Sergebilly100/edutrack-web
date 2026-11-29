@@ -12,7 +12,7 @@ type ParentTab = {
 }
 
 export const PARENT_TABS: ParentTab[] = [
-  { href: "/parent/dashboard", label: "Accueil", icon: Home, related: ["/parent/payments"] },
+  { href: "/parent/dashboard", label: "Accueil", icon: Home, related: ["/parent/payments", "/parent/cahier-de-textes"] },
   { href: "/parent/absences", label: "Absences", icon: CalendarX2 },
   { href: "/parent/schedule", label: "EDT", icon: CalendarDays },
   { href: "/parent/grades", label: "Notes", icon: ScrollText, related: ["/parent/report-cards"] },

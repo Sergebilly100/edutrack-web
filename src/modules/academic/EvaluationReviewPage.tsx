@@ -227,14 +227,20 @@ export default function EvaluationReviewPage() {
     {yearsQuery.isLoading || calendarQuery.isLoading || optionsQuery.isLoading || resultQuery.isLoading || resultQuery.isFetching ? <div aria-label="Chargement des évaluations" className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div> : null}
     {result && !resultQuery.isFetching ? <>
       <section aria-label="Synthèse" data-tour="evaluations-summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {([
-          ["Évaluations programmées", result.summary.evaluations],
-          ["Notes saisies", result.summary.grades],
-          ["Notes manquantes", result.summary.missing],
-        ] as const).map(([label, value]) => <Card key={label}><CardContent className="p-4 sm:p-5">
-          <strong className="block text-3xl font-semibold tabular-nums">{value}</strong>
-          <span className="text-sm text-muted-foreground">{label}</span>
-        </CardContent></Card>)}
+        <Card><CardContent className="p-4 sm:p-5">
+          <strong className="block text-3xl font-semibold tabular-nums">{result.summary.evaluations}</strong>
+          <span className="text-sm text-muted-foreground">Évaluations programmées</span>
+        </CardContent></Card>
+        <Card><CardContent className="p-4 sm:p-5">
+          <strong className="block text-3xl font-semibold tabular-nums">{result.summary.grades}<span className="text-lg font-normal text-muted-foreground"> / {result.summary.grades + result.summary.missing}</span></strong>
+          <span className="text-sm text-muted-foreground">Notes saisies</span>
+          {result.summary.missing > 0 ? <span className="block text-xs text-muted-foreground">{result.summary.missing} manquante{result.summary.missing > 1 ? "s" : ""}</span> : null}
+        </CardContent></Card>
+        <Card><CardContent className="p-4 sm:p-5">
+          <strong className="block text-3xl font-semibold tabular-nums text-green-700 dark:text-green-300">{result.summary.scored ? `${completionPercent(result.summary.atLeastTen ?? 0, result.summary.scored)} %` : "—"}</strong>
+          <span className="text-sm text-muted-foreground">Notes ≥ 10/20</span>
+          <span className="block text-xs text-muted-foreground">{result.summary.atLeastTen ?? 0} sur {result.summary.scored ?? 0} notes</span>
+        </CardContent></Card>
         <Card><CardContent className="space-y-2 p-4 sm:p-5">
           <strong className="block text-3xl font-semibold tabular-nums">{completionPercent(result.summary.grades, result.summary.grades + result.summary.missing)} %</strong>
           <span className="text-sm text-muted-foreground">Complétion des notes</span>

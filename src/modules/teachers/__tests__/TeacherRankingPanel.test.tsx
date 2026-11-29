@@ -48,20 +48,24 @@ describe("TeacherRankingPanel", () => {
 
     const unscheduled = await screen.findByTestId("ranking-row-sans-cours")
     expect(within(unscheduled).getByText("Aucun cours programmé ce mois")).toBeInTheDocument()
-    expect(within(unscheduled).getAllByText(/100%/)).toHaveLength(5)
-    for (const label of ["Présence 100%", "Scan fin 100%", "Salle correcte 100%", "Pointage élève 100%"]) {
-      expect(within(unscheduled).getByText(label)).toHaveClass("bg-muted")
-      expect(within(unscheduled).getByText(label)).not.toHaveClass("border-red-200")
+    expect(within(unscheduled).getAllByText(/100 %/)).toHaveLength(5)
+    // Sans cours programmé : pastilles grises, jamais rouges.
+    for (const label of ["Présence : 100 %", "Scan fin de cours : 100 %", "Salle correcte : 100 %", "Pointage élèves : 100 %"]) {
+      expect(within(unscheduled).getByLabelText(label)).toHaveClass("text-muted-foreground")
+      expect(within(unscheduled).getByLabelText(label)).not.toHaveClass("text-danger-strong")
     }
 
     const partial = screen.getByTestId("ranking-row-partiel")
-    expect(within(partial).getByText("60%")).toBeInTheDocument()
+    expect(within(partial).getByText("60 %")).toBeInTheDocument()
+    expect(within(partial).getByLabelText("Scan fin de cours : 100 %")).toHaveClass("text-success-soft-foreground")
+    expect(within(partial).getByLabelText("Présence : 50 %")).toHaveClass("text-warning-strong")
     expect(within(partial).queryByText("Aucun cours programmé ce mois")).not.toBeInTheDocument()
     const missing = screen.getByTestId("ranking-row-sans-pointage")
-    expect(within(missing).getByText("0%", { selector: "span.font-semibold" })).toBeInTheDocument()
-    expect(within(missing).getByText("Présence 0%")).toHaveClass("border-red-200")
-    expect(screen.getByText("Meilleur taux").parentElement).toHaveTextContent("100%")
-    expect(screen.getByText("Moyenne").parentElement).toHaveTextContent("53%")
+    expect(within(missing).getByText("0 %", { selector: "span.font-bold" })).toBeInTheDocument()
+    expect(within(missing).getByLabelText("Présence : 0 %")).toHaveClass("text-danger-strong")
+    expect(screen.getByText("Meilleur taux").parentElement).toHaveTextContent("100 %")
+    expect(screen.getByText("Moyenne").parentElement).toHaveTextContent("53 %")
+    expect(screen.getByText("1 - 3 sur 3 professeurs")).toBeInTheDocument()
     const rows = screen.getAllByTestId(/^ranking-row-/)
     expect(rows.map((row) => row.getAttribute("data-testid"))).toEqual([
       "ranking-row-sans-cours", "ranking-row-partiel", "ranking-row-sans-pointage",

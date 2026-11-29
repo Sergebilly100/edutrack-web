@@ -18,6 +18,7 @@ import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { formatAmountFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
 import { PARENT_PRIMARY_BUTTON, ParentCard, ParentCardsSkeleton, ParentPageHeader } from "@/modules/parent-portal/ParentUi"
 import { getInitials } from "@/shared/utils/avatar"
+import { ParentNotificationPreferencesCard } from "@/modules/lesson-log/components/ParentNotificationPreferencesCard"
 
 const subscriptionStatusLabel = {
   active: "Actif",
@@ -160,6 +161,8 @@ export default function ParentAccountPage() {
           </p>
         </div>
       ) : null}
+
+      <ParentNotificationPreferencesCard />
 
       <ParentCard data-tour="parent-account-password">
         <h2 className="mb-4 text-section font-extrabold">Changer mon mot de passe</h2>

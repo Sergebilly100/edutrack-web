@@ -37,7 +37,7 @@ export const getScheduleTimeErrors = (startTime: string, endTime: string) => {
   }
 }
 
-export type ViewMode = "grid" | "list"
+export type ViewMode = "grid" | "list" | "day"
 
 export type SlotFormState = {
   teacherId: string
@@ -282,7 +282,7 @@ export const getScheduleConflictMessage = (error: unknown): string => {
 export const getInitialViewMode = (): ViewMode => {
   if (typeof window === "undefined") return "list"
   const stored = window.localStorage.getItem("schedule-view-mode")
-  if (stored === "grid" || stored === "list") return stored
+  if (stored === "grid" || stored === "list" || stored === "day") return stored
   return window.matchMedia("(min-width: 768px)").matches ? "grid" : "list"
 }
 

@@ -28,11 +28,13 @@ type ExportListDialogProps = {
   filtersActive: boolean
   /** Précision affichée sous le sélecteur d'année. */
   yearHint: string
+  /** Bouton d'en-tête réduit à son icône (nom accessible « Exporter les … »). */
+  iconOnly?: boolean
   onExport: (request: ExportListRequest) => Promise<void>
 }
 
 /** Bouton « Exporter » + fenêtre centrée : année scolaire (active par défaut) et « sélection filtrée » / « tout ». */
-export function ExportListDialog({ noun, filtersActive, yearHint, onExport }: ExportListDialogProps) {
+export function ExportListDialog({ noun, filtersActive, yearHint, onExport, iconOnly = false }: ExportListDialogProps) {
   const canExport = useCanExportData()
   const [open, setOpen] = useState(false)
   const [yearId, setYearId] = useState("")
@@ -81,13 +83,15 @@ export function ExportListDialog({ noun, filtersActive, yearHint, onExport }: Ex
     <Button
       type="button"
       variant="outline"
-      className="min-h-10"
+      size={iconOnly ? "icon" : undefined}
+      className={iconOnly ? "h-10 w-10" : "min-h-10"}
       disabled={!canExport}
-      title={canExport ? undefined : EXPORT_DISABLED_MESSAGE}
+      title={canExport ? (iconOnly ? `Exporter les ${noun}` : undefined) : EXPORT_DISABLED_MESSAGE}
+      aria-label={iconOnly ? `Exporter les ${noun}` : undefined}
       onClick={() => setOpen(true)}
     >
-      <ExportIcon aria-hidden="true" className="mr-2 h-4 w-4" />
-      Exporter
+      <ExportIcon aria-hidden="true" className={iconOnly ? "h-4 w-4" : "mr-2 h-4 w-4"} />
+      {iconOnly ? null : "Exporter"}
     </Button>
     <Dialog open={open} onOpenChange={(next) => { if (!running) setOpen(next) }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto">

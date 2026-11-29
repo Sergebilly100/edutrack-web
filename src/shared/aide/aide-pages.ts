@@ -15,6 +15,7 @@ import { studentDetailAide, studentsHistoryAide } from "@/modules/students/stude
 import { studentsAide } from "@/modules/students/students.aide"
 import { validationsAide } from "@/modules/validations/validations.aide"
 import { teacherDetailAide, teachersAide } from "@/modules/teachers/teachers.aide"
+import { lessonLogDirectionAide, lessonLogSettingsAide, parentLessonLogAide, teacherLessonLogAide, teacherLessonLogEditorAide } from "@/modules/lesson-log/lesson-log.aide"
 import type { AidePage } from "./aide.types"
 
 /**
@@ -48,6 +49,8 @@ export const AIDE_PAGES: AidePage[] = [
   classesAide,
   subjectsAide,
   evaluationsAide,
+  lessonLogSettingsAide,
+  lessonLogDirectionAide,
   conductAide,
   reportCardsAide,
   reportCardClaimsAide,
@@ -57,7 +60,10 @@ export const AIDE_PAGES: AidePage[] = [
   teacherAppAide,
   teacherNotesAide,
   teacherCalculationAide,
+  teacherLessonLogEditorAide,
+  teacherLessonLogAide,
   parentDashboardAide,
+  parentLessonLogAide,
   parentAbsencesAide,
   parentScheduleAide,
   parentGradesAide,

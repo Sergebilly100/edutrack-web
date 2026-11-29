@@ -15,6 +15,8 @@ import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { ProgressionCard } from "@/modules/dashboard/components/ProgressionCard"
+import { usePermissions } from "@/shared/hooks/usePermissions"
 import { formatFcfa, formatFcfaBalance, formatRate } from "@/shared/utils/formatting"
 import { formatHours, selectTodayCourses } from "@/modules/dashboard/dashboard.helpers"
 import { useMinuteClock } from "@/modules/dashboard/useMinuteClock"
@@ -121,6 +123,9 @@ export function OverviewTab({
   priorityActionsError = false,
   onRetryPriorityActions,
 }: OverviewTabProps) {
+  const { hasPermission } = usePermissions()
+  const canViewProgression = hasPermission("dashboard.progression.consulter")
+  const canViewLessonLog = hasPermission("cahier_textes.consulter")
   const pilotageQuery = useQuery({
     queryKey: ["dashboard", "pilotage", schoolYearId, gradingPeriodId],
     queryFn: () => getDashboardPilotage({ schoolYearId, gradingPeriodId }),
@@ -160,14 +165,13 @@ export function OverviewTab({
         <WatchList items={watchItems} isLoading={priorityActionsLoading} isError={priorityActionsError} onRetry={onRetryPriorityActions} />
       </section>
 
-      {canViewAcademic || showRisk ? (
-        <section className={`grid grid-cols-1 gap-4 xl:items-start ${canViewAcademic && showRisk ? "xl:grid-cols-[minmax(0,1.38fr)_minmax(22rem,0.82fr)]" : "xl:grid-cols-1"}`}>
-          {canViewAcademic ? <AcademicProgress
-            levels={pilotage?.academic ?? []}
-            confirmedStudents={pilotage?.population.activeStudents ?? undefined}
-            isLoading={pilotageQuery.isLoading}
-            isError={pilotageQuery.isError}
-          /> : null}
+
+
+      {showRisk ? (
+        <section  className={`grid grid-cols-1 gap-4 xl:items-start ${canViewProgression && showRisk ? "xl:grid-cols-[minmax(0,1.8fr)_minmax(22rem,0.82fr)]" : "xl:grid-cols-1"}`}>
+                {canViewProgression ? (
+        <ProgressionCard schoolYearId={schoolYearId} gradingPeriodId={gradingPeriodId} canViewLessonLog={canViewLessonLog} />
+      ) : null}
           {showRisk ? <RiskSummary
             risks={pilotage?.risks}
             canViewTeachers={canViewTeachers}
@@ -359,33 +363,6 @@ function WatchList({ items, isLoading, isError, onRetry }: { items: DashboardPri
             {showAll ? "Voir moins" : `Voir tout (${hiddenCount} de plus)`}
           </Button>
         ) : null}
-      </CardContent>
-    </Card>
-  )
-}
-
-function AcademicProgress({ levels, confirmedStudents, isLoading, isError }: { levels: Awaited<ReturnType<typeof getDashboardPilotage>>["academic"]; confirmedStudents?: number; isLoading: boolean; isError: boolean }) {
-  if (isError) return <QueryErrorState message="Impossible de charger la performance académique." />
-  const hasIncompleteSubjects = levels.some((level) => level.completedSubjects < level.expectedSubjects)
-  return (
-    <Card data-tour="dashboard-academic" className="rounded-lg shadow-sm">
-      <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-5 pb-3">
-        <div><CardTitle className="text-lg">Performance académique de la période</CardTitle><CardDescription>Moyennes générales réelles, regroupées par niveau.</CardDescription>{!isLoading && hasIncompleteSubjects ? <Badge variant="outline" className="mt-2 border-amber-200 bg-amber-50 text-amber-800">Provisoire : moyennes non clôturées</Badge> : null}</div>
-        <Button asChild type="button" variant="ghost" size="sm" className="min-h-10 text-blue-700"><Link to="/academic/evaluations">Détails</Link></Button>
-      </CardHeader>
-      <CardContent className="overflow-x-auto px-5 pb-5" tabIndex={0} role="region" aria-label="Performance académique de la période">
-        {!isLoading && confirmedStudents === 0 ? <EmptyState title="Aucun élève confirmé" message="Les dossiers en attente ne font pas partie de l’effectif scolaire de cette année." classNameRendu="py-5" /> : null}
-        {isLoading ? <Skeleton className="h-56 w-full" /> : levels.length > 0 ? (
-          <table className="w-full min-w-[42rem] text-sm">
-            <thead className="border-b text-left text-xs text-muted-foreground"><tr><th className="pb-3 font-medium">Niveau</th><th className="pb-3 font-medium">Moyenne générale</th><th className="pb-3 text-right font-medium">Élèves notés</th><th className="pb-3 text-right font-medium">Notes saisies</th><th className="pb-3 text-right font-medium">Notes ≥ 10/20</th></tr></thead>
-            <tbody>{levels.map((level) => {
-              const hasAverage = level.studentsWithAverage > 0
-              const averageTone = (level.averageScore ?? 0) >= 10 ? "text-green-700" : (level.averageScore ?? 0) >= 8 ? "text-amber-800" : "text-red-700"
-              const gradesAtLeastTenRate = level.gradeCount > 0 ? Math.round((level.gradesAtLeastTen / level.gradeCount) * 100) : 0
-              return <tr key={level.levelId} className="border-b last:border-0"><td className="py-3 font-medium">{level.levelName}<span className="ml-2 text-xs font-normal text-muted-foreground">{level.classCount} classe{level.classCount > 1 ? "s" : ""} · {level.completedSubjects}/{level.expectedSubjects} matières clôturées</span></td><td className={`py-3 font-semibold ${hasAverage ? averageTone : "text-muted-foreground"}`}>{hasAverage ? `${level.averageScore?.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/20` : "En attente"}</td><td className="py-3 text-right font-medium">{level.studentsWithAverage}</td><td className="py-3 text-right font-medium">{level.gradeCount}</td><td className="py-3 text-right font-medium text-green-700">{level.gradesAtLeastTen} <span className="text-xs font-normal text-muted-foreground">({gradesAtLeastTenRate} %)</span></td></tr>
-            })}</tbody>
-          </table>
-        ) : confirmedStudents !== 0 ? <EmptyState icon={BookOpenCheck} title="Aucun niveau à suivre" message="La performance apparaîtra dès que les moyennes de période seront calculées." /> : null}
       </CardContent>
     </Card>
   )

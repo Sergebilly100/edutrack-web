@@ -6,7 +6,7 @@ export const dashboardTourSteps: AideStep[] = [
   {
     target: "[data-tour='dashboard-context']",
     title: "Période",
-    content: "Le tableau de bord suit l'année scolaire active (rappelée sous le titre). Choisissez ici la période à regarder : la performance académique et les élèves à suivre suivent ce choix.",
+    content: "Le tableau de bord suit l'année scolaire active (rappelée sous le titre). Choisissez ici la période à regarder : la progression pédagogique et les élèves à suivre suivent ce choix.",
     placement: "bottom",
     skipBeacon: true,
   },
@@ -42,8 +42,8 @@ export const dashboardTourSteps: AideStep[] = [
   },
   {
     target: "[data-tour='dashboard-academic']",
-    title: "Performance académique",
-    content: "Les moyennes générales de la période, niveau par niveau, avec le nombre d'élèves notés. Elles n'apparaissent qu'une fois les moyennes calculées. « Détails » ouvre le suivi des évaluations.",
+    title: "Progression pédagogique",
+    content: "Par niveau : moyenne générale et son évolution, matières clôturées, part des notes à 10/20 ou plus, et rédaction du cahier de textes. « Détails » ouvre le suivi des évaluations.",
     placement: "top",
   },
   {
@@ -96,8 +96,8 @@ export const scheduleTourSteps: Step[] = [
   },
   {
     target: "[data-tour='schedule-view-toggle']",
-    title: "Grille ou liste",
-    content: "« Grille » montre la semaine comme un tableau d'heures et de jours, pratique pour voir les trous. « Liste » regroupe les créneaux par ligne horaire, plus lisible sur un petit écran.",
+    title: "Liste, grille ou jour",
+    content: "« Grille » montre la semaine comme un tableau d'heures et de jours, pratique pour voir les trous. « Liste » regroupe les créneaux par ligne horaire, plus lisible sur un petit écran. « Jour » affiche une seule journée avec une colonne par classe, professeur ou salle : idéal quand beaucoup de cours ont lieu en même temps.",
     placement: "bottom",
   },
   {
@@ -117,8 +117,8 @@ export const scheduleTourSteps: Step[] = [
 export const teachersTourSteps: AideStep[] = [
   {
     target: "[data-tour='teachers-actions']",
-    title: "Exporter, envoyer les accès, ajouter",
-    content: "« Exporter » sort la liste en Excel. « Envoyer les identifiants » envoie un mot de passe temporaire par e-mail à tous les profs qui n'ont jamais reçu leurs accès. « Ajouter un prof » ouvre le formulaire de création.",
+    title: "Ajouter, envoyer les accès, exporter",
+    content: "« Ajouter un prof » ouvre le formulaire de création. « Envoyer les identifiants » envoie un mot de passe temporaire par e-mail à tous les profs qui n'ont jamais reçu leurs accès. L'icône d'export sort la liste en Excel.",
     placement: "left",
   },
   {
@@ -129,20 +129,20 @@ export const teachersTourSteps: AideStep[] = [
   },
   {
     target: "[data-tour='teachers-overview']",
-    title: "La vue d'ensemble",
-    content: "Ces pastilles comptent les professeurs visibles, les vacataires (payés à l'heure) et les permanents (salaire fixe). Le dernier indicateur dit si un filtre est actif.",
+    title: "Les indicateurs",
+    content: "« Professeurs actifs » compare vos professeurs actifs au maximum de votre abonnement, avec les places encore disponibles. Suivent les permanents (salaire fixe), les vacataires (payés à l'heure) et les professeurs bloqués. Ces chiffres portent sur toute l'école, sans tenir compte des filtres.",
     placement: "bottom",
   },
   {
     target: "[data-tour='teachers-filters']",
     title: "Filtres - affiner la liste",
-    content: "Ces trois menus déroulants sont des filtres. Sélectionnez un type (vacataire ou permanent), un statut (actif ou bloqué) ou une matière pour réduire la liste. Les filtres se cumulent.",
+    content: "La recherche retrouve un professeur par son nom, son identifiant ou son matricule. Les menus filtrent par type (vacataire ou permanent), matière et statut (actif ou bloqué). Les filtres se cumulent.",
     placement: "bottom",
   },
   {
     target: "[data-tour='teachers-table']",
     title: "La liste des professeurs",
-    content: "Une ligne par professeur : nom, matières, type et statut (actif ou bloqué). Tapez un nom dans la recherche, ou cliquez sur une ligne pour ouvrir sa fiche. Sur téléphone, chaque professeur est une carte à toucher.",
+    content: "Une ligne par professeur : nom, identifiant et matricule, matière, type et statut (actif ou bloqué). Cliquez sur une ligne pour ouvrir sa fiche. Sur téléphone, chaque professeur est une carte à toucher.",
     placement: "top",
   },
   {
@@ -162,7 +162,7 @@ export const teachersTourSteps: AideStep[] = [
   {
     target: "[data-tour='teachers-ranking-header']",
     title: "Le classement du mois",
-    content: "Choisissez le mois et la matière : les professeurs sont classés selon leur conformité. Les trois chiffres donnent le nombre de professeurs classés, le meilleur taux et la moyenne.",
+    content: "Changez de mois avec les flèches et choisissez une matière : les professeurs sont classés selon leur conformité. En dessous, le nombre de professeurs classés, le meilleur taux et la moyenne, puis le tableau : une pastille verte à 100 %, orange de 50 à 99 %, rouge sous 50 %.",
     placement: "bottom",
     requires: ["teachers.ranking.view"],
   },
@@ -257,8 +257,8 @@ export const studentsTourSteps: AideStep[] = [
   },
   {
     target: "[data-tour='students-overview']",
-    title: "La vue d'ensemble",
-    content: "Ces pastilles comptent les élèves confirmés, actifs, inactifs et ceux à surveiller pour leurs absences. En dessous : le nombre de classes affichées, d'élèves dont un parent a un téléphone, et l'état du filtre.",
+    title: "Les indicateurs",
+    content: "L'effectif total des élèves inscrits, les nouveaux élèves (avec le nombre de réinscrits), les absences du mois et les élèves en retard de scolarité avec le montant restant. Ces chiffres portent sur toute l'école, sans tenir compte des filtres.",
     placement: "bottom",
   },
   {
@@ -270,7 +270,7 @@ export const studentsTourSteps: AideStep[] = [
   {
     target: "[data-tour='students-table']",
     title: "La liste des élèves",
-    content: "Chaque ligne affiche l'élève, sa classe, son statut et ses absences du mois. Cliquez sur une ligne pour ouvrir sa fiche. Sur téléphone, la liste devient une suite de cartes à toucher.",
+    content: "Chaque ligne affiche l'élève et son matricule, sa classe, le parent à contacter avec son téléphone, ses absences du mois et son statut. Cliquez sur une ligne pour ouvrir sa fiche. Sur téléphone, la liste devient une suite de cartes à toucher.",
     placement: "top",
   },
   {
@@ -1405,7 +1405,7 @@ export const evaluationsTourSteps: AideStep[] = [
   {
     target: "[data-tour='evaluations-summary']",
     title: "Le point sur les notes",
-    content: "Ces cartes comptent les évaluations, les notes saisies et les notes manquantes. Le dernier pourcentage montre la complétion.",
+    content: "Ces cartes comptent les évaluations, les notes saisies sur le total attendu, la part des notes à 10/20 ou plus, et la complétion. Tout suit les filtres choisis.",
     placement: "bottom",
   },
   {
@@ -1431,22 +1431,21 @@ export const reportCardsTourSteps: AideStep[] = [
     skipBeacon: true,
   },
   {
-    target: "[data-tour='report-cards-readiness']",
-    title: "Préparer la classe",
-    content: "Chaque matière doit être clôturée et validée par son professeur. Ce tableau montre l'état de chaque matière et permet d'ouvrir une réclamation.",
-    placement: "top",
+    target: "[data-tour='report-cards-generate']",
+    title: "L'état de la classe",
+    content: "La carte dit si la génération est bloquée et pourquoi. Les quatre étapes montrent l'avancement : matières validées, moyennes générales, conduites finales, bulletins publiés. Quand tout est prêt, cliquez sur « Générer les bulletins ».",
+    placement: "bottom",
   },
   {
-    target: "[data-tour='report-cards-generate']",
-    title: "Générer les bulletins",
-    content: "Quand la classe est prête, cliquez sur « Générer les bulletins de la classe ». Si le bouton est grisé, le message à gauche dit ce qui manque.",
+    target: "[data-tour='report-cards-readiness']",
+    title: "Préparer la classe",
+    content: "Chaque matière doit afficher « Moyennes validées ». Une matière non validée est surlignée : « Relancer le professeur » lui envoie une notification pour qu'il valide ses moyennes. L'icône au bout de la ligne ouvre une réclamation. Quand tout est validé, le tableau se replie : « Voir le détail » le rouvre.",
     placement: "top",
-    requires: ["report_cards.publish"],
   },
   {
     target: "[data-tour='report-cards-list']",
     title: "Publier et télécharger",
-    content: "Les bulletins générés sont ici. « Publier » les rend visibles aux parents. Le bouton « PDF » permet de télécharger un bulletin. Une publication ne se défait pas sans réclamation approuvée.",
+    content: "Les bulletins générés sont ici, avec le rang, la moyenne et le statut. Cherchez un élève par nom ou matricule. « Publier » les rend visibles aux parents ; l'icône au bout de la ligne télécharge le PDF. Une publication ne se défait pas sans réclamation approuvée.",
     placement: "top",
   },
 ]
@@ -1568,6 +1567,96 @@ export const teacherCalculationTourSteps: AideStep[] = [
     target: "[data-tour='calc-validate']",
     title: "Valider mes moyennes",
     content: "Ce bouton transmet vos moyennes à l'administration. Il reste grisé tant qu'il manque des notes : le message dessous dit combien. Il faut alors saisir les notes manquantes ou programmer au moins une évaluation.",
+    placement: "top",
+  },
+]
+
+export const lessonLogDirectionTourSteps: AideStep[] = [
+  {
+    target: "[data-tour='lesson-log-kpis']",
+    title: "Le point sur la rédaction",
+    content: "Séances tenues sur la période, séances rédigées, séances à rédiger (moins de 48 h) et séances en retard. Le seuil de retard se règle dans les paramètres.",
+    placement: "bottom",
+    skipBeacon: true,
+  },
+  {
+    target: "[data-tour='lesson-log-filters']",
+    title: "Choisir ce que vous regardez",
+    content: "Année scolaire, période, classe, puis une recherche par professeur ou par matière.",
+    placement: "bottom",
+  },
+  {
+    target: "[data-tour='lesson-log-list']",
+    title: "Les séances par statut",
+    content: "Les onglets « En retard », « À rédiger », « À valider » et « Publiées » rangent les séances. Cochez-en plusieurs pour relancer les professeurs ou pour valider et publier en une fois.",
+    placement: "right",
+  },
+  {
+    target: "[data-tour='lesson-log-detail']",
+    title: "Le détail d’une séance",
+    content: "L’avancement de la séance, le contenu, le travail à faire et les pièces jointes. « Valider et publier » rend la séance visible des parents ; « Demander une correction » prévient le professeur.",
+    placement: "left",
+  },
+  {
+    target: "[data-tour='lesson-log-remind-all']",
+    title: "Relancer les professeurs",
+    content: "Prépare un rappel pour toutes les séances en retard ou à rédiger, regroupées par professeur. Le rappel arrive dans leur application.",
+    placement: "bottom",
+  },
+]
+
+export const teacherLessonLogTourSteps: AideStep[] = [
+  {
+    target: "[data-tour='teacher-lesson-log-header']",
+    title: "Votre cahier de textes",
+    content: "Une entrée par séance assurée : ce qui a été vu et le travail à faire.",
+    placement: "bottom",
+    skipBeacon: true,
+  },
+  {
+    target: "[data-tour='teacher-lesson-log-filters']",
+    title: "Période et classe",
+    content: "Choisissez la période puis une classe, ou « Toutes les classes ».",
+    placement: "bottom",
+  },
+  {
+    target: "[data-tour='teacher-lesson-log-pending']",
+    title: "Les séances à rédiger",
+    content: "Les cours pointés comme assurés et pas encore renseignés. « Rédiger » ouvre la séance déjà préremplie.",
+    placement: "bottom",
+  },
+  {
+    target: "[data-tour='teacher-lesson-log-entries']",
+    title: "Vos séances rédigées",
+    content: "Rangées par jour, avec le devoir, les pièces jointes et l’état : « En attente de validation » ou « Publiée ». Le crayon permet de modifier.",
+    placement: "top",
+  },
+]
+
+export const parentLessonLogTourSteps: AideStep[] = [
+  {
+    target: "[data-tour='parent-student-selector']",
+    title: "Votre enfant",
+    content: "Le cahier de textes affiché est celui de l’enfant sélectionné.",
+    placement: "bottom",
+    skipBeacon: true,
+  },
+  {
+    target: "[data-tour='parent-lesson-log-homework']",
+    title: "Les devoirs de la semaine",
+    content: "Le nombre de devoirs à rendre dans les 7 prochains jours, et la date du prochain.",
+    placement: "bottom",
+  },
+  {
+    target: "[data-tour='parent-lesson-log-filters']",
+    title: "Filtrer",
+    content: "« Tout », seulement les « Devoirs », ou seulement les séances avec des « Pièces jointes ».",
+    placement: "bottom",
+  },
+  {
+    target: "[data-tour='parent-lesson-log-list']",
+    title: "Les séances",
+    content: "Rangées par jour. Touchez une séance pour voir ce qui a été vu, le travail à faire et télécharger les pièces jointes.",
     placement: "top",
   },
 ]

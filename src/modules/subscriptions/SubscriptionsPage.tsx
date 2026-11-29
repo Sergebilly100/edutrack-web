@@ -414,7 +414,7 @@ export default function SubscriptionsPage() {
           <div className="space-y-2">
             <Label>État de l'accès</Label>
             <Select value={status} onValueChange={(value) => setStatus(value as FilterStatus)}>
-              <SelectTrigger>
+              <SelectTrigger className="min-h-12">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -432,13 +432,14 @@ export default function SubscriptionsPage() {
               value={month}
               onChange={setMonth}
               months={schoolYear.monthsInYear}
+              className="min-h-12"
             />
           </div>
 
           <div className="space-y-2">
             <Label>Créé par</Label>
             <Select value={createdBy} onValueChange={setCreatedBy}>
-              <SelectTrigger>
+              <SelectTrigger className="min-h-12">
                 <SelectValue placeholder="Tous" />
               </SelectTrigger>
               <SelectContent>
@@ -457,7 +458,7 @@ export default function SubscriptionsPage() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                className="pl-9"
+                className="pl-9 min-h-12"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Nom du parent ou téléphone"
@@ -483,7 +484,7 @@ export default function SubscriptionsPage() {
         <Card className="rounded-lg shadow-sm">
           <CardContent className="space-y-1 p-3 sm:p-4">
             <p className="text-xs text-muted-foreground">Période affichée</p>
-            <p className="text-sm font-medium capitalize">{monthLabel(month)}</p>
+            <p className="text-xl font-semibold capitalize">{monthLabel(month)}</p>
           </CardContent>
         </Card>
         <Card className="rounded-lg shadow-sm">

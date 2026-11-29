@@ -20,6 +20,7 @@ import type {
   QrSkipPayload,
 } from "@/modules/attendance/attendance.api"
 import type { UpdateSalaryStatusInput } from "@/modules/salaries/salaries.api"
+import type { SaveEntryInput } from "@/modules/lesson-log/lesson-log.api"
 import type { ScheduleDeleteScope, ScheduleUpdatePayload } from "@/modules/schedule/schedule.api"
 import { useAuthStore } from "@/shared/store/auth.store"
 import {
@@ -49,6 +50,8 @@ export const OFFLINE_QUEUE_KEYS = {
   validationApprove: "validation-approve",
   validationReject: "validation-reject",
   studentAbsenceExcuse: "student-absence-excuse",
+  // Cahier de textes : séance enregistrée hors ligne, envoyée au retour du réseau.
+  lessonLogSave: "lesson-log-save",
 } as const
 
 export type ScheduleUpdateOfflinePayload = {
@@ -75,6 +78,7 @@ const salariesApi = () => import("@/modules/salaries/salaries.api")
 const scheduleApi = () => import("@/modules/schedule/schedule.api")
 const studentsApi = () => import("@/modules/students/students.api")
 const validationsApi = () => import("@/modules/validations/validations.api")
+const lessonLogApi = () => import("@/modules/lesson-log/lesson-log.api")
 
 let installed = false
 
@@ -85,6 +89,17 @@ export function installOfflineProcessors(): void {
   // Identité du user connecté pour le filtrage de la file offline : la sync ne
   // rejoue un item que sous l'identité qui l'a créé (sûreté appareil partagé).
   setCurrentOwnerResolver(() => useAuthStore.getState().user?.id)
+
+  registerGlobalOfflineProcessor<unknown, SaveEntryInput & { entryId?: string | null }>(
+    OFFLINE_QUEUE_KEYS.lessonLogSave,
+    {
+      mutationFn: async (input) => (await lessonLogApi()).saveTeacherEntry(input),
+      onSync: () => {
+        void queryClient.invalidateQueries({ queryKey: ["lesson-log"], refetchType: "active" })
+      },
+      maxRetries: 3,
+    }
+  )
 
   registerGlobalOfflineProcessor<void, UpdateSalaryStatusInput>(
     OFFLINE_QUEUE_KEYS.salaryMarkPaid,

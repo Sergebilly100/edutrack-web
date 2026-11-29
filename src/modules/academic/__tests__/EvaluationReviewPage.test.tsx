@@ -52,7 +52,9 @@ describe("EvaluationReviewPage", () => {
     expect(fetchReview).toHaveBeenCalledWith(expect.objectContaining({ schoolYearId: "y1", gradingPeriodId: "p1" }))
     // Audit T12 (C5) : ligne « Année active : … » retirée le 07/11 ; le statut est dans le libellé de l'année.
     expect(screen.getByRole("combobox", { name: "Année scolaire" })).toHaveTextContent("Année active")
-    expect(within(screen.getByRole("region", { name: "Synthèse" })).getAllByText("1", { selector: "strong" })).toHaveLength(3)
+    // Point 4.5 : « Notes saisies » regroupe saisies / attendues (la carte « Notes manquantes » disparaît).
+    expect(within(screen.getByRole("region", { name: "Synthèse" })).getAllByText("1", { selector: "strong" })).toHaveLength(2)
+    expect(within(screen.getByRole("region", { name: "Synthèse" })).getByText("1 manquante")).toBeInTheDocument()
     expect(screen.getByRole("progressbar", { name: "Complétion des notes" })).toHaveAttribute("aria-valuenow", "50")
     fireEvent.click(toggle)
     expect(screen.getByText("Kouassi Awa")).toBeInTheDocument()

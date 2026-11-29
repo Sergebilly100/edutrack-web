@@ -19,10 +19,12 @@ type PageLayoutProps = {
   offlineCapable?: boolean
   /** Repère de visite guidée de l'en-tête (data-tour). */
   tourId?: string
+  /** Faux quand la page présente elle-même ses actions en attente (ex. Bulletins : classes bloquées). */
+  menuActionBanner?: boolean
   children: ReactNode
 }
 
-export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassName, offlineCapable = false, tourId, children }: PageLayoutProps) {
+export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassName, offlineCapable = false, tourId, menuActionBanner = true, children }: PageLayoutProps) {
   const role = useAuthStore((state) => state.user?.role)
   // Espace professeur (et sessions hors personnel) : en-tête historique, hors périmètre de l'en-tête standard directeur / staff.
   if (role && role !== "teacher") {
@@ -30,7 +32,7 @@ export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassN
       <div className="min-h-full bg-background">
         <OfflineIndicator offlineCapable={offlineCapable} />
         <PageHeader title={title} subtitle={subtitle} breadcrumb={breadcrumb} actions={actions} tourId={tourId} />
-        <main className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}><MenuActionBanner />{children}</main>
+        <main className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}>{menuActionBanner ? <MenuActionBanner /> : null}{children}</main>
       </div>
     )
   }

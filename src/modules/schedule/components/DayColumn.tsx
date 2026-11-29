@@ -3,8 +3,10 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import type { ScheduleRow } from "@/modules/schedule/schedule.api"
 
+import { getSubjectColor, type SubjectColorMap } from "../schedule.colors"
+import { computeSlotBox, formatMinutes, splitDayByDensity, type SlotCluster } from "../schedule.layout"
 import SlotCard from "./SlotCard"
-import { computeSlotLayouts } from "./WeekGrid"
+import SlotClusterCard from "./SlotClusterCard"
 
 type DayColumnProps = {
   day: { value: number; label: string; date: Date }
@@ -16,7 +18,8 @@ type DayColumnProps = {
   onSlotClick: (slot: ScheduleRow) => void
   onSlotAdd: (day: number, hour: number) => void
   isBlockedTeacher: (teacherId: string) => boolean
-  getSubjectColorClass: (subject: string) => string
+  subjectColors: SubjectColorMap
+  onClusterOpen: (cluster: SlotCluster) => void
 }
 
 const toMinutes = (time: string) => {
@@ -40,7 +43,8 @@ export default function DayColumn({
   onSlotClick,
   onSlotAdd,
   isBlockedTeacher,
-  getSubjectColorClass,
+  subjectColors,
+  onClusterOpen,
 }: DayColumnProps) {
   const hours = Array.from(
     { length: gridEndHour - gridStartHour },
@@ -49,13 +53,9 @@ export default function DayColumn({
   const gridHeight = (gridEndHour - gridStartHour) * hourHeight
   const gridStartMinutes = gridStartHour * 60
 
-  /**
-   * FIX BUG 2 - Calcul de la disposition des slots en collision.
-   * Pour chaque slot chevauchant un autre sur le même créneau horaire,
-   * on attribue une sous-colonne (columnIndex / columnCount) afin de
-   * les afficher côte à côte plutôt que superposés.
-   */
-  const layouts = useMemo(() => computeSlotLayouts(slots), [slots])
+  // Au-delà de CLUSTER_THRESHOLD cours simultanés, une carte unique remplace les sous-colonnes.
+  const { layouts, singles, clusters } = useMemo(() => splitDayByDensity(slots), [slots])
+  const slotsById = useMemo(() => new Map(slots.map((slot) => [slot.id, slot])), [slots])
 
   return (
     <div className="min-w-[170px] flex-1">
@@ -84,51 +84,39 @@ export default function DayColumn({
           />
         ))}
 
-        {slots.map((slot) => {
-          const startMinutes = toMinutes(slot.timeSlot.startTime)
-          const endMinutes = toMinutes(slot.timeSlot.endTime)
-          const durationMinutes = endMinutes - startMinutes
-          const top = ((startMinutes - gridStartMinutes) / 60) * hourHeight
-          const height = (durationMinutes / 60) * hourHeight
+        {clusters.map((cluster) => {
+          const top = ((cluster.startMinutes - gridStartMinutes) / 60) * hourHeight
+          const height = ((cluster.endMinutes - cluster.startMinutes) / 60) * hourHeight
+          const members = cluster.slotIds.flatMap((id) => slotsById.get(id) ?? [])
+          const colors = [...new Set(members.map((slot) => getSubjectColor(subjectColors, slot)))]
 
-          const layout = layouts.get(slot.id)
-          const columnCount = layout?.columnCount ?? 1
-          const columnIndex = layout?.columnIndex ?? 0
+          return (
+            <SlotClusterCard
+              key={cluster.id}
+              count={members.length}
+              timeLabel={`${formatMinutes(cluster.startMinutes)} – ${formatMinutes(cluster.endMinutes)}`}
+              subjectColors={colors}
+              height={height}
+              onClick={() => onClusterOpen(cluster)}
+              // Position et hauteur calculées depuis l'horaire réel : le seul usage de style inline autorisé.
+              style={{ top, height, left: 2, right: 2 }}
+            />
+          )
+        })}
 
-          /**
-           * FIX BUG 2 - Positionnement en sous-colonnes.
-           *
-           * Chaque slot occupe une fraction de la largeur de la cellule.
-           * On utilise des pourcentages pour rester fluide quelle que soit
-           * la largeur de la colonne jour.
-           *
-           * Exemple : 3 cours simultanés → chacun occupe ~33% de la largeur,
-           * avec 2px de marge entre les cartes.
-           */
-          const GUTTER = 2 // px entre les sous-colonnes
-          const totalGutter = GUTTER * (columnCount - 1)
-          // left et width en px (on laisse le positionnement absolu gérer)
-          // On passe ces valeurs en style inline car ce sont des calculs dynamiques
-          // (exception à la règle "pas de styles inline" : valeurs calculées, pas de couleurs)
-          const widthPct = (1 / columnCount) * 100
-          const leftPct = (columnIndex / columnCount) * 100
+        {singles.map((slot) => {
+          const box = computeSlotBox(slot, layouts.get(slot.id), gridStartMinutes, hourHeight)
 
           return (
             <SlotCard
               key={slot.id}
               slot={slot}
-              height={height}
-              columnCount={columnCount}
+              height={box.height}
+              columnCount={layouts.get(slot.id)?.columnCount ?? 1}
               onClick={() => onSlotClick(slot)}
               isBlockedTeacher={isBlockedTeacher(slot.teacher.id)}
-              className={cn("z-10", getSubjectColorClass(slot.subject))}
-              style={{
-                top,
-                height,
-                left: `calc(${leftPct}% + ${columnIndex > 0 ? GUTTER : 1}px)`,
-                right: `calc(${100 - leftPct - widthPct}% + ${columnIndex < columnCount - 1 ? GUTTER : 1}px)`,
-                width: undefined, // géré via left+right
-              }}
+              className={cn("z-10", getSubjectColor(subjectColors, slot).card)}
+              style={box}
             />
           )
         })}

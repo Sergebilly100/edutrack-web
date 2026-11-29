@@ -65,6 +65,7 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
   const [levelId, setLevelId] = useState("all")
   const [classId, setClassId] = useState("all")
   const [status, setStatus] = useState<FinancialCacheStatus | "all">("all")
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [page, setPage] = useState(1)
   // Recherche par nom, matricule ou référence de paiement : saisie locale instantanée, requête après 300 ms de pause.
   const [searchInput, setSearchInput] = useState("")
@@ -85,22 +86,6 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
   return (
     <section className="space-y-5">
       <div className="grid gap-4 rounded-lg border bg-muted/20 p-4 sm:grid-cols-2 xl:grid-cols-5" data-tour="finance-history-filters">
-        <div className="relative sm:col-span-2 xl:col-span-5">
-          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="min-h-12 pl-9 pr-12"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Nom, matricule ou référence (reçu, Mobile Money, reçu papier)"
-            aria-label="Rechercher un paiement"
-            data-tour="finance-history-search"
-          />
-          {searchInput ? (
-            <Button type="button" size="icon" variant="ghost" className="absolute inset-y-0 right-1 my-auto h-10 w-10" aria-label="Effacer la recherche" onClick={() => setSearchInput("")}>
-              <X className="h-4 w-4" />
-            </Button>
-          ) : null}
-        </div>
         <FilterDate
           label="Du"
           id="history-from"
@@ -164,6 +149,36 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
             label,
           }))}
         />
+        {!isSearchOpen ? (
+          <div className="sm:col-span-2 xl:col-span-5">
+            <Button
+              type="button"
+              variant="link"
+              className="min-h-8 py-0 px-0 text-sm"
+              onClick={() => setIsSearchOpen(true)}
+            >
+              <Search className="mr-2 h-4 w-4" />
+              Rechercher
+            </Button>
+          </div>
+        ) : (
+          <div id="finance-history-search" className="relative sm:col-span-2 xl:col-span-5">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              className="min-h-12 pl-9 pr-12"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Nom, matricule ou référence (reçu, Mobile Money, reçu papier)"
+              aria-label="Rechercher un paiement"
+              data-tour="finance-history-search"
+            />
+            {searchInput ? (
+              <Button type="button" size="icon" variant="ghost" className="absolute inset-y-0 right-1 my-auto h-10 w-10" aria-label="Effacer la recherche" onClick={() => setSearchInput("")}>
+                <X className="h-4 w-4" />
+              </Button>
+            ) : null}
+          </div>
+        )}
       </div>
       {historyQuery.isLoading ? (
         <div className="space-y-2">

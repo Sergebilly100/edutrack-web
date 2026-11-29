@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { Navigate } from "react-router-dom"
+import { Navigate, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 
 import { teacherScheduleApi, type ScheduleSlot } from "@/modules/attendance/attendance.api"
@@ -27,6 +27,8 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { useRollCallStore } from "@/shared/store/rollCall.store"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { attendanceTone } from "@/shared/utils/status-tone"
+import { fetchTeacherLessonLogSummary } from "@/modules/lesson-log/lesson-log.api"
+import { usePermissions } from "@/shared/hooks/usePermissions"
 
 // JS getDay() : 0=Dim → remap ISO 1=Lun … 6=Sam, 7=Dim
 const getDayOfWeek = (date: Date) => {
@@ -67,6 +69,15 @@ export default function TeacherSchedulePage() {
   const user = useAuthStore((state) => state.user)
   const { isOnline } = useNetworkStatus()
   const tour = useTourGuide("teacher-app", true)
+  const navigate = useNavigate()
+  const { hasPermission } = usePermissions()
+  const canWriteLessonLog = hasPermission("cahier_textes.saisir")
+  const lessonLogQuery = useQuery({
+    queryKey: ["lesson-log", "teacher", "summary"],
+    queryFn: fetchTeacherLessonLogSummary,
+    enabled: canWriteLessonLog,
+  })
+  const pendingLessonLog = new Set((lessonLogQuery.data?.pendingSessions ?? []).map((session) => `${session.scheduleId}_${session.sessionDate}`))
 
   const [selectedDate, setSelectedDate] = useState(getDefaultTeachingDate)
   const [activeSlot, setActiveSlot] = useState<ScheduleSlot | null>(null)
@@ -322,6 +333,10 @@ export default function TeacherSchedulePage() {
               onStartCourse={(s) => { setEditingRollCall(false); setActiveSlot(s) }}
               onEditRollCall={(s) => { setEditingRollCall(true); setActiveSlot(s) }}
               onAddSpontaneousGrade={closedClassIds.has(slot.class_id) ? undefined : setSpontaneousGradeSlot}
+              lessonLog={canWriteLessonLog && slot.date ? {
+                pending: pendingLessonLog.has(`${slot.id}_${slot.date}`),
+                onOpen: (course) => navigate(`/cahier-de-textes/${course.id}/${course.date}`),
+              } : undefined}
             />
           ))}
         </ul>

@@ -88,6 +88,11 @@ const EnrollmentPaymentPage = lazy(() => import("@/modules/enrollments/Enrollmen
 const FinancePage = lazy(() => import("@/modules/finance/FinancePage"))
 const RecoveryPage = lazy(() => import("@/modules/finance/RecoveryPage"))
 const ValidationsPage = lazy(() => import("@/modules/validations/ValidationsPage"))
+const LessonLogPage = lazy(() => import("@/modules/lesson-log/LessonLogPage"))
+const LessonLogSettingsPage = lazy(() => import("@/modules/lesson-log/LessonLogSettingsPage"))
+const TeacherLessonLogPage = lazy(() => import("@/modules/lesson-log/TeacherLessonLogPage"))
+const TeacherLessonLogEditorPage = lazy(() => import("@/modules/lesson-log/TeacherLessonLogEditorPage"))
+const ParentLessonLogPage = lazy(() => import("@/modules/lesson-log/ParentLessonLogPage"))
 const LoginPage = lazy(() => import("./modules/auth/LoginPage"))
 const AdminLoginPage = lazy(() => import("./modules/auth/AdminLoginPage"))
 const MaintenancePage = lazy(() => import("./modules/auth/MaintenancePage"))
@@ -297,7 +302,8 @@ function TeacherShell({ element }: { element: ReactElement }) {
   }, [])
 
   const location = useLocation()
-  const isStudentNotesRoute = location.pathname.includes("/academic/students/")
+  // Écrans de saisie avec leur propre barre d'action fixe : pas de barre de navigation flottante.
+  const isStudentNotesRoute = location.pathname.includes("/academic/students/") || /^\/cahier-de-textes\/[^/]+\/[^/]+/.test(location.pathname)
 
   return (
     <TeacherBandProvider>
@@ -352,7 +358,10 @@ export function TeacherNavigation({ variant }: { variant: "desktop" | "mobile" }
   )
 
   // Tous les écrans de notes (évaluations, moyennes, calcul, conduite) relèvent de l'onglet Notes.
-  const isItemActive = (href: string) => (href === "/academic/notes" ? pathname.startsWith("/academic") : pathname === href || pathname.startsWith(`${href}/`))
+  const isItemActive = (href: string) => (href === "/academic/notes" ? pathname.startsWith("/academic")
+    // Le cahier de textes s'ouvre depuis les cours : « Mes cours » reste l'onglet actif.
+    : href === "/attendance" && pathname.startsWith("/cahier-de-textes") ? true
+    : pathname === href || pathname.startsWith(`${href}/`))
 
   if (variant === "desktop") {
     return (
@@ -471,6 +480,15 @@ function NonTeacherShellRoute() {
   }
 
   return <AppShell />
+}
+
+/** Écrans réservés au professeur (cahier de textes) : la direction est renvoyée vers son suivi. */
+function TeacherLessonLogRoute({ editor = false }: { editor?: boolean }) {
+  const user = useAuthStore((state) => state.user)
+  if (!user) return <LoginRedirect />
+  if (user.mustChangePassword) return <Navigate to="/account/first-login-password" replace />
+  if (user.role !== "teacher") return <Navigate to="/academic/cahier-de-textes" replace />
+  return <TeacherShell element={editor ? <TeacherLessonLogEditorPage /> : <TeacherLessonLogPage />} />
 }
 
 export function TeacherAcademicShellRoute() {
@@ -767,6 +785,8 @@ export default function App() {
           <Route path="/academic/report-cards" element={<PermissionRoute href="/academic/report-cards" requiredAnyPermissions={["report_cards.view", "report_cards.publish"]} element={<ReportCardsPage />} />} />
           <Route path="/academic/report-card-claims" element={<PermissionRoute href="/academic/report-card-claims" requiredAnyPermissions={["report_cards.view", "report_cards.publish"]} element={<ReportCardClaimsPage />} />} />
           <Route path="/academic/evaluations" element={<PermissionRoute href="/academic/evaluations" requiredAnyPermissions={["evaluations.view"]} element={<EvaluationReviewPage />} />} />
+          <Route path="/academic/cahier-de-textes" element={<PermissionRoute href="/academic/cahier-de-textes" requiredAnyPermissions={["cahier_textes.consulter"]} element={<LessonLogPage />} />} />
+          <Route path="/academic/cahier-de-textes/parametres" element={<PermissionRoute href="/academic/cahier-de-textes" requiredAllPermissions={["cahier_textes.consulter", "cahier_textes.parametrer"]} element={<LessonLogSettingsPage />} />} />
           <Route path="/end-of-year" element={<PermissionRoute href="/end-of-year" requiredAnyPermissions={["class_decisions.view"]} element={<EndOfYearAccessRoute />} />} />
           <Route path="/enrollments" element={<PermissionRoute href="/enrollments" requiredAnyPermissions={["enrollments.view"]} element={<EnrollmentsPage />} />} />
           <Route path="/enrollments/new" element={<PermissionRoute href="/enrollments" requiredAllPermissions={["enrollments.view", "enrollments.create"]} element={<NewEnrollmentPage />} />} />
@@ -807,6 +827,8 @@ export default function App() {
           <Route path="/academic/conduct/decision" element={<ConductLegacyRoute decision />} />
         </Route>
 
+        <Route path="/cahier-de-textes" element={<TeacherLessonLogRoute />} />
+        <Route path="/cahier-de-textes/:scheduleId/:sessionDate" element={<TeacherLessonLogRoute editor />} />
         <Route path="/account" element={<AccountRoute />} />
         <Route path="/aide" element={<AideRoute />} />
 
@@ -820,6 +842,7 @@ export default function App() {
           {/* Les notifications s'ouvrent désormais depuis la cloche (fenêtre) : l'ancien lien est redirigé. */}
           <Route path="notifications" element={<Navigate to="/parent/dashboard" replace />} />
           <Route path="report-cards" element={<ParentReportCardsPage />} />
+          <Route path="cahier-de-textes" element={<ParentLessonLogPage />} />
           <Route path="account" element={<ParentAccountPage />} />
         </Route>
 

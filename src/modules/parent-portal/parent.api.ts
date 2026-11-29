@@ -28,8 +28,11 @@ export type ParentStudent = {
 
 export type ParentNotification = {
   id: string
-  type: "payment_reminder"
+  type: "payment_reminder" | "evaluation.planifiee" | "notes.disponibles" | "cahier.publie" | "daily_summary"
   message: string
+  /** Fil pédagogique : texte court (jamais de valeur de note) et écran cible. */
+  body?: string | null
+  link?: string | null
   createdAt: string
   readAt: string | null
   studentId: string | null

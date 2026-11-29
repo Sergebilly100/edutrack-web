@@ -33,6 +33,9 @@ export type TourId =
   | "teacher-app"
   | "teacher-dashboard"
   | "parent-portal"
+  | "lesson-log-direction"
+  | "teacher-lesson-log"
+  | "parent-lesson-log"
 
 const hasOpenDialog = () =>
   typeof document !== "undefined" &&

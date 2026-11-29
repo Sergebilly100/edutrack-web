@@ -3,6 +3,10 @@ import { useQuery } from "@tanstack/react-query"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { describeActionItem } from "./dashboard-action-notifications"
 import { getDashboardActionItems, type DashboardActionItem } from "./dashboard.api"
+import { fetchLessonLogLateBadge } from "@/modules/lesson-log/lesson-log.api"
+
+/** Entrée de menu du cahier de textes : sa pastille compte les séances en retard. */
+export const LESSON_LOG_HREF = "/academic/cahier-de-textes"
 
 /**
  * Page (entrée du menu) et onglet des paramètres où traiter chaque type d'action.
@@ -67,5 +71,21 @@ export function useActionBadges(): ActionBadges {
     retry: false,
     enabled: role === "director",
   })
-  return query.data ? summarizeActionBadges(query.data) : NO_BADGES
+  const canViewLessonLog = useAuthStore((state) => (state.permissions ?? []).includes("cahier_textes.consulter"))
+  const lessonLogQuery = useQuery({
+    queryKey: ["lesson-log", "late-badge"],
+    queryFn: fetchLessonLogLateBadge,
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+    retry: false,
+    enabled: canViewLessonLog && (role === "director" || role === "staff"),
+  })
+  const badges = query.data ? summarizeActionBadges(query.data) : NO_BADGES
+  const late = lessonLogQuery.data?.late ?? 0
+  if (late === 0) return badges
+  return {
+    ...badges,
+    byHref: { ...badges.byHref, [LESSON_LOG_HREF]: late },
+    detailsByHref: { ...badges.detailsByHref, [LESSON_LOG_HREF]: [`${late} séance${late > 1 ? "s" : ""} en retard au cahier de textes`] },
+  }
 }

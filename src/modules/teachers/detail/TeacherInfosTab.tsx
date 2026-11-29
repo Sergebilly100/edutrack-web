@@ -72,7 +72,7 @@ function InfoTile({ label, value, icon: Icon, onAdd }: { label: string; value: s
           <>
             <span className="text-base italic text-muted-foreground">{TO_FILL}</span>
             {onAdd ? (
-              <Button type="button" variant="secondary" className="min-h-12 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-800 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900" onClick={onAdd}>
+              <Button type="button" variant="secondary" className="min-h-10 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-800 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-200 dark:hover:bg-blue-900" onClick={onAdd}>
                 <Plus aria-hidden="true" />
                 Ajouter<span className="sr-only"> {label.toLowerCase()}</span>
               </Button>
@@ -325,7 +325,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <span className="text-sm text-muted-foreground">À compléter :</span>
                     {missingLabels.map((label) => (
-                      <Button key={label} type="button" variant="outline" className="min-h-12 rounded-full border-dashed px-4 text-sm" onClick={() => setEditing(true)}>
+                      <Button key={label} type="button" variant="outline" className="min-h-10 rounded-full border-dashed px-4 text-sm" onClick={() => setEditing(true)}>
                         <Plus aria-hidden="true" />
                         {label}
                       </Button>
@@ -382,7 +382,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
               <Card>
                 <CardHeader className="pb-3  border-none"><SectionTitle icon={Briefcase}>Contrat</SectionTitle></CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex items-center gap-4 rounded-lg bg-blue-700 p-4 text-white">
+                  <div className="flex items-center gap-4 rounded-lg bg-band p-4 text-white">
                     <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
                       <Banknote className="h-6 w-6" />
                     </span>

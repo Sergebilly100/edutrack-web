@@ -1,48 +1,44 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { Column, ColumnDef } from "@tanstack/react-table"
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import axios from "axios"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Phone, Search } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import { cn } from "@/lib/utils"
 import { listClasses, listLevels } from "@/modules/academic/academic.api"
+import { listEnrollments } from "@/modules/enrollments/enrollments.api"
+import { fetchFinancialSummary } from "@/modules/finance/finance.api"
 import StudentAbsencePanel from "@/modules/students/components/StudentAbsencePanel"
 import { StudentsExportButton } from "@/modules/students/components/StudentsExportButton"
 import {
-  getAttendanceHistory,
+  getStudentAbsenceStats,
   getParentAccessMode,
   listStudents,
   sendPendingStudentParentAccess,
   type StudentItem,
   type StudentParentAccessDispatchResult,
 } from "@/modules/students/students.api"
-import { DataTable, EmptyState, OfflineGuard, PageLayout } from "@/shared/components"
+import { DataTable, EmptyState, PageLayout, StatusPill } from "@/shared/components"
+import { KeyFigure } from "@/shared/components/KeyFigure"
+import { ResetFiltersButton } from "@/shared/components/ResetFiltersButton"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { HomeroomTeacherReminder } from "@/shared/components/HomeroomTeacherReminder"
-import { AddIcon, AppIcon, ChevronRightIcon, FilterIcon, InfoIcon, StudentsIcon } from "@/shared/components/icons"
+import { AddIcon, AppIcon, ChevronRightIcon, StudentsIcon } from "@/shared/components/icons"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { isStaffRole, useAuthStore } from "@/shared/store/auth.store"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
-import { normalizePhoneInput, isValidOptionalPhone } from "@/shared/utils/phone"
+import { formatFcfa } from "@/shared/utils/formatting"
+import { getInitials } from "@/shared/utils/avatar"
 import { studentsTourSteps } from "@/shared/lib/tour-steps"
 
 type StudentTableRow = StudentItem & {
@@ -64,13 +60,8 @@ const toMonthRange = () => {
   }
 }
 
-const initials = (value: string) =>
-  value
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((chunk) => chunk[0]?.toUpperCase() ?? "")
-    .join("")
+const plural = (count: number, singular: string, pluralForm = `${singular}s`) => `${count} ${count > 1 ? pluralForm : singular}`
+const CARD = "rounded-lg border bg-card shadow-soft"
 
 
 function SortableHeader<TData>({ column, label }: { column: Column<TData, unknown>; label: string }) {
@@ -82,7 +73,6 @@ function SortableHeader<TData>({ column, label }: { column: Column<TData, unknow
 }
 
 export default function StudentsPage() {
-  const queryClient = useQueryClient()
   const { toast } = useToast()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -128,6 +118,11 @@ export default function StudentsPage() {
   }
 
   const monthRange = useMemo(() => toMonthRange(), [])
+  const monthAbsencesQuery = useQuery({
+    queryKey: ["students", "kpi", "absences", monthRange.dateFrom, monthRange.dateTo],
+    queryFn: () => getStudentAbsenceStats({ from: monthRange.dateFrom, to: monthRange.dateTo, minAbsences: 1 }),
+    enabled: canViewStudents && canViewAttendance,
+  })
   const classesQuery = useQuery({
     queryKey: ["students", "classes"],
     queryFn: () => listClasses(),
@@ -208,36 +203,10 @@ export default function StudentsPage() {
 
   const students = studentsQuery.data?.data ?? []
 
-  const absenceQueries = useQueries({
-    queries: students.map((student) => ({
-      queryKey: [
-        "students",
-        "monthly-absences",
-        student.id,
-        monthRange.dateFrom,
-        monthRange.dateTo,
-      ],
-      queryFn: () =>
-        getAttendanceHistory({
-          page: 1,
-          limit: 1,
-          studentId: student.id,
-          dateFrom: monthRange.dateFrom,
-          dateTo: monthRange.dateTo,
-        }),
-      enabled: canViewAttendance,
-      staleTime: 1000 * 60,
-    })),
-  })
-
+  // Absences du mois par élève : même source que l'indicateur « Absences du mois » (absences + justifiées, appels faits).
   const absencesMap = useMemo<Record<string, number>>(
-    () =>
-      students.reduce<Record<string, number>>((acc, student, index) => {
-        const total = absenceQueries[index]?.data?.pagination.total ?? 0
-        acc[student.id] = total
-        return acc
-      }, {}),
-    [absenceQueries, students]
+    () => Object.fromEntries((monthAbsencesQuery.data ?? []).map((row) => [row.studentId, row.absenceCount + row.excusedCount])),
+    [monthAbsencesQuery.data]
   )
 
   const tableData = useMemo<StudentTableRow[]>(
@@ -252,28 +221,53 @@ export default function StudentsPage() {
     [absencesMap, students]
   )
 
-  const activeStudentsCount = useMemo(
-    () => students.filter((student) => student.isActive).length,
-    [students]
-  )
-  const inactiveStudentsCount = Math.max(students.length - activeStudentsCount, 0)
-  const absenceWatchCount = canViewAttendance ? tableData.filter((student) => student.monthlyAbsences > 3).length : 0
-  const visibleClassesCount = new Set(students.map((student) => student.classId).filter(Boolean)).size
+  // Indicateurs d'en-tête : toute l'école (année active), indépendants des filtres de la liste.
+  const canViewEnrollments = hasPermission("enrollments.view")
+  const canViewPayments = hasPermission("payments.view")
+  const totalQuery = useQuery({
+    queryKey: ["students", "kpi", "total"],
+    queryFn: () => listStudents({ page: 1, limit: 1 }),
+    enabled: canViewStudents,
+  })
+  const newEnrollmentsQuery = useQuery({
+    queryKey: ["students", "kpi", "enrollments", "new_registration"],
+    queryFn: () => listEnrollments({ page: 1, limit: 1, type: "new_registration", status: "confirmed" }),
+    enabled: canViewStudents && canViewEnrollments,
+  })
+  const reEnrollmentsQuery = useQuery({
+    queryKey: ["students", "kpi", "enrollments", "re_registration"],
+    queryFn: () => listEnrollments({ page: 1, limit: 1, type: "re_registration", status: "confirmed" }),
+    enabled: canViewStudents && canViewEnrollments,
+  })
+  const financialSummaryQuery = useQuery({
+    queryKey: ["students", "kpi", "financial-summary"],
+    queryFn: () => fetchFinancialSummary(),
+    enabled: canViewStudents && canViewPayments,
+  })
+
+  const newCount = newEnrollmentsQuery.data?.pagination.total ?? 0
+  const reCount = reEnrollmentsQuery.data?.pagination.total ?? 0
+  const absenceRows = monthAbsencesQuery.data ?? []
+  const unjustifiedAbsences = absenceRows.reduce((sum, row) => sum + row.absenceCount, 0)
+  const monthAbsences = unjustifiedAbsences + absenceRows.reduce((sum, row) => sum + row.excusedCount, 0)
+  const lateStudents = financialSummaryQuery.data?.school?.students_late_count ?? 0
+  const lateRemaining = Number(financialSummaryQuery.data?.school?.remaining_to_collect ?? 0)
+  const filtersActive = levelFilter !== "all" || classFilter !== "all" || statusFilter !== "all" || searchTerm.length > 0
 
   const columns = useMemo<ColumnDef<StudentTableRow>[]>(
     () => [
       {
         id: "name",
         accessorFn: (row) => row.name,
-        header: ({ column }) => <SortableHeader column={column} label="Nom" />,
+        header: ({ column }) => <SortableHeader column={column} label={studentLabels.singular} />,
         cell: ({ row }) => (
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar className="h-8 w-8 flex-shrink-0">
-              <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
+            <Avatar className="h-10 w-10 flex-shrink-0">
+              <AvatarFallback className="bg-brand-tint text-sm font-semibold text-brand-strong">{getInitials(row.original.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{row.original.name}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="truncate font-semibold">{row.original.name}</p>
+              <p className="text-sm text-muted-foreground">
                 {row.original.matricule ? `Matricule : ${row.original.matricule}` : studentLabels.singular}
               </p>
             </div>
@@ -283,36 +277,46 @@ export default function StudentsPage() {
       {
         accessorKey: "className",
         header: "Classe",
-        cell: ({ row }) => <span className="block max-w-[14rem] truncate text-sm">{row.original.className ?? "Classe indisponible"}</span>,
+        cell: ({ row }) => <span className="block max-w-[14rem] truncate font-medium">{row.original.className ?? "Classe indisponible"}</span>,
       },
       {
         id: "parent",
         accessorFn: (row) => `${row.parentDisplayName} ${row.parentPhoneDisplay}`,
-        header: "Parent",
+        header: "Parent à contacter",
         cell: ({ row }) => (
           <div className="min-w-0 space-y-0.5">
-            <p className="text-sm font-medium">{row.original.parentDisplayName}</p>
-            <p className="max-w-[12rem] truncate text-xs text-muted-foreground">{row.original.parentPhoneDisplay}</p>
+            <p className="font-medium">{row.original.parentDisplayName}</p>
+            <p className="flex max-w-[14rem] items-center gap-1.5 truncate text-sm text-muted-foreground">
+              <Phone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {row.original.parentPhoneDisplay}
+            </p>
           </div>
         ),
       },
       ...(canViewAttendance ? [{
         accessorKey: "monthlyAbsences",
-        header: ({ column }) => <SortableHeader column={column} label="Absences mois" />,
+        header: ({ column }) => <SortableHeader column={column} label="Absences du mois" />,
         cell: ({ row }) => (
-          <Badge variant={row.original.monthlyAbsences > 3 ? "destructive" : "secondary"}>
+          <span
+            aria-label={plural(row.original.monthlyAbsences, "absence")}
+            className={cn(
+              "inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm font-semibold tabular-nums",
+              row.original.monthlyAbsences > 3 ? "bg-danger-soft text-danger-strong" : row.original.monthlyAbsences > 0 ? "bg-warning-soft text-warning-strong" : "bg-muted text-muted-foreground"
+            )}
+          >
             {row.original.monthlyAbsences}
-          </Badge>
+          </span>
         ),
       } satisfies ColumnDef<StudentTableRow>] : []),
       {
         accessorKey: "isActive",
         header: "Statut",
-        cell: ({ row }) => (
-          <Badge variant={row.original.isActive ? "secondary" : "destructive"}>
-            {row.original.isActive ? "Actif" : "Inactif"}
-          </Badge>
-        ),
+        cell: ({ row }) => <StatusPill tone={row.original.isActive ? "success" : "neutral"}>{row.original.isActive ? "Actif" : "Inactif"}</StatusPill>,
+      },
+      {
+        id: "open",
+        header: () => <span className="sr-only">Ouvrir</span>,
+        cell: () => <ChevronRightIcon className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />,
       },
     ],
     [canViewAttendance, studentLabels.singular]
@@ -347,11 +351,7 @@ export default function StudentsPage() {
       title={studentLabels.plural}
       subtitle={`Liste des ${studentLabels.pluralLower} et suivi des absences`}
       actions={
-        <div className="flex flex-wrap gap-2">
-          {canViewStudents ? <Button asChild variant="default" className="min-h-10" data-tour="students-dossiers-btn"><Link to="/students/history">Tous les dossiers élèves</Link></Button> : null}
-          {canViewStudents ? (
-            <StudentsExportButton noun={studentLabels.pluralLower} levelFilter={levelFilter} classFilter={classFilter} statusFilter={statusFilter} searchTerm={searchTerm} />
-          ) : null}
+        <>
           {parentAccessModeQuery.data?.available ? (
             <Button
               type="button"
@@ -366,8 +366,11 @@ export default function StudentsPage() {
               {sendPendingParentAccessMutation.isPending ? "Envoi des accès…" : "Envoyer les accès parents en attente"}
             </Button>
           ) : null}
-          
-        </div>
+          {canViewStudents ? <Button asChild variant="default" className="min-h-10" data-tour="students-dossiers-btn"><Link to="/students/history">Tous les dossiers élèves</Link></Button> : null}
+          {canViewStudents ? (
+            <StudentsExportButton iconOnly noun={studentLabels.pluralLower} levelFilter={levelFilter} classFilter={classFilter} statusFilter={statusFilter} searchTerm={searchTerm} />
+          ) : null}
+        </>
       }
     >
       <Tabs
@@ -377,8 +380,7 @@ export default function StudentsPage() {
           next.set("tab", value === "absences" ? "absences" : "liste")
           setSearchParams(next, { replace: true })
         }}
-        className="space-y-4"
-
+        className="space-y-5"
       >
         <HomeroomTeacherReminder />
         <TabsList data-tour="students-tablist" className={cn("grid h-auto w-full rounded-xl border border-border bg-muted/50 p-1 sm:w-full", canViewStudents && canViewAttendance ? "grid-cols-2 md:w-[420px]" : "grid-cols-1 md:w-[220px]")}>
@@ -391,7 +393,7 @@ export default function StudentsPage() {
         </TabsList>
 
         {canViewStudents ? (
-        <TabsContent value="liste" className="space-y-4">
+        <TabsContent value="liste" className="space-y-5">
           {parentAccessModeQuery.isError ? (
             <Alert variant="destructive"><AlertDescription>Impossible de vérifier le mode d’accès parent.</AlertDescription></Alert>
           ) : null}
@@ -404,56 +406,54 @@ export default function StudentsPage() {
               </AlertDescription>
             </Alert>
           ) : null}
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm" data-tour="students-overview">
-            <div className="flex flex-col gap-4 bg-[var(--surface-chrome)] px-4 py-4 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold">{`Vue opérationnelle ${studentLabels.pluralLower}`}</p>
-                <p className="text-xs text-muted-foreground">
-                  Suivez les effectifs visibles, les statuts et les absences du mois avant d&apos;ouvrir une fiche.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary" className="rounded-md px-2.5 py-1">
-                  {studentsQuery.isLoading ? "..." : `${studentsQuery.data?.pagination.total ?? 0} confirmés`}
-                </Badge>
-                <Badge variant="secondary" className="rounded-md px-2.5 py-1">
-                  {studentsQuery.isLoading ? "..." : `${activeStudentsCount} actifs affichés`}
-                </Badge>
-                <Badge variant={inactiveStudentsCount > 0 ? "outline" : "secondary"} className="rounded-md px-2.5 py-1">
-                  {studentsQuery.isLoading ? "..." : `${inactiveStudentsCount} inactifs affichés`}
-                </Badge>
-                {canViewAttendance ? (
-                  <Badge variant={absenceWatchCount > 0 ? "destructive" : "secondary"} className="rounded-md px-2.5 py-1">
-                    {studentsQuery.isLoading ? "..." : `${absenceWatchCount} à surveiller`}
-                  </Badge>
-                ) : null}
-              </div>
-            </div>
-            <div className="grid gap-px bg-border sm:grid-cols-3">
-              <div className="bg-background px-4 py-3">
-                <p className="text-[11px] font-medium uppercase text-muted-foreground">Classes affichées</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{studentsQuery.isLoading ? "-" : visibleClassesCount}</p>
-              </div>
-              <div className="bg-background px-4 py-3">
-                <p className="text-[11px] font-medium uppercase text-muted-foreground">Parent contact</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">
-                  {studentsQuery.isLoading ? "-" : students.filter((student) => student.parentPhone || student.parentPhone2).length}
-                </p>
-              </div>
-              <div className="bg-background px-4 py-3">
-                <p className="text-[11px] font-medium uppercase text-muted-foreground">Filtre actif</p>
-                <p className="mt-1 truncate text-sm font-medium">
-                  {levelFilter === "all" && classFilter === "all" && statusFilter === "all" && !searchTerm ? `Tous les ${studentLabels.pluralLower}` : "Vue affinée"}
-                </p>
-              </div>
-            </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-tour="students-overview">
+            <KeyFigure variant="boxed" size="xl" label="Effectif total"
+              value={totalQuery.isPending ? "…" : totalQuery.isError ? "-" : totalQuery.data.pagination.total}
+              hint={totalQuery.isError ? "Effectif indisponible" : "Inscrits"} />
+            {canViewEnrollments ? (
+              <KeyFigure variant="boxed" size="xl" label={`Nouveaux ${studentLabels.pluralLower}`}
+                value={newEnrollmentsQuery.isPending ? "…" : newEnrollmentsQuery.isError ? "-" : newCount}
+                hint={newEnrollmentsQuery.isError || reEnrollmentsQuery.isError
+                  ? "Inscriptions indisponibles"
+                  : reEnrollmentsQuery.isPending ? "…" : `${plural(reCount, "réinscrit")} · ${newCount + reCount > 0 ? Math.round((reCount / (newCount + reCount)) * 100) : 0} %`} />
+            ) : null}
+            {canViewAttendance ? (
+              <KeyFigure variant="boxed" size="xl" label="Absences du mois" tone={monthAbsences > 0 ? "warning" : "default"}
+                value={monthAbsencesQuery.isPending ? "…" : monthAbsencesQuery.isError ? "-" : monthAbsences}
+                hint={monthAbsencesQuery.isError
+                  ? "Absences indisponibles"
+                  : `${plural(absenceRows.length, studentLabels.singularLower, studentLabels.pluralLower)} · ${plural(unjustifiedAbsences, "non justifiée", "non justifiées")}`} />
+            ) : null}
+            {canViewPayments ? (
+              <KeyFigure variant="boxed" size="xl" label="Scolarité en retard"
+                value={financialSummaryQuery.isPending ? "…" : financialSummaryQuery.isError || !financialSummaryQuery.data.school ? "-" : lateStudents}
+                hint={financialSummaryQuery.isError || (financialSummaryQuery.isSuccess && !financialSummaryQuery.data.school)
+                  ? "Situation financière indisponible"
+                  : `${lateStudents > 1 ? studentLabels.pluralLower : studentLabels.singularLower} · ${formatFcfa(lateRemaining)} restants`} />
+            ) : null}
           </div>
 
-          <div className="space-y-4 rounded-lg border border-border bg-card p-4 shadow-sm" data-tour="students-filters">
+          <div className={cn(CARD, "p-4")} data-tour="students-filters">
             {classesQuery.isError || levelsQuery.isError ? (
-              <Alert variant="destructive"><AlertDescription>Impossible de charger les niveaux et classes.</AlertDescription></Alert>
+              <Alert variant="destructive" className="mb-3"><AlertDescription>Impossible de charger les niveaux et classes.</AlertDescription></Alert>
             ) : null}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_auto]">
+              <div className="relative md:col-span-2 xl:col-span-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  className="min-h-12 pl-9"
+                  value={searchInput}
+                  aria-label={`Rechercher un ${studentLabels.singularLower} par nom`}
+                  onChange={(event) => {
+                    const next = event.target.value
+                    setSearchInput(next)
+                    if (searchTimerRef.current !== null) clearTimeout(searchTimerRef.current)
+                    searchTimerRef.current = setTimeout(() => setListParam("list_search", next.trim(), ""), 300)
+                  }}
+                  placeholder={`Rechercher un ${studentLabels.singularLower} par nom`}
+                />
+              </div>
               <Select value={levelFilter} onValueChange={(value) => {
                 const next = new URLSearchParams(searchParams)
                 if (value === "all") next.delete("list_level")
@@ -485,7 +485,6 @@ export default function StudentsPage() {
                   ))}
                 </SelectContent>
               </Select>
-
               <Select
                 value={statusFilter}
                 onValueChange={(value: "all" | "active" | "inactive") =>
@@ -501,25 +500,8 @@ export default function StudentsPage() {
                   <SelectItem value="inactive">Inactifs</SelectItem>
                 </SelectContent>
               </Select>
-
-              <div className="relative">
-                <FilterIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  className="min-h-12 pl-9"
-                  value={searchInput}
-                  onChange={(event) => {
-                    const next = event.target.value
-                    setSearchInput(next)
-                    if (searchTimerRef.current !== null) clearTimeout(searchTimerRef.current)
-                    searchTimerRef.current = setTimeout(() => setListParam("list_search", next.trim(), ""), 300)
-                  }}
-                  placeholder="Rechercher par nom"
-                />
-              </div>
+              <ResetFiltersButton active={filtersActive} onReset={resetListFilters} />
             </div>
-            <Button type="button" variant="outline" className="min-h-10 w-full sm:w-auto" onClick={resetListFilters}>
-              Réinitialiser les filtres
-            </Button>
           </div>
 
           {studentsQuery.isError ? (
@@ -529,12 +511,12 @@ export default function StudentsPage() {
           ) : null}
 
           {!studentsQuery.isError ? (
-            <div data-tour="students-table">
+            <div data-tour="students-table" >
             <DataTable
+              paginationNoun={studentLabels.pluralLower}
               columns={columns}
               data={tableData}
               isLoading={studentsQuery.isLoading}
-              searchPlaceholder={`Rechercher un ${studentLabels.singularLower}`}
               pageSize={STUDENTS_PAGE_SIZE}
               serverPagination={{
                 pageIndex: listPage - 1,
@@ -549,7 +531,7 @@ export default function StudentsPage() {
                 <EmptyState
                   icon={<AppIcon icon={StudentsIcon} size="md" className="text-muted-foreground" />}
                   title={`Aucun ${studentLabels.singularLower}`}
-                  message={levelFilter === "all" && classFilter === "all" && statusFilter === "all" && !searchTerm
+                  message={!filtersActive
                     ? "Aucune inscription confirmée pour l’année active. Les dossiers en attente restent dans Inscriptions."
                     : `Aucun ${studentLabels.singularLower} trouvé avec les filtres actuels.`}
                   action={
@@ -563,25 +545,23 @@ export default function StudentsPage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-auto w-full justify-start rounded-xl border bg-card p-4 text-left shadow-sm"
+                  className="h-auto w-full justify-start gap-3 whitespace-normal rounded-xl border bg-card p-4 text-left shadow-sm"
                   onClick={() =>
                     navigate(`/students/${student.id}?returnTo=${encodeURIComponent(returnTo)}`)
                   }
                 >
                   <Avatar className="h-10 w-10 flex-shrink-0">
-                    <AvatarFallback className="text-sm">{initials(student.name)}</AvatarFallback>
+                    <AvatarFallback className="bg-brand-tint text-sm font-semibold text-brand-strong">{getInitials(student.name)}</AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{student.name}</p>
+                    <p className="truncate text-sm font-semibold">{student.name}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {student.matricule ? `${student.className ?? "Classe indisponible"} · ${student.matricule}` : student.className ?? "Classe indisponible"}
                     </p>
                   </div>
                   <div className="min-w-0 flex flex-col items-end gap-1">
                     {canViewAttendance ? (
-                      <Badge variant={student.monthlyAbsences > 3 ? "destructive" : "secondary"} className="text-xs">
-                        {student.monthlyAbsences} abs.
-                      </Badge>
+                      <span className="text-xs font-semibold tabular-nums text-muted-foreground">{student.monthlyAbsences} abs.</span>
                     ) : null}
                     <span className="max-w-28 truncate text-xs text-muted-foreground">{student.parentPhoneDisplay}</span>
                   </div>

@@ -29,6 +29,8 @@ import {
   ArrowUpIcon,
 } from "@/shared/components/icons"
 
+import { ListPagination } from "@/shared/components/ListPagination"
+
 import { DataTablePagination } from "./DataTablePagination"
 import { DataTableSkeleton } from "./DataTableSkeleton"
 import { DataTableToolbar } from "./DataTableToolbar"
@@ -46,6 +48,10 @@ interface DataTableProps<TData, TValue> {
   mobileCard?: (row: TData) => React.ReactNode
   toolbarActions?: React.ReactNode
   serverPagination?: { pageIndex: number; pageCount: number; total: number; onPageChange: (pageIndex: number) => void }
+  /** Pagination numérotée « 1 - 20 sur 73 élèves » (nom au pluriel) au lieu du pied standard. */
+  paginationNoun?: string
+  /** `embedded` : table posée dans une carte (sans bordure propre, pied de liste dans la carte). */
+  variant?: "default" | "embedded"
 }
 
 export function DataTable<TData, TValue>({
@@ -60,6 +66,8 @@ export function DataTable<TData, TValue>({
   mobileCard,
   toolbarActions,
   serverPagination,
+  paginationNoun,
+  variant = "default",
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
@@ -101,7 +109,7 @@ export function DataTable<TData, TValue>({
   }
 
   const renderTable = (className?: string) => (
-    <div className={cn("rounded-lg border border-border", className)}>
+    <div className={cn(variant === "embedded" ? "border-y border-border" : "rounded-lg border border-border", className)}>
       <Table>
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
@@ -179,7 +187,7 @@ export function DataTable<TData, TValue>({
 
       {mobileCard ? (
         <>
-          <ul className="space-y-3 md:hidden">
+          <ul className={cn("space-y-3 md:hidden", variant === "embedded" && "px-4")}>
             {table.getRowModel().rows.length ? (
               table.getRowModel().rows.map((row) => (
                 <li key={row.id}>{mobileCard(row.original)}</li>
@@ -194,7 +202,18 @@ export function DataTable<TData, TValue>({
         renderTable("overflow-x-auto")
       )}
 
-      <DataTablePagination table={table} pageSize={pageSize} serverTotal={serverPagination?.total} />
+      {paginationNoun ? (
+        <ListPagination
+          className={variant === "embedded" ? "px-4 pb-4 sm:px-6" : undefined}
+          page={table.getState().pagination.pageIndex + 1}
+          pageSize={pageSize}
+          total={serverPagination?.total ?? table.getFilteredRowModel().rows.length}
+          noun={paginationNoun}
+          onPageChange={(page) => table.setPageIndex(page - 1)}
+        />
+      ) : (
+        <DataTablePagination table={table} pageSize={pageSize} serverTotal={serverPagination?.total} />
+      )}
     </div>
   )
 }

@@ -20,7 +20,7 @@ const api = vi.hoisted(() => ({
   bulkStudents: vi.fn(), checkIn: vi.fn(), checkOut: vi.fn(), qrScan: vi.fn(), qrSkip: vi.fn(),
   computeSalaries: vi.fn(), updateSalaryStatus: vi.fn(),
   deleteScheduleSlot: vi.fn(), deleteScheduleSlotFromDate: vi.fn(), updateScheduleSlot: vi.fn(),
-  excuseAbsence: vi.fn(), approveValidation: vi.fn(), rejectValidation: vi.fn(),
+  excuseAbsence: vi.fn(), approveValidation: vi.fn(), rejectValidation: vi.fn(), saveTeacherEntry: vi.fn(),
   invalidateQueries: vi.fn(), currentUserId: { value: "prof-A" as string | undefined },
 }))
 
@@ -38,6 +38,7 @@ vi.mock("@/modules/students/students.api", () => ({ excuseAbsence: api.excuseAbs
 vi.mock("@/modules/validations/validations.api", () => ({
   approveValidation: api.approveValidation, rejectValidation: api.rejectValidation,
 }))
+vi.mock("@/modules/lesson-log/lesson-log.api", () => ({ saveTeacherEntry: api.saveTeacherEntry }))
 vi.mock("@/shared/api/query-client", () => ({ queryClient: { invalidateQueries: api.invalidateQueries } }))
 vi.mock("@/shared/store/auth.store", () => ({
   useAuthStore: { getState: () => ({ user: api.currentUserId.value ? { id: api.currentUserId.value } : null }) },

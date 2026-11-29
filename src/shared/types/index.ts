@@ -115,4 +115,10 @@ export type PermissionKey =
   | 'subscriptions.renew'
   | 'subscriptions.cancel'
   | 'subscriptions.password.reset'
-  | 'subscriptions.revenue';
+  | 'subscriptions.revenue'
+  | 'cahier_textes.consulter'
+  | 'cahier_textes.valider'
+  | 'cahier_textes.relancer'
+  | 'cahier_textes.parametrer'
+  | 'cahier_textes.saisir'
+  | 'dashboard.progression.consulter';

@@ -9,14 +9,14 @@ export const studentsAide: AidePage = {
   requires: ["students.view"],
   visite: "students",
   resume:
-    "Cette page liste tous les élèves de l'école avec leur classe, leur statut et leurs absences du mois. Utilisez-la pour retrouver un élève, ouvrir sa fiche ou repérer ceux qui s'absentent trop.",
+    "Cette page liste tous les élèves de l'école avec leur classe, le parent à contacter, leur statut et leurs absences du mois. Quatre indicateurs en haut résument l'effectif, les nouveaux élèves, les absences du mois et les retards de scolarité.",
   taches: [
     {
       id: "retrouver-eleve",
       titre: "Comment retrouver un élève ?",
       etapes: [
-        "Tapez le nom dans la zone « Rechercher par nom ».",
-        "Choisissez si besoin un niveau, une classe ou un statut avec les menus au-dessus de la liste.",
+        "Tapez le nom dans la zone de recherche, au-dessus de la liste.",
+        "Choisissez si besoin un niveau, une classe ou un statut avec les menus à côté.",
         "Cliquez sur la ligne de l'élève pour ouvrir sa fiche.",
       ],
     },
@@ -56,7 +56,8 @@ export const studentsAide: AidePage = {
   ],
   bonASavoir: [
     "Les élèves ne se créent pas ici : ils sont ajoutés par une inscription.",
-    "Un élève avec trop d'absences dans le mois apparaît en rouge.",
+    "Le nombre d'absences du mois est en orange dès la première absence, en rouge au-delà de trois.",
+    "Les indicateurs du haut portent sur toute l'école et ne changent pas avec les filtres de la liste. « Scolarité en retard » n'apparaît qu'aux personnes qui voient les paiements.",
     "Le téléphone ou l'e-mail du parent est nécessaire pour envoyer les alertes d'absence.",
   ],
 }

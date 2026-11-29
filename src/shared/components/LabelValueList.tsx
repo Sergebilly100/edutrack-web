@@ -21,6 +21,7 @@ const toneClass: Record<FigureTone, string> = {
   danger: "text-red-700 dark:text-red-300",
   success: "text-green-700 dark:text-green-300",
   muted: "text-muted-foreground",
+  warning: "text-warning-strong",
 }
 
 /** Liste « libellé / valeur » alignée à droite, utilisée pour les décomptes financiers. */

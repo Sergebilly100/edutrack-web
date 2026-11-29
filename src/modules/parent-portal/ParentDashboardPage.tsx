@@ -7,6 +7,7 @@ import {
   CalendarX2,
   CheckCircle2,
   ChevronRight,
+  NotebookText,
   PieChart,
   ReceiptText,
   ScrollText,
@@ -44,6 +45,8 @@ import {
 import { currentIsoWeek, formatAmountFr, formatAverageFr, formatDateFr, formatRateFr, formatShortDate } from "@/modules/parent-portal/parent.utils"
 import { isExcusedAbsence, isRecordedSlotStatus, parentSlotStatusMeta, resolveTodayStatus, todayStatusMessage, type TodayStatus } from "@/modules/parent-portal/parent-slot-status"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { fetchParentLessonLog } from "@/modules/lesson-log/lesson-log.api"
+import { formatShortDate as formatLessonLogDate } from "@/modules/lesson-log/lesson-log.logic"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { monthKeyInBusinessTimezone, todayInBusinessTimezone } from "@/shared/lib/business-date"
@@ -130,6 +133,11 @@ export default function ParentDashboardPage() {
     queryFn: getParentSubscriptionStatus,
   })
 
+  const lessonLogQuery = useQuery({
+    queryKey: ["lesson-log", "parent", "list", selectedStudentId, "all"],
+    queryFn: () => fetchParentLessonLog(selectedStudentId, "all"),
+    enabled: selectedStudentId.length > 0,
+  })
   const statsQuery = useQuery({
     queryKey: ["parent", "stats", selectedStudentId],
     queryFn: () => getParentStats(selectedStudentId),
@@ -423,6 +431,25 @@ export default function ParentDashboardPage() {
             )}
           </p>
         </ParentCard>
+        <Link
+          to={`/parent/cahier-de-textes?student=${encodeURIComponent(selectedStudentId)}`}
+          data-tour="parent-lesson-log-card"
+          className="col-span-2 flex items-center gap-3 rounded-card border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <IconBox icon={NotebookText} className={(lessonLogQuery.data?.weekHomeworkCount ?? 0) > 0 ? "bg-warning-soft text-warning-strong" : undefined} />
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-extrabold">Cahier de textes</p>
+            {lessonLogQuery.isLoading ? <Skeleton className="mt-1 h-4 w-32" /> : (
+              <p className="truncate text-sm text-muted-foreground">
+                {lessonLogQuery.isError ? "Ce qui a été vu et le travail à faire"
+                  : lessonLogQuery.data && lessonLogQuery.data.weekHomeworkCount > 0
+                    ? `${lessonLogQuery.data.weekHomeworkCount} devoir${lessonLogQuery.data.weekHomeworkCount > 1 ? "s" : ""} à faire${lessonLogQuery.data.nextDueDate ? ` · prochain ${formatLessonLogDate(lessonLogQuery.data.nextDueDate)}` : ""}`
+                    : "Aucun devoir cette semaine"}
+              </p>
+            )}
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+        </Link>
       </section>
 
       {absencesQuery.isError && !absencesQuery.data ? (

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
+import { ApiError } from "@/shared/api/client"
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
 const mocks = vi.hoisted(() => ({
@@ -14,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   listLevels: vi.fn(),
   listSchoolYears: vi.fn(),
   publishBulkReportCards: vi.fn(),
+  listSubjectClosureReminders: vi.fn(),
+  remindSubjectClosure: vi.fn(),
 }))
 
 vi.mock("@/modules/academic/academic.api", () => ({
@@ -27,6 +30,8 @@ vi.mock("@/modules/academic/academic.api", () => ({
   listLevels: () => mocks.listLevels(),
   listSchoolYears: () => mocks.listSchoolYears(),
   publishBulkReportCards: (...args: unknown[]) => mocks.publishBulkReportCards(...args),
+  listSubjectClosureReminders: (...args: unknown[]) => mocks.listSubjectClosureReminders(...args),
+  remindSubjectClosure: (...args: unknown[]) => mocks.remindSubjectClosure(...args),
   publishReportCard: vi.fn(),
   requestReportCardPdf: vi.fn(),
 }))
@@ -86,6 +91,24 @@ describe("ReportCardsPage", () => {
     mocks.fetchConductBulletinAudit.mockResolvedValue([])
     mocks.generateReportCards.mockResolvedValue({ generatedCount: 2, periodCompleted: false })
     mocks.publishBulkReportCards.mockResolvedValue({ publishedCount: 1 })
+    mocks.listSubjectClosureReminders.mockResolvedValue([])
+    mocks.remindSubjectClosure.mockResolvedValue({ subjectId: "subject-1", lastReminderAt: "2026-11-29T10:00:00.000Z", recipients: 1 })
+  })
+
+  it("relance le professeur d’une matière non validée, puis demande confirmation si une relance est trop récente", async () => {
+    mocks.listSubjectClosureReminders.mockResolvedValue([{ subjectId: "subject-1", lastReminderAt: "2026-11-29T08:30:00.000Z" }])
+    renderPage()
+    await selectOption(/classe/i, "6ème A")
+    expect(await screen.findByText(/Relancé le 29\/11\/2026/)).toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Relancer le professeur" }))
+    await waitFor(() => expect(mocks.remindSubjectClosure).toHaveBeenCalledWith({ classId: "class-1", subjectId: "subject-1", gradingPeriodId: "period-1", force: false }))
+
+    // Forme réelle : le client HTTP transforme les refus en ApiError (message, statut, code).
+    mocks.remindSubjectClosure.mockRejectedValueOnce(new ApiError("Le professeur a déjà été relancé il y a moins de 24 h", { status: 409, code: "REMINDER_TOO_SOON" }))
+    fireEvent.click(screen.getByRole("button", { name: "Relancer le professeur" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Relancer quand même" }))
+    await waitFor(() => expect(mocks.remindSubjectClosure).toHaveBeenLastCalledWith({ classId: "class-1", subjectId: "subject-1", gradingPeriodId: "period-1", force: true }))
   })
 
   it("affiche les blocages dans l’espace Bulletins et empêche la génération", async () => {
@@ -99,7 +122,9 @@ describe("ReportCardsPage", () => {
     expect(await screen.findByText("Mathématiques")).toBeInTheDocument()
     expect(screen.getByText("Saisie en cours")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /générer les bulletins/i })).toBeDisabled()
-    expect(screen.getByText("Clôturez et validez les moyennes de chaque matière avant de générer.")).toBeInTheDocument()
+    expect(screen.getByText("Les moyennes de 1 matière ne sont pas validées. Les professeurs doivent la clôturer avant de générer les bulletins.")).toBeInTheDocument()
+    expect(screen.getByText("Génération bloquée")).toBeInTheDocument()
+    expect(screen.getByText("Aucun bulletin généré")).toBeInTheDocument()
   })
 
   it("signale séparément les notes finales de conduite manquantes", async () => {
@@ -107,7 +132,8 @@ describe("ReportCardsPage", () => {
     mocks.fetchClassCompletion.mockResolvedValue({ subjects: [{ subjectId: "subject-1", subjectName: "Mathématiques", status: "completed", teacher: null }] })
     renderPage()
     await selectOption(/classe/i, "6ème A")
-    expect(await screen.findByText("1/2 conduites finales")).toBeInTheDocument()
+    expect(await screen.findByText("Conduites finales")).toBeInTheDocument()
+    expect(screen.getByText("1 / 2")).toBeInTheDocument()
     expect(screen.getByText("Arrêtez la note finale de conduite de chaque élève inscrit.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: /générer les bulletins/i })).toBeDisabled()
   })
@@ -131,7 +157,7 @@ describe("ReportCardsPage", () => {
     expect(trigger).toHaveAttribute("aria-required", "true")
     expect(screen.getByText("(obligatoire)")).toBeInTheDocument()
     await waitFor(() => expect(screen.getAllByText("Choisissez une classe pour continuer").length).toBeGreaterThanOrEqual(2))
-    const generate = await screen.findByRole("button", { name: "Générer les bulletins de la classe" })
+    const generate = await screen.findByRole("button", { name: "Générer les bulletins" })
     expect(generate).toBeDisabled()
     expect(generate).toHaveAccessibleDescription("Choisissez une classe pour générer les bulletins.")
   })
@@ -257,11 +283,12 @@ describe("ReportCardsPage", () => {
       : [{ id: "period-1", schoolYearId: "year-1", label: "Trimestre 1", bulletinGenerationAvailable: true }])
     mocks.fetchClassReportCards.mockResolvedValue([{ id: "card-old", rank: 2, studentName: "Aya", generalAverage: 14, status: "published" }])
     renderPage()
-    await waitFor(() => expect(screen.getByRole("combobox", { name: /année scolaire/i })).toHaveTextContent("2026-2027 · active"))
+    await waitFor(() => expect(screen.getByRole("combobox", { name: /année scolaire/i })).toHaveTextContent("2026-2027"))
+    expect(screen.getByText("Active")).toBeInTheDocument()
     await selectOption(/classe/i, "6ème A")
     await waitFor(() => expect(mocks.fetchClassReportCards).toHaveBeenCalledWith("class-1", "period-1"))
 
-    await selectOption(/année scolaire/i, "2024-2025")
+    await selectOption(/année scolaire/i, "2024-2025 · clôturée")
     expect(screen.getByRole("combobox", { name: /classe/i })).toHaveTextContent("Choisir une classe")
     expect((await screen.findAllByText("Choisissez une classe pour continuer")).length).toBeGreaterThan(0)
     expect(mocks.fetchClassReportCards).toHaveBeenCalledTimes(1)
@@ -269,7 +296,7 @@ describe("ReportCardsPage", () => {
     await waitFor(() => expect(mocks.fetchClassReportCards).toHaveBeenCalledWith("class-old", "period-old"))
     expect(await screen.findByText("Aya")).toBeInTheDocument()
     expect(screen.getByText("Publié")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "PDF" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "PDF du bulletin de Aya" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /générer les bulletins|publier tous/i })).not.toBeInTheDocument()
     expect(mocks.fetchClassCompletion).toHaveBeenCalledTimes(1)
   })
@@ -282,7 +309,7 @@ describe("ReportCardsPage", () => {
     mocks.listReportCardClasses.mockImplementation(async (yearId: string) => yearId === "year-empty" ? [] : [{ id: "class-1", name: "6ème A", isActive: true, level: { id: "level-1" } }])
     mocks.listGradingPeriodsForYear.mockImplementation(async (yearId: string) => yearId === "year-empty" ? [] : [{ id: "period-1", schoolYearId: "year-1", bulletinGenerationAvailable: true }])
     renderPage()
-    await selectOption(/année scolaire/i, "2023-2024")
+    await selectOption(/année scolaire/i, "2023-2024 · clôturée")
     expect(await screen.findByText("Aucune classe pour 2023-2024")).toBeInTheDocument()
     expect(screen.getByText(/ni classe exploitable.*ni bulletin historique/)).toBeInTheDocument()
   })
@@ -300,7 +327,7 @@ describe("ReportCardsPage", () => {
     renderPage()
     await selectOption(/classe/i, /6ème Archive · archivée/)
     expect(await screen.findByText("Aya")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "PDF" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "PDF du bulletin de Aya" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /publier|générer/i })).not.toBeInTheDocument()
   })
 })

@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, Clock3 } from "lucide-react"
+import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, Clock3, NotebookText } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -169,11 +169,14 @@ export function TodoSection({ items, onOpen }: { items: TodoItem[]; onOpen: (hre
   )
 }
 
-export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanning }: {
+export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanning, lessonLogOf, onOpenLessonLog }: {
   schedules: TeacherSchedule[]
   statusOf: (schedule: TeacherSchedule) => CourseStatus
   highlightId: string | null
   onOpenPlanning: () => void
+  /** Cahier de textes du cours : « pending » = à rédiger (icône mise en évidence), « open » = déjà rédigé, null = cours non assuré. */
+  lessonLogOf?: (schedule: TeacherSchedule) => "pending" | "open" | null
+  onOpenLessonLog?: (schedule: TeacherSchedule) => void
 }) {
   return (
     <section data-tour="teacher-dashboard-today" aria-labelledby="today-courses-title" className="space-y-3">
@@ -189,15 +192,13 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
           {schedules.map((schedule) => {
             const status = statusOf(schedule)
             const highlighted = schedule.id === highlightId
+            const lessonLog = lessonLogOf?.(schedule) ?? null
             return (
+              <div key={schedule.id} className={cn("flex items-center gap-2 rounded-card bg-card pr-3 shadow-soft", highlighted && "ring-2 ring-inset ring-primary")}>
               <Button
-                key={schedule.id}
                 type="button"
                 variant="ghost"
-                className={cn(
-                  "h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-card bg-card px-3 py-3 text-left font-normal shadow-soft hover:translate-y-0 hover:bg-card",
-                  highlighted && "ring-2 ring-inset ring-primary",
-                )}
+                className="h-auto min-h-16 min-w-0 flex-1 justify-start gap-3 whitespace-normal rounded-card bg-card px-3 py-3 text-left font-normal hover:translate-y-0 hover:bg-card"
                 onClick={onOpenPlanning}
               >
                 <span className={cn(
@@ -210,11 +211,20 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
                 </span>
                 <StatusBadge tone={status.tone} icon={null} className="shrink-0 rounded-full border-transparent px-2.5 py-1 font-bold transition-colors duration-200">{status.label}</StatusBadge>
               </Button>
+              {lessonLog && onOpenLessonLog ? (
+                <Button type="button" variant="outline" size="icon"
+                  className={cn("h-12 w-12 shrink-0 rounded-button", lessonLog === "pending" ? "border-warning-border bg-warning-soft text-warning-strong hover:bg-warning-soft" : "text-brand-strong")}
+                  aria-label={`Cahier de textes de ${schedule.subject_name} · ${schedule.class_name}${lessonLog === "pending" ? " : à rédiger" : ""}`}
+                  onClick={() => onOpenLessonLog(schedule)}>
+                  <NotebookText className="h-5 w-5" aria-hidden="true" />
+                </Button>
+              ) : null}
+              </div>
             )
           })}
         </div>
       ) : (
-        <EmptyState title="Aucun cours aujourd’hui" message="Vos cours apparaîtront ici lorsqu’ils seront planifiés." classNameRendu="rounded-card border border-dashed px-4 py-6" />
+        <EmptyState title="Aucun cours aujourd’hui" message="Vos cours apparaîtront ici lorsqu’ils seront planifiés." classNameRendu="rounded-card border border-dashed px-1 py-1" />
       )}
     </section>
   )

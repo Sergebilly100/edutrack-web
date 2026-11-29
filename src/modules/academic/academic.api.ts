@@ -685,6 +685,18 @@ export const declareTeacherSubjectWithoutEvaluation = (input: NoEvaluationInput)
 export const declareSubjectWithoutEvaluation = (input: NoEvaluationInput) =>
   api.post<{ completion: { subjectId: string } }>("/report-cards/subjects/no-evaluation", input).then((response) => response.data.completion)
 
+export type SubjectClosureReminder = { subjectId: string; lastReminderAt: string }
+
+/** Dernière relance « clôturez vos moyennes » de chaque matière de la classe sur la période. */
+export const listSubjectClosureReminders = (classId: string, gradingPeriodId: string) =>
+  api.get<{ reminders: SubjectClosureReminder[] }>("/report-cards/subjects/closure-reminders", { params: { classId, gradingPeriodId } })
+    .then((response) => response.data.reminders)
+
+/** Relance le professeur de la matière : ses moyennes doivent être calculées puis validées. `force` : moins de 24 h après la précédente. */
+export const remindSubjectClosure = (input: NoEvaluationInput & { force?: boolean }) =>
+  api.post<{ subjectId: string; lastReminderAt: string; recipients: number }>("/report-cards/subjects/closure-reminder", input)
+    .then((response) => response.data)
+
 export const fetchClassCompletion = (classId: string, gradingPeriodId: string) =>
   api
     .get<{ subjects: CompletionSubject[] }>("/report-cards/completion", {

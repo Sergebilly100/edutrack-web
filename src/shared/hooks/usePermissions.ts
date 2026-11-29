@@ -15,7 +15,7 @@ export function usePermissions() {
   const setPermissions = useAuthStore((state) => state.setPermissions)
   const permissions = useAuthStore((state) => state.permissions)
 
-  const hasPermission = (key: PermissionKey): boolean => permissions.includes(key)
+  const hasPermission = (key: PermissionKey): boolean => (permissions ?? []).includes(key)
 
   const refreshPermissions = async (): Promise<void> => {
     try {

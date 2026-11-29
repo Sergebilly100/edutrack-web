@@ -41,6 +41,7 @@ export {
   ChevronRight as ChevronRightIcon,
   ChevronLeft as ChevronLeftIcon,
   ArrowUpDown as ArrowUpDownIcon,
+  Columns3 as DayColumnsIcon,
   LayoutGrid as LayoutGridIcon,
   List as ListIcon,
   ArrowUp as ArrowUpIcon,

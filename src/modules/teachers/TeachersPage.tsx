@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import axios from "axios"
 
+import { Search } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -33,6 +34,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import { cn } from "@/lib/utils"
@@ -51,23 +54,24 @@ import {
   type DashboardTeacherComplianceItem,
   type TeacherListItem,
 } from "@/modules/teachers/teachers.api"
-import { getCurrentMonth } from "@/shared/utils/month"
+import { formatMonthLabel, getCurrentMonth, getNextMonth, getPreviousMonth, isFutureMonth } from "@/shared/utils/month"
 import {
   AddIcon,
   AppIcon,
-  BlockIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
-  ExportIcon,
-  InfoIcon,
   MoreIcon,
   TeachersIcon,
-  UnblockIcon,
   ViewIcon,
 } from "@/shared/components/icons"
-import { ConfirmActionDialog, DataTable, EmptyState, OfflineGuard, PageLayout } from "@/shared/components"
+import { ConfirmActionDialog, DataTable, EmptyState, OfflineGuard, PageLayout, StatusPill, MonthPicker } from "@/shared/components"
+import { KeyFigure } from "@/shared/components/KeyFigure"
+import { ListPagination } from "@/shared/components/ListPagination"
+import { getInitials } from "@/shared/utils/avatar"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { HomeroomTeacherReminder } from "@/shared/components/HomeroomTeacherReminder"
 import { ExportListDialog } from "@/shared/components/ExportListDialog"
+import { ResetFiltersButton } from "@/shared/components/ResetFiltersButton"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
@@ -76,6 +80,8 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { isStaffRole, useAuthStore } from "@/shared/store/auth.store"
 import { teachersTourSteps } from "@/shared/lib/tour-steps"
 import { withMatricule } from "@/shared/utils/person-name"
+import { useSchoolYearMonths } from "@/shared/hooks/useSchoolYearMonths"
+
 
 const THIRTY_DAYS_MS = 1000 * 60 * 60 * 24 * 30
 
@@ -113,13 +119,6 @@ type RankingTeacherRow = DashboardTeacherComplianceItem & {
   subjects: string[]
 }
 
-const initials = (value: string) =>
-  value
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((chunk) => chunk[0]?.toUpperCase() ?? "")
-    .join("")
 
 function SortableHeader<TData>({
   column,
@@ -182,9 +181,36 @@ function TeacherRowActions({
   )
 }
 
-// TeacherRankingPanel affiche le classement de conformité des professeurs pour un mois donné, avec la possibilité de filtrer par matière. 
-// Il utilise les données de conformité et les informations des professeurs pour calculer les taux et afficher un classement clair et informatif, avec des indicateurs visuels 
-// pour les différentes métriques de conformité.
+const RANKING_PAGE_SIZE = 10
+const CARD = "rounded-lg border bg-card shadow-soft"
+
+type RateTone = "success" | "warning" | "danger" | "neutral"
+/** Pastilles du classement : vert = 100 %, ambre = 50 à 99 %, rouge = moins de 50 % ; gris sans cours programmé. */
+const rateTone = (rate: number, scheduled: boolean): RateTone => !scheduled ? "neutral" : rate >= 100 ? "success" : rate >= 50 ? "warning" : "danger"
+const RATE_TEXT: Record<RateTone, string> = {
+  success: "text-success-soft-foreground",
+  warning: "text-warning-strong",
+  danger: "text-danger-strong",
+  neutral: "text-muted-foreground",
+}
+const RATE_DOT: Record<RateTone, string> = {
+  success: "bg-status-present",
+  warning: "bg-warning-strong",
+  danger: "bg-status-absent",
+  neutral: "bg-status-neutral",
+}
+
+function RateCell({ label, rate, scheduled }: { label: string; rate: number; scheduled: boolean }) {
+  const tone = rateTone(rate, scheduled)
+  return (
+    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap font-semibold tabular-nums", RATE_TEXT[tone])} aria-label={`${label} : ${Math.round(rate)} %`}>
+      <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", RATE_DOT[tone])} />
+      {Math.round(rate)} %
+    </span>
+  )
+}
+
+// TeacherRankingPanel affiche le classement de conformité des professeurs pour un mois donné, avec la possibilité de filtrer par matière.
 export function TeacherRankingPanel({
   teachers,
 }: {
@@ -193,31 +219,24 @@ export function TeacherRankingPanel({
   const studentLabels = useStudentLabels()
   const [month, setMonth] = useState(() => getCurrentMonth())
   const [subject, setSubject] = useState("all")
-  // On récupère une liste plus large de professeurs pour avoir un pool complet pour les options de matière et éviter les problèmes de données manquantes dans le classement,
+  const [page, setPage] = useState(1)
+  // Liste complète des professeurs : options de matière et matières affichées sous chaque nom.
   const rankingTeachersQuery = useQuery({
     queryKey: ["teachers", "ranking", "subject-options"],
     queryFn: () => getTeachers({ page: 1, limit: 200 }),
     staleTime: 60_000,
   })
-  // La requête de conformité est spécifique au mois et fournit les données nécessaires pour calculer les taux de conformité et afficher le classement. 
-  // Elle est séparée de la requête des professeurs pour permettre une meilleure gestion du cache et éviter les problèmes de données manquantes.
   const complianceQuery = useQuery({
     queryKey: ["teachers", "ranking", month, subject],
     queryFn: () => getTeacherCompliance(month, subject === "all" ? undefined : subject),
     staleTime: 60_000,
     retry: false,
   })
-  // On utilise les données de la requête de classement pour construire une map des professeurs par ID, ce qui permet d'enrichir les données de conformité avec 
-  // les matières enseignées et d'autres informations nécessaires pour le classement, tout en évitant les problèmes de données manquantes ou de cache incohérent.
   const rankingTeachers = rankingTeachersQuery.data?.data ?? teachers
-  const teachersById = useMemo(() => {
-    return new Map(rankingTeachers.map((teacher) => [teacher.id, teacher]))
-  }, [rankingTeachers])
+  const teachersById = useMemo(() => new Map(rankingTeachers.map((teacher) => [teacher.id, teacher])), [rankingTeachers])
   const subjectOptions = useMemo(() => {
     const values = new Set<string>()
-    for (const teacher of rankingTeachers) { 
-    // On parcourt tous les professeurs du classement (qui inclut potentiellement plus de professeurs que ceux affichés dans le classement actuel) pour extraire les matières enseignées, 
-    // ce qui permet d'avoir une liste complète de matières pour les options de filtrage, même si certains professeurs du classement actuel n'ont pas de matière renseignée.
+    for (const teacher of rankingTeachers) {
       for (const item of teacher.subjects) {
         const clean = item.trim()
         if (clean) values.add(clean)
@@ -225,7 +244,6 @@ export function TeacherRankingPanel({
     }
     return Array.from(values).sort((a, b) => a.localeCompare(b, "fr"))
   }, [rankingTeachers])
-  // On combine les données de conformité avec les informations des professeurs pour construire les lignes du classement, en appliquant les filtres de matière et en calculant les rangs.
   const rankedRows = useMemo<RankingTeacherRow[]>(() => {
     return (complianceQuery.data ?? [])
       .map((row) => ({
@@ -235,70 +253,68 @@ export function TeacherRankingPanel({
       .map((row, index) => ({ ...row, rank: index + 1 }))
   }, [complianceQuery.data, teachersById])
 
-  // On calcule le meilleur taux et la moyenne à partir des lignes classées pour afficher les indicateurs globaux du classement, en gérant les cas où il n'y a pas de données.
-  const topRate = rankedRows[0]?.complianceRate ?? 0
-
-  // La moyenne est calculée en sommant les taux de conformité de tous les professeurs classés et en divisant par le nombre total de professeurs, ce qui donne une 
-  // indication globale de la performance moyenne des professeurs par rapport aux critères de conformité pour le mois sélectionné.
+  const top = rankedRows[0]
   const averageRate =
     rankedRows.length === 0
       ? 0
-      : rankedRows.reduce((sum, row) => sum + row.complianceRate, 0) / rankedRows.length 
+      : rankedRows.reduce((sum, row) => sum + row.complianceRate, 0) / rankedRows.length
+  const pageRows = rankedRows.slice((page - 1) * RANKING_PAGE_SIZE, page * RANKING_PAGE_SIZE)
+  const changeMonth = (next: string) => { setMonth(next); setPage(1) }
+
+  const schoolYear = useSchoolYearMonths()
+  const toMonth = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
+  const today = toMonth(new Date())
+  const canGoPrev = !schoolYear.bounds || month > schoolYear.bounds.minMonth
+  const [y, mo] = month.split("-").map(Number)
+  const canGoNext = toMonth(new Date(Date.UTC((new Date(Date.UTC(y, (mo ?? 1) - 1, 1))).getUTCFullYear(), (new Date(Date.UTC(y, (mo ?? 1) - 1, 1))).getUTCMonth() + 1, 1))) <= today
 
   return (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm" data-tour="teachers-ranking-header">
-        <div className="flex flex-col gap-4 bg-[var(--surface-chrome)] px-4 py-4 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold">Classement de conformité</p>
-            <p className="text-xs text-muted-foreground">
-              {`Classement mensuel basé sur les taux de présence, salle correcte, pointage des ${studentLabels.pluralLower} et les scans de fin de cours.`}
-            </p>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor="ranking-month" className="text-[11px] uppercase text-muted-foreground">
-                Mois
-              </Label>
-              <Input
-                id="ranking-month"
-                type="month"
-                value={month}
-                onChange={(event) => setMonth(event.target.value || getCurrentMonth())}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-[11px] uppercase text-muted-foreground">Matière</Label>
-              <Select value={subject} onValueChange={setSubject}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Matière" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Toutes les matières</SelectItem>
-                  {subjectOptions.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+    <div className="space-y-3">
+      <div className={cn(CARD, "flex flex-col gap-4 p-3 lg:flex-row lg:items-end lg:justify-between")} data-tour="teachers-ranking-header">
+        <div className="max-w-xl space-y-1">
+          <h2 className="text-xl font-bold tracking-tight">Classement de conformité</h2>
+          <p className="text-sm text-muted-foreground">
+            {`Classement mensuel basé sur les taux de présence, salle correcte, pointage des ${studentLabels.pluralLower} et les scans de fin de cours.`}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+          <div className="space-y-1.5 sm:w-60">
+            <Label id="ranking-month-label" className="text-sm font-semibold">Mois</Label>
+            <div className="flex min-h-12 items-center justify-between gap-1 rounded-md border bg-background px-1" role="group" aria-labelledby="ranking-month-label">
+              <Button type="button" variant="ghost" size="icon" className="h-10 w-10" aria-label="Mois précédent" disabled={!canGoPrev} onClick={() => changeMonth(getPreviousMonth(month))}>
+                <ChevronLeftIcon className="h-4 w-4" />
+              </Button>
+              <span className="min-w-[6rem] whitespace-nowrap px-2 text-sm font-semibold first-letter:uppercase sm:text-base" aria-live="polite">{formatMonthLabel(month)}</span>
+              <Button type="button" variant="ghost" size="icon" className="h-10 w-10" aria-label="Mois suivant" disabled={!canGoNext} onClick={() => changeMonth(getNextMonth(month))}>
+                <ChevronRightIcon className="h-4 w-4" />
+              </Button>
             </div>
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ranking-subject" className="text-sm font-semibold">Matière</Label>
+            <Select value={subject} onValueChange={(value) => { setSubject(value); setPage(1) }}>
+              <SelectTrigger id="ranking-subject" className="min-h-12 sm:w-56">
+                <SelectValue placeholder="Matière" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes les matières</SelectItem>
+                {subjectOptions.map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-        <div className="grid gap-px bg-border sm:grid-cols-3">
-          <div className="bg-background px-4 py-3">
-            <p className="text-[11px] font-medium uppercase text-muted-foreground">Professeurs classés</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">{rankedRows.length}</p>
-          </div>
-          <div className="bg-background px-4 py-3">
-            <p className="text-[11px] font-medium uppercase text-muted-foreground">Meilleur taux</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">{Math.round(topRate)}%</p>
-          </div>
-          <div className="bg-background px-4 py-3">
-            <p className="text-[11px] font-medium uppercase text-muted-foreground">Moyenne</p>
-            <p className="mt-1 text-lg font-semibold tabular-nums">{Math.round(averageRate)}%</p>
-          </div>
-        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <KeyFigure variant="boxed" size="xl" label="Professeurs classés" value={complianceQuery.isPending ? "…" : rankedRows.length} />
+        <KeyFigure variant="boxed" size="xl" label="Meilleur taux" tone={top ? "success" : "default"}
+          value={complianceQuery.isPending ? "…" : `${Math.round(top?.complianceRate ?? 0)} %`}
+          hint={top ? top.teacherName : undefined} />
+        <KeyFigure variant="boxed" size="xl" label="Moyenne" value={complianceQuery.isPending ? "…" : `${Math.round(averageRate)} %`} />
       </div>
 
       {complianceQuery.isError && complianceQuery.error ? (
@@ -311,74 +327,71 @@ export function TeacherRankingPanel({
         </Alert>
       ) : null}
 
-      <div className="space-y-2">
-        {complianceQuery.isLoading ? ( 
-          // Affiche des placeholders pendant le chargement du classement pour indiquer que les données sont en cours de récupération, ce qui améliore l'expérience utilisateur en évitant les écrans vides et en donnant un retour visuel sur l'état de chargement.
-          Array.from({ length: 6 }).map((_, index) => (
-            <div key={index} className="h-20 animate-pulse rounded-lg border bg-muted" />
-          ))
-        ) : rankedRows.length === 0 ? ( 
-          // Affiche un état vide lorsque aucun classement n'est disponible pour les filtres sélectionnés
+      {complianceQuery.isLoading ? (
+        <div className={cn(CARD, "space-y-2 p-5")}>
+          {Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-12 w-full" />)}
+        </div>
+      ) : complianceQuery.isError ? null : rankedRows.length === 0 ? (
+        <div className={CARD}>
           <EmptyState
             icon={<AppIcon icon={TeachersIcon} size="md" className="text-muted-foreground" />}
             title="Aucun classement"
             message="Aucun scan de fin ne correspond aux filtres sélectionnés."
           />
-        ) : (
-          // Affiche les lignes du classement une fois les données chargées, en utilisant les données de conformité enrichies avec les informations des professeurs pour 
-          // afficher les indicateurs et les matières enseignées, et en appliquant les styles et les indicateurs visuels pour chaque ligne du classement.
-          rankedRows.map((teacher) => (
-            <div
-              key={teacher.teacherId}
-              data-testid={`ranking-row-${teacher.teacherId}`}
-              className="w-full rounded-lg border border-border bg-card p-4"
-            >
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-muted text-sm font-semibold">
-                    {teacher.rank}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{withMatricule(teacher.teacherName, teacher.teacherMatricule)}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {teacher.subjects.length > 0 ? teacher.subjects.join(", ") : "Matière non renseignée"}
-                    </p>
-                  </div>
-                </div>
-                <div className="min-w-0 md:w-80">
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      Taux de conformité
-                    </span>
-                    {/* // le taux de conformité est calculé à partir de plusieurs critères (présence, salle correcte, pointage des élèves, scans de fin) et représente la performance globale du professeur par rapport à ces critères.
-                    // On affiche le taux de conformité arrondi à l'entier le plus proche, avec une mise en forme en pourcentage, pour donner une indication claire et rapide de la performance du professeur par rapport aux critères de conformité. */}
-                    <span className="font-semibold">{Math.round(teacher.complianceRate)}%</span>
-                  </div>
-                  <Progress value={Math.max(0, Math.min(100, teacher.complianceRate))} />
-                  {!teacher.hasScheduledLessons ? (
-                    <p className="mt-2 text-xs text-muted-foreground">Aucun cours programmé ce mois</p>
-                  ) : null}
-                </div>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <Badge title="Taux de présence: 20% du Total" variant="outline" className={!teacher.hasScheduledLessons ? "border-border bg-muted text-muted-foreground" : teacher.attendanceRate > 80 ? "border-green-200 bg-green-50 text-green-700" : teacher.attendanceRate >= 50 ? "border-amber-200 bg-amber-50 text-amber-900" : "border-red-200 bg-red-50 text-red-700"}>
-                  {/* // teacher.attendanceRate représente le taux de présence du professeur, calculé à partir des données de pointage et de présence, et est un indicateur clé de la régularité du professeur dans ses cours. */}
-                  Présence {Math.round(teacher.attendanceRate)}%
-                </Badge>
-                <Badge title="Taux de scan de fin: 30% du Total" variant="outline" className={!teacher.hasScheduledLessons ? "border-border bg-muted text-muted-foreground" : teacher.scanEndRate > 80 ? "border-green-200 bg-green-50 text-green-700" : teacher.scanEndRate >= 50 ? "border-amber-200 bg-amber-50 text-amber-900" : "border-red-200 bg-red-50 text-red-700"}>
-                  Scan fin {Math.round(teacher.scanEndRate)}%
-                </Badge>
-                <Badge title="Taux de salle correcte: 25% du Total" variant="outline" className={!teacher.hasScheduledLessons ? "border-border bg-muted text-muted-foreground" : teacher.roomCorrectRate > 80 ? "border-green-200 bg-green-50 text-green-700" : teacher.roomCorrectRate >= 50 ? "border-amber-200 bg-amber-50 text-amber-900" : "border-red-200 bg-red-50 text-red-700"}>
-                  Salle correcte {Math.round(teacher.roomCorrectRate)}%
-                </Badge>
-                <Badge title={`Taux de pointage des ${studentLabels.pluralLower}: 25% du Total`} variant="outline" className={!teacher.hasScheduledLessons ? "border-border bg-muted text-muted-foreground" : teacher.rollcallRate > 80 ? "border-green-200 bg-green-50 text-green-700" : teacher.rollcallRate >= 50 ? "border-amber-200 bg-amber-50 text-amber-900" : "border-red-200 bg-red-50 text-red-700"}>
-                  Pointage {studentLabels.singularLower} {Math.round(teacher.rollcallRate)}%
-                </Badge>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className={cn(CARD, "overflow-hidden")}>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="pl-5">Rang</TableHead>
+                  <TableHead>Professeur</TableHead>
+                  <TableHead title="20 % du taux">Présence</TableHead>
+                  <TableHead title="30 % du taux">Scan fin de cours</TableHead>
+                  <TableHead title="25 % du taux">Salle correcte</TableHead>
+                  <TableHead title="25 % du taux">{`Pointage ${studentLabels.pluralLower}`}</TableHead>
+                  <TableHead className="pr-5">Taux de conformité</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pageRows.map((teacher) => (
+                  <TableRow key={teacher.teacherId} data-testid={`ranking-row-${teacher.teacherId}`}>
+                    <TableCell className="pl-5">
+                      <span className={cn("flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold tabular-nums", teacher.rank === 1 ? "bg-warning-soft text-warning-strong" : "bg-muted")}>{teacher.rank}</span>
+                    </TableCell>
+                    <TableCell className="min-w-[12rem]">
+                      <p className="font-semibold">{withMatricule(teacher.teacherName, teacher.teacherMatricule)}</p>
+                      <p className="text-sm text-muted-foreground">{teacher.subjects.length > 0 ? teacher.subjects.join(", ") : "Matière non renseignée"}</p>
+                      {!teacher.hasScheduledLessons ? <p className="text-xs text-muted-foreground">Aucun cours programmé ce mois</p> : null}
+                    </TableCell>
+                    <TableCell><RateCell label="Présence" rate={teacher.attendanceRate} scheduled={teacher.hasScheduledLessons} /></TableCell>
+                    <TableCell><RateCell label="Scan fin de cours" rate={teacher.scanEndRate} scheduled={teacher.hasScheduledLessons} /></TableCell>
+                    <TableCell><RateCell label="Salle correcte" rate={teacher.roomCorrectRate} scheduled={teacher.hasScheduledLessons} /></TableCell>
+                    <TableCell><RateCell label={`Pointage ${studentLabels.pluralLower}`} rate={teacher.rollcallRate} scheduled={teacher.hasScheduledLessons} /></TableCell>
+                    <TableCell className="pr-5">
+                      <div className="flex min-w-[10rem] items-center gap-3">
+                        <span className="w-14 shrink-0 text-lg font-bold tabular-nums">{Math.round(teacher.complianceRate)} %</span>
+                        <Progress value={Math.max(0, Math.min(100, teacher.complianceRate))} className="h-2" aria-label={`Taux de conformité de ${teacher.teacherName}`} />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="flex flex-col gap-3 border-t p-5 lg:flex-row lg:items-center lg:justify-between">
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label="Légende des taux">
+              <li className="flex items-center gap-2"><span aria-hidden="true" className={cn("h-2 w-2 rounded-full", RATE_DOT.success)} />100 %</li>
+              <li className="flex items-center gap-2"><span aria-hidden="true" className={cn("h-2 w-2 rounded-full", RATE_DOT.warning)} />50 à 99 %</li>
+              <li className="flex items-center gap-2"><span aria-hidden="true" className={cn("h-2 w-2 rounded-full", RATE_DOT.danger)} />Moins de 50 %</li>
+            </ul>
+            {rankedRows.length > RANKING_PAGE_SIZE
+              ? <ListPagination page={page} pageSize={RANKING_PAGE_SIZE} total={rankedRows.length} noun="professeurs" onPageChange={setPage} />
+              : <p className="text-sm text-muted-foreground tabular-nums">{`1 - ${rankedRows.length} sur ${rankedRows.length} professeur${rankedRows.length > 1 ? "s" : ""}`}</p>}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -402,6 +415,7 @@ export default function TeachersPage() {
   const [typeFilter, setTypeFilter] = useState<"all" | "vacataire" | "permanent">("all")
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all")
   const [subjectFilter, setSubjectFilter] = useState("")
+  const [search, setSearch] = useState("")
 
   const [teacherForStatusChange, setTeacherForStatusChange] = useState<TeacherListItem | null>(null)
   const [blockReasonInput, setBlockReasonInput] = useState("")
@@ -447,18 +461,23 @@ export default function TeachersPage() {
 
   const teachers = teachersQuery.data?.data ?? []
 
-  // On génère les options de matière à partir de tous les professeurs récupérés (et pas seulement ceux affichés) pour avoir 
-  // une liste complète de matières, même si certains professeurs n'ont pas de matière renseignée ou si le classement actuel est filtré.
-  const subjectOptions = useMemo(() => { 
+  // Liste complète (sans filtre) : indicateurs d'en-tête et options de matière, stables quels que soient les filtres.
+  const allTeachersQuery = useQuery({
+    queryKey: ["teachers", "ranking", "subject-options"],
+    queryFn: () => getTeachers({ page: 1, limit: 200 }),
+    staleTime: 60_000,
+  })
+  const allTeachers = allTeachersQuery.data?.data ?? []
+  const subjectOptions = useMemo(() => {
     const set = new Set<string>()
-    for (const teacher of teachers) {
+    for (const teacher of allTeachers) {
       for (const subject of teacher.subjects) {
         const clean = subject.trim()
         if (clean.length > 0) set.add(clean)
       }
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b, "fr"))
-  }, [teachers])
+  }, [allTeachers])
 
   // On récupère les statistiques de présence pour tous les professeurs dans la période sélectionnée 
   // pour pouvoir afficher les taux de présence et autres indicateurs dans le tableau, en évitant les problèmes de données 
@@ -571,14 +590,17 @@ export default function TeachersPage() {
     [statsMap, teachers]
   )
 
-  const activeCount = useMemo(
-    () => tableData.filter((teacher) => !teacher.isBlocked).length,
-    [tableData]
-  )
-  const blockedCount = Math.max(tableData.length - activeCount, 0)
-  const vacataireCount = tableData.filter((teacher) => teacher.type === "vacataire").length
-  const permanentCount = tableData.filter((teacher) => teacher.type === "permanent").length
-  const subjectsVisibleCount = subjectOptions.length
+  const normalizedSearch = search.trim().toLocaleLowerCase("fr")
+  const visibleRows = normalizedSearch
+    ? tableData.filter((teacher) => [teacher.name, teacher.username, teacher.matricule ?? ""].some((value) => value.toLocaleLowerCase("fr").includes(normalizedSearch)))
+    : tableData
+  const unblockedCount = allTeachers.filter((teacher) => !teacher.isBlocked).length
+  const activeCount = schoolPlan.currentTeachers ?? unblockedCount
+  const blockedCount = allTeachers.filter((teacher) => teacher.isBlocked).length
+  const vacataireCount = allTeachers.filter((teacher) => teacher.type === "vacataire").length
+  const permanentCount = allTeachers.filter((teacher) => teacher.type === "permanent").length
+  const kpiValue = (value: number) => allTeachersQuery.isPending ? "…" : allTeachersQuery.isError ? "-" : value
+  const filtersActive = typeFilter !== "all" || statusFilter !== "all" || subjectFilter !== "" || normalizedSearch !== ""
 
   const columns = useMemo<ColumnDef<TeacherTableRow>[]>(
     () => [
@@ -588,54 +610,46 @@ export default function TeachersPage() {
         header: ({ column }) => <SortableHeader column={column} label="Nom" />,
         cell: ({ row }) => (
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar className="h-8 w-8 flex-shrink-0">
+            <Avatar className="h-10 w-10 flex-shrink-0">
               <AvatarImage src={row.original.profilePhotoUrl ?? undefined} alt="" />
-              <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
+              <AvatarFallback className="bg-brand-tint text-sm font-semibold text-brand-strong">{getInitials(row.original.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{row.original.name}</p>
-              <p className="text-xs text-muted-foreground">@{row.original.username}</p>
-              {row.original.matricule ? (
-                <p className="truncate text-xs text-muted-foreground">Matricule : {row.original.matricule}</p>
-              ) : null}
+              <p className="truncate font-semibold">{row.original.name}</p>
+              <p className="truncate text-sm text-muted-foreground">
+                @{row.original.username}{row.original.matricule ? ` · ${row.original.matricule}` : ""}
+              </p>
             </div>
           </div>
         ),
       },
       {
         accessorKey: "subjects",
-        header: "Matières",
+        header: "Matière",
         cell: ({ row }) => (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex flex-wrap gap-1.5">
             {row.original.subjects.slice(0, 2).map((subject) => (
-              <Badge key={subject} variant="secondary">
+              <span key={subject} className="inline-flex items-center whitespace-nowrap rounded-full border bg-muted px-3 py-1 text-sm font-medium">
                 {subject}
-              </Badge>
+              </span>
             ))}
             {row.original.subjects.length > 2 ? (
-              <Badge variant="outline">+{row.original.subjects.length - 2}</Badge>
+              <span className="inline-flex items-center rounded-full border px-2.5 py-1 text-sm text-muted-foreground">+{row.original.subjects.length - 2}</span>
             ) : null}
+            {row.original.subjects.length === 0 ? <span className="text-sm text-muted-foreground">Non renseignée</span> : null}
           </div>
         ),
         enableSorting: false,
       },
       {
         accessorKey: "type",
-        header: "Type",
-        cell: ({ row }) => (
-          <Badge variant={row.original.type === "vacataire" ? "default" : "secondary"}>
-            {row.original.type}
-          </Badge>
-        ),
+        header: ({ column }) => <SortableHeader column={column} label="Type" />,
+        cell: ({ row }) => <StatusPill tone={row.original.type === "vacataire" ? "info" : "neutral"}>{row.original.type}</StatusPill>,
       },
       {
         accessorKey: "isBlocked",
-        header: "Statut",
-        cell: ({ row }) => (
-          <Badge variant={row.original.isBlocked ? "destructive" : "secondary"}>
-            {row.original.isBlocked ? "Bloqué" : "Actif"}
-          </Badge>
-        ),
+        header: ({ column }) => <SortableHeader column={column} label="Statut" />,
+        cell: ({ row }) => <StatusPill tone={row.original.isBlocked ? "danger" : "success"}>{row.original.isBlocked ? "Bloqué" : "Actif"}</StatusPill>,
       },
       {
         id: "actions",
@@ -685,17 +699,34 @@ export default function TeachersPage() {
       onFinish={tour.markDone}
     />
     <PageLayout
-      title={`Professeurs`}
-      subtitle={
-        schoolPlan.maxTeachers !== null
-          ? `Gestion des profs, blocage et export · ${schoolPlan.currentTeachers ?? "-"} / ${schoolPlan.maxTeachers} professeurs actifs autorisés par le plan`
-          : "Gestion des profs, blocage et export"
-      }
+      title="Professeurs"
+      subtitle="Gestion des professeurs, blocage et export"
       actions={
-        <div className="flex flex-wrap gap-2">
-          
-          <div className="flex flex-wrap gap-2" data-tour="teachers-actions">
+        <div className="flex flex-wrap items-center gap-2" data-tour="teachers-actions">
+          {canCreateTeacher ? (
+            <OfflineGuard>
+              <Button type="button" className="min-h-10" onClick={() => setCreateOpen(true)}>
+                <AddIcon className="mr-2 h-4 w-4" />
+                Ajouter un prof
+              </Button>
+            </OfflineGuard>
+          ) : null}
+          {canResetTeacherPassword ? (
+            <OfflineGuard>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-10"
+                disabled={sendCredentialsMutation.isPending}
+                onClick={() => setSendCredentialsConfirmOpen(true)}
+                title="Envoie un email avec un mot de passe temporaire aux profs qui n'ont jamais reçu leurs identifiants."
+              >
+                {sendCredentialsMutation.isPending ? "Envoi..." : "Envoyer les identifiants"}
+              </Button>
+            </OfflineGuard>
+          ) : null}
           <ExportListDialog
+            iconOnly
             noun="professeurs"
             filtersActive={typeFilter !== "all" || statusFilter !== "all" || subjectFilter.trim() !== ""}
             yearHint="Tous les professeurs sont exportés ; seules les classes affichées dépendent de l’année choisie."
@@ -709,28 +740,6 @@ export default function TeachersPage() {
               } : undefined,
             })}
           />
-          {canResetTeacherPassword ? (
-            <OfflineGuard>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={sendCredentialsMutation.isPending}
-                onClick={() => setSendCredentialsConfirmOpen(true)}
-                title="Envoie un email avec un mot de passe temporaire aux profs qui n'ont jamais reçu leurs identifiants."
-              >
-                {sendCredentialsMutation.isPending ? "Envoi..." : "Envoyer les identifiants"}
-              </Button>
-            </OfflineGuard>
-          ) : null}
-          {canCreateTeacher ? (
-            <OfflineGuard>
-              <Button type="button" onClick={() => setCreateOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
-                Ajouter un prof
-              </Button>
-            </OfflineGuard>
-          ) : null}
-          </div>
         </div>
       }
     >
@@ -741,8 +750,7 @@ export default function TeachersPage() {
           next.set("tab", value)
           setSearchParams(next, { replace: true })
         }}
-        className="space-y-4"
-
+        className="space-y-3"
       >
         <HomeroomTeacherReminder />
         <TabsList data-tour="teachers-tablist"
@@ -764,56 +772,47 @@ export default function TeachersPage() {
           ) : null}
         </TabsList>
 
-        <TabsContent value="liste" className="space-y-6">
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm" data-tour="teachers-overview">
-            <div className="flex flex-col gap-4 bg-[var(--surface-chrome)] px-4 py-4 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold">Pilotage professeurs</p>
-                <p className="text-xs text-muted-foreground">
-                  Les statuts RH, les types de contrat et les matières visibles sont regroupés avant la table.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary" className="rounded-md px-2.5 py-1">
-                  {teachersQuery.isLoading ? "..." : `${activeCount} actifs`}
-                </Badge>
-                <Badge variant={blockedCount > 0 ? "destructive" : "secondary"} className="rounded-md px-2.5 py-1">
-                  {teachersQuery.isLoading ? "..." : `${blockedCount} bloqués`}
-                </Badge>
-                <Badge variant="outline" className="rounded-md px-2.5 py-1">
-                  {teachersQuery.isLoading ? "..." : `${subjectsVisibleCount} matières`}
-                </Badge>
-              </div>
-            </div>
-            <div className="grid gap-px bg-border sm:grid-cols-3">
-              <div className="bg-background px-4 py-3">
-                <p className="text-[11px] font-medium uppercase text-muted-foreground">Vacataires</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{teachersQuery.isLoading ? "-" : vacataireCount}</p>
-              </div>
-              <div className="bg-background px-4 py-3">
-                <p className="text-[11px] font-medium uppercase text-muted-foreground">Permanents</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums">{teachersQuery.isLoading ? "-" : permanentCount}</p>
-              </div>
-              <div className="bg-background px-4 py-3">
-                <p className="text-[11px] font-medium uppercase text-muted-foreground">Filtre actif</p>
-                <p className="mt-1 truncate text-sm font-medium">
-                  {typeFilter === "all" && statusFilter === "all" && !subjectFilter ? "Tous les professeurs" : "Vue affinée"}
-                </p>
-              </div>
-            </div>
+        <TabsContent value="liste" className="space-y-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))]" data-tour="teachers-overview">
+            <KeyFigure
+              variant="boxed"
+              size="xl"
+              label="Professeurs actifs"
+              value={allTeachersQuery.isPending ? "…" : <>{activeCount}{schoolPlan.maxTeachers !== null ? <span className="text-lg font-medium text-muted-foreground">/{schoolPlan.maxTeachers}</span> : null}</>}
+              aside={schoolPlan.maxTeachers !== null ? (
+                <div className="space-y-1.5">
+                  <Progress value={Math.min(100, (activeCount / Math.max(1, schoolPlan.maxTeachers)) * 100)} className="h-2" aria-label="Places de professeurs utilisées" />
+                  <p className="text-right text-sm text-muted-foreground">{`${Math.max(0, schoolPlan.maxTeachers - activeCount)} places disponibles`}</p>
+                </div>
+              ) : null}
+            />
+            <KeyFigure variant="boxed" size="xl" label="Permanents" value={kpiValue(permanentCount)} />
+            <KeyFigure variant="boxed" size="xl" label="Vacataires" value={kpiValue(vacataireCount)} />
+            <KeyFigure variant="boxed" size="xl" label="Bloqués" tone={blockedCount > 0 ? "danger" : "default"} value={kpiValue(blockedCount)} />
           </div>
 
           <div
-            className="space-y-4 rounded-lg border border-border bg-card p-4 shadow-sm"
+            className={cn(CARD, "p-4")}
             data-testid="teachers-filters"
             data-tour="teachers-filters"
           >
-            <div className="grid gap-3 md:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_auto]">
+              <div className="relative md:col-span-2 xl:col-span-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Rechercher un professeur"
+                  aria-label="Rechercher un professeur"
+                  className="min-h-12 pl-9"
+                  data-testid="datatable-search-input"
+                />
+              </div>
               <Select
                 value={typeFilter}
                 onValueChange={(value: "all" | "vacataire" | "permanent") => setTypeFilter(value)}
               >
-                <SelectTrigger>
+                <SelectTrigger className="min-h-12" aria-label="Type de professeur">
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -823,11 +822,11 @@ export default function TeachersPage() {
                 </SelectContent>
               </Select>
 
-               <Select
+              <Select
                 value={subjectFilter || "all"}
                 onValueChange={(value) => setSubjectFilter(value === "all" ? "" : value)}
               >
-                <SelectTrigger data-testid="teachers-subject-filter-input">
+                <SelectTrigger className="min-h-12" aria-label="Matière" data-testid="teachers-subject-filter-input">
                   <SelectValue placeholder="Filtrer par matière" />
                 </SelectTrigger>
                 <SelectContent>
@@ -844,7 +843,7 @@ export default function TeachersPage() {
                 value={statusFilter}
                 onValueChange={(value: "all" | "active" | "inactive") => setStatusFilter(value)}
               >
-                <SelectTrigger>
+                <SelectTrigger className="min-h-12" aria-label="Statut">
                   <SelectValue placeholder="Statut" />
                 </SelectTrigger>
                 <SelectContent>
@@ -852,7 +851,8 @@ export default function TeachersPage() {
                   <SelectItem value="active">Actifs</SelectItem>
                   <SelectItem value="inactive">Bloqués</SelectItem>
                 </SelectContent>
-              </Select> 
+              </Select>
+              <ResetFiltersButton active={filtersActive} onReset={() => { setTypeFilter("all"); setStatusFilter("all"); setSubjectFilter(""); setSearch("") }} />
             </div>
           </div>
 
@@ -863,13 +863,12 @@ export default function TeachersPage() {
           ) : null}
 
           {!teachersQuery.isError ? (
-            <div data-testid="teachers-list-table" data-tour="teachers-table">
+            <div data-testid="teachers-list-table" data-tour="teachers-table" >
               <DataTable
+                paginationNoun="professeurs"
                 columns={columns}
-                data={tableData}
+                data={visibleRows}
                 isLoading={teachersQuery.isLoading}
-                searchKey="name"
-                searchPlaceholder="Rechercher un professeur"
                 pageSize={20}
                 onRowClick={(teacher) => navigate(`/teachers/${teacher.id}`)}
                 emptyState={
@@ -890,10 +889,10 @@ export default function TeachersPage() {
                   >
                     <Avatar className="h-10 w-10 flex-shrink-0">
                       <AvatarImage src={teacher.profilePhotoUrl ?? undefined} alt="" />
-                      <AvatarFallback className="text-sm">{initials(teacher.name)}</AvatarFallback>
+                      <AvatarFallback className="bg-brand-tint text-sm font-semibold text-brand-strong">{getInitials(teacher.name)}</AvatarFallback>
                     </Avatar>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{teacher.name}</p>
+                      <p className="truncate text-sm font-semibold">{teacher.name}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         {teacher.subjects.join(", ")}
                       </p>
@@ -902,12 +901,7 @@ export default function TeachersPage() {
                       ) : null}
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <Badge
-                        variant={teacher.isBlocked ? "destructive" : "secondary"}
-                        className="text-xs"
-                      >
-                        {teacher.isBlocked ? "Bloqué" : "Actif"}
-                      </Badge>
+                      <StatusPill tone={teacher.isBlocked ? "danger" : "success"}>{teacher.isBlocked ? "Bloqué" : "Actif"}</StatusPill>
                       <span className="text-xs text-muted-foreground">{teacher.attendanceRate}%</span>
                     </div>
                     <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
@@ -1099,6 +1093,7 @@ export default function TeachersPage() {
             "Les professeurs sans email renseigné sont ignorés (un récapitulatif est affiché après l'envoi).",
             "L'éventuel mot de passe précédent de ces comptes est invalidé.",
             "Le professeur devra changer son mot de passe à sa prochaine connexion.",
+            "Pour réinitialiser le mot de passe d'un professeur spécifique, rendez-vous sur sa fiche et utilisez l'action correspondante dans l'onglet \"Infos\".",
           ]}
           confirmLabel="Confirmer l'envoi"
           pendingLabel="Envoi..."

@@ -1072,3 +1072,39 @@ export const listTeacherRisks = async (params: TeacherRiskListParams): Promise<{
   const payload = isRecord(response.data) ? response.data : {}
   return { teachers: (Array.isArray(payload.teachers) ? payload.teachers : []).map(parseTeacherRisk), absencePeriodDays: typeof payload.absencePeriodDays === "number" ? payload.absencePeriodDays : 30, pagination: parseRiskPagination(payload.pagination) }
 }
+
+/** Carte « Progression pédagogique » (agrégats par niveau, calculés côté serveur). */
+export type ProgressionRate = { count: number; total: number; rate: number | null }
+export type ProgressionLevel = {
+  levelId: string
+  levelName: string
+  classCount: number
+  studentsGraded: number
+  gradeCount: number
+  average: number | null
+  evolution: number | null
+  subjects: { completed: number; total: number; toClose: number }
+  gradesAtLeastTen: ProgressionRate
+  lessonLog: { held: number; written: number; late: number; rate: number | null }
+}
+export type DashboardProgression = {
+  period: { id: string; label: string } | null
+  previousPeriod: { id: string; label: string } | null
+  passThreshold: number
+  provisional: boolean
+  hasEvaluations: boolean
+  totals: {
+    studentsGraded: number
+    average: number | null
+    evolution: number | null
+    subjects: { completed: number; total: number; toClose: number; levelsToClose: string[] }
+    gradesAtLeastTen: ProgressionRate
+    lessonLog: { held: number; written: number; late: number; rate: number | null }
+  }
+  levels: ProgressionLevel[]
+}
+
+export const getDashboardProgression = async (params?: { schoolYearId?: string; gradingPeriodId?: string }): Promise<DashboardProgression> => {
+  const response = await api.get<DashboardProgression>("/dashboard/progression", { params })
+  return response.data
+}

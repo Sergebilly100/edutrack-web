@@ -39,6 +39,7 @@ const notifTypeTone: Record<string, StatusTone> = {
 const KIND_LABEL: Record<string, string> = {
   evaluation_reminder: "Saisie des notes attendue",
   report_card_claim: "Correction de note demandée",
+  subject_closure_reminder: "Moyennes à valider",
 }
 
 const labelOf = (notification: TeacherNotificationItem): string => {

@@ -19,7 +19,7 @@ export const scheduleAide: AidePage = {
       etapes: [
         "Cliquez sur les flèches « Semaine précédente » ou « Semaine suivante ».",
         "Cliquez sur « Aujourd'hui » pour revenir à la semaine en cours.",
-        "Choisissez « Grille » ou « Liste » pour changer l'affichage.",
+        "Choisissez « Liste », « Grille » ou « Jour » pour changer l'affichage.",
       ],
     },
     {

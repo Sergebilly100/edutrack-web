@@ -28,6 +28,9 @@ import { teacherDashboardTourSteps } from "@/shared/lib/tour-steps"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
+import { fetchTeacherLessonLogSummary } from "@/modules/lesson-log/lesson-log.api"
+import { LessonLogTodayRow } from "@/modules/lesson-log/components/LessonLogTodayRow"
+import { usePermissions } from "@/shared/hooks/usePermissions"
 
 const formatToday = (date: Date) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Abidjan" }).format(date)
@@ -70,6 +73,15 @@ export default function TeacherDashboardPage() {
     queryKey: ["conduct", "teacher-actions"], queryFn: fetchConductTeacherActions,
     refetchOnMount: "always", refetchOnWindowFocus: "always", refetchInterval: 60_000,
   })
+  const { hasPermission } = usePermissions()
+  const canWriteLessonLog = hasPermission("cahier_textes.saisir")
+  const lessonLogQuery = useQuery({
+    queryKey: ["lesson-log", "teacher", "summary"],
+    queryFn: fetchTeacherLessonLogSummary,
+    enabled: canWriteLessonLog,
+    refetchInterval: isOnline ? 120_000 : false,
+  })
+  const pendingLessonLog = new Set((lessonLogQuery.data?.pendingSessions ?? []).map((session) => `${session.scheduleId}_${session.sessionDate}`))
   const progress = useTeacherClassProgress(academicQuery.data)
   const closedCourses = useRollCallStore((state) => state.closed)
 
@@ -136,8 +148,9 @@ export default function TeacherDashboardPage() {
         ) : null}
         {showSummary && dayState.kind === "finished" ? <DayDoneCard className={TEACHER_BAND_OVERLAP} total={dayState.count} absences={absences} onOpenPlanning={goPlanning} /> : null}
         {showSummary && dayState.kind === "free" ? <FreeDayCard className={TEACHER_BAND_OVERLAP} onOpenPlanning={goPlanning} /> : null}
-
         <InstallPwaCard audience="user" headline="Installez IvoirEdu pour pointer plus vite" className="!my-2" />
+
+        {lessonLogQuery.data ? <LessonLogTodayRow toWrite={lessonLogQuery.data.toWrite} late={lessonLogQuery.data.late} /> : null}
 
         {conductQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de charger les avis de conduite à renseigner.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void conductQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
         <TodoSection items={todo} onOpen={(href) => navigate(href)} />
@@ -148,6 +161,12 @@ export default function TeacherDashboardPage() {
             statusOf={(schedule) => getCourseStatus(schedule, now, focusSchedule?.id ?? null, schedule.id, attendanceQuery.isSuccess ? rollCallOf(schedule) : "upcoming", isFinished(schedule))}
             highlightId={focusSchedule?.id ?? null}
             onOpenPlanning={goPlanning}
+            lessonLogOf={canWriteLessonLog ? (schedule) => {
+              const held = schedule.attendance_status === "present" || schedule.attendance_status === "late"
+              if (!held) return null
+              return pendingLessonLog.has(`${schedule.id}_${businessDate}`) ? "pending" : "open"
+            } : undefined}
+            onOpenLessonLog={(schedule) => navigate(`/cahier-de-textes/${schedule.id}/${businessDate}`)}
           />
         ) : null}
 

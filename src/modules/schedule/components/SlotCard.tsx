@@ -12,6 +12,10 @@ interface SlotCardProps {
   columnCount?: number
   onClick: () => void
   isBlockedTeacher?: boolean
+  /** Masque la classe quand la colonne la porte déjà (vue Jour par classe). */
+  hideClass?: boolean
+  /** Hauteur minimale (px) pour afficher le professeur. 80 par défaut. */
+  teacherMinHeight?: number
   className?: string
   style?: CSSProperties
 }
@@ -22,6 +26,8 @@ export default function SlotCard({
   columnCount = 1,
   onClick,
   isBlockedTeacher = false,
+  hideClass = false,
+  teacherMinHeight = 80,
   className,
   style,
 }: SlotCardProps) {
@@ -34,8 +40,8 @@ export default function SlotCard({
    */
   const isNarrow = columnCount >= 3
   const compact = height < 40 || columnCount >= 4
-  const showClass = !compact && height >= 36
-  const showTeacher = !isNarrow && height >= 80
+  const showClass = !hideClass && !compact && height >= 36
+  const showTeacher = !isNarrow && height >= teacherMinHeight
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Enter" || event.key === " ") {

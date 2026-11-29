@@ -50,6 +50,7 @@ const getTodayAttendanceMock = vi.fn()
 const getAttendanceHistoryMock = vi.fn()
 const getDashboardCountsMock = vi.fn()
 const getDashboardPilotageMock = vi.fn()
+const getDashboardProgressionMock = vi.fn()
 const getDashboardActionItemsMock = vi.fn()
 const resolveDashboardActionItemMock = vi.fn()
 const getNextWeekCoverageStateMock = vi.fn()
@@ -82,6 +83,7 @@ vi.mock("@/modules/dashboard/dashboard.api", () => {
     getAttendanceHistory: (days: number) => getAttendanceHistoryMock(days),
     getDashboardCounts: () => getDashboardCountsMock(),
     getDashboardPilotage: () => getDashboardPilotageMock(),
+    getDashboardProgression: () => getDashboardProgressionMock(),
     getDashboardStats: () => getDashboardStatsMock(),
     getDashboardActionItems: (options?: unknown) => getDashboardActionItemsMock(options),
     resolveDashboardActionItem: (id: string) => resolveDashboardActionItemMock(id),
@@ -215,7 +217,21 @@ describe("DashboardPage", () => {
     vi.clearAllMocks()
     window.localStorage.clear()
 
-    setAuth("director")
+    setAuth("director", ["dashboard.progression.consulter", "cahier_textes.consulter"])
+    getDashboardProgressionMock.mockResolvedValue({
+      period: { id: "period-current", label: "Trimestre 1" }, previousPeriod: null, passThreshold: 10, provisional: true, hasEvaluations: true,
+      totals: {
+        studentsGraded: 30, average: 11.8, evolution: null,
+        subjects: { completed: 9, total: 12, toClose: 3, levelsToClose: ["6e"] },
+        gradesAtLeastTen: { count: 82, total: 120, rate: 68 },
+        lessonLog: { held: 10, written: 8, late: 1, rate: 80 },
+      },
+      levels: [{
+        levelId: "level-1", levelName: "6e", classCount: 2, studentsGraded: 30, gradeCount: 120, average: 11.8, evolution: null,
+        subjects: { completed: 9, total: 12, toClose: 3 }, gradesAtLeastTen: { count: 82, total: 120, rate: 68 },
+        lessonLog: { held: 10, written: 8, late: 1, rate: 80 },
+      }],
+    })
 
     getTodayAttendanceMock.mockResolvedValue({
       date: "2026-05-12",
@@ -303,8 +319,10 @@ describe("DashboardPage", () => {
     expect(await screen.findByText("Bonjour, Directeur Test")).toBeInTheDocument()
     expect(await screen.findByText("Présence des professeurs, 7 derniers jours", {}, { timeout: 5000 })).toBeInTheDocument()
     expect(await screen.findByText("Présences professeurs aujourd’hui")).toBeInTheDocument()
-    expect(await screen.findByText("Notes saisies")).toBeInTheDocument()
-    expect(screen.getByText("Notes ≥ 10/20")).toBeInTheDocument()
+    // Carte « Progression pédagogique » (remplace « Performance académique de la période »).
+    await waitFor(() => expect(screen.getByText("Provisoire : moyennes non clôturées")).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.getAllByText("Notes ≥ 10/20").length).toBeGreaterThan(0)
+    expect(screen.getByRole("link", { name: /Voir les 1 séances en retard/ })).toHaveAttribute("href", "/academic/cahier-de-textes?tab=late")
     expect(screen.getByLabelText("Légende du graphique")).toHaveTextContent("Présents")
     expect(screen.getByLabelText("Légende du graphique")).toHaveTextContent("Retards")
     expect(screen.getByLabelText("Légende du graphique")).toHaveTextContent("Absents")
@@ -345,21 +363,28 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Solde annuel restant").parentElement).toHaveTextContent(/160\s*000 FCFA/)
   })
 
-  it("explique l'absence d'effectif confirmé sans cacher les niveaux fournis par l'API", async () => {
-    getDashboardPilotageMock.mockResolvedValue({
-      population: { activeStudents: 0, activeTeachers: 1, activeClasses: 1 },
-      academic: [{ levelId: "level-1", levelName: "6e", classCount: 1, expectedSubjects: 0, completedSubjects: 0, completionRate: 0, studentsWithAverage: 0, averageScore: null, performingStudents: 0, attentionStudents: 0, criticalStudents: 0, gradeCount: 0, gradesAtLeastTen: 0 }],
-      risks: { studentAbsences: 0, studentGrades: 0, studentPayments: 0, teacherAbsences: 0, teacherLateness: 0, teachersAtRisk: 0 },
+  it("affiche l’état vide de la progression quand la période n’a ni évaluation ni séance", async () => {
+    getDashboardProgressionMock.mockResolvedValue({
+      period: { id: "period-current", label: "Trimestre 1" }, previousPeriod: null, passThreshold: 10, provisional: false, hasEvaluations: false,
+      totals: {
+        studentsGraded: 0, average: null, evolution: null,
+        subjects: { completed: 0, total: 0, toClose: 0, levelsToClose: [] },
+        gradesAtLeastTen: { count: 0, total: 0, rate: null },
+        lessonLog: { held: 0, written: 0, late: 0, rate: null },
+      },
+      levels: [],
     })
     renderWithQueryClient(<DashboardPage />)
+    // La période par défaut se règle après le chargement : on attend l'état stabilisé.
+    await waitFor(() => expect(screen.getByText("Aucune évaluation sur la période")).toBeInTheDocument(), { timeout: 5000 })
+  })
 
-    // La période par défaut est choisie après le chargement des périodes : on attend l'état stabilisé.
-    await waitFor(() => {
-      expect(screen.getByText("Aucun élève confirmé")).toBeInTheDocument()
-      expect(screen.getByText(/Les dossiers en attente ne font pas partie/)).toBeInTheDocument()
-    })
-    expect(screen.getAllByRole("row", { name: /6e/ }).length).toBeGreaterThan(0)
-    expect(screen.getByText("Élèves confirmés")).toBeInTheDocument()
+  it("masque la progression sans le droit dashboard.progression.consulter", async () => {
+    setAuth("director", [])
+    renderWithQueryClient(<DashboardPage />)
+    expect(await screen.findByText("Bonjour, Directeur Test")).toBeInTheDocument()
+    expect(screen.queryByText("Progression pédagogique")).not.toBeInTheDocument()
+    expect(getDashboardProgressionMock).not.toHaveBeenCalled()
   })
 
   it("signale le total enseignant sans additionner deux fois les signaux", async () => {
@@ -476,7 +501,7 @@ describe("DashboardPage", () => {
     expect(screen.queryByText("Présence élèves")).not.toBeInTheDocument()
     expect(screen.queryByText("Élèves confirmés")).not.toBeInTheDocument()
     expect(screen.queryByText("Professeurs")).not.toBeInTheDocument()
-    expect(screen.queryByText("Performance académique de la période")).not.toBeInTheDocument()
+    expect(screen.queryByText("Progression pédagogique")).not.toBeInTheDocument()
   })
 
   it("un staff sans accès aux présences voit ses accès rapides, pas un graphique vide", async () => {

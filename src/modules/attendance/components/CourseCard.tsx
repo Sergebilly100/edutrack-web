@@ -1,4 +1,4 @@
-import { CircleAlert, ClipboardEdit, Flag, ListChecks, PenLine, Play, RotateCw, Users } from "lucide-react"
+import { CircleAlert, ClipboardEdit, Flag, ListChecks, NotebookText, PenLine, Play, RotateCw, Users } from "lucide-react"
 
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,8 @@ interface CourseCardProps {
   onAddSpontaneousGrade?: (slot: ScheduleSlot) => void
   /** Repères de la visite guidée : posés sur la première carte seulement. */
   tourAnchors?: boolean
+  /** Cahier de textes : accès à la séance d'un cours assuré, mis en évidence s'il est à rédiger. */
+  lessonLog?: { pending: boolean; onOpen: (slot: ScheduleSlot) => void }
 }
 
 /** Pastille de statut : même habillage que « Planning du jour » (accueil), icône conservée pour ne pas dépendre de la couleur. */
@@ -75,7 +77,7 @@ const getStatus = (
   return "upcoming"
 }
 
-export default function CourseCard({ slot, attendance, onStartCourse, onEditRollCall, onAddSpontaneousGrade, tourAnchors = false }: CourseCardProps) {
+export default function CourseCard({ slot, attendance, onStartCourse, onEditRollCall, onAddSpontaneousGrade, tourAnchors = false, lessonLog }: CourseCardProps) {
   const studentLabels = useStudentLabels()
   const now = new Date()
 
@@ -215,6 +217,20 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
         onClick={() => onAddSpontaneousGrade?.(slot)}
       >
         <PenLine aria-hidden="true" />
+      </Button>
+    ) : null,
+    lessonLog && alreadyCheckedIn ? (
+      <Button
+        key="lesson-log"
+        type="button"
+        variant="outline"
+        className={cn(ICON_ACTION, lessonLog.pending && "border-warning-border bg-warning-soft text-warning-strong hover:bg-warning-soft hover:text-warning-strong")}
+        aria-label={lessonLog.pending ? "Cahier de textes : séance à rédiger" : "Cahier de textes"}
+        title="Cahier de textes"
+        data-testid={`teacher-lesson-log-${slot.id}`}
+        onClick={() => lessonLog.onOpen(slot)}
+      >
+        <NotebookText aria-hidden="true" />
       </Button>
     ) : null,
   ].filter(Boolean)

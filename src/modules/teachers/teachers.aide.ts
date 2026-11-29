@@ -27,8 +27,8 @@ export const teachersAide: AidePage = {
       id: "retrouver-prof",
       titre: "Comment retrouver un professeur ?",
       etapes: [
-        "Tapez son nom dans « Rechercher un professeur ».",
-        "Filtrez par type, statut ou matière si besoin.",
+        "Tapez son nom, son identifiant ou son matricule dans « Rechercher un professeur ».",
+        "Filtrez par type, matière ou statut si besoin.",
         "Cliquez sur sa ligne pour ouvrir sa fiche.",
       ],
     },
@@ -50,7 +50,7 @@ export const teachersAide: AidePage = {
         "Ouvrez l'onglet « Analyse présence ».",
         "Choisissez la période à regarder.",
         "Lisez le taux de présence, les absences et les retards de chacun.",
-        "Ouvrez « Classement » pour voir le score du mois.",
+        "Ouvrez « Classement » : pastille verte à 100 %, orange de 50 à 99 %, rouge sous 50 %.",
       ],
       requires: ["teachers.attendance.view", "teachers.ranking.view"],
       reserve: "Réservé aux personnes qui peuvent consulter les présences des professeurs",
@@ -59,7 +59,7 @@ export const teachersAide: AidePage = {
       id: "exporter-liste",
       titre: "Comment sortir la liste en fichier Excel ?",
       etapes: [
-        "Cliquez sur « Exporter » à côté de « Ajouter un prof ».",
+        "Cliquez sur l'icône d'export, à droite de « Envoyer les identifiants ».",
         "Choisissez l'année et, si besoin, uniquement la liste filtrée.",
         "Lancez l'export puis ouvrez le fichier téléchargé.",
       ],

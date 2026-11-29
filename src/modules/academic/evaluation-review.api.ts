@@ -39,7 +39,8 @@ export type ReviewEvaluation = {
 }
 export type ReviewResult = {
   items: ReviewEvaluation[]
-  summary: { evaluations: number; grades: number; missing: number }
+  /** `scored` = notes chiffrées (hors Absent/Dispensé) ; `atLeastTen` = celles ≥ 10/20, selon les filtres. */
+  summary: { evaluations: number; grades: number; missing: number; scored?: number; atLeastTen?: number }
   policy: { graceDays: number; lateDays: number }
   page: number
   pageSize: number
