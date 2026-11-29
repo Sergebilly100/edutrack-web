@@ -18,6 +18,7 @@ import { fetchReviewOptions } from "@/modules/academic/evaluation-review.api"
 import { currentReviewPeriodId } from "@/shared/lib/academic-context"
 import { AcademicContextFilters } from "@/shared/components/AcademicContextFilters"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { MonthSelect, formatMonthLabel } from "@/shared/components/MonthSelect"
 import { PageLayout } from "@/shared/components/PageLayout"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { Spinner } from "@/shared/components/Spinner"
@@ -100,6 +101,7 @@ export default function LessonLogPage() {
   const yearParam = params.get("year") ?? ""
   const periodParam = params.get("period") ?? ""
   const classId = params.get("class") ?? ""
+  const monthParam = params.get("month") ?? ""
   const selectedKey = params.get("session") ?? ""
   const picked = useMemo(() => (params.get("pick") ?? "").split(",").filter(Boolean), [params])
   const search = params.get("q") ?? ""
@@ -129,13 +131,14 @@ export default function LessonLogPage() {
   const periods = calendarQuery.data?.gradingPeriods ?? []
   const gradingPeriodId = periods.some((item) => item.id === periodParam) ? periodParam : currentReviewPeriodId(periods)
   const classes = (calendarQuery.data?.classes ?? []).slice().sort((a, b) => a.label.localeCompare(b.label, "fr"))
-  const filters = { schoolYearId: schoolYearId || undefined, gradingPeriodId: gradingPeriodId || undefined, classId: classId || undefined, search: search || undefined }
+  const filters = { schoolYearId: schoolYearId || undefined, gradingPeriodId: gradingPeriodId || undefined, classId: classId || undefined, month: monthParam || undefined, search: search || undefined }
   const ready = Boolean(schoolYearId && gradingPeriodId)
 
   // Données précédentes gardées pendant un changement de filtre ou de recherche : pas de squelette à chaque frappe.
   const summaryQuery = useQuery({ queryKey: ["lesson-log", "summary", filters], queryFn: () => fetchLessonLogSummary(filters), enabled: ready, placeholderData: keepPreviousData })
   const listQuery = useQuery({ queryKey: ["lesson-log", "list", tab, filters], queryFn: () => fetchLessonLogSessions({ ...filters, status: tab, limit: 100 }), enabled: ready, placeholderData: keepPreviousData })
   const summary = summaryQuery.data
+  const months = summary?.months ?? []
   const items = listQuery.data?.items ?? []
   const pickedSessions = items.filter((item) => picked.includes(sessionKeyOf(item)))
   const selectable = (tab === "late" || tab === "to_write") ? can.remind : tab === "to_validate" ? can.validate : false
@@ -210,7 +213,7 @@ export default function LessonLogPage() {
             <div className="sm:col-span-2 xl:col-span-4"><QueryErrorState title="Indicateurs indisponibles" message="Impossible de charger les indicateurs." onRetry={() => void summaryQuery.refetch()} /></div>
           ) : summary ? (
             <>
-              <Kpi label="Séances tenues" value={String(summary.held)} hint={periods.find((item) => item.id === gradingPeriodId)?.label ?? "Période"} />
+              <Kpi label="Séances tenues" value={String(summary.held)} hint={monthParam ? formatMonthLabel(monthParam) : periods.find((item) => item.id === gradingPeriodId)?.label ?? "Période"} />
               <Kpi label="Rédigées" value={String(summary.written)} hint={summary.writtenRate === null ? "Aucune séance tenue" : `${summary.writtenRate} % des séances`}>
                 <Progress value={summary.writtenRate ?? 0} className="mt-3 h-2" aria-label="Part des séances rédigées" />
               </Kpi>
@@ -221,14 +224,14 @@ export default function LessonLogPage() {
         </section>
 
         <section aria-label="Filtres" data-tour="lesson-log-filters" className="space-y-4 rounded-card border bg-card p-4 sm:p-5">
-          <div className="grid gap-4 lg:grid-cols-[2fr_1fr_1fr]">
+          <div className="grid gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr]">
             <AcademicContextFilters compact yearIdPrefix="lesson-log" showPeriod allowAllYears={false}
               years={(yearsQuery.data?.schoolYears ?? []).map((item) => ({ ...item, status: item.active ? "active" as const : "closed" as const }))}
               yearId={schoolYearId} activeYear={activeYear ? { ...activeYear, status: "active" } : undefined}
-              onYearChange={(value) => update({ year: value, period: null, class: null, pick: null, session: null })}
+              onYearChange={(value) => update({ year: value, period: null, class: null, month: null, pick: null, session: null })}
               yearDisabled={yearsQuery.isLoading}
               periods={periods.map((item) => ({ id: item.id, label: item.label }))} periodId={gradingPeriodId}
-              onPeriodChange={(value) => update({ period: value, pick: null, session: null })} periodDisabled={!periods.length} />
+              onPeriodChange={(value) => update({ period: value, pick: null, session: null })} periodDisabled={!periods.length || Boolean(monthParam)} />
             <div className="space-y-2">
               <Label htmlFor="lesson-log-class">Classe</Label>
               <Select value={classId || "all"} onValueChange={(value) => update({ class: value === "all" ? null : value, pick: null, session: null })}>
@@ -238,6 +241,11 @@ export default function LessonLogPage() {
                   {classes.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lesson-log-month">Mois</Label>
+              <MonthSelect id="lesson-log-month" months={months} value={monthParam} triggerClassName="min-h-11"
+                onChange={(value) => update({ month: value || null, pick: null, session: null })} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="lesson-log-search">Rechercher</Label>

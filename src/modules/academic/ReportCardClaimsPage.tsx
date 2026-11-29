@@ -22,6 +22,8 @@ import { cn } from "@/lib/utils"
 import { AcademicContextFilters } from "@/shared/components/AcademicContextFilters"
 import { DependentSelect } from "@/shared/components/DependentSelect"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { ShowAllButton } from "@/shared/components/ShowAllButton"
+import { previewItems } from "@/shared/lib/preview-list"
 import { PageLayout } from "@/shared/components/PageLayout"
 import { ResetFiltersButton } from "@/shared/components/ResetFiltersButton"
 import { StatusBadge } from "@/shared/components/StatusBadge"
@@ -223,6 +225,9 @@ function ClaimDetail(props: DetailProps) {
   </article>
 }
 
+/** Réclamations affichées d'emblée dans une file (les plus récentes) ; le reste passe derrière « Afficher tout ». */
+const CLAIMS_PREVIEW_COUNT = 15
+
 export default function ReportCardClaimsPage() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
@@ -235,6 +240,7 @@ export default function ReportCardClaimsPage() {
   const [classId, setClassId] = useState(params.get("classId") ?? "")
   const [studentSearch, setStudentSearch] = useState("")
   const [queueChoice, setQueueChoice] = useState<ClaimQueue | null>(null)
+  const [showAllClaims, setShowAllClaims] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(params.get("claimId"))
   const [createOpen, setCreateOpen] = useState(false)
   const [formClassId, setFormClassId] = useState("")
@@ -283,6 +289,9 @@ export default function ReportCardClaimsPage() {
   const queueClaims = searchedClaims.filter((claim) => claimQueue(claim) === queue)
   const selectedClaim = searchedClaims.find((claim) => claim.id === selectedId)
     ?? (isDesktop ? queueClaims[0] : undefined)
+  // La réclamation ouverte (ex. par lien) ne doit jamais rester cachée derrière l'aperçu.
+  const selectedHidden = queueClaims.findIndex((claim) => claim.id === selectedClaim?.id) >= CLAIMS_PREVIEW_COUNT
+  const { visible: visibleClaims, hiddenCount: hiddenClaims } = previewItems(queueClaims, showAllClaims || selectedHidden, CLAIMS_PREVIEW_COUNT)
 
   // Lien « Ouvrir une réclamation » depuis la page Bulletins : formulaire prérempli, ouvert d'emblée.
   useEffect(() => {
@@ -387,8 +396,8 @@ export default function ReportCardClaimsPage() {
   </div> : claimsQuery.isError ? <Alert variant="destructive" className="m-3 w-auto"><AlertDescription className="flex flex-wrap items-center gap-3">
     Impossible de charger les réclamations.
     <Button variant="outline" className="min-h-10" onClick={() => void claimsQuery.refetch()}>Réessayer</Button>
-  </AlertDescription></Alert> : queueClaims.length ? <ul className="divide-y">
-    {queueClaims.map((claim) => {
+  </AlertDescription></Alert> : queueClaims.length ? <><ul className="divide-y">
+    {visibleClaims.map((claim) => {
       const active = selectedClaim?.id === claim.id
       return <li key={claim.id}>
         <Button type="button" variant="ghost" aria-current={active ? "true" : undefined}
@@ -407,7 +416,8 @@ export default function ReportCardClaimsPage() {
         </Button>
       </li>
     })}
-  </ul> : <EmptyState title={(claimsQuery.data ?? []).length ? "Rien dans cette file" : "Aucune réclamation"}
+  </ul>
+  <ShowAllButton showAll={showAllClaims || selectedHidden} hiddenCount={hiddenClaims} onToggle={() => { if (showAllClaims || selectedHidden) { setShowAllClaims(false); if (selectedHidden) setSelectedId(null) } else setShowAllClaims(true) }} className="border-t" /></> : <EmptyState title={(claimsQuery.data ?? []).length ? "Rien dans cette file" : "Aucune réclamation"}
     description={CLAIM_QUEUES.find((item) => item.key === queue)!.empty}
     action={(claimsQuery.data ?? []).length ? undefined : { label: "Nouvelle réclamation", onClick: openCreate }}
     classNameRendu="py-10 [&>button]:min-h-12" />
@@ -434,7 +444,7 @@ export default function ReportCardClaimsPage() {
 
     <div className="grid gap-4 lg:grid-cols-[minmax(320px,590px)_minmax(0,1fr)] lg:items-start">
       <section aria-label="Files de réclamations" className="overflow-hidden rounded-lg border bg-card">
-        <Tabs value={queue} onValueChange={(value) => { setQueueChoice(value as ClaimQueue); setSelectedId(null) }}>
+        <Tabs value={queue} onValueChange={(value) => { setQueueChoice(value as ClaimQueue); setSelectedId(null); setShowAllClaims(false) }}>
           <TabsList className="grid h-auto w-full grid-cols-3 rounded-none border-b bg-muted/40 p-1">
             {CLAIM_QUEUES.map((item) => <TabsTrigger key={item.key} value={item.key} className="min-h-11 whitespace-normal px-2 text-xs sm:text-sm">
               {item.label}<span className="ml-1 tabular-nums text-muted-foreground">{queueCounts[item.key]}</span>

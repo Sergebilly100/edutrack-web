@@ -75,11 +75,13 @@ export type SessionKey = { scheduleId: string; sessionDate: string }
 
 // ── Direction ───────────────────────────────────────────────────────────────
 
-export type DirectionFilters = { schoolYearId?: string; gradingPeriodId?: string; classId?: string; search?: string }
+export type DirectionFilters = { schoolYearId?: string; gradingPeriodId?: string; classId?: string; month?: string; search?: string }
 
 export type LessonLogSummary = {
   schoolYearId: string | null
   gradingPeriodId: string | null
+  /** Mois (AAAA-MM) de l'année scolaire pour le filtre, du plus récent au plus ancien. */
+  months: string[]
   held: number
   written: number
   writtenRate: number | null
@@ -191,6 +193,8 @@ export const downloadAsStaff = async (attachmentId: string): Promise<{ url: stri
 export type TeacherLessonLogList = {
   schoolYearId: string | null
   periods: Array<{ id: string; label: string; startDate: string; endDate: string }>
+  /** Mois (AAAA-MM) de l'année scolaire pour le filtre, du plus récent au plus ancien. */
+  months: string[]
   classes: Array<{ id: string; name: string }>
   gradingPeriodId: string | null
   classId: string | null
@@ -232,7 +236,7 @@ export type SaveEntryResult = {
 export const fetchTeacherLessonLogSummary = async (): Promise<{ toWrite: number; late: number; pendingSessions: SessionKey[] }> =>
   (await apiClient.get("/cahier-textes/teacher/summary")).data
 
-export const fetchTeacherLessonLog = async (query: { gradingPeriodId?: string; classId?: string }): Promise<TeacherLessonLogList> =>
+export const fetchTeacherLessonLog = async (query: { gradingPeriodId?: string; classId?: string; month?: string }): Promise<TeacherLessonLogList> =>
   (await apiClient.get("/cahier-textes/teacher/sessions", { params: clean(query) })).data
 
 export const fetchTeacherSessionContext = async (key: SessionKey): Promise<TeacherSessionContext> =>

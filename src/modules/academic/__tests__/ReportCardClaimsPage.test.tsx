@@ -175,6 +175,29 @@ describe("ReportCardClaimsPage", () => {
     expect(within(detail).getByText(/KONÉ Awa a été prévenu/)).toBeInTheDocument()
   })
 
+  describe("avec beaucoup de réclamations", () => {
+    const shownClaims = () => within(screen.getByRole("region", { name: "Files de réclamations" })).queryAllByRole("button", { name: /^Voir la réclamation/ })
+    const many = Array.from({ length: 40 }, (_, index) => ({ ...claim, id: `claim-${index}`, subject_name: `Matière ${index}` }))
+
+    it("n'affiche d'abord que les plus récentes, puis tout sur demande", async () => {
+      mocks.listClaims.mockResolvedValue(many)
+      renderPage()
+      await waitFor(() => expect(shownClaims()).toHaveLength(15))
+      expect(screen.getByRole("tab", { name: /À traiter\s*40/ })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole("button", { name: "Afficher tout (25 autres)" }))
+      await waitFor(() => expect(shownClaims()).toHaveLength(40))
+      fireEvent.click(screen.getByRole("button", { name: "Afficher moins" }))
+      await waitFor(() => expect(shownClaims()).toHaveLength(15))
+    })
+
+    it("garde visible la réclamation ouverte par lien même au-delà de l'aperçu", async () => {
+      mocks.listClaims.mockResolvedValue(many)
+      renderPage("/academic/report-card-claims?claimId=claim-39")
+      expect(await screen.findByRole("button", { name: /Voir la réclamation Matière 39/ })).toBeInTheDocument()
+      expect(shownClaims()).toHaveLength(40)
+    })
+  })
+
   it("annule une réclamation non envoyée après confirmation", async () => {
     renderPage()
     const detail = await loadedDetail()

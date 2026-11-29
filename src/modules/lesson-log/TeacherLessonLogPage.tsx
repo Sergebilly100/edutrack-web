@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { MonthSelect } from "@/shared/components/MonthSelect"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { TeacherPageBand } from "@/shared/components/layout/TeacherBand"
@@ -64,12 +65,13 @@ export default function TeacherLessonLogPage() {
   const [params, setParams] = useSearchParams()
   const gradingPeriodId = params.get("period") ?? undefined
   const classId = params.get("class") ?? undefined
+  const month = params.get("month") ?? undefined
   const listQuery = useQuery({
-    queryKey: ["lesson-log", "teacher", "list", gradingPeriodId ?? "", classId ?? ""],
-    queryFn: () => fetchTeacherLessonLog({ gradingPeriodId, classId }),
+    queryKey: ["lesson-log", "teacher", "list", gradingPeriodId ?? "", classId ?? "", month ?? ""],
+    queryFn: () => fetchTeacherLessonLog({ gradingPeriodId, classId, month }),
   })
   const data = listQuery.data
-  const setFilter = (key: "period" | "class", value: string) => setParams((current) => {
+  const setFilter = (key: "period" | "class" | "month", value: string) => setParams((current) => {
     const next = new URLSearchParams(current)
     if (value && value !== "all") next.set(key, value)
     else next.delete(key)
@@ -88,7 +90,7 @@ export default function TeacherLessonLogPage() {
         <div className="grid grid-cols-2 gap-3" data-tour="teacher-lesson-log-filters">
           <div className="min-w-0 space-y-1">
             <Label htmlFor="teacher-ll-period" className="font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-xs text-muted-foreground">Période</Label>
-            <Select value={data?.gradingPeriodId ?? ""} onValueChange={(value) => setFilter("period", value)} disabled={!data?.periods.length}>
+            <Select value={data?.gradingPeriodId ?? ""} onValueChange={(value) => setFilter("period", value)} disabled={!data?.periods.length || Boolean(month)}>
               <SelectTrigger id="teacher-ll-period" className={BAND_SELECT}><SelectValue placeholder="Période" /></SelectTrigger>
               <SelectContent>{(data?.periods ?? []).map((period) => <SelectItem key={period.id} value={period.id}>{period.label}</SelectItem>)}</SelectContent>
             </Select>
@@ -102,6 +104,10 @@ export default function TeacherLessonLogPage() {
                 {(data?.classes ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
               </SelectContent>
             </Select>
+          </div>
+          <div className="col-span-2 min-w-0 space-y-1">
+            <Label htmlFor="teacher-ll-month" className="font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-xs text-muted-foreground">Mois</Label>
+            <MonthSelect id="teacher-ll-month" months={data?.months ?? []} value={month ?? ""} triggerClassName={BAND_SELECT} onChange={(value) => setFilter("month", value)} />
           </div>
         </div>
 
