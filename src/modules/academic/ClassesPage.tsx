@@ -39,15 +39,12 @@ import { AddIcon, ClassIcon, DeleteIcon, EditIcon } from "@/shared/components/ic
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { readEnrollmentClassDraft } from "@/shared/lib/enrollment-class-flow"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const SCHOOL_YEARS_KEY = ["academic", "school-years"] as const
 const LEVELS_KEY = ["academic", "levels"] as const
 const apiErrorMessage = (error: unknown, fallback: string) =>
-  axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-    ? error.response.data.error
-    : error instanceof Error && error.message
-      ? error.message
-      : fallback
+  userMessageOf(error, fallback)
 
 export default function ClassesPage() {
   const location = useLocation()

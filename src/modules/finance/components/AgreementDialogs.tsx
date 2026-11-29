@@ -16,6 +16,7 @@ import { EMPTY_ENROLLMENT_MINIMUM, enrollmentMinimumValue, isEnrollmentMinimumVa
 import { Metric } from "./AgreementActionDialog"
 import { EnrollmentMinimumField } from "./EnrollmentMinimumField"
 import { StudentSearch } from "./StudentSearch"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type Installment = { dueDate: string; amount: number }
 
@@ -83,7 +84,7 @@ export function NewOverrideModal({ schoolYearId, editing, open, onChange, locked
       toast({ title: editing ? "Ajustement remplacé" : "Ajustement enregistré", description: editing ? "L’ancien ajustement est conservé dans l’historique." : pending ? "Il s’appliquera à la confirmation de l’inscription en caisse." : "Le registre et le dossier financier ont été actualisés." })
       close(false)
     },
-    onError: (error) => toast({ title: "Ajustement impossible", description: error instanceof Error ? error.message : "Vérifiez les informations saisies.", variant: "destructive" }),
+    onError: (error) => toast({ title: "Ajustement impossible", description: userMessageOf(error, "Vérifiez les informations saisies."), variant: "destructive" }),
   })
   return (
     <Dialog open={open} onOpenChange={close}>
@@ -177,7 +178,7 @@ export function NewScheduleModal({ schoolYearId, editing, open, onChange, locked
       toast({ title: editing ? "Échéancier remplacé" : "Échéancier négocié enregistré", description: editing ? "L’ancien échéancier reste disponible dans l’historique." : pending ? "Il s’appliquera à la confirmation de l’inscription en caisse." : "Les échéances et les relances ont été recalculées." })
       close(false)
     },
-    onError: (error) => toast({ title: "Échéancier impossible", description: error instanceof Error ? error.message : "Vérifiez les dates et les montants.", variant: "destructive" }),
+    onError: (error) => toast({ title: "Échéancier impossible", description: userMessageOf(error, "Vérifiez les dates et les montants."), variant: "destructive" }),
   })
   return (
     <Dialog open={open} onOpenChange={close}>

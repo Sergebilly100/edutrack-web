@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { useToast } from "@/components/ui/use-toast"
+import { copyText } from "@/shared/utils/clipboard"
 import { formatFcfa } from "@/shared/utils/formatting"
 import type { OverdueMonth } from "../subscriptions.api"
 
@@ -41,14 +42,12 @@ export function OverdueReversalBanner({ overdueMonths }: OverdueReversalBannerPr
     return text
   }
 
-  const handleCopySummary = () => {
-    const text = buildSummaryText()
-    navigator.clipboard.writeText(text).then(() => {
-      toast({
-        title: "Copié",
-        description: "Le récapitulatif a été copié dans le presse-papier",
-      })
-    })
+  const handleCopySummary = async () => {
+    if (await copyText(buildSummaryText())) {
+      toast({ title: "Copié", description: "Le récapitulatif a été copié dans le presse-papier" })
+    } else {
+      toast({ title: "Copie impossible", description: "Sélectionnez et copiez le texte affiché.", variant: "destructive" })
+    }
   }
 
   return (

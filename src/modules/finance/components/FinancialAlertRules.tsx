@@ -17,6 +17,7 @@ import {
   saveFinancialAlertRule,
   type FinancialAlertRuleRow,
 } from "../finance.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const RULE_META: Array<{ type: "preventive" | "late" | "severe_late"; label: string; hint: string; unit: string }> = [
   { type: "preventive", label: "Préventive", hint: "Jours avant la prochaine échéance pour prévenir les parents.", unit: "jours avant l’échéance" },
@@ -74,7 +75,7 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
     onError: (error) =>
       toast({
         title: "Enregistrement impossible",
-        description: error instanceof Error ? error.message : undefined,
+        description: userMessageOf(error),
         variant: "destructive",
         duration: 6000,
       }),

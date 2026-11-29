@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { isAxiosError } from 'axios';
 import { GraduationCap, LogIn } from 'lucide-react';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -13,6 +12,7 @@ import { useAuthStore } from '@/shared/store/auth.store';
 
 import { login } from './auth.api';
 import { PasswordInput } from "@/shared/components/PasswordInput"
+import { userMessageOf } from "@/shared/api/api-error"
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -81,13 +81,7 @@ export default function LoginPage() {
         navigate('/dashboard');
       }
     } catch (error) {
-      if (isAxiosError(error)) {
-        const backendMessage =
-          (error.response?.data as { error?: string } | undefined)?.error ?? error.message;
-        setErrorMessage(backendMessage);
-      } else {
-        setErrorMessage(error instanceof Error ? error.message : 'Échec de connexion');
-      }
+      setErrorMessage(userMessageOf(error, 'Échec de connexion'));
     } finally {
       setIsPending(false);
     }

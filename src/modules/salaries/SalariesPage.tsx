@@ -79,23 +79,13 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { OFFLINE_QUEUE_KEYS } from "@/shared/store/offline-processors"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { formatDecimalHours } from "@/shared/utils/time"
+import { generateId } from "@/shared/utils/generateId"
 import { salariesTourSteps } from "@/shared/lib/tour-steps"
+import { userMessageOf } from "@/shared/api/api-error"
 
 // Tooltip pour les actions qui restent online-only (exports, paiement
 // permanent qui nécessite un GET intermédiaire pour récupérer le salaryRecordId).
 const OFFLINE_ACTION_TITLE = "Indisponible hors ligne - réessayer une fois reconnecté."
-
-/** Clé anti-doublon d'un paiement de salaire (UUID v4), générée au clic. */
-const newSalaryPaymentRequestId = (): string => {
-  const cryptoApi: Crypto = globalThis.crypto
-  // randomUUID n'existe qu'en contexte sécurisé (HTTPS) : repli sur getRandomValues.
-  if (typeof cryptoApi.randomUUID === "function") return cryptoApi.randomUUID()
-  const bytes = cryptoApi.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
-}
 
 export default function SalariesPage() {
   const queryClient = useQueryClient()
@@ -343,7 +333,7 @@ export default function SalariesPage() {
         notes: input.notes,
         hoursToPay: input.hoursToPay,
         // Même clé pour l'envoi et un éventuel rejeu hors ligne (audit F-T5-04).
-        requestId: newSalaryPaymentRequestId(),
+        requestId: generateId(), // clé anti-doublon générée au clic
       })
       closePayDialog()
       await invalidateSalaryQueriesAfterPayment()
@@ -396,7 +386,7 @@ export default function SalariesPage() {
         recordId: teacherMonth.salaryRecordId,
         status: "paid",
         notes: input.notes,
-        requestId: newSalaryPaymentRequestId(),
+        requestId: generateId(), // clé anti-doublon générée au clic
       })
     },
     onSuccess: async () => {
@@ -406,7 +396,7 @@ export default function SalariesPage() {
     },
     onError: (error: unknown) => {
       const code =
-        error instanceof Error ? error.message : ""
+        userMessageOf(error, "")
       const description =
         code === "SALARY_RECORD_NOT_READY"
           ? "Le salaire de ce mois n'est pas prêt pour le paiement."

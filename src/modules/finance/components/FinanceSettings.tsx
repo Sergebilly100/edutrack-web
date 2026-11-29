@@ -19,6 +19,7 @@ import {
   type PaymentProvider,
 } from "../finance.api"
 import { ChangeHistory } from "./ChangeHistory"
+import { userMessageOf } from "@/shared/api/api-error"
 
 export function FinanceSettings({ canManageProviders }: { canManageProviders: boolean }) {
   const queryClient = useQueryClient()
@@ -59,7 +60,7 @@ export function FinanceSettings({ canManageProviders }: { canManageProviders: bo
     },
     onError: (error) => {
       if (error instanceof Error && error.message === "Identifiants API invalides") return
-      toast({ title: "Enregistrement impossible", description: error instanceof Error ? error.message : "Réessayez.", variant: "destructive" })
+      toast({ title: "Enregistrement impossible", description: userMessageOf(error, "Réessayez."), variant: "destructive" })
     },
   })
 

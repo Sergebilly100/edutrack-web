@@ -16,6 +16,7 @@ import { addDaysIso, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { generateId } from "@/shared/utils/generateId"
 import { getFinancialStatus, recordPayment, type PaymentMethod } from "../finance.api"
 import { StudentSearch } from "./StudentSearch"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type EntryRow = {
   id: string
@@ -102,7 +103,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
         : row))
     } catch (error) {
       setRows((current) => current.map((row) => row.id === rowId && row.student?.id === student.id
-        ? { ...row, debtLoading: false, error: error instanceof Error ? error.message : "Impossible de lire le solde de cette dette." }
+        ? { ...row, debtLoading: false, error: userMessageOf(error, "Impossible de lire le solde de cette dette.") }
         : row))
     }
   }
@@ -171,7 +172,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
     } catch (error) {
       updateRow(row.id, {
         status: "error",
-        error: error instanceof Error ? error.message : "Le paiement n’a pas pu être enregistré.",
+        error: userMessageOf(error, "Le paiement n’a pas pu être enregistré."),
       })
       focusField(row.id, "amount")
     } finally {

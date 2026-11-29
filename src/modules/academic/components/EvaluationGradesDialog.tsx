@@ -31,13 +31,14 @@ import { statusToneText } from "@/shared/utils/status-tone"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
 import { gradeEntryCounts, isEvaluationEditable, isGradeEntryOpen, parseGrade } from "../grade-entry.logic"
 import { loadGradeDraft, persistGradeDraft } from "../grade-draft.storage"
+import { userMessageOf } from "@/shared/api/api-error"
 
 export const GRADE_MAX = 20
 
 const STATUS_LABEL: Record<GradeStatus, string> = { absent: "Absent", exempt: "Dispensé" }
 
 const formatDate = (value: string | null) => value ? new Intl.DateTimeFormat("fr-FR").format(new Date(`${value}T00:00:00`)) : null
-const errorMessage = (error: unknown) => error instanceof Error ? error.message : undefined
+const errorMessage = (error: unknown) => userMessageOf(error)
 
 /** Contexte d'une évaluation, sans séparateur vide quand elle n'a pas de créneau EDT. */
 export function evaluationContextLabel(evaluation: EvaluationWithGrades): string {

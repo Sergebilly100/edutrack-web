@@ -63,6 +63,7 @@ import { CLAIM_STAGE_BADGE, claimQueue, claimStage } from "./report-card-claims"
 import { isClassUnderCorrection } from "./period-state"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { roundHalfUp } from "@/shared/utils/rounding"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const CARDS_PAGE_SIZE = 10
 const CARD = "rounded-lg border bg-card shadow-soft"
@@ -233,7 +234,7 @@ export default function ReportCardsPage() {
         return
       }
       setRecentReminderSubject(null)
-      toast({ title: "Relance impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" })
+      toast({ title: "Relance impossible", description: userMessageOf(error), variant: "destructive" })
     },
   })
 
@@ -245,7 +246,7 @@ export default function ReportCardsPage() {
       setEmptySubject(null)
       toast({ title: "Matière déclarée sans évaluation", description: "Elle n'a pas de moyenne et n'apparaîtra pas sur les bulletins de la classe." })
     },
-    onError: (error) => toast({ title: "Déclaration impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Déclaration impossible", description: userMessageOf(error), variant: "destructive" }),
   })
 
   const generateMutation = useMutation({
@@ -258,7 +259,7 @@ export default function ReportCardsPage() {
     onError: (error) =>
       toast({
         title: "Génération impossible",
-        description: error instanceof Error ? error.message : undefined,
+        description: userMessageOf(error),
         variant: "destructive",
         duration: 6000,
       }),
@@ -271,7 +272,7 @@ export default function ReportCardsPage() {
       toast({ title: `${result.publishedCount} bulletin(s) publié(s)` })
     },
     onError: (error) =>
-      toast({ title: "Publication impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+      toast({ title: "Publication impossible", description: userMessageOf(error), variant: "destructive" }),
   })
 
   const pdfFor = async (cardId: string): Promise<void> => {
@@ -290,7 +291,7 @@ export default function ReportCardsPage() {
     } catch (error) {
       toast({
         title: "Génération PDF impossible",
-        description: error instanceof Error ? error.message : undefined,
+        description: userMessageOf(error),
         variant: "destructive",
       })
     }
@@ -837,7 +838,7 @@ function PublishOneButton({ cardId, onDone }: { cardId: string; onDone: () => Pr
       await onDone()
       toast({ title: "Bulletin publié" })
     },
-    onError: (error) => toast({ title: "Publication impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive", duration: 6000 }),
+    onError: (error) => toast({ title: "Publication impossible", description: userMessageOf(error), variant: "destructive", duration: 6000 }),
   })
 
   return (

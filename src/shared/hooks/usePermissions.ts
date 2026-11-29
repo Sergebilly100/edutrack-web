@@ -1,14 +1,16 @@
 import { getMyPermissions } from "@/modules/auth/auth.api"
 import type { PermissionKey } from "@/shared/store/auth.store"
 import { useAuthStore } from "@/shared/store/auth.store"
-import axios from "axios"
+import { axiosErrorOf } from "@/shared/api/api-error"
 
 const isNetworkUnavailable = (error: unknown): boolean => {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return true
   }
 
-  return axios.isAxiosError(error) && !error.response
+  // L'erreur d'apiClient est une ApiError : l'erreur axios d'origine est dans `cause`.
+  const original = axiosErrorOf(error)
+  return original !== null && !original.response
 }
 
 export function usePermissions() {

@@ -17,6 +17,7 @@ import {
   type TeacherClaimEvaluation, type TeacherReportCardClaim,
 } from "../academic.api"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type Outcome = "corrected" | "grade_maintained"
 
@@ -47,7 +48,7 @@ function ClaimResponseSheet({ claim, onClose }: { claim: TeacherReportCardClaim 
       toast({ title: "Réponse envoyée à la direction", description: `Les moyennes de ${target.subjectName} sont revalidées.` })
       onClose()
     },
-    onError: (error) => toast({ title: "Réponse impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Réponse impossible", description: userMessageOf(error), variant: "destructive" }),
   })
 
   return <Sheet open={Boolean(claim)} onOpenChange={(open) => { if (!open) onClose() }}>

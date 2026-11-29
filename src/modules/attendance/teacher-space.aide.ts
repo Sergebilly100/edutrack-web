@@ -10,7 +10,7 @@ export const teacherDashboardAide: AidePage = {
   roles: ["teacher"],
   visite: "teacher-dashboard",
   resume:
-    "Cette page résume votre journée : le cours en cours ou le prochain, ce qui reste à faire (appel, notes, conduite), le planning du jour et l'avancement de vos classes.",
+    "Cette page résume votre journée : le cours en cours ou le prochain, ce qui reste à faire (appel, notes, conduite), le planning du jour (masqué les jours sans cours) et l'avancement de vos classes.",
   taches: [
     {
       id: "ouvrir-cours",
@@ -63,7 +63,7 @@ export const teacherDashboardAide: AidePage = {
     "Les cours listés sont ceux de l'emploi du temps : ils sont placés par la direction.",
     "L'appel n'est proposé que pendant le cours et 15 minutes après sa fin ; ensuite, le cours affiche « Appel non fait ».",
     "Les avis de conduite disparaissent de la liste « À faire » quand la revue est terminée.",
-    "La ligne « Cahier de textes » compte les séances assurées à rédiger ; l'icône cahier d'un cours ouvre sa séance.",
+    "La ligne « Cahier de textes » compte les séances assurées à rédiger et ouvre le cahier, même quand tout est « À jour » ; l'icône cahier d'un cours ouvre sa séance.",
   ],
 }
 
@@ -82,6 +82,15 @@ export const teacherAppAide: AidePage = {
     "Hors connexion, le pointage est mis en attente puis synchronisé tout seul au retour du réseau.",
   ],
   taches: [
+    {
+      id: "ouvrir-cahier-de-textes",
+      titre: "Comment retrouver mon cahier de textes ?",
+      etapes: [
+        "Sous le taux de conformité, touchez la ligne « Cahier de textes ».",
+        "Elle reste affichée quand tout est rédigé : le badge indique alors « À jour ».",
+        "Filtrez par période, classe ou mois, puis touchez le crayon d'une séance pour la modifier.",
+      ],
+    },
     {
       id: "pointer-debut",
       titre: "Comment pointer au début d'un cours ?",

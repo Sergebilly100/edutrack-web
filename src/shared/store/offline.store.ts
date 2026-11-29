@@ -1,6 +1,7 @@
 import { del, get, set } from "idb-keyval"
 import { create } from "zustand"
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware"
+import { userMessageOf } from "@/shared/api/api-error"
 
 export type OfflineQueueItem<TVariables = unknown> = {
   id: string
@@ -340,7 +341,7 @@ export async function syncOfflineQueue(): Promise<number> {
             useOfflineStore.getState().rejectQueueItem(item, {
               status: getHttpStatus(error) ?? 0,
               code: getErrorCode(error),
-              message: error instanceof Error ? error.message : "Action refusée par le serveur",
+              message: userMessageOf(error, "Action refusée par le serveur"),
             })
             continue
           }

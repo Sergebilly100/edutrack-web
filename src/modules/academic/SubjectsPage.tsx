@@ -20,6 +20,7 @@ import { SubjectBulkDialog, SubjectGroupDialog } from "@/modules/academic/compon
 import { DataTable, EmptyState, PageLayout, QueryErrorState } from "@/shared/components"
 import { AddIcon, ClassIcon, EditIcon } from "@/shared/components/icons"
 import { usePermissions } from "@/shared/hooks/usePermissions"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const LEVELS_KEY = ["academic", "levels"] as const
 const SUBJECTS_KEY = ["academic", "subjects"] as const
@@ -31,11 +32,7 @@ type SubjectGroup = {
 }
 
 const apiErrorMessage = (error: unknown, fallback: string) =>
-  axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-    ? error.response.data.error
-    : error instanceof Error && error.message
-      ? error.message
-      : fallback
+  userMessageOf(error, fallback)
 
 export default function SubjectsPage() {
   const queryClient = useQueryClient()

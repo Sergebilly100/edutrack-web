@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import axios from "axios"
 import { Building2, CheckCircle, ChevronDown, KeyRound, Lock, Pencil, Plus, Settings2, Shield, Trash2, UserPlus, Users, X } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -69,6 +68,7 @@ import { useForm, type Control } from "react-hook-form"
 import { z } from "zod"
 
 import { SchoolIdentitySection } from "../identity/SchoolIdentitySection"
+import { apiErrorStatus, userMessageOf } from "@/shared/api/api-error"
 
 const SETTINGS_QUERY_KEY = ["settings", "school-config"] as const
 const PHONE_CI_REGEX = /^225\d{10}$/
@@ -198,7 +198,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     onError: (error) => {
       toast({
         title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de sauvegarder la tolérance.",
+        description: userMessageOf(error, "Impossible de sauvegarder la tolérance."),
         variant: "destructive",
       })
     },
@@ -301,9 +301,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     },
     onError: (error) => {
       const description =
-        axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-          ? error.response.data.error
-          : "Impossible de créer l'utilisateur."
+        userMessageOf(error, "Impossible de créer l'utilisateur.")
       toast({
         title: "Erreur",
         description,
@@ -326,9 +324,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     },
     onError: (error) => {
       const description =
-        axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-          ? error.response.data.error
-          : "Impossible de mettre à jour l'utilisateur."
+        userMessageOf(error, "Impossible de mettre à jour l'utilisateur.")
       toast({
         title: "Erreur",
         description,
@@ -352,9 +348,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     mutationFn: deleteAdministrativeUser,
     onError: (error) => {
       const description =
-        axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-          ? error.response.data.error
-          : "Impossible de supprimer l'utilisateur."
+        userMessageOf(error, "Impossible de supprimer l'utilisateur.")
       toast({
         title: "Erreur",
         description,
@@ -373,9 +367,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     },
     onError: (error) => {
       const description =
-        axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-          ? error.response.data.error
-          : "Impossible de réinitialiser le mot de passe."
+        userMessageOf(error, "Impossible de réinitialiser le mot de passe.")
       toast({
         title: "Erreur",
         description,
@@ -396,9 +388,8 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
       toast({ title: "Utilisateur assigné" })
     },
     onError: (error) => {
-      if (axios.isAxiosError(error) && typeof error.response?.data?.error === "string") {
-        const apiError = error.response.data.error
-        setAssignError(apiError)
+      if (apiErrorStatus(error) !== undefined) {
+        setAssignError(userMessageOf(error, "Impossible d'assigner cet utilisateur."))
         return
       }
 
@@ -420,9 +411,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     },
     onError: (error) => {
       const description =
-        axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-          ? error.response.data.error
-          : "Impossible de retirer ce rôle."
+        userMessageOf(error, "Impossible de retirer ce rôle.")
       toast({
         title: "Erreur",
         description,
@@ -656,7 +645,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
   )
   if (schoolConfigQuery.isError) return (
     <Alert variant="destructive"><AlertDescription className="space-y-3">
-      <p>{schoolConfigQuery.error instanceof Error ? schoolConfigQuery.error.message : "Impossible de charger les paramètres école."}</p>
+      <p>{userMessageOf(schoolConfigQuery.error, "Impossible de charger les paramètres école.")}</p>
       <Button type="button" variant="outline" className="min-h-12" onClick={() => void schoolConfigQuery.refetch()}>Réessayer</Button>
     </AlertDescription></Alert>
   )

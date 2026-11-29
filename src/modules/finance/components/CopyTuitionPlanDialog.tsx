@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { copyTuitionPlan, getTuitionCopyPreview, type TuitionCopyResponse, type TuitionCopyTarget, type TuitionPlanSummary } from "../finance.api"
 import { isoToFr } from "../cash-journal.helpers"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type CopyTuitionPlanDialogProps = {
   open: boolean
@@ -165,7 +166,7 @@ export function CopyTuitionPlanDialog({ open, onOpenChange, schoolYearId, source
                 })}
               </fieldset>
             )}
-            {copyMutation.isError ? <Alert variant="destructive" role="alert"><AlertDescription>{copyMutation.error instanceof Error ? copyMutation.error.message : "La copie a échoué. Rien n’a été modifié."}</AlertDescription></Alert> : null}
+            {copyMutation.isError ? <Alert variant="destructive" role="alert"><AlertDescription>{userMessageOf(copyMutation.error, "La copie a échoué. Rien n’a été modifié.")}</AlertDescription></Alert> : null}
           </div>
         )}
 

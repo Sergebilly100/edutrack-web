@@ -3,6 +3,8 @@ import { QRCodeCanvas, QRCodeSVG } from "qrcode.react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useToast } from "@/components/ui/use-toast"
+import { copyText } from "@/shared/utils/clipboard"
 import {
   composeRoomQrImage,
   ROOM_QR_BRAND_LABEL,
@@ -34,6 +36,7 @@ export function QRCodeGenerator({
 }: QRCodeGeneratorProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [copied, setCopied] = useState(false)
+  const { toast } = useToast()
 
   const handleDownload = () => {
     const qrCanvas = canvasRef.current
@@ -61,12 +64,8 @@ export function QRCodeGenerator({
   }
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(roomToken)
-      setCopied(true)
-    } catch {
-      // No success feedback when clipboard permission is denied.
-    }
+    if (await copyText(roomToken)) setCopied(true)
+    else toast({ title: "Copie impossible", description: "Sélectionnez et copiez le token affiché.", variant: "destructive" })
   }
 
   return (

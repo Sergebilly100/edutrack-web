@@ -107,7 +107,7 @@ async function setupStudentsPage(page: import("@playwright/test").Page, students
     if (path.endsWith("/school-profile")) {
       if (path.includes("/students/pending-e2e/")) {
         return route.fulfill({ status: 404, contentType: "application/json",
-          body: JSON.stringify({ error: "Student is not enrolled in the active school year", code: "STUDENT_NOT_CURRENTLY_ENROLLED", statusCode: 404 }) })
+          body: JSON.stringify({ error: "L’élève n’est pas inscrit pour l’année scolaire active.", code: "STUDENT_NOT_CURRENTLY_ENROLLED", statusCode: 404 }) })
       }
       return route.fulfill({ status: 200, contentType: "application/json",
         body: JSON.stringify({ data: {

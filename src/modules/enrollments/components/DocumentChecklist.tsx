@@ -16,11 +16,10 @@ import {
   uploadStudentDocument,
   type StudentDocument,
 } from "../enrollments.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 function errorMessage(error: unknown): string {
-  return axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-    ? error.response.data.error
-    : error instanceof Error ? error.message : "L’opération a échoué."
+  return userMessageOf(error, "L’opération a échoué.")
 }
 
 export function DocumentChecklist({

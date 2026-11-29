@@ -5,6 +5,7 @@ import { ApiError } from "@/shared/api/client"
 
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { generateId } from "@/shared/utils/generateId"
 import {
   registerOfflineProcessor,
   syncOfflineQueue,
@@ -53,13 +54,6 @@ type OfflineMutationResult<TData, TVariables> = UseMutationResult<TData, Error, 
 
 const DEFAULT_MAX_RETRIES = 3
 
-const buildQueueItemId = () => {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID()
-  }
-
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
-}
 
 export function useOfflineMutation<TData, TVariables>(
   mutationFn: (variables: TVariables) => Promise<TData>,
@@ -86,7 +80,7 @@ export function useOfflineMutation<TData, TVariables>(
     options.optimisticUpdate?.(variables)
 
     const queueItem: OfflineQueueItem<TVariables> = {
-      id: buildQueueItemId(),
+      id: generateId(),
       queueKey: options.queueKey,
       variables,
       timestamp: Date.now(),

@@ -117,6 +117,7 @@ import {
   type ViewMode,
 } from "./schedule.helpers"
 import { withMatricule } from "@/shared/utils/person-name"
+import { userMessageOf } from "@/shared/api/api-error"
 
 // ─── Logique de regroupement vue liste ────────────────────────────────────────
 
@@ -534,7 +535,7 @@ export default function SchedulePage() {
     },
     onError: (error) => toast({
       variant: "destructive", title: "Correction impossible",
-      description: error instanceof Error ? error.message : "Vérifiez l’affectation du professeur.",
+      description: userMessageOf(error, "Vérifiez l’affectation du professeur."),
     }),
   })
 

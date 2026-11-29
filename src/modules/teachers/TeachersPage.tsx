@@ -81,6 +81,7 @@ import { isStaffRole, useAuthStore } from "@/shared/store/auth.store"
 import { teachersTourSteps } from "@/shared/lib/tour-steps"
 import { withMatricule } from "@/shared/utils/person-name"
 import { useSchoolYearMonths } from "@/shared/hooks/useSchoolYearMonths"
+import { apiErrorStatus, userMessageOf } from "@/shared/api/api-error"
 
 
 const THIRTY_DAYS_MS = 1000 * 60 * 60 * 24 * 30
@@ -101,9 +102,7 @@ const getLast30DaysPeriod = () => {
 }
 
 const getApiErrorMessage = (error: unknown, fallback: string) =>
-  axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-    ? error.response.data.error
-    : fallback
+  userMessageOf(error, fallback)
 
 type TeacherStatsMap = Record<
   string,
@@ -284,7 +283,7 @@ export function TeacherRankingPanel({
               <Button type="button" variant="ghost" size="icon" className="h-10 w-10" aria-label="Mois précédent" disabled={!canGoPrev} onClick={() => changeMonth(getPreviousMonth(month))}>
                 <ChevronLeftIcon className="h-4 w-4" />
               </Button>
-              <span className="min-w-[6rem] whitespace-nowrap px-2 text-sm font-semibold first-letter:uppercase sm:text-base" aria-live="polite">{formatMonthLabel(month)}</span>
+              <span className="min-w-[6rem] whitespace-nowrap px-2 text-sm first-letter:uppercase" aria-live="polite">{formatMonthLabel(month)}</span>
               <Button type="button" variant="ghost" size="icon" className="h-10 w-10" aria-label="Mois suivant" disabled={!canGoNext} onClick={() => changeMonth(getNextMonth(month))}>
                 <ChevronRightIcon className="h-4 w-4" />
               </Button>
@@ -320,7 +319,7 @@ export function TeacherRankingPanel({
       {complianceQuery.isError && complianceQuery.error ? (
         <Alert variant="destructive">
           <AlertDescription>
-            {axios.isAxiosError(complianceQuery.error) && complianceQuery.error.response?.status === 404
+            {apiErrorStatus(complianceQuery.error) === 404
               ? "Aucune donnée de classement disponible pour ce mois. Les professeurs doivent d'abord pointer pour apparaître ici."
               : "Impossible de charger le classement des professeurs. Vérifiez votre connexion."}
           </AlertDescription>

@@ -63,6 +63,7 @@ import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { subscriptionsTourSteps } from "@/shared/lib/tour-steps"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const formatFcfa = (value: number) => `${new Intl.NumberFormat("fr-FR").format(value)} FCFA`
 const formatDate = (value: string) =>
@@ -316,7 +317,7 @@ export default function SubscriptionsPage() {
     onError: (error) => {
       toast({
         title: "Annulation impossible",
-        description: error instanceof Error ? error.message : "Une erreur est survenue.",
+        description: userMessageOf(error, "Une erreur est survenue."),
         variant: "destructive",
       })
     },

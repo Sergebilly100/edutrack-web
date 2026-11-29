@@ -155,7 +155,8 @@ export default function TeacherDashboardPage() {
         {conductQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de charger les avis de conduite à renseigner.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void conductQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
         <TodoSection items={todo} onOpen={(href) => navigate(href)} />
 
-        {showSummary ? (
+        {/* Journée libre : la carte « Journée libre » suffit, pas de planning du jour vide. */}
+        {showSummary && dayState.kind !== "free" ? (
           <PlanningSection
             schedules={schedules}
             statusOf={(schedule) => getCourseStatus(schedule, now, focusSchedule?.id ?? null, schedule.id, attendanceQuery.isSuccess ? rollCallOf(schedule) : "upcoming", isFinished(schedule))}

@@ -209,3 +209,28 @@ export const compressImageForUpload = async (file: File, maxSide = 1600, quality
     return { blob: file, name: file.name }
   }
 }
+
+/**
+ * Dictée vocale (Web Speech API) : la reconnaissance de Chrome passe par un service en ligne
+ * et le micro n'est accessible qu'en contexte sécurisé (HTTPS ou localhost). Motif bloquant
+ * à annoncer avant de démarrer, ou null si la dictée peut être lancée.
+ */
+export const dictationBlocker = ({ secureContext, online }: { secureContext: boolean; online: boolean }): string | null => {
+  if (!secureContext) return "La dictée vocale demande une adresse sécurisée (https). Ouvrez IvoirEdu par son adresse https, ou tapez le texte."
+  if (!online) return "La dictée vocale a besoin d’internet. Tapez le texte : il est gardé sur ce téléphone."
+  return null
+}
+
+/** Message selon le code d'erreur de la reconnaissance ; null = arrêt demandé, sans message. */
+export const dictationErrorMessage = (code: string | undefined): string | null => {
+  switch (code) {
+    case "aborted": return null
+    case "not-allowed":
+    case "service-not-allowed": return "Le micro est bloqué pour IvoirEdu. Autorisez-le dans les réglages du navigateur (icône à gauche de l’adresse), puis réessayez."
+    case "no-speech": return "Aucune parole entendue. Touchez le micro puis parlez tout de suite."
+    case "audio-capture": return "Aucun micro détecté sur cet appareil."
+    case "network": return "La dictée vocale a besoin d’internet. Vérifiez la connexion puis réessayez."
+    case "language-not-supported": return "La dictée en français n’est pas disponible sur ce navigateur."
+    default: return "La dictée s’est arrêtée. Réessayez ou tapez le texte."
+  }
+}

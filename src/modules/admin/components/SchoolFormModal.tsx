@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { useToast } from "@/components/ui/use-toast"
+import { copyText } from "@/shared/utils/clipboard"
 import { createSchool, type CreateSchoolResponse, type TeachingType } from "@/modules/admin/admin.api"
 import SchoolPlanFields from "@/modules/admin/components/SchoolPlanFields"
 import {
@@ -209,7 +210,7 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
     }
 
     const credentials = createdCredentials.directorCredentials
-    await navigator.clipboard.writeText(
+    const copied = await copyText(
       [
         `École: ${createdCredentials.schoolSchemaName}`,
         `Directeur: ${credentials.name}`,
@@ -217,7 +218,8 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
         `Mot de passe: ${credentials.password}`,
       ].join("\n")
     )
-    toast({ title: "Identifiants copiés" })
+    if (copied) toast({ title: "Identifiants copiés" })
+    else toast({ title: "Copie impossible", description: "Sélectionnez et copiez le texte affiché.", variant: "destructive" })
   }
 
   const goToCreatedSchool = () => {

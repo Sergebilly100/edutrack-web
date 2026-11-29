@@ -2,6 +2,7 @@ import { z } from "zod"
 
 import type { ClassesResponse, Level, SchoolYear } from "@/modules/academic/academic.api"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { generateId } from "@/shared/utils/generateId"
 
 export type EnrollmentIdentityDraft = {
   firstName: string; lastName: string; birthDate: string; matricule: string
@@ -56,7 +57,7 @@ export function saveEnrollmentClassDraft(input: Omit<EnrollmentClassDraft, "cont
   const currentOwner = owner()
   if (!currentOwner || !isEnrollmentReturnUrl(input.returnTo)) throw new Error("Contexte d’inscription indisponible. Rouvrez le dossier depuis les inscriptions.")
   const context = contextSchema.parse({
-    origin: "enrollment", draftId: crypto.randomUUID(), returnTo: input.returnTo,
+    origin: "enrollment", draftId: generateId(), returnTo: input.returnTo,
     schoolYearId: input.schoolYearId, levelId: input.levelId,
   })
   for (const [id, draft] of drafts) if (draft.expiresAt <= Date.now()) drafts.delete(id)

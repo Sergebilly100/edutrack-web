@@ -21,6 +21,7 @@ import {
   type MidyearImportAnalysis, type MidyearImportType, type MidyearMappingField,
   type MidyearRecoveryPreview, type MidyearRecoveryResult,
 } from "@/modules/admin/admin.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const IMPORT_ORDER: MidyearImportType[] = ["levels", "subjects", "rooms", "classes", "students", "teacher_assignments", "payments"]
 const IMPORT_LABELS: Record<MidyearImportType, string> = {
@@ -57,7 +58,7 @@ export function MidyearImportPanel({ tenantId, schoolName, teachersOnly = false 
   const yearQuery = useQuery({ queryKey: ["admin", "school-year-status", tenantId], queryFn: () => getSchoolYearStatus(tenantId) })
   const invalidatePreview = () => { setPreview(null); setImpactAccepted(false); setResult(null) }
   const resetFile = () => { setFile(null); setAnalysis(null); setFields([]); setMappingSaved(false); invalidatePreview() }
-  const onError = (title: string, error: unknown, retry: () => void) => toast({ title, description: error instanceof Error ? error.message : "Vérifiez le fichier puis réessayez.", variant: "destructive", duration: 6000, action: <ToastAction className="min-h-12" altText="Réessayer" onClick={retry}>Réessayer</ToastAction> })
+  const onError = (title: string, error: unknown, retry: () => void) => toast({ title, description: userMessageOf(error, "Vérifiez le fichier puis réessayez."), variant: "destructive", duration: 6000, action: <ToastAction className="min-h-12" altText="Réessayer" onClick={retry}>Réessayer</ToastAction> })
 
   const analyzeMutation = useMutation({ mutationFn: () => analyzeMidyearImport(tenantId, selectedType, file!, yearId), onSuccess: (data) => {
     setAnalysis(data); setFields(fieldsFor(selectedType, data.matchedFields));

@@ -22,6 +22,7 @@ import {
   fetchTeacherConductScope,
   submitConductInput,
 } from "./academic.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const CONDUCT_MAX = 20
 /** Raccourcis de saisie en masse : ils remplissent le champ, le professeur reste libre d'une autre note. */
@@ -176,7 +177,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
       await refresh([])
       toast({
         title: "Enregistrement interrompu",
-        description: `${error instanceof Error ? error.message : ""} Les avis non enregistrés restent affichés.`.trim(),
+        description: `${userMessageOf(error, "")} Les avis non enregistrés restent affichés.`.trim(),
         variant: "destructive",
         duration: 6000,
       })

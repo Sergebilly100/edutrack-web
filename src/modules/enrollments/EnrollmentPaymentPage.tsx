@@ -20,6 +20,7 @@ import { getMissingTuition, tuitionSettingsUrl } from "@/modules/finance/tuition
 import { confirmEnrollmentPayment, confirmEnrollmentWithoutPayment, getEnrollmentPaymentSummary } from "./enrollments.api"
 import { enrollmentStatusLabel } from "./enrollments.helpers"
 import { refreshConfirmedPopulation } from "./confirmed-population-cache"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type PaymentMethod = "cash" | "mobile_money" | "bank_transfer"
 
@@ -56,7 +57,7 @@ export default function EnrollmentPaymentPage() {
         toast({ title: "Frais à configurer", description: "Le plan de frais doit être enregistré avant de reprendre ce paiement.", variant: "destructive" })
         return
       }
-      toast({ title: "Confirmation impossible", description: error instanceof Error ? error.message : "Le paiement n’a pas été confirmé.", variant: "destructive" })
+      toast({ title: "Confirmation impossible", description: userMessageOf(error, "Le paiement n’a pas été confirmé."), variant: "destructive" })
     },
   })
   const withoutPaymentMutation = useMutation({
@@ -66,7 +67,7 @@ export default function EnrollmentPaymentPage() {
       toast({ title: "Inscription confirmée", description: result.documentWarning ?? "Aucun montant à payer : l’inscription est confirmée sans encaissement." })
       navigate("/enrollments")
     },
-    onError: (error) => toast({ title: "Confirmation impossible", description: error instanceof Error ? error.message : "L’inscription n’a pas été confirmée.", variant: "destructive" }),
+    onError: (error) => toast({ title: "Confirmation impossible", description: userMessageOf(error, "L’inscription n’a pas été confirmée."), variant: "destructive" }),
   })
   const summary = summaryQuery.data
   const missingTuition = getMissingTuition(mutation.error) ?? getMissingTuition(summaryQuery.error)

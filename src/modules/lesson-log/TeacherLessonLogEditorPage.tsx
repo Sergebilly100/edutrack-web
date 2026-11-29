@@ -40,6 +40,8 @@ import {
   HOMEWORK_TYPE_LABEL,
   addDays,
   compressImageForUpload,
+  dictationBlocker,
+  dictationErrorMessage,
   fileKindLabel,
   formatFileSize,
   formatShortDate,
@@ -56,7 +58,7 @@ type SpeechRecognitionLike = {
   stop: () => void
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> ; resultIndex: number }) => void) | null
   onend: (() => void) | null
-  onerror: (() => void) | null
+  onerror: ((event: { error?: string }) => void) | null
 }
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike
 
@@ -235,10 +237,18 @@ export default function TeacherLessonLogEditorPage() {
     onError: (error) => toast({ title: "Suppression impossible", description: errorMessageOf(error, "Réessayez."), variant: "destructive", duration: 6000 }),
   })
 
+  const dictationFailed = (description: string) =>
+    toast({ title: "Dictée indisponible", description, variant: "destructive", duration: 8000 })
+
   const toggleDictation = () => {
     if (!SpeechCtor) return
     if (listening) {
       recognitionRef.current?.stop()
+      return
+    }
+    const blocker = dictationBlocker({ secureContext: window.isSecureContext, online: isOnline })
+    if (blocker) {
+      dictationFailed(blocker)
       return
     }
     const recognition = new SpeechCtor()
@@ -250,13 +260,19 @@ export default function TeacherLessonLogEditorPage() {
       if (transcript) setContent((current) => (current.trim() ? `${current.trimEnd()} ${transcript}` : transcript))
     }
     recognition.onend = () => setListening(false)
-    recognition.onerror = () => {
+    recognition.onerror = (event) => {
       setListening(false)
-      toast({ title: "Dictée interrompue", description: "Autorisez le micro puis réessayez.", variant: "destructive", duration: 6000 })
+      const message = dictationErrorMessage(event.error)
+      if (message) dictationFailed(message)
     }
     recognitionRef.current = recognition
-    setListening(true)
-    recognition.start()
+    try {
+      recognition.start()
+      setListening(true)
+    } catch {
+      // start() lève si une reconnaissance tourne déjà ou si le navigateur la refuse.
+      dictationFailed(dictationErrorMessage(undefined)!)
+    }
   }
 
   const onFiles = (files: FileList | null) => {

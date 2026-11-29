@@ -40,6 +40,7 @@ import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { getInitials } from "@/shared/utils/avatar"
 import { studentsTourSteps } from "@/shared/lib/tour-steps"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type StudentTableRow = StudentItem & {
   name: string
@@ -183,9 +184,7 @@ export default function StudentsPage() {
       toast({
         title: "Envoi impossible",
         description:
-          axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-            ? error.response.data.error
-            : "Impossible d’envoyer les accès parents.",
+          userMessageOf(error, "Impossible d’envoyer les accès parents."),
         variant: "destructive",
       })
     },

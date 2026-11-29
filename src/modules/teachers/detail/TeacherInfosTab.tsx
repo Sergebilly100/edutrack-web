@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { isAxiosError } from "axios"
 import { Banknote, BookOpen, Briefcase, CalendarDays, CircleCheck, Flag, Hash, KeyRound, Mail, MapPin, Phone, Plus, ShieldCheck, User, UserRound, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -15,6 +14,7 @@ import { ConfirmActionDialog, QueryErrorState, StatusPill } from "@/shared/compo
 import { SEX_LABELS, formatNationality } from "@/shared/lib/identity"
 import { cn } from "@/lib/utils"
 import { formatPersonName } from "@/shared/utils/person-name"
+import { apiErrorCode, axiosErrorOf, userMessageOf } from "@/shared/api/api-error"
 
 const SERVER_ERROR_MESSAGES: Record<string, string> = {
   TEACHER_TYPE_CHANGE_BLOCKED: "Changement de type impossible : tous les salaires du professeur doivent d'abord être marqués comme payés.",
@@ -32,12 +32,8 @@ const SERVER_ERROR_FIELDS: Record<string, TeacherFormServerError["field"]> = {
 }
 
 const readPayload = (error: unknown): { code: string | null; message: string | null } => {
-  if (!isAxiosError(error)) return { code: null, message: null }
-  const payload = error.response?.data as { code?: unknown; error?: unknown } | undefined
-  return {
-    code: typeof payload?.code === "string" ? payload.code : null,
-    message: typeof payload?.error === "string" && payload.error.trim() ? payload.error : null,
-  }
+  if (!axiosErrorOf(error)) return { code: null, message: null }
+  return { code: apiErrorCode(error), message: userMessageOf(error) ?? null }
 }
 
 /** Erreur du serveur rattachée à un champ du formulaire (affichée sous ce champ). */

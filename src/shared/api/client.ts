@@ -7,19 +7,9 @@ import { reportServerReachable } from "@/shared/api/server-reachability"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { getLoginPathForPathname } from "@/shared/lib/login-path"
 import { useAuthStore } from "@/shared/store/auth.store"
-export class ApiError extends Error {
-  readonly status?: number
-  readonly code?: string
-  readonly cause?: unknown
+import { ApiError } from "@/shared/api/api-error"
 
-  constructor(message: string, options?: { status?: number; code?: string; cause?: unknown }) {
-    super(message)
-    this.name = "ApiError"
-    this.status = options?.status
-    this.code = options?.code
-    this.cause = options?.cause
-  }
-}
+export { ApiError }
 
 // 15s : sur réseau instable, axios attendait jusqu'à 60-120s avant d'échouer,
 // laissant l'utilisateur incertain sur l'état réel de sa requête (le bug du
@@ -214,7 +204,7 @@ apiClient.interceptors.response.use(
       }
     }
 
-    const friendlyMessage = friendlyApiMessage(payload?.error ?? payload?.message, error.message)
+    const friendlyMessage = friendlyApiMessage(payload?.error ?? payload?.message, error.message, error.response?.status)
 
     return Promise.reject(
       new ApiError(friendlyMessage, {

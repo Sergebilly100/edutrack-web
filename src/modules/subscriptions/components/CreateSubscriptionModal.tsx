@@ -28,6 +28,8 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/components/ui/use-toast"
+import { copyText } from "@/shared/utils/clipboard"
 import {
   listEnrolledParents,
   listSubscriptionClasses,
@@ -36,6 +38,7 @@ import {
 } from "@/modules/subscriptions/subscriptions.api"
 import { useDebounce } from "@/shared/hooks/useDebounce"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type PaymentMethod = "cash" | "momo_mtn" | "momo_orange"
 type DurationMonths = number
@@ -124,6 +127,7 @@ export default function CreateSubscriptionModal({
   onGoToSettings,
 }: CreateSubscriptionModalProps) {
   const studentLabels = useStudentLabels()
+  const { toast } = useToast()
   const [step, setStep] = useState(1)
   const [form, setForm] = useState(emptyForm)
   const [selectedClassId, setSelectedClassId] = useState<string>("")
@@ -285,7 +289,7 @@ export default function CreateSubscriptionModal({
       })
       setSuccess(result)
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Impossible de créer l'abonnement"
+      const message = userMessageOf(error, "Impossible de créer l'abonnement")
       setSubmitError(message)
     }
   }
@@ -296,7 +300,8 @@ export default function CreateSubscriptionModal({
     }
 
     const text = `Téléphone : ${success.credentials.phone}\nMot de passe : ${success.credentials.temp_password}`
-    await navigator.clipboard.writeText(text)
+    if (await copyText(text)) toast({ title: "Accès copiés", description: "Transmettez-les au parent par un moyen sûr." })
+    else toast({ title: "Copie impossible", description: "Sélectionnez et copiez le texte affiché.", variant: "destructive" })
   }
 
   return (

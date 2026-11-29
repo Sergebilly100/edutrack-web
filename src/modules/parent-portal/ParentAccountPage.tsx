@@ -19,6 +19,7 @@ import { formatAmountFr, formatShortDate } from "@/modules/parent-portal/parent.
 import { PARENT_PRIMARY_BUTTON, ParentCard, ParentCardsSkeleton, ParentPageHeader } from "@/modules/parent-portal/ParentUi"
 import { getInitials } from "@/shared/utils/avatar"
 import { ParentNotificationPreferencesCard } from "@/modules/lesson-log/components/ParentNotificationPreferencesCard"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const subscriptionStatusLabel = {
   active: "Actif",
@@ -75,7 +76,7 @@ export default function ParentAccountPage() {
     onError: (error) => {
       toast({
         title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de modifier le mot de passe.",
+        description: userMessageOf(error, "Impossible de modifier le mot de passe."),
         variant: "destructive",
       })
     },

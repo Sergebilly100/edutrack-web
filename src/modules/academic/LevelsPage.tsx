@@ -13,10 +13,11 @@ import { LevelDialog } from "@/modules/academic/components/AcademicDialogs"
 import { DataTable, EmptyState, PageLayout, QueryErrorState } from "@/shared/components"
 import { AddIcon, ClassIcon, EditIcon } from "@/shared/components/icons"
 import { usePermissions } from "@/shared/hooks/usePermissions"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const LEVELS_KEY = ["academic", "levels"] as const
 const apiErrorMessage = (error: unknown, fallback: string) =>
-  axios.isAxiosError(error) && typeof error.response?.data?.error === "string" ? error.response.data.error : fallback
+  userMessageOf(error, fallback)
 
 export default function LevelsPage() {
   const queryClient = useQueryClient()

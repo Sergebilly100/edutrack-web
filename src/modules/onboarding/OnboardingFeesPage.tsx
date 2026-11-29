@@ -19,6 +19,7 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { isCivilDate } from "@/shared/lib/date-validation"
 import { useOnboardingContext } from "./OnboardingReturn"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const blankStep = (): TuitionScheduleStep => ({ dueDate: "", cumulativeAmountExpected: 0 })
 
@@ -124,7 +125,7 @@ export default function OnboardingFeesPage() {
     },
     onError: (error) => toast({
       title: "Enregistrement impossible",
-      description: error instanceof Error ? error.message : "Vérifiez les montants et les échéances puis réessayez.",
+      description: userMessageOf(error, "Vérifiez les montants et les échéances puis réessayez."),
       variant: "destructive",
     }),
   })

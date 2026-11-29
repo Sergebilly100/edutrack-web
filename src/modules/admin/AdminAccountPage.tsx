@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { Navigate } from "react-router-dom"
 import { useMutation } from "@tanstack/react-query"
-import { isAxiosError } from "axios"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -12,6 +11,7 @@ import { useToast } from "@/components/ui/use-toast"
 import { apiClient } from "@/shared/api/client"
 import { OfflineDisabledFieldset, OfflineIndicator } from "@/shared/components"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { userMessageOf } from "@/shared/api/api-error"
 
 export default function AdminAccountPage() {
   const { toast } = useToast()
@@ -36,9 +36,7 @@ export default function AdminAccountPage() {
     },
     onError: (error) => {
       const message =
-        isAxiosError(error) && typeof error.response?.data?.error === "string"
-          ? error.response.data.error
-          : "Impossible de modifier le mot de passe"
+        userMessageOf(error, "Impossible de modifier le mot de passe")
       setFeedback({ type: "error", message })
       toast({ title: "Erreur", description: message, variant: "destructive" })
     },

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { isAxiosError } from "axios"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -25,6 +24,7 @@ import {
   PAGE_SIZE,
   sortAttendanceRows,
 } from "./teacher-detail.helpers"
+import { apiErrorStatus } from "@/shared/api/api-error"
 
 const getMonthOptions = (count = 18): Array<{ value: string; label: string }> => {
   const now = new Date()
@@ -102,7 +102,7 @@ export function TeacherAttendanceTab({ teacherId, teacherType, canViewAttendance
   }
 
   if (query.isError || !query.data) {
-    const notFound = isAxiosError(query.error) && query.error.response?.status === 404
+    const notFound = apiErrorStatus(query.error) === 404
     return (
       <div className="space-y-4">
         {monthSelector}

@@ -29,6 +29,7 @@ import { endOfYearTourSteps } from "@/shared/lib/tour-steps"
 import { StudentsIcon } from "@/shared/components/icons"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { cn } from "@/lib/utils"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const DECISIONS_KEY = ["class-decisions", "list"] as const
 const NONE_LEVEL = "none"
@@ -204,9 +205,7 @@ export default function ClassDecisionsPage() {
     },
     onError: (error) => toast({
       title: "Validation impossible",
-      description: axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-        ? error.response.data.error
-        : "Réessayez après avoir vérifié la décision.",
+      description: userMessageOf(error, "Réessayez après avoir vérifié la décision."),
       variant: "destructive",
     }),
   })
@@ -234,9 +233,7 @@ export default function ClassDecisionsPage() {
     },
     onError: (error) => toast({
       title: "Prévisualisation impossible",
-      description: axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-        ? error.response.data.error
-        : "Vérifiez la configuration puis réessayez.",
+      description: userMessageOf(error, "Vérifiez la configuration puis réessayez."),
       variant: "destructive",
       duration: 6000,
     }),
@@ -251,9 +248,7 @@ export default function ClassDecisionsPage() {
     },
     onError: (error) => toast({
       title: "Validation groupée impossible",
-      description: axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-        ? error.response.data.error
-        : "Réessayez après avoir vérifié les moyennes et la configuration.",
+      description: userMessageOf(error, "Réessayez après avoir vérifié les moyennes et la configuration."),
       variant: "destructive",
       duration: 6000,
     }),

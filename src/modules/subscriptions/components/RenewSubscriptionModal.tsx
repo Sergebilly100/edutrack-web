@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator"
 import { addDaysIso, addMonthsIso, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { SchoolYearEndWarning } from "./SchoolYearEndWarning"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type PaymentMethod = "cash" | "momo_mtn" | "momo_orange"
 type DurationMonths = number
@@ -113,7 +114,7 @@ export default function RenewSubscriptionModal({
       })
       handleOpenChange(false)
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Impossible de renouveler l'abonnement")
+      setSubmitError(userMessageOf(error, "Impossible de renouveler l'abonnement"))
     }
   }
 

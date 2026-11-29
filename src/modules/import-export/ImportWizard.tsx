@@ -1,6 +1,5 @@
 import { updateDateRange } from "@/shared/lib/date-validation"
 import { useEffect, useMemo, useState } from "react"
-import { isAxiosError } from "axios"
 import {
   AlertTriangle,
   CalendarDays,
@@ -42,6 +41,7 @@ import { Spinner } from "@/shared/components/Spinner"
 import { useStudentLabels, type StudentLabels } from "@/shared/hooks/useStudentLabel"
 import { ImportLoadingOverlay } from "./ImportLoadingOverlay"
 import { useImportDraft } from "./hooks/useImportDraft"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type WizardStep = 1 | 2 | 3
 
@@ -104,14 +104,7 @@ const toStringRecord = (row: Record<string, unknown>): Record<string, string> =>
   Object.fromEntries(Object.entries(row).map(([key, value]) => [key, String(value ?? "")]))
 
 function getRequestErrorMessage(error: unknown, fallback: string) {
-  if (isAxiosError(error)) {
-    const message =
-      (error.response?.data as { error?: string } | undefined)?.error ?? error.message
-
-    return message || fallback
-  }
-
-  return error instanceof Error ? error.message : fallback
+  return userMessageOf(error, fallback)
 }
 
 function ErrorList({ issues }: { issues: ImportIssue[] }) {
@@ -773,7 +766,7 @@ export default function ImportWizard({
         variant: failedCount > 0 ? "destructive" : "default",
       })
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Impossible d'envoyer les accès parents."
+      const message = userMessageOf(error, "Impossible d'envoyer les accès parents.")
       setParentAccessError(message)
       toast({ title: "Envoi impossible", description: message, variant: "destructive" })
     } finally {

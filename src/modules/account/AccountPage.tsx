@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type ComponentProps } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation } from "@tanstack/react-query"
-import { isAxiosError } from "axios"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 import { Camera, ChevronDown, Eye, EyeOff, KeyRound, Lock, UserRound } from "lucide-react"
@@ -31,6 +30,7 @@ import { TEACHER_BAND_OVERLAP, TeacherBandBridge, TeacherPageBand } from "@/shar
 import { useAuthStore } from "@/shared/store/auth.store"
 import { normalizeIvorianPhone, PHONE_CI_REGEX } from "@/shared/utils/phone"
 import { cn } from "@/lib/utils"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, "Nom requis"),
@@ -137,7 +137,7 @@ export default function AccountPage() {
       toast({ title: "Profil mis à jour" })
     },
     onError: (error) => {
-      const message = error instanceof Error ? error.message : "Impossible de mettre à jour le profil."
+      const message = userMessageOf(error, "Impossible de mettre à jour le profil.")
       toast({
         title: "Erreur",
         description: message,
@@ -162,9 +162,7 @@ export default function AccountPage() {
     },
     onError: (error) => {
       const message =
-        isAxiosError(error) && typeof error.response?.data?.error === "string"
-          ? error.response.data.error
-          : "Impossible de modifier le mot de passe."
+        userMessageOf(error, "Impossible de modifier le mot de passe.")
       setPasswordFeedback({ type: "error", message })
       toast({
         title: "Erreur",

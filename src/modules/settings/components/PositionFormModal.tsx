@@ -1,7 +1,6 @@
 import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import axios from "axios"
 import { ShieldCheck } from "lucide-react"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
@@ -28,6 +27,7 @@ import { useToast } from "@/components/ui/use-toast"
 import RoleMatrix from "@/modules/settings/components/RoleMatrix"
 import { createPosition, updatePosition } from "@/modules/settings/settings.api"
 import { usePermissionCatalogue } from "@/modules/settings/permission-catalogue"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const positionSchema = z.object({
   name: z.string().trim().min(2, "Le nom du poste doit contenir au moins 2 caractères"),
@@ -105,13 +105,9 @@ export default function PositionFormModal({
     },
     onError: (error) => {
       // Surface le message métier du backend (ex. exclusivité conduct.finalize).
-      const detail =
-        axios.isAxiosError(error)
-          ? (error.response?.data as { error?: string } | undefined)?.error
-          : undefined
       toast({
         title: "Erreur",
-        description: detail ?? (error instanceof Error ? error.message : "Impossible d'enregistrer le poste."),
+        description: userMessageOf(error, "Impossible d'enregistrer le poste."),
         variant: "destructive",
         duration: 6000,
       })

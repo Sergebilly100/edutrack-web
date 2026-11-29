@@ -42,6 +42,7 @@ import {
   remainingStepLabel,
   type OnboardingStep,
 } from "./onboarding.progress"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const requirements = [
   { key: "activeYear", label: "Année scolaire active" },
@@ -53,9 +54,7 @@ const requirements = [
 ] as const
 
 const errorMessage = (error: unknown) =>
-  axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-    ? error.response.data.error
-    : "Vérifiez votre connexion et réessayez."
+  userMessageOf(error, "Vérifiez votre connexion et réessayez.")
 
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()

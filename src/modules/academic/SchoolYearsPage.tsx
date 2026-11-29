@@ -22,6 +22,7 @@ import { usePermissions } from "@/shared/hooks/usePermissions"
 import { businessToday, daysUntil, formatAcademicDate, nextAcademicDeadline, periodDateErrors, periodOverlap } from "@/shared/lib/academic-calendar"
 import { currentAcademicPeriodId } from "@/shared/lib/academic-context"
 import { isCivilDate } from "@/shared/lib/date-validation"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const SCHOOL_YEARS_KEY = ["academic", "school-years"] as const
 const GRADING_PERIODS_KEY = ["academic", "grading-periods"] as const
@@ -32,7 +33,7 @@ const dateHelp = {
   reviewStartDate: "Ouvre la conduite et la préparation des bulletins ; les notes restent modifiables jusqu’à la validation de chaque matière.",
   endDate: "Borne finale, égale ou postérieure au début de revue (date d'arrêt des notes).",
 }
-const apiErrorMessage = (error: unknown, fallback: string) => axios.isAxiosError(error) && typeof error.response?.data?.error === "string" ? error.response.data.error : fallback
+const apiErrorMessage = (error: unknown, fallback: string) => userMessageOf(error, fallback)
 const countdown = (date: string, today: string) => {
   const days = daysUntil(date, today)
   return days === null ? "Date indisponible" : days > 0 ? `dans ${days} jour${days > 1 ? "s" : ""}` : days === 0 ? "aujourd’hui" : "passée"

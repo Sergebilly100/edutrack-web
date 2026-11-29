@@ -7,6 +7,7 @@ import { usePermissions } from "@/shared/hooks/usePermissions"
 import { readAuthSnapshot, useAuthStore } from "@/shared/store/auth.store"
 import { decodeJwtPayload } from "@/shared/utils/jwt"
 import type { AuthTenant, AuthUser } from "@/shared/store/auth.store"
+import { axiosErrorOf } from "@/shared/api/api-error"
 
 type MeResponse = {
   user: {
@@ -42,7 +43,8 @@ const isNetworkUnavailable = (error: unknown): boolean => {
 
   // Serveur injoignable ou en erreur (5xx, délai dépassé) : la session n'est PAS invalidée,
   // seul un refus explicite (401/403) du serveur prouve qu'elle est expirée ou révoquée.
-  return axios.isAxiosError(error) && (!error.response || error.response.status >= 500)
+  const original = axiosErrorOf(error)
+  return original !== null && (!original.response || original.response.status >= 500)
 }
 
 /**

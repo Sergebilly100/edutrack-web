@@ -26,13 +26,6 @@ type RoomFormDialogProps = {
   mode: "create" | "edit"
 }
 
-const toNullableCoordinate = (value: string): number | null => {
-  const normalized = value.trim()
-  if (!normalized) return null
-  const parsed = Number(normalized)
-  return Number.isFinite(parsed) ? parsed : null
-}
-
 export function RoomFormDialog({
   open,
   onOpenChange,
@@ -57,22 +50,14 @@ export function RoomFormDialog({
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        const newLat = String(position.coords.latitude)
-        const newLon = String(position.coords.longitude)
-
-        // Ne toaster que si les coordonnées ont changé
-        const latChanged = Math.abs(toNullableCoordinate(form.latitude) ?? 0 - position.coords.latitude) > 0.0001
-        const lonChanged = Math.abs(toNullableCoordinate(form.longitude) ?? 0 - position.coords.longitude) > 0.0001
-
         setForm((prev) => ({
           ...prev,
-          latitude: newLat,
-          longitude: newLon,
+          latitude: String(position.coords.latitude),
+          longitude: String(position.coords.longitude),
         }))
-
-        if (latChanged || lonChanged) {
-          toast({ title: "Position capturée" })
-        }
+        // Toujours confirmer : l'ancienne comparaison (précédence `??` / `-`) était fausse,
+        // et un clic sans retour visible passerait pour un échec.
+        toast({ title: "Position capturée" })
       },
       () => {
         toast({

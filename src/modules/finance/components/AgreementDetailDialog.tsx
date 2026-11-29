@@ -30,6 +30,7 @@ import {
 } from "../agreement-detail.helpers"
 import { getAgreementDetail, listAgreementsRegister, type AgreementDetail, type AgreementRegisterEntry } from "../finance.api"
 import { AgreementActionDialog } from "./AgreementActionDialog"
+import { apiErrorStatus } from "@/shared/api/api-error"
 
 type AgreementKind = "overrides" | "schedules"
 
@@ -47,7 +48,7 @@ const formatDate = (value: string | null): string =>
 const installmentTone = (status: InstallmentStatus): StatusTone =>
   status.kind === "paid" ? "success" : status.kind === "overdue" ? "danger" : "neutral"
 
-export const isNotFoundError = (error: unknown): boolean => axios.isAxiosError(error) && error.response?.status === 404
+export const isNotFoundError = (error: unknown): boolean => apiErrorStatus(error) === 404
 
 /** Peut-on consulter les accords ? Même règle que l'API (`any` de ces trois permissions). */
 export const useCanViewAgreements = (): boolean => {

@@ -1,7 +1,7 @@
-import axios from "axios"
 
 import { apiClient } from "@/shared/api/client"
 import { triggerBlobDownload } from "@/shared/api/pdfExport.api"
+import { axiosErrorOf } from "@/shared/api/api-error"
 
 export const EXPORT_DISABLED_MESSAGE = "L’export de données est désactivé pour cet établissement."
 export const EXPORT_FAILED_MESSAGE = "L’export a échoué. Réessayez dans un instant."
@@ -17,11 +17,12 @@ export async function downloadExcelExport(path: string, params: Record<string, s
 }
 
 async function exportErrorMessage(error: unknown): Promise<string> {
-  if (!axios.isAxiosError(error)) return EXPORT_FAILED_MESSAGE
-  let code: unknown = (error.response?.data as { code?: unknown } | undefined)?.code
+  const original = axiosErrorOf(error)
+  if (!original) return EXPORT_FAILED_MESSAGE
+  let code: unknown = (original.response?.data as { code?: unknown } | undefined)?.code
   // Avec responseType "blob", le corps JSON de l'erreur arrive aussi sous forme de Blob.
-  if (code === undefined && error.response?.data instanceof Blob) {
-    try { code = (JSON.parse(await readBlobText(error.response.data)) as { code?: unknown }).code } catch { code = undefined }
+  if (code === undefined && original.response?.data instanceof Blob) {
+    try { code = (JSON.parse(await readBlobText(original.response.data)) as { code?: unknown }).code } catch { code = undefined }
   }
   return code === "EXPORT_DISABLED" ? EXPORT_DISABLED_MESSAGE : EXPORT_FAILED_MESSAGE
 }

@@ -27,6 +27,7 @@ import {
   archiveRequiredDocumentType, createRequiredDocumentTypes, listRequiredDocumentLevels,
   listRequiredDocumentTypes, syncRequiredDocumentTypes, type RequiredDocumentType,
 } from "@/modules/enrollments/enrollments.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const documentSchema = z.object({
   name: z.string().trim().min(2, "Saisissez au moins 2 caractères.").max(150),
@@ -46,7 +47,7 @@ type DocumentGroup = {
 }
 
 const errorDescription = (error: unknown): string =>
-  error instanceof Error ? error.message : "L’opération n’a pas pu être effectuée."
+  userMessageOf(error, "L’opération n’a pas pu être effectuée.")
 
 export function RequiredDocumentsSettings({ canEdit }: { canEdit: boolean }) {
   const queryClient = useQueryClient()

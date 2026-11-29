@@ -1,4 +1,3 @@
-import { isAxiosError } from "axios"
 
 import type {
   ScheduleCreatePayload,
@@ -6,6 +5,7 @@ import type {
   ScheduleRow,
   WeeklyScheduleData,
 } from "./schedule.api"
+import { apiErrorCode, axiosErrorOf, userMessageOf } from "@/shared/api/api-error"
 
 export const DAYS = [
   { value: 1, label: "Lun" },
@@ -249,12 +249,13 @@ export const createOptimisticSchedule = (
 }
 
 export const getScheduleConflictMessage = (error: unknown): string => {
-  if (!isAxiosError(error)) {
+  const original = axiosErrorOf(error)
+  if (!original) {
     return "Impossible d'enregistrer ce créneau."
   }
 
-  const status = error.response?.status
-  const code = error.response?.data?.code
+  const status = original.response?.status
+  const code = apiErrorCode(error)
 
   if (status === 409 && code === "TEACHER_SCHEDULE_CONFLICT") {
     return "Conflit: ce professeur a déjà un cours sur ce créneau."
@@ -272,11 +273,7 @@ export const getScheduleConflictMessage = (error: unknown): string => {
     return "Action impossible: les occurrences passées ne peuvent pas être modifiées."
   }
 
-  if (typeof error.response?.data?.error === "string" && error.response.data.error.length > 0) {
-    return error.response.data.error
-  }
-
-  return "Impossible d'enregistrer ce créneau."
+  return userMessageOf(error, "Impossible d'enregistrer ce créneau.")
 }
 
 export const getInitialViewMode = (): ViewMode => {

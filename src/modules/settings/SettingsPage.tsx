@@ -50,6 +50,7 @@ import { PageHeader, HEADER_CONTROL_HEIGHT } from "@/shared/components/PageHeade
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { settingsTourSteps } from "@/shared/lib/tour-steps"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const smsPriceSchema = z.object({
   smsUnitPriceFcfa: z.number().int().min(1).max(50000),
@@ -187,7 +188,7 @@ export default function SettingsPage() {
     onError: (error) => {
       toast({
         title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de sauvegarder le tarif.",
+        description: userMessageOf(error, "Impossible de sauvegarder le tarif."),
         variant: "destructive",
       })
     },

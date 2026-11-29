@@ -6,11 +6,8 @@ import {
   saveDraft as saveDraftDB,
   type ImportDraft,
 } from "@/shared/lib/import-draft-db"
+import { generateId } from "@/shared/utils/generateId"
 import type { ImportType } from "../import-export.api"
-
-function generateId(): string {
-  return crypto.randomUUID()
-}
 
 type UseImportDraftReturn = {
   draft: ImportDraft | null

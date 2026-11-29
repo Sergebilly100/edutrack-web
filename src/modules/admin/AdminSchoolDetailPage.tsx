@@ -80,6 +80,7 @@ import {
 } from "./school-plan-draft"
 import { BILLING_CYCLE_LABELS, BILLING_CYCLE_PER, SMS_MODE_DESCRIPTIONS, planLabel } from "@/shared/lib/school-plan"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { generateId } from "@/shared/utils/generateId"
 
 import {
   STATUS_OPTIONS,
@@ -608,7 +609,7 @@ export default function AdminSchoolDetailPage() {
       amount_fcfa: amount,
       payment_method: reversementMethod,
       notes: reversementNotes.trim() || undefined,
-      idempotency_key: crypto.randomUUID(),
+      idempotency_key: generateId(),
     })
   }
 

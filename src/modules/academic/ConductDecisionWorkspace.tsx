@@ -20,6 +20,7 @@ import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { describePointsAdjustment, formatScoreFr } from "@/shared/lib/grade-points"
 import { statusToneText } from "@/shared/utils/status-tone"
 import { cn } from "@/lib/utils"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const formatNote = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
 
@@ -104,7 +105,7 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
       setJustSaved(true)
       toast({ title: "Note de conduite arrêtée" })
     },
-    onError: (error) => toast({ title: "Décision impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Décision impossible", description: userMessageOf(error), variant: "destructive" }),
   })
   const parsedNote = Number(note.replace(",", "."))
   const canSave = Boolean(!refreshing && scope.reviewOpen && !scope.isClosed && studentId && note !== "" && Number.isFinite(parsedNote) && parsedNote >= 0 && parsedNote <= 20)

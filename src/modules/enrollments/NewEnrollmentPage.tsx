@@ -30,6 +30,7 @@ import { isValidOptionalPhone, normalizePhoneInput } from "@/shared/utils/phone"
 import { DocumentChecklist } from "./components/DocumentChecklist"
 import { EnrollmentProgress } from "./components/EnrollmentProgress"
 import { createEnrollment, getEnrollment, updateEnrollment, verifyStudentDocuments, type Enrollment } from "./enrollments.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const EMPTY_FORM: EnrollmentIdentityDraft = {
   firstName: "", lastName: "", birthDate: "", matricule: "", parentName: "",
@@ -39,8 +40,7 @@ const EMPTY_FORM: EnrollmentIdentityDraft = {
   isRepeating: "false",
 }
 
-const getError = (error: unknown) => axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-  ? error.response.data.error : error instanceof Error ? error.message : "Impossible d’enregistrer l’inscription."
+const getError = (error: unknown) => userMessageOf(error, "Impossible d’enregistrer l’inscription.")
 
 export default function NewEnrollmentPage() {
   const location = useLocation()
@@ -154,7 +154,7 @@ function EnrollmentForm() {
       })
       navigate("/academic/classes", { state: context })
     } catch (error) {
-      toast({ title: "Brouillon indisponible", description: error instanceof Error ? error.message : "Rouvrez le dossier depuis les inscriptions.", variant: "destructive" })
+      toast({ title: "Brouillon indisponible", description: userMessageOf(error, "Rouvrez le dossier depuis les inscriptions."), variant: "destructive" })
     }
   }
 

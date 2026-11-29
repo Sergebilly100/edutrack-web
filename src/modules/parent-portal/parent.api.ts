@@ -1,12 +1,13 @@
-import axios from "axios"
 import { z } from "zod"
 import { apiClient } from "@/shared/api/client"
 import { buildTenantContextHeaders } from "@/shared/tenancy/tenant-host"
+import { axiosErrorOf, userMessageOf } from "@/shared/api/api-error"
 
 const parseApiError = (error: unknown, fallback: string): string => {
-  if (axios.isAxiosError(error)) {
-    const status = error.response?.status
-    const code = error.response?.data?.code as string | undefined
+  const original = axiosErrorOf(error)
+  if (original) {
+    const status = original.response?.status
+    const code = (original.response?.data as { code?: string } | undefined)?.code
     if (status === 401) return "Numéro ou mot de passe incorrect."
     if (status === 403 && code === "SUBSCRIPTION_EXPIRED")
       return "Votre abonnement a expiré. Contactez l'établissement pour renouveler."
@@ -15,8 +16,7 @@ const parseApiError = (error: unknown, fallback: string): string => {
     if (status === 403 && code === "PASSWORD_CHANGE_REQUIRED")
       return "Vous devez modifier votre mot de passe temporaire."
   }
-  if (error instanceof Error) return error.message
-  return fallback
+  return userMessageOf(error, fallback)
 }
 
 export type ParentStudent = {

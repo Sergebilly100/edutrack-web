@@ -32,6 +32,7 @@ import {
 } from "../academic.api"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
 import { adjustmentStatus } from "../spontaneous-grade.logic"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type Props = {
   classId: string
@@ -51,7 +52,7 @@ const formatDay = (value: string | null) =>
   value ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T00:00:00`)) : ""
 const formatFullDay = (value: string) =>
   value ? new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${value}T00:00:00`)) : "–"
-const errorMessage = (error: unknown) => (error instanceof Error ? error.message : undefined)
+const errorMessage = (error: unknown) => (userMessageOf(error))
 
 /**
  * Notes spontanées de la classe (onglet Évaluations) : les bonus / malus en attente d'un devoir

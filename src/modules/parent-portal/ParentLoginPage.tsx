@@ -10,6 +10,7 @@ import { parentLogin, fetchParentSchoolInfo } from "@/modules/parent-portal/pare
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { PasswordInput } from "@/shared/components/PasswordInput"
+import { userMessageOf } from "@/shared/api/api-error"
 
 export default function ParentLoginPage() {
   const navigate = useNavigate()
@@ -47,7 +48,7 @@ export default function ParentLoginPage() {
     },
     onError: (error) => {
       setErrorMessage(
-        error instanceof Error ? error.message : "Vérifiez votre connexion internet et réessayez."
+        userMessageOf(error, "Vérifiez votre connexion internet et réessayez.")
       )
     },
   })

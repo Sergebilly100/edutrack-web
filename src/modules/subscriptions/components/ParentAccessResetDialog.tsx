@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useToast } from "@/components/ui/use-toast"
+import { copyText } from "@/shared/utils/clipboard"
 import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import {
   getParentAccessStatuses,
@@ -17,6 +18,7 @@ import {
 import type {
   StudentParentAccessResetResult,
 } from "@/modules/students/students.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type Channel = "sms" | "email"
 
@@ -101,7 +103,7 @@ export function ParentAccessResetDialog({
       toast({ title: "Accès parent réinitialisé", description: selected.length ? "Les envois demandés sont en cours." : "Copiez l’accès dans ce dialogue." })
     } catch (error) {
       if (!abort.signal.aborted) {
-        toast({ title: "Réinitialisation impossible", description: error instanceof Error ? error.message : "Réessayez.", variant: "destructive" })
+        toast({ title: "Réinitialisation impossible", description: userMessageOf(error, "Réessayez."), variant: "destructive" })
       }
     } finally {
       submitting.current = false
@@ -111,11 +113,10 @@ export function ParentAccessResetDialog({
 
   const copy = async () => {
     if (!result) return
-    try {
-      await navigator.clipboard.writeText(`Connexion : ${result.login}\nMot de passe temporaire : ${result.new_temp_password}`)
+    if (await copyText(`Connexion : ${result.login}\nMot de passe temporaire : ${result.new_temp_password}`)) {
       setCopied(true)
       toast({ title: "Accès copié", description: "Transmettez-le au parent par un moyen sûr." })
-    } catch {
+    } else {
       toast({ title: "Copie impossible", description: "Sélectionnez et copiez les identifiants affichés.", variant: "destructive" })
     }
   }

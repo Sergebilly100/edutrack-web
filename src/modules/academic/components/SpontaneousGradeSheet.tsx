@@ -41,6 +41,7 @@ import {
   type BonusTarget,
   type SpontaneousMode,
 } from "../spontaneous-grade.logic"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type Props = {
   open: boolean
@@ -54,7 +55,7 @@ const formatDay = (value: string | null) =>
 const studentName = (student: StudentItem) => formatPersonName({ lastName: student.lastName, firstName: student.firstName })
 /** Valeur des champs écrite à la française (« 1,5 »), comme le reste de l'application. */
 const toFrenchDecimal = (value: number) => String(value).replace(".", ",")
-const errorMessage = (error: unknown) => (error instanceof Error ? error.message : undefined)
+const errorMessage = (error: unknown) => (userMessageOf(error))
 
 /**
  * Note spontanée depuis la carte du cours : panneau du bas, pensé pour le téléphone en classe.

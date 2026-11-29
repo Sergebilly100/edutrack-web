@@ -42,6 +42,7 @@ import { OfflineIndicator } from "@/shared/components/OfflineIndicator";
 import { AverageFilters, AverageRow, CalculationSteps, ClassStatsCard, StudentSheet, ValidationSheet, type AverageRowData } from "./components/CalculationParts";
 import { computeClassStats, filterAverages, rankAverages, studentEvaluationSeries, studentPeriodTrend, type AverageFilter } from "./averages-overview.logic";
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
+import { userMessageOf } from "@/shared/api/api-error"
 
 export default function CalculationPage() {
   const { toast } = useToast();
@@ -164,7 +165,7 @@ export default function CalculationPage() {
     onError: (error) =>
       toast({
         title: "Validation impossible",
-        description: error instanceof Error ? error.message : undefined,
+        description: userMessageOf(error),
         variant: "destructive",
       }),
   });

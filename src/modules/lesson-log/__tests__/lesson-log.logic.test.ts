@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { clearLessonLogDraft, loadLessonLogDraft, persistLessonLogDraft } from "../lesson-log-draft"
-import { directionBadge, hasManySessions, summarizeTeacherSessions, formatDayHeading, groupByDay, groupSessionsByTeacher, parseSessionKey, relativeDueLabel, sessionKeyOf, teacherEntryBadge } from "../lesson-log.logic"
+import { dictationBlocker, dictationErrorMessage, directionBadge, hasManySessions, summarizeTeacherSessions, formatDayHeading, groupByDay, groupSessionsByTeacher, parseSessionKey, relativeDueLabel, sessionKeyOf, teacherEntryBadge } from "../lesson-log.logic"
 import type { LessonLogSession } from "../lesson-log.api"
 
 const session = (overrides: Partial<LessonLogSession> = {}): LessonLogSession => ({
@@ -73,5 +73,23 @@ describe("cahier de textes — brouillon local", () => {
   it("ignore un brouillon corrompu", () => {
     window.localStorage.setItem("ivoiredu:lesson-log-draft:prof-A:s1:2026-11-23", "{pas du json")
     expect(loadLessonLogDraft("prof-A", key)).toBeNull()
+  })
+})
+
+describe("cahier de textes — dictée vocale", () => {
+  it("bloque hors https puis hors ligne, sinon laisse démarrer", () => {
+    expect(dictationBlocker({ secureContext: false, online: true })).toMatch(/https/)
+    expect(dictationBlocker({ secureContext: true, online: false })).toMatch(/internet/)
+    expect(dictationBlocker({ secureContext: true, online: true })).toBeNull()
+  })
+
+  it("traduit chaque code d'erreur ; « aborted » reste silencieux", () => {
+    expect(dictationErrorMessage("aborted")).toBeNull()
+    expect(dictationErrorMessage("not-allowed")).toMatch(/micro est bloqué/)
+    expect(dictationErrorMessage("service-not-allowed")).toMatch(/micro est bloqué/)
+    expect(dictationErrorMessage("no-speech")).toMatch(/Aucune parole/)
+    expect(dictationErrorMessage("audio-capture")).toMatch(/Aucun micro/)
+    expect(dictationErrorMessage("network")).toMatch(/internet/)
+    expect(dictationErrorMessage(undefined)).toMatch(/Réessayez/)
   })
 })

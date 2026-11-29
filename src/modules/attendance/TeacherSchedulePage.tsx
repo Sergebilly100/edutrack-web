@@ -28,6 +28,7 @@ import { useRollCallStore } from "@/shared/store/rollCall.store"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { attendanceTone } from "@/shared/utils/status-tone"
 import { fetchTeacherLessonLogSummary } from "@/modules/lesson-log/lesson-log.api"
+import { LessonLogTodayRow } from "@/modules/lesson-log/components/LessonLogTodayRow"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 
 // JS getDay() : 0=Dim → remap ISO 1=Lun … 6=Sam, 7=Dim
@@ -280,6 +281,9 @@ export default function TeacherSchedulePage() {
         headline="Installez IvoirEdu pour pointer plus vite"
         className="!my-2"
       />
+
+      {/* Accès permanent au cahier de textes, même quand toutes les séances sont rédigées (« À jour »). */}
+      {lessonLogQuery.data ? <LessonLogTodayRow toWrite={lessonLogQuery.data.toWrite} late={lessonLogQuery.data.late} /> : null}
 
       <div data-tour="teacher-app-daypicker">
         <DayPicker

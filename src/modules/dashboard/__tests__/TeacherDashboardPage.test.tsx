@@ -164,7 +164,9 @@ describe("TeacherDashboardPage", () => {
     renderWithClient(<TeacherDashboardPage />)
     expect(await screen.findByRole("heading", { name: "Journée libre" })).toBeInTheDocument()
     expect(screen.getByText(/Aucun cours prévu aujourd’hui/)).toBeInTheDocument()
-    expect(screen.getByText("Vos cours apparaîtront ici lorsqu’ils seront planifiés.")).toBeInTheDocument()
+    // Journée libre : pas de section « Planning du jour » vide sous la carte.
+    expect(screen.queryByRole("heading", { name: "Planning du jour" })).not.toBeInTheDocument()
+    expect(screen.queryByText("Vos cours apparaîtront ici lorsqu’ils seront planifiés.")).not.toBeInTheDocument()
     expect(screen.queryByText("Journée terminée")).not.toBeInTheDocument()
   })
 

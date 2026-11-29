@@ -33,6 +33,7 @@ import { useNotesSelection } from "./useNotesSelection"
 import { useTeacherClassProgress } from "./useTeacherClassProgress"
 import { formatScoreFr } from "@/shared/lib/grade-points"
 import { cn } from "@/lib/utils"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const isForbidden = (error: unknown) => typeof error === "object" && error !== null && "status" in error && error.status === 403
 
@@ -103,7 +104,7 @@ export default function NotesPage() {
     },
     onError: (error) => toast({
       title: "Création impossible",
-      description: error instanceof Error ? error.message : undefined,
+      description: userMessageOf(error),
       variant: "destructive",
     }),
   })

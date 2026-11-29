@@ -69,6 +69,7 @@ import {
 } from "./enrollments.api";
 import { enrollmentStatusLabel } from "./enrollments.helpers";
 import { NewOverrideModal, NewScheduleModal } from "@/modules/finance/components/AgreementDialogs";
+import { apiErrorStatus, userMessageOf } from "@/shared/api/api-error"
 
 /** « dossier_incomplete » : statut « dossier à compléter » ou pièces obligatoires manquantes (filtre côté serveur). */
 type DossierStatusFilter = Enrollment["status"] | "dossier_incomplete" | "all";
@@ -345,7 +346,7 @@ export default function EnrollmentsPage() {
   const visibleCampaignCounters = campaignCounters.filter(({ status, count }) =>
     status === "all" || count > 0 || status === campaignStatus,
   );
-  const candidatesForbidden = axios.isAxiosError(candidatesQuery.error) && candidatesQuery.error.response?.status === 403;
+  const candidatesForbidden = apiErrorStatus(candidatesQuery.error) === 403;
   const dossierFilterClasses = (dossierClassesQuery.data?.classes ?? []).filter(
     (item) => !dossierLevelId || item.level.id === dossierLevelId,
   );
@@ -389,10 +390,7 @@ export default function EnrollmentsPage() {
       toast({
         title: "Réinscription impossible",
         description:
-          axios.isAxiosError(error) &&
-          typeof error.response?.data?.error === "string"
-            ? error.response.data.error
-            : "Vérifiez la décision finale et la classe choisie, puis réessayez.",
+          userMessageOf(error, "Vérifiez la décision finale et la classe choisie, puis réessayez."),
         variant: "destructive",
       }),
   });

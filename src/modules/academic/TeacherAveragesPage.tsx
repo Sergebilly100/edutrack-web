@@ -18,6 +18,7 @@ import { ClassesHome } from "./components/NotesChrome"
 import { useNotesSelection } from "./useNotesSelection"
 import { useTeacherClassProgress } from "./useTeacherClassProgress"
 import { isClassClosedInPeriod, isClassUnderCorrection } from "./period-state"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const reasonText: Record<SubjectPreparation["reasons"][number], string> = {
   PERIOD_CLOSED: "Classe ou période clôturée",
@@ -55,7 +56,7 @@ export default function TeacherAveragesPage() {
       toast({ title: "Calcul des moyennes démarré" })
       navigate(detailUrl(subjectId))
     },
-    onError: (error) => toast({ title: "Calcul impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Calcul impossible", description: userMessageOf(error), variant: "destructive" }),
   })
   const [emptySubject, setEmptySubject] = useState<{ id: string; name: string } | null>(null)
   const noEvaluationMutation = useMutation({
@@ -65,7 +66,7 @@ export default function TeacherAveragesPage() {
       setEmptySubject(null)
       toast({ title: "Matière déclarée sans évaluation", description: "La direction peut générer les bulletins sans attendre cette matière." })
     },
-    onError: (error) => toast({ title: "Déclaration impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Déclaration impossible", description: userMessageOf(error), variant: "destructive" }),
   })
   const periodState = scopeQuery.data?.periodState
   // Seule une matière encore ouverte, sans aucune évaluation, peut être déclarée « sans évaluation ».

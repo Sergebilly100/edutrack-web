@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
-import { isAxiosError } from "axios"
 import { KeyRound } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -13,6 +12,7 @@ import { changePassword } from "@/modules/settings/settings.api"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { PasswordInput } from "@/shared/components/PasswordInput"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const PASSWORD_MIN_LENGTH = 8
 
@@ -57,15 +57,7 @@ export default function FirstLoginPasswordPage() {
       navigate(user?.role === "director" ? await resolveDirectorHomeRoute() : resolveHomeForRole(user?.role), { replace: true })
     },
     onError: (error) => {
-      if (isAxiosError(error)) {
-        const backendMessage =
-          (error.response?.data as { error?: string } | undefined)?.error ?? error.message
-        setErrorMessage(backendMessage)
-      } else {
-        setErrorMessage(
-          error instanceof Error ? error.message : "Impossible de modifier le mot de passe."
-        )
-      }
+      setErrorMessage(userMessageOf(error, "Impossible de modifier le mot de passe."))
     },
   })
 

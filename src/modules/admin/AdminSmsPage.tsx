@@ -28,6 +28,7 @@ import {
 } from "@/modules/admin/admin.api"
 import { StatCard } from "@/shared/components"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const formatFcfa = (value: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 }).format(value)} FCFA`
 const PROVIDER_OPTIONS: Array<{ value: SmsProvider; label: string }> = [
@@ -130,9 +131,7 @@ const user = useAuthStore((state) => state.user)
     },
     onError: (error) => {
       const description =
-        axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-          ? error.response.data.error
-          : "Impossible d'enregistrer le template global."
+        userMessageOf(error, "Impossible d'enregistrer le template global.")
       toast({
         title: "Erreur",
         description,

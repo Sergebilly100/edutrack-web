@@ -14,6 +14,7 @@ vi.mock("@/shared/store/auth.store", () => {
       name: "Diallo Ibrahim",
       role: "teacher",
     },
+    permissions: ["cahier_textes.saisir"],
   }
 
   return {
@@ -40,6 +41,11 @@ vi.mock("@/shared/store/rollCall.store", () => {
       selector ? selector(rollCallState) : rollCallState,
   }
 })
+
+// Cahier de textes : toutes les séances rédigées (« À jour »).
+vi.mock("@/modules/lesson-log/lesson-log.api", () => ({
+  fetchTeacherLessonLogSummary: vi.fn().mockResolvedValue({ toWrite: 0, late: 0, pendingSessions: [] }),
+}))
 
 // Mock de l'API
 vi.mock("../attendance.api", () => ({
@@ -88,6 +94,20 @@ describe("TeacherSchedulePage", () => {
 
     expect(await screen.findByText("Aucun cours programmé ce mois")).toBeInTheDocument()
     expect(screen.getByText("100%")).toBeInTheDocument()
+  })
+
+  it("garde l'accès au cahier de textes quand toutes les séances sont rédigées", async () => {
+    render(
+      <BrowserRouter>
+        <QueryClientProvider client={queryClient}>
+          <TeacherSchedulePage />
+        </QueryClientProvider>
+      </BrowserRouter>
+    )
+
+    const row = await screen.findByRole("link", { name: /Cahier de textes/ })
+    expect(row).toHaveAttribute("href", "/cahier-de-textes")
+    expect(row).toHaveTextContent("À jour")
   })
 
   it("should refetch schedules when selectedDate changes", async () => {

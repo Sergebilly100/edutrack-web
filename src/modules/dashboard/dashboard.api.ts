@@ -2,7 +2,7 @@ import { consumeActionItemsStale } from "@/shared/api/action-surface-freshness"
 import { apiClient as api } from "@/shared/api/client"
 import { getCurrentMonth, getPreviousMonth } from "@/shared/utils/month"
 import { asBoolean, asNullableString, asNumber, asString, isRecord } from "@/shared/utils/parsers"
-import axios from "axios"
+import { apiErrorStatus, axiosErrorOf } from "@/shared/api/api-error"
 
 type AttendanceStatus = "present" | "absent" | "late" | "excused" | null
 
@@ -592,8 +592,8 @@ export const getTodayAttendance = async (): Promise<DashboardTodayData> => {
     const response = await api.get("/attendance/today")
     return normalizeTodayData(response.data)
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      const status = error.response?.status ?? 0
+    if (axiosErrorOf(error)) {
+      const status = apiErrorStatus(error) ?? 0
       if (status !== 401 && status !== 403 && status !== 404) {
         throw error
       }

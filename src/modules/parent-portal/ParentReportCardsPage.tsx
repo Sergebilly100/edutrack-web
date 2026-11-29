@@ -33,6 +33,7 @@ import {
   type ParentTone,
 } from "./ParentUi"
 import { formatAverageFr, PARENT_POLL_INTERVAL_MS } from "./parent.utils"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const YEAR_END_DECISION_LABELS = { promoted: "Admis(e)", repeat: "Redouble", expelled: "Exclu(e)" } as const
 const YEAR_END_DECISION_TONES: Record<keyof typeof YEAR_END_DECISION_LABELS, ParentTone> = { promoted: "success", repeat: "warning", expelled: "danger" }
@@ -88,7 +89,7 @@ export default function ParentReportCardsPage() {
     onError: (error) =>
       toast({
         title: "Téléchargement impossible",
-        description: error instanceof Error ? error.message : undefined,
+        description: userMessageOf(error),
         variant: "destructive",
       }),
   })

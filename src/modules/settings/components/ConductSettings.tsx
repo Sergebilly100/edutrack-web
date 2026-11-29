@@ -13,6 +13,7 @@ import {
   fetchEducatorAssignments, fetchEligibleEducators, listClasses, listLevels,
   listSchoolYears, updateConductPolicy, type ConductPolicyMode, type SchoolYearStatus,
 } from "@/modules/academic/academic.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const modes: Array<{ value: ConductPolicyMode; label: string }> = [
   { value: "homeroom", label: "Professeur principal de chaque classe" },
@@ -53,7 +54,7 @@ function policyErrorMessage(error: unknown): string {
 function apiErrorMessage(error: unknown): string | undefined {
   const data = (error as { response?: { data?: { error?: string } } } | null)?.response?.data
   if (typeof data?.error === "string") return data.error
-  return error instanceof Error ? error.message : undefined
+  return userMessageOf(error)
 }
 
 function EducatorAssignments({ activeYearId }: { activeYearId: string }) {

@@ -42,6 +42,7 @@ import {
   CLAIM_QUEUES, CLAIM_STAGE_BADGE, claimQueue, claimStage, claimStageHint, claimSteps, claimTargetLabel,
   closedLabel, describeTimeline, type ClaimQueue,
 } from "./report-card-claims"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const CLAIM_RULE = "Choisissez une classe, une période et une matière dont les moyennes sont validées."
 const optional = (value: string) => value || undefined
@@ -346,7 +347,7 @@ export default function ReportCardClaimsPage() {
         ? { title: "Réclamation envoyée au professeur", description: "Il est prévenu dans son espace et par notification." }
         : { title: "Réclamation enregistrée", description: "Elle attend la décision de la direction." })
     },
-    onError: (error) => toast({ title: "Réclamation impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Réclamation impossible", description: userMessageOf(error), variant: "destructive" }),
   })
   const decisionMutation = useMutation({
     mutationFn: (input: { claim: ReportCardClaim; decision: "approved" | "refused"; reason: string }) =>
@@ -356,7 +357,7 @@ export default function ReportCardClaimsPage() {
       setQueueChoice(input.decision === "approved" ? "teacher" : "done")
       toast({ title: input.decision === "approved" ? "Réclamation envoyée au professeur" : "Réclamation refusée" })
     },
-    onError: (error) => toast({ title: "Décision impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Décision impossible", description: userMessageOf(error), variant: "destructive" }),
   })
   const closeMutation = useMutation({
     mutationFn: (claim: ReportCardClaim) => closeReportCardClaim(claim.id),
@@ -365,7 +366,7 @@ export default function ReportCardClaimsPage() {
       setQueueChoice("done")
       toast({ title: "Réclamation clôturée" })
     },
-    onError: (error) => toast({ title: "Clôture impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Clôture impossible", description: userMessageOf(error), variant: "destructive" }),
   })
   const cancelMutation = useMutation({
     mutationFn: (claim: ReportCardClaim) => cancelReportCardClaim(claim.id),
@@ -374,7 +375,7 @@ export default function ReportCardClaimsPage() {
       setQueueChoice("done")
       toast({ title: "Réclamation annulée" })
     },
-    onError: (error) => toast({ title: "Annulation impossible", description: error instanceof Error ? error.message : undefined, variant: "destructive" }),
+    onError: (error) => toast({ title: "Annulation impossible", description: userMessageOf(error), variant: "destructive" }),
   })
 
   const detailProps = (claim: ReportCardClaim): DetailProps => ({

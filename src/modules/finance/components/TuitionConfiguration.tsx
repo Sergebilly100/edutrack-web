@@ -26,6 +26,7 @@ import type { TuitionRecovery } from "../tuition-recovery"
 import { StudentSearch } from "./StudentSearch"
 import { CopyTuitionPlanDialog } from "./CopyTuitionPlanDialog"
 import { planFormMatchesSaved } from "../tuition-copy"
+import { userMessageOf } from "@/shared/api/api-error"
 
 type TuitionConfigurationProps = {
   schoolYearId: string
@@ -155,7 +156,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
       toast({ title: "Plan de frais enregistré", description: "Le plan s’applique à toutes les classes de ce niveau pour l’année sélectionnée." })
       if (mounted.current) await onPlanSaved?.(plan)
     },
-    onError: (error) => toast({ title: "Enregistrement impossible", description: error instanceof Error ? error.message : "Vérifiez les montants et les dates.", variant: "destructive" }),
+    onError: (error) => toast({ title: "Enregistrement impossible", description: userMessageOf(error, "Vérifiez les montants et les dates."), variant: "destructive" }),
   })
 
   const overrideMutation = useMutation({
@@ -171,12 +172,12 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
       setOverrideReason("")
       toast({ title: overrideType === "discount" ? "Remise accordée" : "Montant personnalisé enregistré", description: "Le responsable de l’école a été notifié." })
     },
-    onError: (error) => toast({ title: "Modification impossible", description: error instanceof Error ? error.message : "Vérifiez les informations saisies.", variant: "destructive" }),
+    onError: (error) => toast({ title: "Modification impossible", description: userMessageOf(error, "Vérifiez les informations saisies."), variant: "destructive" }),
   })
   const withdrawOverrideMutation = useMutation({
     mutationFn: () => withdrawTuitionOverride({ studentId: student!.id, schoolYearId, reason: withdrawReason.trim(), scheduleResolution: withdrawScheduleResolution }),
     onSuccess: async () => { setIsWithdrawDialogOpen(false); setWithdrawReason(""); await queryClient.invalidateQueries({ queryKey: ["finance"] }); toast({ title: "Ajustement retiré", description: "Le plan du niveau, les statuts et les indicateurs financiers ont été recalculés." }) },
-    onError: (error) => toast({ title: "Retrait impossible", description: error instanceof Error ? error.message : "Aucun paiement n’a été modifié.", variant: "destructive" }),
+    onError: (error) => toast({ title: "Retrait impossible", description: userMessageOf(error, "Aucun paiement n’a été modifié."), variant: "destructive" }),
   })
 
   const studentScheduleMutation = useMutation({
@@ -206,7 +207,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
       ])
       toast({ title: "Échéancier négocié enregistré", description: "Les statuts financiers et les relances utilisent désormais cet accord." })
     },
-    onError: (error) => toast({ title: "Enregistrement impossible", description: error instanceof Error ? error.message : "Vérifiez les dates et les montants de la courbe.", variant: "destructive" }),
+    onError: (error) => toast({ title: "Enregistrement impossible", description: userMessageOf(error, "Vérifiez les dates et les montants de la courbe."), variant: "destructive" }),
   })
 
   const resetStudentScheduleMutation = useMutation({
@@ -221,7 +222,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
       ])
       toast({ title: "Échéancier négocié supprimé", description: "L’élève suit de nouveau le plan de son niveau." })
     },
-    onError: (error) => toast({ title: "Réinitialisation impossible", description: error instanceof Error ? error.message : "Réessayez dans quelques instants.", variant: "destructive" }),
+    onError: (error) => toast({ title: "Réinitialisation impossible", description: userMessageOf(error, "Réessayez dans quelques instants."), variant: "destructive" }),
   })
 
   const total = Number(totalAmount)

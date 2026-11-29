@@ -29,3 +29,17 @@ describe("friendlyApiMessage : jamais d'erreur technique brute à l'écran (T8)"
     expect(friendlyApiMessage(undefined, "Request failed with status code 500")).toMatch(/réessayez/i)
   })
 })
+
+describe("friendlyApiMessage : messages anglais de l'API", () => {
+  it("remplace un texte anglais selon le statut HTTP", () => {
+    expect(friendlyApiMessage("Teacher already has a course at the same time", undefined, 409)).toMatch(/Actualisez/)
+    expect(friendlyApiMessage("Invalid credentials", undefined, 401)).toMatch(/Identifiants incorrects/)
+    expect(friendlyApiMessage("Request body is too large", undefined, 413)).toMatch(/trop volumineux/)
+    expect(friendlyApiMessage("Internal error", undefined, 500)).toMatch(/Réessayez/)
+  })
+
+  it("conserve les messages français, même sans accent", () => {
+    expect(friendlyApiMessage("Classe introuvable", undefined, 404)).toBe("Classe introuvable")
+    expect(friendlyApiMessage("Mot de passe actuel incorrect", undefined, 400)).toBe("Mot de passe actuel incorrect")
+  })
+})

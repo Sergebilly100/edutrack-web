@@ -31,6 +31,7 @@ import type { ReviewEvaluation } from "./evaluation-review.api"
 import { fetchEvaluationReview, fetchReviewOptions, fetchSpontaneousReview, remindEvaluationTeacher, remindEvaluationsBatch, type SpontaneousReviewResult } from "./evaluation-review.api"
 import { describePointsAdjustment, formatScoreFr } from "@/shared/lib/grade-points"
 import { statusToneText } from "@/shared/utils/status-tone"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const displayDate = (date: string | null) => date ? new Date(`${date}T00:00:00`).toLocaleDateString("fr-FR") : "Sans date"
 type SpontaneousNote = SpontaneousReviewResult["students"][number]["subjects"][number]["notes"][number]
@@ -153,8 +154,7 @@ export default function EvaluationReviewPage() {
     },
     onError: (error) => {
       setRemindTarget(null)
-      const message = axios.isAxiosError(error) && typeof error.response?.data?.error === 'string'
-        ? error.response.data.error : "Impossible d’envoyer la relance. Réessayez."
+      const message = userMessageOf(error, "Impossible d’envoyer la relance. Réessayez.")
       toast({ title: "Relance non envoyée", description: message, variant: "destructive" })
     },
   })

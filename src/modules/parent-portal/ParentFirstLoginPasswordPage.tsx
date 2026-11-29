@@ -11,6 +11,7 @@ import { changeParentPassword } from "@/modules/parent-portal/parent.api"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { PasswordInput } from "@/shared/components/PasswordInput"
 import { PARENT_PRIMARY_BUTTON, ParentCard } from "./ParentUi"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const PASSWORD_MIN_LENGTH = 8
 
@@ -42,7 +43,7 @@ export default function ParentFirstLoginPasswordPage() {
     },
     onError: (error) => {
       setErrorMessage(
-        error instanceof Error ? error.message : "Impossible de modifier le mot de passe."
+        userMessageOf(error, "Impossible de modifier le mot de passe.")
       )
     },
   })

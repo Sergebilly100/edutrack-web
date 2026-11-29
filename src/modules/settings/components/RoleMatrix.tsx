@@ -11,6 +11,7 @@ import { EmptyState } from "@/shared/components/EmptyState"
 import { cn } from "@/lib/utils"
 import { changePermissions, isPermissionRequired, usePermissionCatalogue } from "../permission-catalogue"
 import type { CataloguePermission } from "../settings.api"
+import { apiErrorStatus } from "@/shared/api/api-error"
 
 type RoleMatrixProps = {
   position: { permissions: string[] }
@@ -41,7 +42,7 @@ export default function RoleMatrix({ position, onChange, className }: RoleMatrix
   )
   if (catalogueQuery.isError) {
     const error = catalogueQuery.error
-    const forbidden = (axios.isAxiosError(error) && error.response?.status === 403) ||
+    const forbidden = (apiErrorStatus(error) === 403) ||
       (error instanceof Error && "status" in error && error.status === 403)
     return <Alert variant="destructive"><AlertDescription className="space-y-3">
       <p>{forbidden ? "Votre poste ne permet pas de consulter ou gérer les permissions." : "Impossible de charger le catalogue des permissions."}</p>

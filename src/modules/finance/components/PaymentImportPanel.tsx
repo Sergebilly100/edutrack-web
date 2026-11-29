@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/use-toast"
 import { ColumnMappingFields } from "@/shared/components/ColumnMappingFields"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { analyzePaymentImport, confirmPaymentImport, getPaymentMappingProfile, previewPaymentImport, savePaymentMappingProfile, type PaymentImportAnalysis, type PaymentImportPreview, type PaymentMappingField, type PaymentMethod } from "../finance.api"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const targets = ["matricule", "montant", "date", "reference", "method"] as const
 const targetLabels: Record<typeof targets[number], string> = { matricule: "Matricule", montant: "Montant", date: "Date du paiement", reference: "Référence du paiement", method: "Mode de paiement" }
@@ -44,8 +45,8 @@ export function PaymentImportPanel() {
   const saveMutation = useMutation({ mutationFn: () => savePaymentMappingProfile({ label: file?.name ?? profileQuery.data?.label ?? undefined, fields: finalizedFields() }), onSuccess: async () => {
     await queryClient.invalidateQueries({ queryKey: ["finance", "payment-import", "profile"] }); setEditingProfile(false)
     toast({ title: "Profil de mapping enregistré" })
-  }, onError: (error) => toast({ title: "Profil incomplet", description: error instanceof Error ? error.message : "Vérifiez toutes les correspondances.", variant: "destructive" }) })
-  const previewMutation = useMutation({ mutationFn: async () => { await savePaymentMappingProfile({ label: file?.name, fields: finalizedFields() }); return previewPaymentImport(file!) }, onSuccess: setPreview, onError: (error) => toast({ title: "Aperçu impossible", description: error instanceof Error ? error.message : "Vérifiez le mapping.", variant: "destructive" }) })
+  }, onError: (error) => toast({ title: "Profil incomplet", description: userMessageOf(error, "Vérifiez toutes les correspondances."), variant: "destructive" }) })
+  const previewMutation = useMutation({ mutationFn: async () => { await savePaymentMappingProfile({ label: file?.name, fields: finalizedFields() }); return previewPaymentImport(file!) }, onSuccess: setPreview, onError: (error) => toast({ title: "Aperçu impossible", description: userMessageOf(error, "Vérifiez le mapping."), variant: "destructive" }) })
   const confirmMutation = useMutation({ mutationFn: () => confirmPaymentImport(file!), onSuccess: async (result) => {
     toast({ title: `${result.createdCount} paiement${result.createdCount > 1 ? "s" : ""} importé${result.createdCount > 1 ? "s" : ""}`, description: result.errors.length ? `${result.errors.length} ligne(s) ignorée(s).` : "Toutes les lignes ont été traitées." })
     await queryClient.invalidateQueries({ queryKey: ["finance"] }); setFile(null); setAnalysis(null); setPreview(null)

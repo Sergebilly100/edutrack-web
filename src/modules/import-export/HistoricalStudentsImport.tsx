@@ -21,14 +21,14 @@ import {
 } from "./historical-students.api"
 import { SEX_LABELS } from "@/shared/lib/identity"
 import { getCountryName } from "@/shared/lib/nationality"
+import { userMessageOf } from "@/shared/api/api-error"
 
 const identitySummary = (values: Record<string, string>): string =>
   [values.sex === "M" || values.sex === "F" ? SEX_LABELS[values.sex] : "", values.nationality ? getCountryName(values.nationality) : "", values.birth_place ? `né(e) à ${values.birth_place}` : ""]
     .filter(Boolean).join(" · ")
 
 const labels = Object.fromEntries(HISTORICAL_TARGETS.map((target) => [target.key, target.label]))
-const message = (error: unknown) => axios.isAxiosError(error) && typeof error.response?.data?.error === "string"
-  ? error.response.data.error : "Vérifiez le fichier puis réessayez."
+const message = (error: unknown) => userMessageOf(error, "Vérifiez le fichier puis réessayez.")
 const normalizeYear = (value: string) => value.trim().replace(/\s/g, "").replace("/", "-")
 const isValidYear = (value: string) => /^\d{4}-\d{4}$/.test(value)
   && Number(value.slice(0, 4)) >= 1900 && Number(value.slice(5)) === Number(value.slice(0, 4)) + 1
