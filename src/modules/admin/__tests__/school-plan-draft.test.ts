@@ -57,8 +57,8 @@ describe("brouillon du plan de l'école", () => {
   })
 
   it("libellés et équivalent mensuel (même arrondi que l'API)", () => {
-    expect(planLabel("disabled")).toBe("Plan 1 · SMS désactivés")
-    expect(planLabel("subscription")).toBe("Plan 3 · SMS via abonnement")
+    expect(planLabel("disabled")).toBe("Plan Basic · SMS désactivés")
+    expect(planLabel("subscription")).toBe("Plan Medium · SMS via abonnement")
     expect(monthlyEquivalentFcfa(100000, "quarterly")).toBe(33333)
   })
 })

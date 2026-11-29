@@ -2,7 +2,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { TableCell, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
-import { SMS_MODE_PLAN_NUMBER, SMS_MODE_LABELS, type SchoolSmsMode } from "@/shared/lib/school-plan"
+import { SMS_MODE_LABELS, planName, type SchoolSmsMode } from "@/shared/lib/school-plan"
 
 export type AdminSchoolRowItem = {
   id: string
@@ -93,7 +93,7 @@ export default function AdminSchoolRow({ school, onOpenConfig }: AdminSchoolRowP
 
       <TableCell>
         <Badge variant="outline" className={planClassName(school.smsMode)}>
-          Plan {SMS_MODE_PLAN_NUMBER[school.smsMode]}
+          {planName(school.smsMode)}
         </Badge>
       </TableCell>
 

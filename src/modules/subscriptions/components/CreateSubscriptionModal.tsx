@@ -73,6 +73,10 @@ type CreateSubscriptionModalProps = {
   schoolYearEndDate?: string
   /** Ouvre le dossier d'abonnement d'un parent déjà abonné (indépendant des filtres de la liste). */
   onViewExisting?: (parent: EnrolledParent) => void
+  /** Renouvelle l'abonnement expiré d'un parent trouvé par la recherche (absent : pas de droit ou année terminée). */
+  onRenew?: (parent: EnrolledParent) => void
+  /** Texte placé dans la recherche de parent à l'ouverture (ex. téléphone d'un parent à réabonner). */
+  initialParentSearch?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   smsUnitPriceFcfa: number | null
@@ -110,6 +114,8 @@ export default function CreateSubscriptionModal({
   schoolYearLabel,
   schoolYearEndDate,
   onViewExisting,
+  onRenew,
+  initialParentSearch,
   open,
   onOpenChange,
   smsUnitPriceFcfa,
@@ -136,6 +142,10 @@ export default function CreateSubscriptionModal({
     phone: false,
     email: false,
   })
+
+  useEffect(() => {
+    if (open && initialParentSearch) setParentSearch(initialParentSearch)
+  }, [open, initialParentSearch])
 
   const normalizedParentSearch = useDebounce(parentSearch.trim(), 300)
   const shouldSearchExistingParents =
@@ -381,7 +391,8 @@ export default function CreateSubscriptionModal({
                                 <Button
                                   type="button"
                                   variant="ghost"
-                                  disabled={Boolean(existing)}
+                                  // Un abonnement annulé n'empêche pas d'en créer un nouveau ; actif ou expiré : voir / renouveler.
+                                  disabled={Boolean(existing) && existing?.status !== "cancelled"}
                                   aria-pressed={selected}
                                   className="h-auto min-h-[48px] min-w-0 flex-1 justify-start whitespace-normal rounded-md px-2 py-2 text-left"
                                   onClick={() => {
@@ -402,7 +413,7 @@ export default function CreateSubscriptionModal({
                                       <span className="break-words font-medium">{parent.full_name}</span>
                                       {existing ? (
                                         <Badge variant="outline" className={existing.status === "active" ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-800"}>
-                                          {existing.status === "active" ? "Abonnement actif" : "Déjà souscrit"}
+                                          {existing.status === "active" ? "Abonnement actif" : existing.status === "expired" ? "Abonnement expiré" : "Abonnement annulé"}
                                         </Badge>
                                       ) : null}
                                     </span>
@@ -423,6 +434,14 @@ export default function CreateSubscriptionModal({
                                     handleOpenChange(false)
                                   }}>
                                     Voir l’abonnement
+                                  </Button>
+                                ) : null}
+                                {existing?.status === "expired" && onRenew ? (
+                                  <Button type="button" size="sm" className="min-h-[48px] shrink-0" onClick={() => {
+                                    onRenew(parent)
+                                    handleOpenChange(false)
+                                  }}>
+                                    Renouveler
                                   </Button>
                                 ) : null}
                               </div>

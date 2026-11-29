@@ -19,11 +19,16 @@ type MonthPickerProps = {
   months?: string[]
   className?: string
   placeholder?: string
+  /** Quand fourni, ajoute en tête une option « tout » (valeur `ALL_MONTHS`) sans filtre de mois. */
+  allLabel?: string
   /** Nom accessible du sélecteur (audit F-T11-06). */
   ariaLabel?: string
 }
 
-export function MonthPicker({ value, onChange, months, className, placeholder, ariaLabel = "Mois affiché" }: MonthPickerProps) {
+/** Valeur de l'option « tous les mois » de MonthPicker (prop `allLabel`). */
+export const ALL_MONTHS = "all"
+
+export function MonthPicker({ value, onChange, months, className, placeholder, allLabel, ariaLabel = "Mois affiché" }: MonthPickerProps) {
   const today = getCurrentMonth()
 
   const options: string[] = months && months.length > 0
@@ -40,6 +45,7 @@ export function MonthPicker({ value, onChange, months, className, placeholder, a
         <SelectValue placeholder={placeholder ?? "Sélectionner un mois"} />
       </SelectTrigger>
       <SelectContent>
+        {allLabel ? <SelectItem value={ALL_MONTHS}>{allLabel}</SelectItem> : null}
         {options.map((m) => (
           <SelectItem key={m} value={m}>
             {formatMonthLabel(m)}

@@ -7,7 +7,7 @@
 export const SCHOOL_BILLING_CYCLES = ["monthly", "quarterly", "semiannual", "annual"] as const
 export type SchoolBillingCycle = (typeof SCHOOL_BILLING_CYCLES)[number]
 
-export const SCHOOL_SMS_MODES = ["disabled", "free", "subscription"] as const
+export const SCHOOL_SMS_MODES = ["disabled", "subscription", "free"] as const
 export type SchoolSmsMode = (typeof SCHOOL_SMS_MODES)[number]
 
 export const BILLING_CYCLE_MONTHS: Readonly<Record<SchoolBillingCycle, number>> = {
@@ -34,8 +34,8 @@ export const BILLING_CYCLE_PER: Readonly<Record<SchoolBillingCycle, string>> = {
 
 export const SMS_MODE_PLAN_NUMBER: Readonly<Record<SchoolSmsMode, 1 | 2 | 3>> = {
   disabled: 1,
-  free: 2,
-  subscription: 3,
+  subscription: 2,
+  free: 3,
 }
 
 export const SMS_MODE_LABELS: Readonly<Record<SchoolSmsMode, string>> = {
@@ -46,12 +46,22 @@ export const SMS_MODE_LABELS: Readonly<Record<SchoolSmsMode, string>> = {
 
 export const SMS_MODE_DESCRIPTIONS: Readonly<Record<SchoolSmsMode, string>> = {
   disabled: "Aucun SMS n’est envoyé (alertes, identifiants, relances). E-mail, notifications et portail parent restent actifs.",
-  free: "Les SMS sont envoyés sans abonnement parent. Aucun reversement.",
   subscription: "Les alertes parents passent par un abonnement payant. IvoirEdu perçoit la commission négociée (0 % = pas de reversement).",
+  free: "Les SMS sont envoyés sans abonnement parent. Aucun reversement.",
 }
 
-/** « Plan 2 · SMS inclus » */
-export const planLabel = (mode: SchoolSmsMode): string => `Plan ${SMS_MODE_PLAN_NUMBER[mode]} · ${SMS_MODE_LABELS[mode]}`
+/** Nom commercial du plan : plan 1 = Basic, plan 2 = Premium, plan 3 = Medium. */
+export const SMS_MODE_PLAN_NAME: Readonly<Record<SchoolSmsMode, string>> = {
+  disabled: "Basic",
+  subscription: "Medium",
+  free: "Premium",
+}
+
+/** « Plan Premium » */
+export const planName = (mode: SchoolSmsMode): string => `Plan ${SMS_MODE_PLAN_NAME[mode]}`
+
+/** « Plan Premium · SMS inclus » */
+export const planLabel = (mode: SchoolSmsMode): string => `${planName(mode)} · ${SMS_MODE_LABELS[mode]}`
 
 /** Équivalent mensuel affiché à titre indicatif (même arrondi que le serveur). */
 export const monthlyEquivalentFcfa = (amountFcfa: number, cycle: SchoolBillingCycle): number =>

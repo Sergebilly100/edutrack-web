@@ -18,7 +18,7 @@ import {
   SCHOOL_SMS_MODES,
   SMS_MODE_DESCRIPTIONS,
   SMS_MODE_LABELS,
-  SMS_MODE_PLAN_NUMBER,
+  planName,
   monthlyEquivalentFcfa,
   type SchoolBillingCycle,
   type SchoolSmsMode,
@@ -145,7 +145,7 @@ export default function SchoolPlanFields({
             <div key={mode} className="flex items-start gap-3 rounded-md border p-3">
               <RadioGroupItem id={`${id}-sms-${mode}`} value={mode} className="mt-0.5" />
               <Label htmlFor={`${id}-sms-${mode}`} className="space-y-0.5 font-normal">
-                <span className="block font-medium">Plan {SMS_MODE_PLAN_NUMBER[mode]} · {SMS_MODE_LABELS[mode]}</span>
+                <span className="block font-medium">{planName(mode)} · {SMS_MODE_LABELS[mode]}</span>
                 <span className="block text-xs text-muted-foreground">{SMS_MODE_DESCRIPTIONS[mode]}</span>
               </Label>
             </div>

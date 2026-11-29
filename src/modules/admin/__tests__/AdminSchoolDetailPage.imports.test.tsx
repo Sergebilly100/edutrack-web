@@ -148,7 +148,7 @@ describe('school imports regrouping', () => {
     expect(screen.getByText('40 professeurs · 4 staff')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Modifier le plan' }))
 
-    fireEvent.click(screen.getByRole('radio', { name: /Plan 3 · SMS via abonnement/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /Plan Medium · SMS via abonnement/ }))
     fireEvent.change(screen.getByLabelText('Commission négociée (%)'), { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le plan' }))
     expect(await screen.findByText('Commission entre 0 et 100 %')).toBeVisible()
@@ -192,7 +192,7 @@ describe('school imports regrouping', () => {
   it('no longer offers the legacy parent-service toggle in the SMS tab', async () => {
     mount('sms-revenus')
     expect(await screen.findByText(/Plan SMS de l.école/)).toBeVisible()
-    expect(screen.getAllByText('Plan 2 · SMS inclus').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Plan Premium · SMS inclus').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /Activer le portail/ })).toBeNull()
   })
 })

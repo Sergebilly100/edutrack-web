@@ -53,7 +53,7 @@ import {
   type SubscriptionListItem,
   type SubscriptionStatus,
 } from "@/modules/subscriptions/subscriptions.api"
-import { ContextualHelp, EmptyState, MonthPicker, OfflineGuard, PageLayout } from "@/shared/components"
+import { ALL_MONTHS, ContextualHelp, EmptyState, MonthPicker, OfflineGuard, PageLayout } from "@/shared/components"
 import { ParentAccessResetDialog } from "@/modules/subscriptions/components/ParentAccessResetDialog"
 import { useSchoolYearMonths } from "@/shared/hooks/useSchoolYearMonths"
 import { usePermissions } from "@/shared/hooks/usePermissions"
@@ -204,7 +204,7 @@ export default function SubscriptionsPage() {
 
   const [status, setStatus] = useState<FilterStatus>("all")
   const [search, setSearch] = useState("")
-  const [month, setMonth] = useState(toMonth(new Date()))
+  const [month, setMonth] = useState(ALL_MONTHS)
   const [page, setPage] = useState(1)
 
   // Recale le mois sélectionné dans les bornes de l'année scolaire une fois la config chargée
@@ -212,6 +212,7 @@ export default function SubscriptionsPage() {
     if (!schoolYear.bounds) return
     const today = toMonth(new Date())
     const clamp = (m: string) => {
+      if (m === ALL_MONTHS) return m
       if (m < schoolYear.bounds!.minMonth) return schoolYear.bounds!.minMonth
       if (m > schoolYear.bounds!.maxMonth || m > today) return today < schoolYear.bounds!.maxMonth ? today : schoolYear.bounds!.maxMonth
       return m
@@ -220,6 +221,7 @@ export default function SubscriptionsPage() {
   }, [schoolYear.bounds])
   const [createdBy, setCreatedBy] = useState<string>("all")
   const [createOpen, setCreateOpen] = useState(false)
+  const [createSearch, setCreateSearch] = useState("")
   const [renewTarget, setRenewTarget] = useState<SubscriptionListItem | null>(null)
   const availabilityQuery = useSubscriptionAvailability()
   const availability = availabilityQuery.data
@@ -264,7 +266,7 @@ export default function SubscriptionsPage() {
         limit: SUBSCRIPTIONS_PAGE_SIZE,
         status: status === "all" ? undefined : status,
         search: search.trim() || undefined,
-        month,
+        month: month === ALL_MONTHS ? undefined : month,
         created_by: createdBy === "all" ? undefined : createdBy,
       }),
     refetchInterval: 0,
@@ -349,7 +351,7 @@ export default function SubscriptionsPage() {
 
   const activeCount = parentsQuery.data?.data.filter((item) => item.latest_subscription?.status === "active").length ?? 0
   const monthSubscriptionsCount = useMemo(
-    () => items.filter((item) => item.latest_subscription?.created_at?.startsWith(month)).length,
+    () => (month === ALL_MONTHS ? items.length : items.filter((item) => item.latest_subscription?.created_at?.startsWith(month)).length),
     [items, month]
   )
 
@@ -432,6 +434,7 @@ export default function SubscriptionsPage() {
               value={month}
               onChange={setMonth}
               months={schoolYear.monthsInYear}
+              allLabel="Tous les mois"
               className="min-h-12"
             />
           </div>
@@ -484,7 +487,7 @@ export default function SubscriptionsPage() {
         <Card className="rounded-lg shadow-sm">
           <CardContent className="space-y-1 p-3 sm:p-4">
             <p className="text-xs text-muted-foreground">Période affichée</p>
-            <p className="text-xl font-semibold capitalize">{monthLabel(month)}</p>
+            <p className="text-xl font-semibold capitalize">{month === ALL_MONTHS ? "Tous les mois" : monthLabel(month)}</p>
           </CardContent>
         </Card>
         <Card className="rounded-lg shadow-sm">
@@ -638,6 +641,20 @@ export default function SubscriptionsPage() {
         maxDurationMonths={availability?.canSubscribe ? availability.remainingMonths : undefined}
         schoolYearLabel={availability?.canSubscribe ? availability.schoolYearLabel : undefined}
         schoolYearEndDate={availability?.canSubscribe ? availability.schoolYearEndDate : undefined}
+        initialParentSearch={createSearch}
+        onRenew={canRenew && canSubscribeNow ? (parent) => {
+          const sub = parent.subscription
+          setRenewTarget({
+            parent_id: sub?.parent_id ?? "", full_name: parent.full_name, phone: parent.phone, email: parent.email,
+            access_sent_at: null, created_by: null, created_by_name: null,
+            latest_subscription: sub ? {
+              id: sub.id, status: "expired", starts_at: sub.ends_at ?? "", ends_at: sub.ends_at ?? todayInBusinessTimezone(), created_at: null,
+              duration_months: null, total_amount_fcfa: null, monthly_amount_fcfa: null,
+              expires_soon: false, days_remaining: 0, created_by: null, created_by_name: null,
+            } : null,
+            students: parent.students.map((student) => ({ id: student.id, full_name: student.full_name })),
+          })
+        } : undefined}
         onViewExisting={(parent) => {
           setCreateOpen(false)
           const parentId = parent.subscription?.parent_id
@@ -652,7 +669,10 @@ export default function SubscriptionsPage() {
           setStatus("all"); setCreatedBy("all"); setSearch(parent.phone)
         }}
         open={createOpen}
-        onOpenChange={setCreateOpen}
+        onOpenChange={(open) => {
+          setCreateOpen(open)
+          if (!open) setCreateSearch("")
+        }}
         smsUnitPriceFcfa={featureQuery.data?.sms_unit_price_fcfa ?? 0}
         onSubmit={async (payload) => createMutation.mutateAsync(payload)}
       />
@@ -855,6 +875,54 @@ export default function SubscriptionsPage() {
                   </p>
                 </CardContent>
               </Card>
+              {(() => {
+                // Dernier abonnement du parent (le plus tardif) : proposé au renouvellement quand il a expiré
+                // (le serveur refuse de renouveler un abonnement annulé : un nouvel abonnement est alors créé).
+                const today = todayInBusinessTimezone()
+                const hasCoverage = detailsQuery.data.subscriptions.some((subscription) => subscription.status === "active" && subscription.ends_at >= today)
+                const last = [...detailsQuery.data.subscriptions].sort((x, y) => (x.ends_at < y.ends_at ? 1 : -1))[0]
+                if (!last || hasCoverage) return null
+                const isCancelled = last.status === "cancelled"
+                if (isCancelled ? !(canCreate && canSubscribeNow) : !(canRenew && canSubscribeNow)) return null
+                const { parent } = detailsQuery.data
+                return (
+                  <Alert>
+                    <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <span>
+                        {isCancelled
+                          ? "Cet abonnement a été annulé. Créez un nouvel abonnement pour rouvrir l'accès du parent."
+                          : `Cet abonnement a expiré le ${formatDate(last.ends_at)}. Renouvelez-le pour rouvrir l'accès du parent.`}
+                      </span>
+                      <OfflineGuard>
+                        <Button
+                          type="button"
+                          className="min-h-12 sm:w-auto"
+                          onClick={() => {
+                            setDetailsTarget(null)
+                            if (isCancelled) {
+                              setCreateSearch(parent.phone)
+                              setCreateOpen(true)
+                              return
+                            }
+                            setRenewTarget({
+                              parent_id: parent.id, full_name: parent.full_name, phone: parent.phone, email: parent.email,
+                              access_sent_at: null, created_by: null, created_by_name: null,
+                              latest_subscription: {
+                                id: last.id, status: "expired", starts_at: last.starts_at, ends_at: last.ends_at, created_at: last.created_at,
+                                duration_months: last.duration_months, total_amount_fcfa: last.total_amount_fcfa, monthly_amount_fcfa: null,
+                                expires_soon: false, days_remaining: 0, created_by: null, created_by_name: last.created_by_name,
+                              },
+                              students: last.students.map((student) => ({ id: student.id, full_name: student.full_name })),
+                            })
+                          }}
+                        >
+                          {isCancelled ? "Nouvel abonnement" : "Renouveler l'abonnement"}
+                        </Button>
+                      </OfflineGuard>
+                    </AlertDescription>
+                  </Alert>
+                )
+              })()}
               {detailsQuery.data.subscriptions.map((subscription) => (
                 <Card key={subscription.id}>
                   <CardContent className="space-y-3 p-4">

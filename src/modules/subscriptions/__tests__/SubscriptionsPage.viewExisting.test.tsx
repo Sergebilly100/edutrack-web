@@ -60,4 +60,48 @@ describe("SubscriptionsPage – voir l'abonnement d'un parent déjà souscrit", 
     expect(screen.getByText(/Parent Coulibaly · 2250700000010/)).toBeInTheDocument()
     await waitFor(() => expect(mocks.details).toHaveBeenCalledWith("parent-9"))
   })
+
+  const renderPage = () =>
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter><SubscriptionsPage /></MemoryRouter>
+      </QueryClientProvider>,
+    )
+  const dossier = (status: "expired" | "cancelled" | "active", endsAt: string) => ({
+    parent: { id: "parent-9", full_name: "Parent Coulibaly", phone: "2250700000010", email: null, is_active: true, created_at: "2026-01-01" },
+    subscriptions: [{
+      id: "sub-1", status, unit_price_fcfa: 500, student_count: 1, total_amount_fcfa: 1500, duration_months: 3,
+      starts_at: "2026-01-01", ends_at: endsAt, auto_renew_alert: false, renewed_count: 0, created_at: "2026-01-01T08:00:00Z",
+      cancelled_at: null, cancelled_by_name: null, created_by_name: "Directeur", payments: [],
+      students: [{ id: "st-1", full_name: "Awa Coulibaly", class_name: "6e A", registration_number: "M1" }],
+    }],
+  })
+
+  it("cherche par défaut sur tous les mois (aucun filtre de mois envoyé)", async () => {
+    renderPage()
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled())
+    expect(mocks.list.mock.calls[0]![0].month).toBeUndefined()
+  })
+
+  it("propose le renouvellement dans le dossier d'un abonnement expiré", async () => {
+    mocks.details.mockResolvedValue(dossier("expired", "2026-03-31"))
+    renderPage()
+    fireEvent.click(await screen.findByRole("button", { name: "Voir l’abonnement (test)" }))
+    expect(await screen.findByRole("button", { name: "Renouveler l'abonnement" })).toBeInTheDocument()
+  })
+
+  it("propose un nouvel abonnement dans le dossier d'un abonnement annulé", async () => {
+    mocks.details.mockResolvedValue(dossier("cancelled", "2026-03-31"))
+    renderPage()
+    fireEvent.click(await screen.findByRole("button", { name: "Voir l’abonnement (test)" }))
+    expect(await screen.findByRole("button", { name: "Nouvel abonnement" })).toBeInTheDocument()
+  })
+
+  it("ne propose rien tant que l'abonnement est actif", async () => {
+    mocks.details.mockResolvedValue(dossier("active", "2999-12-31"))
+    renderPage()
+    fireEvent.click(await screen.findByRole("button", { name: "Voir l’abonnement (test)" }))
+    await screen.findByText("Résumé")
+    expect(screen.queryByRole("button", { name: "Renouveler l'abonnement" })).toBeNull()
+  })
 })

@@ -173,4 +173,32 @@ describe("CreateSubscriptionModal", () => {
     expect(screen.getByText("Étape 1 / 3")).toBeInTheDocument()
   })
 
+  it("un abonnement expiré propose « Renouveler » ; un abonnement annulé peut être sélectionné pour un nouvel abonnement", async () => {
+    const student = (id: string) => [{ id, full_name: "Élève", class_id: "class-1", class_name: "6e A", matricule: null }]
+    listParentsMock.mockResolvedValue({
+      data: [
+        { phone: "2250700000003", full_name: "Parent Expiré", email: null, students: student("s-e"), subscription: { id: "sub-e", parent_id: "p-e", status: "expired", ends_at: "2026-03-31" } },
+        { phone: "2250700000004", full_name: "Parent Annulé", email: null, students: student("s-a"), subscription: { id: "sub-a", parent_id: "p-a", status: "cancelled", ends_at: "2026-03-31" } },
+      ],
+      pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
+    })
+    const onRenew = vi.fn()
+    render(<QueryClientProvider client={createQueryClient()}>
+      <CreateSubscriptionModal open onOpenChange={vi.fn()} smsUnitPriceFcfa={500} onSubmit={vi.fn()} onRenew={onRenew} />
+    </QueryClientProvider>)
+
+    fireEvent.change(screen.getByLabelText("Rechercher un parent lié à un élève"), { target: { value: "parent" } })
+    fireEvent.click(await screen.findByRole("button", { name: "Renouveler" }, { timeout: 2000 }))
+    expect(onRenew).toHaveBeenCalledWith(expect.objectContaining({ phone: "2250700000003" }))
+    expect(screen.getByRole("button", { name: /Parent Expiré/ })).toBeDisabled()
+    expect(screen.getByRole("button", { name: /Parent Annulé/ })).toBeEnabled()
+  })
+
+  it("préremplit la recherche de parent avec le texte initial", async () => {
+    render(<QueryClientProvider client={createQueryClient()}>
+      <CreateSubscriptionModal open onOpenChange={vi.fn()} smsUnitPriceFcfa={500} onSubmit={vi.fn()} initialParentSearch="2250700000004" />
+    </QueryClientProvider>)
+    expect(screen.getByLabelText("Rechercher un parent lié à un élève")).toHaveValue("2250700000004")
+  })
+
 })

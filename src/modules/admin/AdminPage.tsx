@@ -22,7 +22,7 @@ import {
   type SchoolListItem,
   type TenantStatus,
 } from "@/modules/admin/admin.api"
-import { SCHOOL_SMS_MODES, SMS_MODE_LABELS, SMS_MODE_PLAN_NUMBER, planLabel, type SchoolSmsMode } from "@/shared/lib/school-plan"
+import { SCHOOL_SMS_MODES, planLabel, type SchoolSmsMode } from "@/shared/lib/school-plan"
 import AdminSchoolRow from "@/modules/admin/components/AdminSchoolRow"
 import ConsoleYearSelect from "@/modules/admin/components/ConsoleYearSelect"
 import { monthLabel, useConsoleSchoolYear, yearOverYearTrend } from "@/modules/admin/admin-year"
@@ -337,7 +337,7 @@ export default function AdminPage() {
             {(metrics?.schoolsBySmsMode ?? SCHOOL_SMS_MODES.map((smsMode) => ({ smsMode, count: 0 }))).map((row) => (
               <StatCard
                 key={row.smsMode}
-                title={`Plan ${SMS_MODE_PLAN_NUMBER[row.smsMode]} · ${SMS_MODE_LABELS[row.smsMode]}`}
+                title={planLabel(row.smsMode)}
                 value={row.count}
                 subtitle={`${row.count > 1 ? "écoles" : "école"}${isPastYear ? " au 31 août" : ""} · voir la liste`}
                 trend={yearOverYearTrend(row.count, metricsComparison?.schoolsBySmsMode.find((item) => item.smsMode === row.smsMode)?.count, previousLabel)}
@@ -453,7 +453,7 @@ export default function AdminPage() {
                   </p>
                   {selectedSchoolId !== ALL_ACTIVE_SCHOOLS_VALUE
                     && smsDashboardQuery.data?.bySchool.find((entry) => entry.tenantId === selectedSchoolId)?.smsMode === "disabled" ? (
-                    <p className="text-xs text-muted-foreground">Plan 1 : aucun SMS n’est envoyé pour cette école.</p>
+                    <p className="text-xs text-muted-foreground">Plan Basic : aucun SMS n’est envoyé pour cette école.</p>
                   ) : null}
                 </>
               )}

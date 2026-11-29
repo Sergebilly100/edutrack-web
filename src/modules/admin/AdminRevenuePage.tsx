@@ -10,7 +10,7 @@ import { getRevenueSummary } from "@/modules/admin/admin.api"
 import { monthLabel, useConsoleSchoolYear, yearOverYearTrend } from "@/modules/admin/admin-year"
 import ConsoleYearSelect from "@/modules/admin/components/ConsoleYearSelect"
 import RevenueChart from "@/modules/admin/components/RevenueChart"
-import { BILLING_CYCLE_PER, SMS_MODE_PLAN_NUMBER, SMS_MODE_LABELS, type SchoolSmsMode } from "@/shared/lib/school-plan"
+import { BILLING_CYCLE_PER, SMS_MODE_LABELS, planName, type SchoolSmsMode } from "@/shared/lib/school-plan"
 import { EmptyState, QueryErrorState, StatCard } from "@/shared/components"
 import { useAuthStore } from "@/shared/store/auth.store"
 
@@ -28,7 +28,7 @@ const planBadge = (mode: SchoolSmsMode) => (
     className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${PLAN_BADGE_CLASSES[mode]}`}
     title={SMS_MODE_LABELS[mode]}
   >
-    Plan {SMS_MODE_PLAN_NUMBER[mode]}
+    {planName(mode)}
   </span>
 )
 

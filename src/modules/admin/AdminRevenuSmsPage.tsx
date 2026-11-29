@@ -229,7 +229,7 @@ export default function AdminRevenuSmsPage() {
         <CardHeader className="pb-3 border-none pt-4">
           <CardTitle className="text-base">Détail par école - {monthLabel(month)}</CardTitle>
           <CardDescription>
-            Écoles en plan 3 (SMS via abonnement), et anciennes écoles en plan 3 qui doivent encore un reversement.
+            Écoles en plan Medium (SMS via abonnement), et anciennes écoles en plan Medium qui doivent encore un reversement.
             Triées par commission restante décroissante.
             La colonne <em>SMS</em> compte les notifications d&apos;absence envoyées aux parents abonnés ce mois.
           </CardDescription>
@@ -261,7 +261,7 @@ export default function AdminRevenuSmsPage() {
                       <TableCell className="font-medium">
                         {row.school_name}
                         {row.sms_mode !== "subscription" ? (
-                          <span className="block text-xs font-normal text-muted-foreground">A quitté le plan 3 · reversement en attente</span>
+                          <span className="block text-xs font-normal text-muted-foreground">A quitté le plan Medium · reversement en attente</span>
                         ) : null}
                       </TableCell>
                       <TableCell className="text-right">{row.subscriptions_active}</TableCell>
@@ -303,7 +303,7 @@ export default function AdminRevenuSmsPage() {
                   <TableRow>
                     <TableCell colSpan={12}>
                       <EmptyState
-                        title="Aucune école en plan 3 sur ce mois"
+                        title="Aucune école en plan Medium sur ce mois"
                         description="Aucune école n'avait de SMS via abonnement ni de reversement en attente sur cette période."
                         classNameRendu="py-6"
                       />
