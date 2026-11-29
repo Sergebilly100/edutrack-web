@@ -9,6 +9,7 @@ import {
 import { SectionCard, TabSkeleton, ToneBadge } from "@/modules/students/profile/components/profile-shared"
 import { formatDay, formatMonthTitle, groupByMonth } from "@/modules/students/profile/profile.helpers"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { ShowAllButton } from "@/shared/components/ShowAllButton"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 
 const FILTERS: Array<{ value: "all" | ActivityCategory; label: string }> = [
@@ -103,13 +104,7 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
                 </ul>
               </section>
             ))}
-            {showAll || hiddenCount > 0 ? (
-              <div className="flex justify-center">
-                <Button type="button" variant="ghost" size="sm" className="min-h-12 text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
-                  {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} autres)`}
-                </Button>
-              </div>
-            ) : null}
+            <ShowAllButton showAll={showAll} hiddenCount={hiddenCount} onToggle={() => setShowAll((current) => !current)} />
           </div>
         )}
       </SectionCard>

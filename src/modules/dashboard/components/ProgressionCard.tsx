@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { ShowAllButton } from "@/shared/components/ShowAllButton"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { selectProgressionLevels } from "../dashboard.helpers"
 import { getDashboardProgression, type DashboardProgression, type ProgressionLevel } from "../dashboard.api"
@@ -176,13 +177,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
         ))}
       </ul>
 
-      {showAll || hiddenCount > 0 ? (
-        <div className="flex justify-center">
-          <Button type="button" variant="ghost" size="sm" className="min-h-12 text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
-            {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} autres)`}
-          </Button>
-        </div>
-      ) : null}
+      <ShowAllButton showAll={showAll} hiddenCount={hiddenCount} onToggle={() => setShowAll((current) => !current)} />
 
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-2 text-sm">
         <span className="text-muted-foreground">Seuil de réussite : {data.passThreshold}/20</span>

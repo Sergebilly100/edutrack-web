@@ -2,6 +2,7 @@ import type { Payment } from "@/modules/finance/finance.api"
 import type { StudentAbsenceRecord, StudentDossierEvent, StudentReportCardSummary } from "@/modules/students/students.api"
 import { formatAverage, formatSlotRange, formatWeekdayDate, paymentMethodLabel } from "@/modules/students/profile/profile.helpers"
 import { formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
+import { previewItems } from "@/shared/lib/preview-list"
 import { formatFcfa } from "@/shared/utils/formatting"
 
 export type ActivityCategory = "schooling" | "absences" | "payments" | "documents"
@@ -197,6 +198,5 @@ export const ACTIVITY_PREVIEW_COUNT = 8
 
 /** `items` doit déjà être trié du plus récent au plus ancien (cas de `buildActivityFeed`). */
 export function limitActivityItems<T>(items: readonly T[], showAll: boolean, limit = ACTIVITY_PREVIEW_COUNT): { visible: T[]; hiddenCount: number } {
-  const visible = showAll ? [...items] : items.slice(0, limit)
-  return { visible, hiddenCount: items.length - visible.length }
+  return previewItems(items, showAll, limit)
 }

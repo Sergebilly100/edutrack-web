@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { MessageSquare } from "lucide-react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
@@ -8,6 +9,8 @@ import { SectionCard, StatTile, ToneBadge, type Tone } from "@/modules/students/
 import { formatDateTime, formatDay } from "@/modules/students/profile/profile.helpers"
 import { retrySmsNotification, type StudentDetail } from "@/modules/students/students.api"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { ShowAllButton } from "@/shared/components/ShowAllButton"
+import { previewItems } from "@/shared/lib/preview-list"
 
 type ParentSms = StudentDetail["parentSms"][number]
 
@@ -21,6 +24,9 @@ export function smsStatusPresentation(status: string): { tone: Tone; label: stri
   return { tone: "neutral", label: "Non envoyé", failed: false, delivered: false }
 }
 
+/** Messages affichés d'emblée (les plus récents). */
+const SMS_PREVIEW_COUNT = 10
+
 type NotificationsTabProps = {
   studentId: string
   rows: ParentSms[]
@@ -29,6 +35,7 @@ type NotificationsTabProps = {
 
 export function NotificationsTab({ studentId, rows, canRetry }: NotificationsTabProps) {
   const queryClient = useQueryClient()
+  const [showAll, setShowAll] = useState(false)
   const { toast } = useToast()
   const retry = useMutation({
     mutationFn: (notificationId: string) => retrySmsNotification(notificationId),
@@ -45,6 +52,7 @@ export function NotificationsTab({ studentId, rows, canRetry }: NotificationsTab
 
   const sorted = [...rows].sort((left, right) => right.date.localeCompare(left.date))
   const failedCount = rows.filter((row) => smsStatusPresentation(row.status).failed).length
+  const { visible, hiddenCount } = previewItems(sorted, showAll, SMS_PREVIEW_COUNT)
   const lastSent = sorted.find((row) => smsStatusPresentation(row.status).delivered)
 
   return (
@@ -63,7 +71,7 @@ export function NotificationsTab({ studentId, rows, canRetry }: NotificationsTab
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sorted.map((row) => {
+              {visible.map((row) => {
                 const presentation = smsStatusPresentation(row.status)
                 return (
                   <TableRow key={row.id}>
@@ -85,6 +93,7 @@ export function NotificationsTab({ studentId, rows, canRetry }: NotificationsTab
             </TableBody>
           </Table>
         </div>
+        <ShowAllButton showAll={showAll} hiddenCount={hiddenCount} onToggle={() => setShowAll((current) => !current)} className="mt-2" />
       </SectionCard>
     </div>
   )

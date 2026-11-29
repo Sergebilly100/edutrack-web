@@ -9,6 +9,8 @@ import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { ShowAllButton } from "@/shared/components/ShowAllButton"
+import { previewItems } from "@/shared/lib/preview-list"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 import { fetchParentSchoolConfig, listParentStudents } from "./parent.api"
 import { ParentStudentSelector } from "./ParentStudentSelector"
@@ -76,6 +78,9 @@ function FinancialStandingNotice({ status }: { status: FinancialStatus }) {
   )
 }
 
+/** Paiements affichés d'emblée (les plus récents). */
+const PAYMENTS_PREVIEW_COUNT = 5
+
 export default function ParentPaymentsPage() {
   const studentsQuery = useQuery({ queryKey: ["parent", "students"], queryFn: listParentStudents })
   const schoolConfigQuery = useQuery({ queryKey: ["parent", "school-config"], queryFn: fetchParentSchoolConfig })
@@ -101,6 +106,10 @@ export default function ParentPaymentsPage() {
   })
   const receipt = usePdfExportJob({ fallbackFileName: "recu-paiement.pdf", startedMessage: "Votre reçu est en cours de préparation.", successMessage: "Reçu téléchargé" })
   const payments = paymentsQuery.data?.movements ?? []
+  const [showAllPayments, setShowAllPayments] = useState(false)
+  // L'API renvoie les mouvements du plus ancien au plus récent : l'aperçu garde les plus récents, l'ordre d'affichage ne change pas.
+  const { visible: recentFirst, hiddenCount: hiddenPayments } = previewItems([...payments].reverse(), showAllPayments, PAYMENTS_PREVIEW_COUNT)
+  const visiblePayments = recentFirst.reverse()
   const status = statusQuery.data
   const paidPercent = status && status.totalDue > 0 ? Math.round(clampPercentage((status.confirmedPaid / status.totalDue) * 100)) : 0
 
@@ -170,7 +179,7 @@ export default function ParentPaymentsPage() {
         </div>
         {paymentsQuery.isError ? <QueryErrorState className={PARENT_ERROR_CLASS} message="Impossible de charger les paiements." onRetry={() => void paymentsQuery.refetch()} /> : null}
         {paymentsQuery.isSuccess && payments.length === 0 ? <ParentCard><EmptyState icon={ReceiptText} title="Aucun paiement enregistré" message="Les versements reconnus par l’établissement apparaîtront ici." classNameRendu="py-4" /></ParentCard> : null}
-        {payments.map((payment) => {
+        {visiblePayments.map((payment) => {
           const cancelled = payment.status === "cancelled"
           return (
             <ParentCard key={payment.id} className="space-y-3">
@@ -195,6 +204,7 @@ export default function ParentPaymentsPage() {
             </ParentCard>
           )
         })}
+        <ShowAllButton showAll={showAllPayments} hiddenCount={hiddenPayments} onToggle={() => setShowAllPayments((current) => !current)} />
       </section>
     </div>
   )

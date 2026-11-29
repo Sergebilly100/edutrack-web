@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Wallet } from "lucide-react"
 
@@ -18,8 +18,13 @@ import { useYearPayments } from "@/modules/students/profile/profile.queries"
 import { ChangeHistory } from "@/modules/finance/components/ChangeHistory"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { ShowAllButton } from "@/shared/components/ShowAllButton"
+import { previewItems } from "@/shared/lib/preview-list"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 import { formatFcfa } from "@/shared/utils/formatting"
+
+/** Paiements affichés d'emblée (les plus récents). */
+const PAYMENTS_PREVIEW_COUNT = 6
 
 const INSTALLMENT_BADGE: Record<InstallmentStatus, { tone: Tone; label: string }> = {
   paid: { tone: "success", label: "Payé" },
@@ -83,6 +88,7 @@ const describeAgreement = (steps: readonly TuitionScheduleStep[]): string => {
 
 export function PaymentsTab({ studentId, classId, schoolYearId, schoolYearLabel, finance, financeLoading, financeError, onRetryFinance, canViewTuition }: PaymentsTabProps) {
   const paymentsQuery = useYearPayments(studentId, schoolYearId, true)
+  const [showAllPayments, setShowAllPayments] = useState(false)
   const source = useInstallmentSource({ studentId, classId, schoolYearId, enabled: canViewTuition })
   const receipt = usePdfExportJob({ fallbackFileName: "recu-paiement.pdf", startedMessage: "Le reçu est en cours de préparation.", successMessage: "Reçu téléchargé", errorMessage: "Impossible de générer le reçu." })
 
@@ -102,6 +108,7 @@ export function PaymentsTab({ studentId, classId, schoolYearId, schoolYearLabel,
   }
 
   const payments = [...(paymentsQuery.data ?? [])].sort((left, right) => right.paymentDate.localeCompare(left.paymentDate) || right.createdAt.localeCompare(left.createdAt))
+  const { visible: visiblePayments, hiddenCount: hiddenPayments } = previewItems(payments, showAllPayments, PAYMENTS_PREVIEW_COUNT)
   const confirmedPayments = payments.filter((payment) => payment.status === "confirmed")
   const discount = finance.discountAmount ?? 0
   const hasDiscount = discount > 0
@@ -183,7 +190,7 @@ export function PaymentsTab({ studentId, classId, schoolYearId, schoolYearLabel,
             <Table>
               <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Référence</TableHead><TableHead>Mode</TableHead><TableHead>Montant</TableHead><TableHead>Statut</TableHead><TableHead><span className="sr-only">Reçu</span></TableHead></TableRow></TableHeader>
               <TableBody>
-                {payments.map((payment) => (
+                {visiblePayments.map((payment) => (
                   <TableRow key={payment.id} className={payment.status === "cancelled" ? "text-muted-foreground" : undefined}>
                     <TableCell className="whitespace-nowrap">{formatShortDate(payment.paymentDate)}</TableCell>
                     <TableCell>{payment.providerReference ?? payment.schoolReceiptReference ?? payment.receiptNumber}</TableCell>
@@ -204,6 +211,7 @@ export function PaymentsTab({ studentId, classId, schoolYearId, schoolYearLabel,
             </Table>
           </div>
         )}
+        <ShowAllButton showAll={showAllPayments} hiddenCount={hiddenPayments} onToggle={() => setShowAllPayments((current) => !current)} className="mt-2" />
         {confirmedPayments.length > 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">{confirmedPayments.length} paiement{confirmedPayments.length > 1 ? "s" : ""} confirmé{confirmedPayments.length > 1 ? "s" : ""} · <strong className="text-foreground">{formatFcfa(confirmedPayments.reduce((sum, payment) => sum + payment.amount, 0))}</strong></p>
         ) : null}
