@@ -359,9 +359,15 @@ export const salariesTourSteps: AideStep[] = [
     requires: ["salary.compute"],
   },
   {
+    target: "[data-tour='salaries-type-tabs']",
+    title: "Vacataires et permanents",
+    content: "Chaque type de professeur a son onglet, avec le nombre de fiches à payer et le montant restant. Cliquez sur un onglet pour voir ses fiches. Si l'école n'a qu'un seul type de professeur, ces onglets n'apparaissent pas.",
+    placement: "bottom",
+  },
+  {
     target: "[data-tour='salaries-filtre']",
     title: "Filtre des fiches de paie",
-    content: "Filtrez la liste des fiches de paie par professeur, par statut (payé/en attente) ou par type de contrat (vacataire/permanent). Combinez les filtres pour retrouver rapidement la fiche que vous cherchez.",
+    content: "Filtrez la liste des fiches de paie par professeur ou par statut (payé/en attente). Les filtres s'appliquent à l'onglet ouvert.",
     placement: "bottom",
   },
   {

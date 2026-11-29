@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Receipt, CheckCircle, PiggyBank, BarChart2 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -15,6 +15,9 @@ type SalariesStatsCardsProps = {
   month?: string
   toPayVacataire?: number
   toPayPermanent?: number
+  /** Types de professeurs présents ce mois. Inconnu (chargement, liste vide) : on affiche tout. */
+  hasVacataire?: boolean
+  hasPermanent?: boolean
 }
 
 function getAttendanceColor(rate: number): string {
@@ -46,12 +49,14 @@ function StatCardSkeleton() {
   )
 }
 
-export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: SalariesStatsCardsProps) {
-  const { data: stats, isLoading, error } = useQuery({
+export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent, hasVacataire = true, hasPermanent = true }: SalariesStatsCardsProps) {
+  const { data: stats, isLoading, isPlaceholderData, error } = useQuery({
     queryKey: ["salaries-stats", month ?? "current"],
     queryFn: () => getSalariesStats(month),
     staleTime: QUERY_STALE_TIME,
     refetchOnWindowFocus: true,
+    // Changement de mois : les cartes restent affichées (atténuées) le temps du chargement, sans clignoter.
+    placeholderData: keepPreviousData,
   })
 
   if (isLoading) {
@@ -69,7 +74,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
     return (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="border border-gray-100 rounded-2xl shadow-sm p-5">
+          <Card key={i} className="border border-gray-100 rounded-2xl shadow-sm p-4">
             <p className="text-sm font-medium text-gray-500 mb-1">Données non disponibles</p>
             <p className="text-2xl font-bold text-gray-900">-</p>
           </Card>
@@ -83,9 +88,12 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
   const currentMonth = getCurrentMonth()
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+    <div
+      className={cn("grid grid-cols-1 gap-4 transition-opacity duration-150", hasVacataire ? "lg:grid-cols-4" : "lg:grid-cols-3", isPlaceholderData && "opacity-60")}
+      aria-busy={isPlaceholderData}
+    >
       {/* CARD 1: Total à payer ce mois */}
-      <Card className="bg-white border border-gray-300/80 rounded-2xl p-5 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
+      <Card className="bg-white border border-gray-300/80 rounded-2xl p-4 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
             <p className="text-sm text-gray-500 mb-1">Total à payer ce mois</p>
@@ -129,7 +137,8 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
         </div>
       </Card>
 
-      {/* CARD 3: Économie du mois */}
+      {/* CARD 3: Économie du mois : propre aux vacataires, sans objet quand l'école n'en a pas */}
+      {hasVacataire ? (
       <Card className="bg-white border border-gray-300/80 rounded-2xl p-5 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
@@ -158,6 +167,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
           </Tooltip>
         </TooltipProvider>
       </Card>
+      ) : null}
 
       {/* CARD 4: Taux de présence professeurs (placée en première ligne sur mobile) */}
       <Card className="bg-white border border-gray-300/80 rounded-2xl p-5 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
@@ -173,14 +183,18 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent }: Sa
           </div>
         </div>
         <div className="space-y-1 text-sm text-gray-500">
-          <div>
-            Vacataires : {formatRate(stats.teacherAttendance.partTime.rate)} (
-            {formatDecimalHours(stats.teacherAttendance.partTime.present)}/{formatDecimalHours(stats.teacherAttendance.partTime.expected)})
-          </div>
-          <div>
-            Permanents : {formatRate(stats.teacherAttendance.fullTime.rate)} (
-            {formatDecimalHours(stats.teacherAttendance.fullTime.present)}/{formatDecimalHours(stats.teacherAttendance.fullTime.expected)})
-          </div>
+          {hasVacataire ? (
+            <div>
+              Vacataires : {formatRate(stats.teacherAttendance.partTime.rate)} (
+              {formatDecimalHours(stats.teacherAttendance.partTime.present)}/{formatDecimalHours(stats.teacherAttendance.partTime.expected)})
+            </div>
+          ) : null}
+          {hasPermanent ? (
+            <div>
+              Permanents : {formatRate(stats.teacherAttendance.fullTime.rate)} (
+              {formatDecimalHours(stats.teacherAttendance.fullTime.present)}/{formatDecimalHours(stats.teacherAttendance.fullTime.expected)})
+            </div>
+          ) : null}
         </div>
       </Card>
     </div>

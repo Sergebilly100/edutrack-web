@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import type { SalaryTeacherDetails } from "../salaries.api"
-import { computePayAmount, countCourses, formatTimeRange, getHoursRemainingToPay, matchesCourseFilter, pluralize, validateHoursToPay } from "../salaries.helpers"
+import type { SalarySummaryItem, SalaryTeacherDetails } from "../salaries.api"
+import { computePayAmount, countCourses, formatTimeRange, getHoursRemainingToPay, matchesCourseFilter, pluralize, summarizeSalaryType, validateHoursToPay } from "../salaries.helpers"
 
 const details = (over: Partial<SalaryTeacherDetails["summary"]> = {}): SalaryTeacherDetails => ({
   teacher: { id: "t", name: "Prof", type: "vacataire", hourlyRate: 3500, monthlySalary: null },
@@ -57,5 +57,32 @@ describe("filtres de cours", () => {
   it("compte par catégorie", () => {
     expect(countCourses(rows)).toEqual({ all: 4, absent: 1, done: 2, upcoming: 1 })
     expect(rows.filter((r) => matchesCourseFilter(r, "done"))).toHaveLength(2)
+  })
+})
+
+const salaryItem = (over: Partial<SalarySummaryItem>): SalarySummaryItem => ({
+  teacherId: "t", teacherName: "Prof", teacherMatricule: null, teacherType: "vacataire", hoursPlanned: 10, hoursDone: 10,
+  hourlyRate: 3500, totalFcfa: 10000, amountAlreadyPaid: 0, status: "pending", salaryRecordId: "r", isPartiallyPaid: false,
+  paidAt: null, needsRecalculation: false, ...over,
+})
+
+describe("summarizeSalaryType", () => {
+  it("ne compte que le type demandé et additionne le reste à payer", () => {
+    const items = [
+      salaryItem({ teacherId: "a", totalFcfa: 10500 }),
+      salaryItem({ teacherId: "b", totalFcfa: 0, status: "nothing_to_pay" }),
+      salaryItem({ teacherId: "c", teacherType: "permanent", totalFcfa: 180000 }),
+    ]
+    expect(summarizeSalaryType(items, "vacataire")).toMatchObject({ count: 2, toPayCount: 1, remainingFcfa: 10500, paidPercent: 0 })
+    expect(summarizeSalaryType(items, "permanent")).toMatchObject({ count: 1, toPayCount: 1, remainingFcfa: 180000 })
+  })
+  it("gère un paiement partiel : seul le reste est à payer, la part réglée est proportionnelle", () => {
+    const items = [salaryItem({ totalFcfa: 10000, amountAlreadyPaid: 4000, isPartiallyPaid: true })]
+    expect(summarizeSalaryType(items, "vacataire")).toMatchObject({ toPayCount: 1, remainingFcfa: 6000, paidFcfa: 4000, paidPercent: 40 })
+  })
+  it("une fiche soldée ne compte plus à payer et un mois sans masse salariale donne 0 %", () => {
+    const paid = summarizeSalaryType([salaryItem({ status: "paid", amountAlreadyPaid: 10000 })], "vacataire")
+    expect(paid).toMatchObject({ toPayCount: 0, remainingFcfa: 0, paidPercent: 100 })
+    expect(summarizeSalaryType([], "permanent")).toEqual({ count: 0, toPayCount: 0, remainingFcfa: 0, payrollFcfa: 0, paidFcfa: 0, paidPercent: 0 })
   })
 })

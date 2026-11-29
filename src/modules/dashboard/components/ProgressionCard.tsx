@@ -60,13 +60,13 @@ const Kpi = ({ label, children }: { label: string; children: React.ReactNode }) 
 )
 
 function LevelCells({ level, previousLabel, layout }: { level: ProgressionLevel; previousLabel?: string; layout: "table" | "stack" }) {
-  const cell = layout === "table" ? "py-3 pr-4 align-top" : "space-y-1"
+  const cell = layout === "table" ? "py-2 pr-4 align-top" : "space-y-1"
   const Cell = layout === "table" ? "td" : "div"
   const label = (text: string) => (layout === "stack" ? <p className="text-xs font-semibold text-muted-foreground">{text}</p> : null)
   const lesson = level.lessonLog
   return (
     <>
-          <Cell className={cell}>
+      <Cell className={cell}>
         {label("Notes ≥ 10/20")}
         <p className="font-extrabold tabular-nums"><span className="text-lg text-success-soft-foreground">{level.gradesAtLeastTen.rate === null ? "—" : `${level.gradesAtLeastTen.rate} %`}</span> <span className="text-sm font-normal text-muted-foreground">· {level.gradesAtLeastTen.count}/{level.gradesAtLeastTen.total}</span></p>
         <Bar rate={level.gradesAtLeastTen.rate} tone="success" />
@@ -84,8 +84,8 @@ function LevelCells({ level, previousLabel, layout }: { level: ProgressionLevel;
         <p className="text-lg font-extrabold tabular-nums">{level.subjects.completed}<span className="text-sm text-muted-foreground">/{level.subjects.total}</span></p>
         {/* <SubjectSegments completed={level.subjects.completed} total={level.subjects.total} /> */}
         {level.subjects.total === 0 ? null : level.subjects.toClose > 0
-          ? <span className="mt-2 inline-flex rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning-strong">{level.subjects.toClose} à clôturer</span>
-          : <p className="mt-2 text-xs font-semibold text-success-soft-foreground">Toutes clôturées</p>}
+          ? <span className="mt-1 inline-flex rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning-strong">{level.subjects.toClose} à clôturer</span>
+          : <p className="mt-1 text-xs font-semibold text-success-soft-foreground">Toutes clôturées</p>}
       </Cell>
 
       <Cell className={cell}>
@@ -149,8 +149,8 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
             {data.levels.map((level) => (
               <tr key={level.levelId} className="border-b last:border-0">
                 <th scope="row" className="py-2 pr-4 text-left align-top font-normal">
-                  <span className="block truncate text-sm font-extrabold" title={level.levelName}>{level.levelName}</span>
-                  <span className="block text-xs text-muted-foreground">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")}</span>
+                  <span className="block truncate text-lg font-extrabold" title={level.levelName}>{level.levelName}</span>
+                  <span className="block text-xs text-muted-foreground mt-1">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")}</span>
                 </th>
                 <LevelCells level={level} layout="table" />
               </tr>
@@ -172,7 +172,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
         ))}
       </ul>
 
-      <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-4 text-sm">
+      <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-2 text-sm">
         <span className="text-muted-foreground">Seuil de réussite : {data.passThreshold}/20</span>
         {canViewLessonLog && totals.lessonLog.late > 0 ? (
           <Link to="/academic/cahier-de-textes?tab=late" className="inline-flex min-h-11 items-center gap-1 font-bold text-primary hover:underline">

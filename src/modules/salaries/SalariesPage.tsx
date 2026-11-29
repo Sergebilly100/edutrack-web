@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { ChevronLeft, ChevronRight, Download, Info, TriangleAlert } from "lucide-react"
 
@@ -16,7 +16,9 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { SalaryTypeTabsList } from "@/modules/salaries/components/SalaryTypeTabsList"
 import { SalaryTableSkeleton } from "@/modules/salaries/components/SalaryTableSkeleton"
 import { HoursAwaitingNotice } from "@/modules/salaries/components/HoursAwaitingNotice"
 import { MarkPaidDialog } from "@/modules/salaries/components/MarkPaidDialog"
@@ -28,6 +30,7 @@ import {
   getSchoolYearBounds,
   getStatusBadgeClass,
   resolveDownloadFileName,
+  summarizeSalaryType,
   toDisplayedStatus,
   toSalaryRowStatus,
 } from "@/modules/salaries/salaries.helpers"
@@ -163,7 +166,7 @@ export default function SalariesPage() {
   const [vacatairePage, setVacatairePage] = useState(1)
   const [fixedPage, setFixedPage] = useState(1)
   const [searchQuery, setSearchQuery] = useState("")
-  const [typeFilter, setTypeFilter] = useState<"all" | "vacataire" | "permanent">("all")
+  const [activeType, setActiveType] = useState<"vacataire" | "permanent">("vacataire")
   const [statusFilter, setStatusFilter] = useState<"all" | "paid" | "pending" | "partial">("all")
   const [sortBy, setSortBy] = useState<"name" | "hours" | "amount">("name")
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc")
@@ -190,7 +193,11 @@ export default function SalariesPage() {
     queryKey: ["salaries", "summary", selectedMonth],
     queryFn: () => getSalarySummary(selectedMonth),
     staleTime: STALE_TIME,
+    // Changement de mois : on garde l'affichage du mois précédent (atténué) au lieu de repasser par un écran vide.
+    placeholderData: keepPreviousData,
   })
+  // Vrai tant que les lignes affichées sont celles du mois précédent : aucune action ne doit les viser.
+  const isMonthSwitching = salarySummaryQuery.isPlaceholderData
 
   const unpaidAlertsQuery = useQuery({
     queryKey: ["salaries", "unpaid-alerts", getCurrentMonth()],
@@ -460,6 +467,24 @@ export default function SalariesPage() {
 
   const items = salarySummaryQuery.data?.items ?? []
 
+  // Les onglets n'existent que s'il y a les deux types de professeurs (liste complète, hors filtres de recherche).
+  const vacataireSummary = useMemo(() => summarizeSalaryType(items, "vacataire"), [items])
+  const permanentSummary = useMemo(() => summarizeSalaryType(items, "permanent"), [items])
+  const hasAnyTeacher = vacataireSummary.count + permanentSummary.count > 0
+  const showTypeTabs = vacataireSummary.count > 0 && permanentSummary.count > 0
+  const visibleType: "vacataire" | "permanent" = showTypeTabs
+    ? activeType
+    : permanentSummary.count > 0
+      ? "permanent"
+      : "vacataire"
+  // Changer d'onglet annule la sélection groupée : jamais de paiement groupé sur des lignes devenues invisibles.
+  const changeTypeTab = (value: string) => {
+    bulkSelection.clearSelection()
+    bulkPermanentSelection.clearSelection()
+    setBulkPayGroup(null)
+    setActiveType(value === "permanent" ? "permanent" : "vacataire")
+  }
+
   // Filtrage et tri
   const filteredAndSortedItems = useMemo(() => {
     let filtered = items
@@ -471,11 +496,6 @@ export default function SalariesPage() {
         item.teacherName.toLowerCase().includes(query) ||
         (item.teacherMatricule ?? "").toLowerCase().includes(query)
       )
-    }
-
-    // Filtre par type
-    if (typeFilter !== "all") {
-      filtered = filtered.filter((item) => item.teacherType === typeFilter)
     }
 
     // Filtre par statut
@@ -503,7 +523,7 @@ export default function SalariesPage() {
     })
 
     return filtered
-  }, [items, searchQuery, typeFilter, statusFilter, sortBy, sortOrder])
+  }, [items, searchQuery, statusFilter, sortBy, sortOrder])
 
   const vacataireRows = useMemo(
     () => filteredAndSortedItems.filter((item) => item.teacherType === "vacataire"),
@@ -614,7 +634,10 @@ export default function SalariesPage() {
 
   // Fiches manquantes ou périmées (pointages modifiés depuis le dernier calcul) : sans recalcul, les paiements
   // ne peuvent pas être validés et l'écran peut afficher « rien à payer » à tort.
-  const staleRecordsCount = useMemo(() => items.filter((item) => item.needsRecalculation).length, [items])
+  const staleRecordsCount = useMemo(
+    () => (isMonthSwitching ? 0 : items.filter((item) => item.needsRecalculation).length),
+    [items, isMonthSwitching]
+  )
   const autoComputedMonthsRef = useRef(new Set<string>())
 
   const isSelectedMonthFuture = isFutureMonth(selectedMonth)
@@ -659,7 +682,7 @@ export default function SalariesPage() {
   // Note : on n'utilise plus de mutation de paramètre (let + réassignation propre)
   const openMarkPaidDialog = async (initialRow: SalarySummaryItem) => {
     // Défense en profondeur : l'API refuse de toute façon sans salary.mark_paid.
-    if (!canMarkSalaryAsPaid) return
+    if (!canMarkSalaryAsPaid || isMonthSwitching) return
     // On travaille sur une copie locale pour éviter la mutation du paramètre
     let row: SalarySummaryItem = initialRow
 
@@ -867,7 +890,7 @@ export default function SalariesPage() {
               ) : null}
                 {canComputeSalaries ? (
                   <HeaderAction
-                    note={salarySummaryQuery.data?.lastComputedAt ? `Dernier calcul : ${formatDateTimeFr(salarySummaryQuery.data.lastComputedAt)}` : undefined}
+                    note={!isMonthSwitching && salarySummaryQuery.data?.lastComputedAt ? `Dernier calcul : ${formatDateTimeFr(salarySummaryQuery.data.lastComputedAt)}` : undefined}
                   >
                     <Button
                       type="button"
@@ -904,6 +927,8 @@ export default function SalariesPage() {
             month={selectedMonth}
             toPayVacataire={salarySummaryQuery.isSuccess ? toPayVacataire : undefined}
             toPayPermanent={salarySummaryQuery.isSuccess ? toPayPermanent : undefined}
+            hasVacataire={hasAnyTeacher ? vacataireSummary.count > 0 : undefined}
+            hasPermanent={hasAnyTeacher ? permanentSummary.count > 0 : undefined}
           />
         </div>
 
@@ -983,6 +1008,14 @@ export default function SalariesPage() {
           </ContextualHelp>
         ) : null}
 
+        <Tabs
+          value={visibleType}
+          onValueChange={changeTypeTab}
+          className={cn("space-y-6 transition-opacity duration-150", isMonthSwitching && "pointer-events-none opacity-60")}
+          aria-busy={isMonthSwitching}
+        >
+        {showTypeTabs ? <SalaryTypeTabsList vacataire={vacataireSummary} permanent={permanentSummary} /> : null}
+
         {/* Search et filtres */}
         <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between" data-tour="salaries-filtre">
           <div className="flex-1">
@@ -995,16 +1028,6 @@ export default function SalariesPage() {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as typeof typeFilter)}>
-              <SelectTrigger className="w-[140px]" aria-label="Filtrer par type de professeur">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tous types</SelectItem>
-                <SelectItem value="vacataire">Vacataires</SelectItem>
-                <SelectItem value="permanent">Permanents</SelectItem>
-              </SelectContent>
-            </Select>
             <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
               <SelectTrigger className="w-[140px]" aria-label="Filtrer par statut de paie">
                 <SelectValue />
@@ -1016,14 +1039,13 @@ export default function SalariesPage() {
                 <SelectItem value="partial">Partiels</SelectItem>
               </SelectContent>
             </Select>
-            {searchQuery || typeFilter !== "all" || statusFilter !== "all" ? (
+            {searchQuery || statusFilter !== "all" ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => {
                   setSearchQuery("")
-                  setTypeFilter("all")
                   setStatusFilter("all")
                 }}
               >
@@ -1033,6 +1055,7 @@ export default function SalariesPage() {
           </div>
         </div>
 
+        <TabsContent value="vacataire" className="mt-0">
         <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-6" data-testid="salaries-vacataire-section">
           <div className="mb-4 flex items-center justify-between gap-2" data-tour="salaries-vacataire-section">
             <h2 className="text-lg font-semibold">Salaires vacataires • {formatMonthLabel(selectedMonth)}</h2>
@@ -1156,7 +1179,9 @@ export default function SalariesPage() {
             </div>
           )}
         </section>
+        </TabsContent>
 
+        <TabsContent value="permanent" className="mt-0">
         <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-6">
           <div className="mb-4 flex items-center justify-between gap-2" data-tour="salaries-fixed-section">
             <h2 className="text-lg font-semibold">Salaires fixes • {formatMonthLabel(selectedMonth)}</h2>
@@ -1281,6 +1306,8 @@ export default function SalariesPage() {
             </div>
           )}
         </section>
+        </TabsContent>
+        </Tabs>
       </div>
 
       <SalaryDetailsDialog

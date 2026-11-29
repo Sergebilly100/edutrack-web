@@ -257,3 +257,41 @@ export const formatCourseDate = (isoDate: string): string => {
 /** « 07:30 – 08:30 » depuis des heures « HH:MM » ou « HH:MM:SS ». */
 export const formatTimeRange = (start: string, end: string): string =>
   `${start.slice(0, 5)}\u00A0–\u00A0${end.slice(0, 5)}`
+
+export type SalaryTypeSummary = {
+  count: number
+  /** Fiches avec un montant encore à régler (ni soldées, ni « rien à payer »). */
+  toPayCount: number
+  remainingFcfa: number
+  payrollFcfa: number
+  paidFcfa: number
+  /** Part de la masse salariale déjà versée, 0 à 100. */
+  paidPercent: number
+}
+
+/** Synthèse d'un type de professeur sur le mois, calculée sur la liste complète (sans filtre de recherche). */
+export const summarizeSalaryType = (
+  items: SalarySummaryItem[],
+  type: SalarySummaryItem["teacherType"]
+): SalaryTypeSummary => {
+  const rows = items.filter((item) => item.teacherType === type)
+  let toPayCount = 0
+  let remainingFcfa = 0
+  let payrollFcfa = 0
+  let paidFcfa = 0
+
+  for (const row of rows) {
+    const total = row.totalFcfa ?? 0
+    payrollFcfa += total
+    paidFcfa += Math.max(0, row.amountAlreadyPaid)
+    if (row.status === "paid" || row.status === "nothing_to_pay" || total <= 0) continue
+    const remaining = Math.max(0, total - row.amountAlreadyPaid)
+    if (remaining > 0) {
+      toPayCount += 1
+      remainingFcfa += remaining
+    }
+  }
+
+  const paidPercent = payrollFcfa > 0 ? Math.min(100, (paidFcfa / payrollFcfa) * 100) : 0
+  return { count: rows.length, toPayCount, remainingFcfa, payrollFcfa, paidFcfa, paidPercent }
+}

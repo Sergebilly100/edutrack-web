@@ -24,12 +24,16 @@ vi.mock("@/modules/salaries/salaries.api", async (importOriginal) => ({
 
 import SalariesPage from "../SalariesPage"
 
+// Radix active l'onglet sur mousedown (bouton gauche), pas sur click.
+const openTab = (testId: string) => fireEvent.mouseDown(screen.getByTestId(testId), { button: 0, ctrlKey: false })
+
 describe("SalariesPage – sélection groupée", () => {
   it("affiche les cases à cocher des tableaux vacataires et permanents", async () => {
     render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><SalariesPage /></MemoryRouter></QueryClientProvider>)
     await waitFor(() => expect(screen.getByLabelText("Tout sélectionner")).toBeInTheDocument())
     expect(screen.getByLabelText("Sélectionner Prof v1")).toBeInTheDocument()
-    expect(screen.getByLabelText("Tout sélectionner (permanents)")).toBeInTheDocument()
+    openTab("salaries-tab-permanent")
+    expect(await screen.findByLabelText("Tout sélectionner (permanents)")).toBeInTheDocument()
     expect(screen.getByLabelText("Sélectionner Prof p1")).toBeInTheDocument()
   })
 })
@@ -39,7 +43,7 @@ const renderPageEarly = () => render(<QueryClientProvider client={new QueryClien
 describe("SalariesPage – paiement groupé exclusif", () => {
   beforeEach(() => { stale.value = false })
 
-  it("sélectionner l'autre groupe annule la première sélection : une seule barre et une seule fenêtre", async () => {
+  it("changer d'onglet annule la sélection : une seule barre et une seule fenêtre", async () => {
     renderPageEarly()
     fireEvent.click(await screen.findByLabelText("Tout sélectionner"))
     expect(screen.getAllByRole("button", { name: /Marquer payés/ })).toHaveLength(1)
@@ -47,9 +51,14 @@ describe("SalariesPage – paiement groupé exclusif", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1)
     fireEvent.keyDown(document, { key: "Escape" })
     fireEvent.click(screen.getByLabelText("Tout sélectionner"))
-    fireEvent.click(screen.getByLabelText("Tout sélectionner (permanents)"))
+    // Changer d'onglet annule la sélection de l'onglet quitté.
+    openTab("salaries-tab-permanent")
+    fireEvent.click(await screen.findByLabelText("Tout sélectionner (permanents)"))
     expect(screen.queryByRole("button", { name: /vacataire\)/ })).toBeNull()
-    expect(screen.getByLabelText("Sélectionner Prof v1")).toHaveAttribute("data-state", "unchecked")
+    openTab("salaries-tab-vacataire")
+    expect(await screen.findByLabelText("Sélectionner Prof v1")).toHaveAttribute("data-state", "unchecked")
+    openTab("salaries-tab-permanent")
+    fireEvent.click(await screen.findByLabelText("Tout sélectionner (permanents)"))
     const pay = screen.getAllByRole("button", { name: /Marquer payés/ })
     expect(pay).toHaveLength(1)
     fireEvent.click(pay[0])
@@ -96,5 +105,47 @@ describe("SalariesPage – recalcul nécessaire", () => {
     computeMock.mockRejectedValueOnce(new Error("boom"))
     renderPage()
     expect(await screen.findByRole("button", { name: "Recalculer maintenant" })).toBeInTheDocument()
+  })
+})
+
+describe("SalariesPage – onglets par type de professeur", () => {
+  beforeEach(() => { stale.value = false })
+
+  it("affiche les onglets-résumé et un seul tableau à la fois quand les deux types existent", async () => {
+    renderPageEarly()
+    expect(await screen.findByTestId("salaries-tab-vacataire")).toBeInTheDocument()
+    expect(screen.getByTestId("salaries-tab-permanent")).toBeInTheDocument()
+    expect(screen.getByTestId("salaries-vacataire-table")).toBeInTheDocument()
+    expect(screen.queryByTestId("salaries-fixed-table")).toBeNull()
+    openTab("salaries-tab-permanent")
+    expect(await screen.findByTestId("salaries-fixed-table")).toBeInTheDocument()
+    expect(screen.queryByTestId("salaries-vacataire-table")).toBeNull()
+  })
+})
+
+describe("SalariesPage – changement de mois", () => {
+  beforeEach(() => { stale.value = false })
+
+  it("garde les lignes et les onglets affichés (atténués) pendant le chargement du mois suivant", async () => {
+    const api = await import("@/modules/salaries/salaries.api")
+    const first = { month: "2026-11", items: [item("v1", "vacataire"), item("p1", "permanent")] }
+    let release: (value: typeof first) => void = () => undefined
+    vi.mocked(api.getSalarySummary)
+      .mockResolvedValueOnce(first)
+      .mockImplementationOnce(() => new Promise((resolve) => { release = resolve as typeof release }))
+
+    renderPageEarly()
+    expect(await screen.findByTestId("salaries-vacataire-table")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByLabelText("Mois précédent"))
+
+    // Pendant l'attente : rien ne disparaît, aucun squelette, la zone est marquée occupée.
+    await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).not.toBeNull())
+    expect(screen.getByTestId("salaries-vacataire-table")).toBeInTheDocument()
+    expect(screen.getByTestId("salaries-tab-permanent")).toBeInTheDocument()
+
+    release({ month: "2026-10", items: [item("v2", "vacataire"), item("p2", "permanent")] })
+    expect(await screen.findByText("Prof v2")).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeNull())
   })
 })
