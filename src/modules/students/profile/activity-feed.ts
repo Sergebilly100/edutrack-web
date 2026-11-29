@@ -193,6 +193,11 @@ export function buildTodoItems(input: {
   return todos
 }
 
+/** Mois (AAAA-MM) ayant au moins une activité, du plus récent au plus ancien : alimente le filtre par mois. */
+export function activityMonths(items: readonly Pick<ActivityItem, "date">[]): string[] {
+  return [...new Set(items.map((item) => item.date.slice(0, 7)))].sort((left, right) => right.localeCompare(left))
+}
+
 /** Éléments du fil affichés d'emblée : les plus récents ; le reste passe derrière « Afficher tout ». */
 export const ACTIVITY_PREVIEW_COUNT = 8
 

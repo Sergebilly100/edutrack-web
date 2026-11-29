@@ -2,9 +2,10 @@ import { useMemo, useState } from "react"
 import { CalendarX, CircleCheck, FileText, Receipt, ScrollText, UserRoundCheck, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 import {
-  limitActivityItems, type ActivityCategory, type ActivityItem, type ActivityKind, type TodoItem,
+  activityMonths, limitActivityItems, type ActivityCategory, type ActivityItem, type ActivityKind, type TodoItem,
 } from "@/modules/students/profile/activity-feed"
 import { SectionCard, TabSkeleton, ToneBadge } from "@/modules/students/profile/components/profile-shared"
 import { formatDay, formatMonthTitle, groupByMonth } from "@/modules/students/profile/profile.helpers"
@@ -68,7 +69,14 @@ function ActivityRow({ item, availableTabs, onOpenTab, onReceipt, isReceiptRunni
 export function ActivityTab({ items, todos, isLoading, isError, onRetry, availableTabs, onOpenTab, onReceipt, isReceiptRunning }: ActivityTabProps) {
   const [filter, setFilter] = useState<"all" | ActivityCategory>("all")
   const [showAll, setShowAll] = useState(false)
-  const filtered = useMemo(() => items.filter((item) => filter === "all" || item.category === filter), [items, filter])
+  const [month, setMonth] = useState("all")
+  const months = useMemo(() => activityMonths(items), [items])
+  // Un mois qui ne figure plus dans le fil (changement d'année) équivaut à « Tous les mois ».
+  const activeMonth = months.includes(month) ? month : "all"
+  const filtered = useMemo(
+    () => items.filter((item) => (filter === "all" || item.category === filter) && (activeMonth === "all" || item.date.startsWith(activeMonth))),
+    [items, filter, activeMonth],
+  )
   const { visible, hiddenCount } = useMemo(() => limitActivityItems(filtered, showAll), [filtered, showAll])
   const groups = useMemo(() => groupByMonth(visible, (item) => item.date), [visible])
   const reachableTodos = todos.filter((todo) => availableTabs.has(todo.tab))
@@ -77,13 +85,22 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
   if (isError) return <QueryErrorState title="Fil d’activité indisponible" message="Impossible de charger l’historique de cet élève." onRetry={onRetry} />
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
       <SectionCard
         title="Fil d’activité"
         actions={
-          <div role="group" aria-label="Filtrer le fil d’activité" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Filtrer le fil d’activité" className="flex flex-wrap items-center gap-2">
+            {months.length > 1 ? (
+              <Select value={activeMonth} onValueChange={(value) => { setMonth(value); setShowAll(false) }}>
+                <SelectTrigger className="min-h-11 w-48 rounded-2xl" aria-label="Filtrer par mois"><SelectValue placeholder="Tous les mois" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les mois</SelectItem>
+                  {months.map((value) => <SelectItem key={value} value={value}>{formatMonthTitle(value)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : null}
             {FILTERS.map((option) => (
-              <Button key={option.value} type="button" size="sm" className="min-h-11 rounded-2xl" variant={filter === option.value ? "default" : "outline"} aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>
+              <Button key={option.value} type="button" size="sm" className="min-h-11 rounded-2xl" variant={filter === option.value ? "default" : "outline"} aria-pressed={filter === option.value} onClick={() => { setFilter(option.value); setShowAll(false) }}>
                 {option.label}
               </Button>
             ))}
@@ -93,7 +110,7 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
         {items.length === 0 ? (
           <EmptyState title="Aucune activité pour le moment" description="Les inscriptions, absences, paiements et bulletins apparaîtront ici au fil de l’année." classNameRendu="py-8" />
         ) : filtered.length === 0 ? (
-          <EmptyState title="Aucune activité dans cette catégorie" classNameRendu="py-8" />
+          <EmptyState title="Aucune activité pour ces filtres" classNameRendu="py-8" />
         ) : (
           <div className="space-y-4">
             {groups.map((group) => (

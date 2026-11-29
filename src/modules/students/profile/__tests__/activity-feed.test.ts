@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { ACTIVITY_PREVIEW_COUNT, buildActivityFeed, buildTodoItems, filterDossierEventsForYear, limitActivityItems } from "@/modules/students/profile/activity-feed"
+import { ACTIVITY_PREVIEW_COUNT, activityMonths, buildActivityFeed, buildTodoItems, filterDossierEventsForYear, limitActivityItems } from "@/modules/students/profile/activity-feed"
 import type { StudentAbsenceRecord, StudentDossierEvent } from "@/modules/students/students.api"
 
 const absence = (overrides: Partial<StudentAbsenceRecord>): StudentAbsenceRecord => ({
@@ -130,5 +130,16 @@ describe("limitActivityItems", () => {
 
   it("ne masque rien sous la limite", () => {
     expect(limitActivityItems(items.slice(0, 3), false).hiddenCount).toBe(0)
+  })
+})
+
+describe("activityMonths", () => {
+  it("liste les mois distincts, du plus récent au plus ancien", () => {
+    expect(activityMonths([{ date: "2026-10-12" }, { date: "2026-09-01" }, { date: "2026-10-30" }, { date: "2027-01-05" }]))
+      .toEqual(["2027-01", "2026-10", "2026-09"])
+  })
+
+  it("renvoie une liste vide sans activité", () => {
+    expect(activityMonths([])).toEqual([])
   })
 })
