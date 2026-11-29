@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { buildActivityFeed, buildTodoItems, filterDossierEventsForYear } from "@/modules/students/profile/activity-feed"
+import { ACTIVITY_PREVIEW_COUNT, buildActivityFeed, buildTodoItems, filterDossierEventsForYear, limitActivityItems } from "@/modules/students/profile/activity-feed"
 import type { StudentAbsenceRecord, StudentDossierEvent } from "@/modules/students/students.api"
 
 const absence = (overrides: Partial<StudentAbsenceRecord>): StudentAbsenceRecord => ({
@@ -112,5 +112,23 @@ describe("filterDossierEventsForYear", () => {
   it("range les pièces dans la catégorie Dossier du fil", () => {
     const feed = buildActivityFeed({ dossierEvents: filterDossierEventsForYear(events, "y-2026", null), absences: [], canDownloadReceipt: false })
     expect(feed.filter((item) => item.category === "documents").map((item) => item.title)).toEqual(["Acte de naissance", "Certificat médical"])
+  })
+})
+
+describe("limitActivityItems", () => {
+  const items = Array.from({ length: 20 }, (_, index) => ({ id: index }))
+
+  it("garde les plus récents d'abord et compte le reste", () => {
+    const result = limitActivityItems(items, false)
+    expect(result.visible).toEqual(items.slice(0, ACTIVITY_PREVIEW_COUNT))
+    expect(result.hiddenCount).toBe(20 - ACTIVITY_PREVIEW_COUNT)
+  })
+
+  it("affiche tout avec showAll", () => {
+    expect(limitActivityItems(items, true)).toEqual({ visible: items, hiddenCount: 0 })
+  })
+
+  it("ne masque rien sous la limite", () => {
+    expect(limitActivityItems(items.slice(0, 3), false).hiddenCount).toBe(0)
   })
 })

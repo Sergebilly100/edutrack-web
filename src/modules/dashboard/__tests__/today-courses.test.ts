@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { DashboardCourseItem } from "@/modules/dashboard/dashboard.api"
-import { selectTodayCourses } from "@/modules/dashboard/dashboard.helpers"
+import { PROGRESSION_LEVELS_PREVIEW, selectProgressionLevels, selectTodayCourses } from "@/modules/dashboard/dashboard.helpers"
 import { formatActionItemDate } from "@/modules/dashboard/dashboard-action-notifications"
 
 const course = (id: string, startTime: string, endTime = "23:59:00"): DashboardCourseItem =>
@@ -70,5 +70,24 @@ describe("formatActionItemDate", () => {
   it("renvoie vide quand la date est absente ou illisible", () => {
     expect(formatActionItemDate(null)).toBe("")
     expect(formatActionItemDate("pas une date")).toBe("")
+  })
+})
+
+describe("selectProgressionLevels", () => {
+  const levels = Array.from({ length: 10 }, (_, index) => ({ id: index }))
+
+  it("limite à l'aperçu par défaut et compte les niveaux masqués", () => {
+    const result = selectProgressionLevels(levels, false)
+    expect(result.visible).toHaveLength(PROGRESSION_LEVELS_PREVIEW)
+    expect(result.visible[0]).toEqual({ id: 0 })
+    expect(result.hiddenCount).toBe(6)
+  })
+
+  it("donne tous les niveaux avec showAll", () => {
+    expect(selectProgressionLevels(levels, true)).toEqual({ visible: levels, hiddenCount: 0 })
+  })
+
+  it("n'a rien à masquer sous la limite", () => {
+    expect(selectProgressionLevels(levels.slice(0, 3), false).hiddenCount).toBe(0)
   })
 })

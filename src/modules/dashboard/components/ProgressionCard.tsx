@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowRight, BookOpenCheck, CircleAlert, TrendingDown, TrendingUp } from "lucide-react"
@@ -9,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { selectProgressionLevels } from "../dashboard.helpers"
 import { getDashboardProgression, type DashboardProgression, type ProgressionLevel } from "../dashboard.api"
 
 const decimal = (value: number) => value.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -103,6 +105,8 @@ function LevelCells({ level, previousLabel, layout }: { level: ProgressionLevel;
 function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgression; canViewLessonLog: boolean }) {
   const { totals } = data
   const previousLabel = data.previousPeriod?.label
+  const [showAll, setShowAll] = useState(false)
+  const { visible: levels, hiddenCount } = selectProgressionLevels(data.levels, showAll)
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
@@ -146,7 +150,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
             </tr>
           </thead>
           <tbody>
-            {data.levels.map((level) => (
+            {levels.map((level) => (
               <tr key={level.levelId} className="border-b last:border-0">
                 <th scope="row" className="py-2 pr-4 text-left align-top font-normal">
                   <span className="block truncate text-lg font-extrabold" title={level.levelName}>{level.levelName}</span>
@@ -161,7 +165,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
 
       {/* Cartes empilées par niveau (< 1024 px) */}
       <ul className="space-y-3 lg:hidden" aria-label="Progression par niveau">
-        {data.levels.map((level) => (
+        {levels.map((level) => (
           <li key={level.levelId} className="space-y-3 rounded-card border p-4">
             <div>
               <p className="truncate text-sm font-extrabold">{level.levelName}</p>
@@ -171,6 +175,14 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
           </li>
         ))}
       </ul>
+
+      {showAll || hiddenCount > 0 ? (
+        <div className="flex justify-center">
+          <Button type="button" variant="ghost" size="sm" className="min-h-12 text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
+            {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} autres)`}
+          </Button>
+        </div>
+      ) : null}
 
       <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t pt-2 text-sm">
         <span className="text-muted-foreground">Seuil de réussite : {data.passThreshold}/20</span>

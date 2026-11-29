@@ -191,3 +191,12 @@ export function buildTodoItems(input: {
   }
   return todos
 }
+
+/** Éléments du fil affichés d'emblée : les plus récents ; le reste passe derrière « Afficher tout ». */
+export const ACTIVITY_PREVIEW_COUNT = 8
+
+/** `items` doit déjà être trié du plus récent au plus ancien (cas de `buildActivityFeed`). */
+export function limitActivityItems<T>(items: readonly T[], showAll: boolean, limit = ACTIVITY_PREVIEW_COUNT): { visible: T[]; hiddenCount: number } {
+  const visible = showAll ? [...items] : items.slice(0, limit)
+  return { visible, hiddenCount: items.length - visible.length }
+}

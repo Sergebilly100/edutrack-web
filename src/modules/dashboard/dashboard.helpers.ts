@@ -158,3 +158,12 @@ export const selectTodayCourses = (
       })
   return { visible, total: sorted.length, hiddenCount: sorted.length - visible.length }
 }
+
+/** Niveaux affichés d'emblée sur « Progression pédagogique » : au-delà, le reste passe derrière « Afficher tout ». */
+export const PROGRESSION_LEVELS_PREVIEW = 4
+
+/** Extrait des niveaux (ordre de l'API conservé) ; `showAll` donne la liste complète. */
+export const selectProgressionLevels = <T,>(levels: readonly T[], showAll: boolean, limit = PROGRESSION_LEVELS_PREVIEW): { visible: T[]; hiddenCount: number } => {
+  const visible = showAll ? [...levels] : levels.slice(0, limit)
+  return { visible, hiddenCount: levels.length - visible.length }
+}

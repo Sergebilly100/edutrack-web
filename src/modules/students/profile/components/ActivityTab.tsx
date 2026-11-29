@@ -4,7 +4,7 @@ import { CalendarX, CircleCheck, FileText, Receipt, ScrollText, UserRoundCheck, 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import {
-  type ActivityCategory, type ActivityItem, type ActivityKind, type TodoItem,
+  limitActivityItems, type ActivityCategory, type ActivityItem, type ActivityKind, type TodoItem,
 } from "@/modules/students/profile/activity-feed"
 import { SectionCard, TabSkeleton, ToneBadge } from "@/modules/students/profile/components/profile-shared"
 import { formatDay, formatMonthTitle, groupByMonth } from "@/modules/students/profile/profile.helpers"
@@ -66,7 +66,9 @@ function ActivityRow({ item, availableTabs, onOpenTab, onReceipt, isReceiptRunni
 
 export function ActivityTab({ items, todos, isLoading, isError, onRetry, availableTabs, onOpenTab, onReceipt, isReceiptRunning }: ActivityTabProps) {
   const [filter, setFilter] = useState<"all" | ActivityCategory>("all")
-  const visible = useMemo(() => items.filter((item) => filter === "all" || item.category === filter), [items, filter])
+  const [showAll, setShowAll] = useState(false)
+  const filtered = useMemo(() => items.filter((item) => filter === "all" || item.category === filter), [items, filter])
+  const { visible, hiddenCount } = useMemo(() => limitActivityItems(filtered, showAll), [filtered, showAll])
   const groups = useMemo(() => groupByMonth(visible, (item) => item.date), [visible])
   const reachableTodos = todos.filter((todo) => availableTabs.has(todo.tab))
 
@@ -89,7 +91,7 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
       >
         {items.length === 0 ? (
           <EmptyState title="Aucune activité pour le moment" description="Les inscriptions, absences, paiements et bulletins apparaîtront ici au fil de l’année." classNameRendu="py-8" />
-        ) : visible.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <EmptyState title="Aucune activité dans cette catégorie" classNameRendu="py-8" />
         ) : (
           <div className="space-y-4">
@@ -101,6 +103,13 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
                 </ul>
               </section>
             ))}
+            {showAll || hiddenCount > 0 ? (
+              <div className="flex justify-center">
+                <Button type="button" variant="ghost" size="sm" className="min-h-12 text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
+                  {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} autres)`}
+                </Button>
+              </div>
+            ) : null}
           </div>
         )}
       </SectionCard>
