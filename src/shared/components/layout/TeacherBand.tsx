@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from "react"
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type UIEvent } from "react"
 import { createPortal } from "react-dom"
 import { ChevronLeft } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
@@ -21,6 +21,12 @@ import { cn } from "@/lib/utils"
 export const TEACHER_HEADER_OVERLAP = "-mb-[var(--radius-band)]"
 const TEACHER_BAND_TOP_PAD = "pt-[calc(var(--radius-band)+0.75rem)]"
 const TEACHER_BAND_OVERLAP_FALLBACK_PX = 28
+/**
+ * Délai avant de replier le bandeau quand un écran le quitte. Entre deux écrans (chargement de la page suivante),
+ * le bandeau garde son titre et sa hauteur au lieu de s'effacer puis de réapparaître ; le nouvel écran qui déclare
+ * son en-tête annule le repli.
+ */
+const TEACHER_BAND_RELEASE_DELAY_MS = 400
 
 export type TeacherPageMeta = { title: string; back?: { to: string; label: string } }
 
@@ -32,6 +38,9 @@ type TeacherBandContextValue = {
   /** Vrai quand la page fait chevaucher sa première carte sur le bas du bandeau. */
   bridged: boolean
   setBridged: (bridged: boolean) => void
+  /** Un écran est en cours de chargement : le bandeau garde sa place (sinon la page saute à l'arrivée de l'en-tête). */
+  reserved: boolean
+  setReserved: (reserved: boolean) => void
   page: TeacherPageMeta | null
   setPage: (page: TeacherPageMeta | null) => void
   /** L'en-tête de l'écran est passé sous la ligne 1 : celle-ci affiche le titre court. */
@@ -49,6 +58,8 @@ const TeacherBandContext = createContext<TeacherBandContextValue>({
   setSlot: noop,
   bridged: false,
   setBridged: noop,
+  reserved: false,
+  setReserved: noop,
   page: null,
   setPage: noop,
   compact: false,
@@ -59,13 +70,48 @@ const TeacherBandContext = createContext<TeacherBandContextValue>({
 
 export function TeacherBandProvider({ children }: { children: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
-  const [bridged, setBridged] = useState(false)
-  const [page, setPage] = useState<TeacherPageMeta | null>(null)
+  const [bridged, setBridgedNow] = useState(false)
+  const [page, setPageNow] = useState<TeacherPageMeta | null>(null)
   const [compact, setCompact] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [reserved, setReservedNow] = useState(false)
+  const pageReleaseTimer = useRef<number | null>(null)
+  const reserveReleaseTimer = useRef<number | null>(null)
+  const bridgeReleaseTimer = useRef<number | null>(null)
+  // Déclarer est immédiat ; relâcher est différé (voir TEACHER_BAND_RELEASE_DELAY_MS) et annulé par la prochaine déclaration.
+  const setPage = useCallback((next: TeacherPageMeta | null) => {
+    if (pageReleaseTimer.current !== null) { window.clearTimeout(pageReleaseTimer.current); pageReleaseTimer.current = null }
+    if (next) {
+      setPageNow(next)
+      // Le nouvel écran arrive : si l'ancien chevauchait le bandeau (marge basse haute) et pas lui, la marge se resserre
+      // maintenant, dans la même image que l'en-tête, et non 400 ms plus tard. Un écran qui chevauche l'annule (TeacherBandBridge).
+      if (bridgeReleaseTimer.current !== null) {
+        window.clearTimeout(bridgeReleaseTimer.current)
+        bridgeReleaseTimer.current = null
+        setBridgedNow(false)
+      }
+      return
+    }
+    pageReleaseTimer.current = window.setTimeout(() => { pageReleaseTimer.current = null; setPageNow(null) }, TEACHER_BAND_RELEASE_DELAY_MS)
+  }, [])
+  const setBridged = useCallback((next: boolean) => {
+    if (bridgeReleaseTimer.current !== null) { window.clearTimeout(bridgeReleaseTimer.current); bridgeReleaseTimer.current = null }
+    if (next) { setBridgedNow(true); return }
+    bridgeReleaseTimer.current = window.setTimeout(() => { bridgeReleaseTimer.current = null; setBridgedNow(false) }, TEACHER_BAND_RELEASE_DELAY_MS)
+  }, [])
+  const setReserved = useCallback((next: boolean) => {
+    if (reserveReleaseTimer.current !== null) { window.clearTimeout(reserveReleaseTimer.current); reserveReleaseTimer.current = null }
+    if (next) { setReservedNow(true); return }
+    reserveReleaseTimer.current = window.setTimeout(() => { reserveReleaseTimer.current = null; setReservedNow(false) }, TEACHER_BAND_RELEASE_DELAY_MS)
+  }, [])
+  useEffect(() => () => {
+    if (reserveReleaseTimer.current !== null) window.clearTimeout(reserveReleaseTimer.current)
+    if (pageReleaseTimer.current !== null) window.clearTimeout(pageReleaseTimer.current)
+    if (bridgeReleaseTimer.current !== null) window.clearTimeout(bridgeReleaseTimer.current)
+  }, [])
   const value = useMemo(
-    () => ({ hasShell: true, slot, setSlot, bridged, setBridged, page, setPage, compact, setCompact, scrolled, setScrolled }),
-    [slot, bridged, page, compact, scrolled],
+    () => ({ hasShell: true, slot, setSlot, bridged, setBridged, reserved, setReserved, page, setPage, compact, setCompact, scrolled, setScrolled }),
+    [slot, bridged, reserved, page, compact, scrolled, setPage, setBridged, setReserved],
   )
   return <TeacherBandContext.Provider value={value}>{children}</TeacherBandContext.Provider>
 }
@@ -80,7 +126,8 @@ export function useTeacherBand() {
  * chaque changement d'écran repart du haut.
  */
 export function TeacherScrollArea({ className, children }: { className?: string; children: ReactNode }) {
-  const { page, bridged, setSlot, setCompact, setScrolled } = useTeacherBand()
+  const { page, bridged, reserved, setSlot, setCompact, setScrolled } = useTeacherBand()
+  const showBand = page !== null || reserved
   const { pathname } = useLocation()
   const ref = useRef<HTMLElement>(null)
   const bandRef = useRef<HTMLDivElement>(null)
@@ -119,13 +166,13 @@ export function TeacherScrollArea({ className, children }: { className?: string;
           // Prolongement bleu au-dessus du bandeau : si le doigt tire la page vers le bas (rebond du haut de page),
           // le vide laissé sous la ligne 1 reste bleu au lieu de montrer le fond clair.
           "before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[50dvh] before:bg-band before:content-['']",
-          page ? "rounded-b-band" : "hidden",
+          showBand ? "rounded-b-band" : "hidden",
         )}
       >
-        <div ref={setSlot} className={cn("mx-auto w-full max-w-lg px-5 lg:max-w-4xl", TEACHER_BAND_TOP_PAD, bridged ? "pb-12" : "pb-6")} />
+        <div ref={setSlot} className={cn("mx-auto w-full max-w-lg px-5 lg:max-w-4xl", TEACHER_BAND_TOP_PAD, bridged ? "pb-12" : "pb-6", !page && "min-h-24")} />
       </div>
       {/* Sans en-tête d'écran, le contenu démarre sous les coins arrondis de la ligne 1. */}
-      {page ? null : <div aria-hidden="true" className="h-[var(--radius-band)]" />}
+      {showBand ? null : <div aria-hidden="true" className="h-[var(--radius-band)]" />}
       {children}
     </main>
   )
@@ -152,7 +199,8 @@ export function TeacherPageBand({ title, eyebrow, subtitle, back, actions, child
   const backTo = back?.to
   const backLabel = back?.label
 
-  useEffect(() => {
+  // Avant la première peinture : sans cela, un écran s'affiche une image sans bandeau, puis tout descend.
+  useLayoutEffect(() => {
     setPage({ title, back: backTo && backLabel ? { to: backTo, label: backLabel } : undefined })
     return () => setPage(null)
   }, [title, backTo, backLabel, setPage])
@@ -188,7 +236,7 @@ export function TeacherPageBand({ title, eyebrow, subtitle, back, actions, child
  */
 export function TeacherBandBridge() {
   const { setBridged } = useTeacherBand()
-  useEffect(() => {
+  useLayoutEffect(() => {
     setBridged(true)
     return () => setBridged(false)
   }, [setBridged])
@@ -201,3 +249,16 @@ export const TEACHER_BAND_OVERLAP = "relative !-mt-12"
 /** Onglets segmentés posés dans le bandeau bleu (actif : pastille blanche). À passer à TabsList / TabsTrigger. */
 export const BAND_TABS_LIST = "grid h-auto w-full gap-1 rounded-button bg-white/15 p-1 text-band-foreground"
 export const BAND_TABS_TRIGGER = "min-h-11 rounded-field px-1 text-sm font-bold text-band-foreground hover:text-band-foreground data-[state=active]:bg-card data-[state=active]:text-brand-strong data-[state=active]:shadow-soft"
+
+/**
+ * À poser dans le repli de chargement d'un écran : le bandeau bleu garde sa place le temps que l'écran arrive
+ * et déclare son en-tête, au lieu de laisser la page se décaler à ce moment-là.
+ */
+export function TeacherBandReserve() {
+  const { setReserved } = useTeacherBand()
+  useLayoutEffect(() => {
+    setReserved(true)
+    return () => setReserved(false)
+  }, [setReserved])
+  return null
+}

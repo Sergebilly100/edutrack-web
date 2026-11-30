@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react"
 import { addMonthsIso, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { SchoolYearEndWarning } from "./SchoolYearEndWarning"
 import { useQuery } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { CheckCircle2, Copy, Lock, Search, TriangleAlert, UserCheck, UserPlus, X } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -197,6 +199,8 @@ export default function CreateSubscriptionModal({
         search: studentSearch.trim() || undefined,
       }),
     enabled: open && step === 2 && showStudentPicker && selectedClassId.length > 0,
+    // Changement de page ou de recherche : on garde la liste précédente (atténuée). Changement de classe : on recharge.
+    placeholderData: keepPreviousWithin((key) => key[3] === selectedClassId),
   })
 
   useEffect(() => {
@@ -375,7 +379,7 @@ export default function CreateSubscriptionModal({
                         </div>
                       </div>
 
-                      <div className="max-h-72 divide-y overflow-y-auto rounded-lg border border-border" aria-live="polite">
+                      <div className={cn("max-h-72 divide-y overflow-y-auto rounded-lg border border-border", busyZoneClass(enrolledParentsQuery.isPlaceholderData))} aria-busy={enrolledParentsQuery.isPlaceholderData} aria-live="polite">
                         {parentSearch.trim().length < 2 ? (
                           <p className="p-4 text-sm text-muted-foreground">Saisissez au moins 2 caractères (nom, prénom ou téléphone).</p>
                         ) : null}
@@ -606,7 +610,7 @@ export default function CreateSubscriptionModal({
                             disabled={!selectedClassId}
                           />
                         </div>
-                        <div className="max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border p-3">
+                        <div className={cn("max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border p-3", busyZoneClass(classStudentsQuery.isPlaceholderData))} aria-busy={classStudentsQuery.isPlaceholderData}>
                           {!selectedClassId ? (
                             <p className="text-sm text-muted-foreground">{`Sélectionnez une classe pour afficher ses ${studentLabels.pluralLower}.`}</p>
                           ) : null}

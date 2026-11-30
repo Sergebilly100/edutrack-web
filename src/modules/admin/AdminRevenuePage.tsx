@@ -1,5 +1,5 @@
 import { Navigate, useNavigate } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { AlertTriangle, BarChart3, Building2, TrendingDown, TrendingUp, Wallet } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -12,6 +12,7 @@ import ConsoleYearSelect from "@/modules/admin/components/ConsoleYearSelect"
 import RevenueChart from "@/modules/admin/components/RevenueChart"
 import { BILLING_CYCLE_PER, SMS_MODE_LABELS, planName, type SchoolSmsMode } from "@/shared/lib/school-plan"
 import { EmptyState, QueryErrorState, StatCard } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 const fmt = (v: number) =>
@@ -49,6 +50,8 @@ export default function AdminRevenuePage() {
     queryKey: ["admin", "revenue", "summary", consoleYear.schoolYear ?? "current"],
     queryFn: () => getRevenueSummary(consoleYear.schoolYear),
     enabled: consoleYear.ready,
+    // Changement d'année : on garde les chiffres précédents (atténués) au lieu de repasser par des squelettes.
+    placeholderData: keepPreviousData,
   })
 
   if (!user) return <Navigate to="/" replace />
@@ -98,6 +101,7 @@ export default function AdminRevenuePage() {
         />
       </header>
 
+      <div className={`space-y-6 ${busyZoneClass(q.isPlaceholderData)}`} aria-busy={q.isPlaceholderData}>
       {isPastYear ? (
         <Alert>
           <AlertDescription>
@@ -338,6 +342,7 @@ export default function AdminRevenuePage() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

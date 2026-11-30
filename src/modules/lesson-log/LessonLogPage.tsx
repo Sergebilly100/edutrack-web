@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { Paperclip, Search, Send, Settings2, ShieldCheck } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -137,6 +138,9 @@ export default function LessonLogPage() {
   // Données précédentes gardées pendant un changement de filtre ou de recherche : pas de squelette à chaque frappe.
   const summaryQuery = useQuery({ queryKey: ["lesson-log", "summary", filters], queryFn: () => fetchLessonLogSummary(filters), enabled: ready, placeholderData: keepPreviousData })
   const listQuery = useQuery({ queryKey: ["lesson-log", "list", tab, filters], queryFn: () => fetchLessonLogSessions({ ...filters, status: tab, limit: 100 }), enabled: ready, placeholderData: keepPreviousData })
+  // Vrai tant que les chiffres ou la liste affichés sont ceux des anciens filtres ou de l'ancien onglet : aucune relance ni publication ne les vise.
+  const isSummarySwitching = summaryQuery.isPlaceholderData
+  const isListSwitching = listQuery.isPlaceholderData
   const summary = summaryQuery.data
   const months = summary?.months ?? []
   const items = listQuery.data?.items ?? []
@@ -182,6 +186,7 @@ export default function LessonLogPage() {
   const allPicked = selectable && items.length > 0 && items.every((item) => picked.includes(sessionKeyOf(item)))
 
   const openRemindAll = async () => {
+    if (isSummarySwitching) return
     const result = await allToRemindQuery.refetch()
     if (result.data && result.data.length > 0) setReminderSessions(result.data)
     else toast({ title: "Aucune séance à relancer", description: "Toutes les séances tenues sont rédigées." })
@@ -195,7 +200,7 @@ export default function LessonLogPage() {
         </Button>
       ) : null}
       {can.remind ? (
-        <Button type="button" className="h-10 min-h-10 gap-2" data-tour="lesson-log-remind-all" disabled={!summary || summary.teachersToRemind === 0 || allToRemindQuery.isFetching} onClick={() => void openRemindAll()}>
+        <Button type="button" className="h-10 min-h-10 gap-2" data-tour="lesson-log-remind-all" disabled={!summary || summary.teachersToRemind === 0 || allToRemindQuery.isFetching || isSummarySwitching} onClick={() => void openRemindAll()}>
           {allToRemindQuery.isFetching ? <Spinner size="sm" /> : <Send className="h-4 w-4" aria-hidden="true" />}
           Relancer les professeurs
           {summary ? <Badge className="ml-1 rounded-full bg-white/20 px-2 text-primary-foreground hover:bg-white/20">{summary.teachersToRemind}</Badge> : null}
@@ -208,7 +213,7 @@ export default function LessonLogPage() {
     <>
       <TourGuide steps={lessonLogDirectionTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
       <PageLayout title="Cahier de textes" subtitle="Suivez la rédaction des séances par classe et par professeur, et relancez en un clic celles qui ne sont pas renseignées." actions={headerActions} tourId="lesson-log-header">
-        <section aria-label="Indicateurs" data-tour="lesson-log-kpis" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <section aria-label="Indicateurs" data-tour="lesson-log-kpis" aria-busy={isSummarySwitching} className={cn("grid gap-4 sm:grid-cols-2 xl:grid-cols-4", busyZoneClass(isSummarySwitching))}>
           {summaryQuery.isLoading || !ready ? Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-36 rounded-card" />) : summaryQuery.isError ? (
             <div className="sm:col-span-2 xl:col-span-4"><QueryErrorState title="Indicateurs indisponibles" message="Impossible de charger les indicateurs." onRetry={() => void summaryQuery.refetch()} /></div>
           ) : summary ? (
@@ -279,12 +284,12 @@ export default function LessonLogPage() {
                   {picked.length > 0 ? `${pickedSessions.length} séance${pickedSessions.length > 1 ? "s" : ""} sélectionnée${pickedSessions.length > 1 ? "s" : ""}` : "Tout sélectionner"}
                 </label>
                 {tab === "to_validate" ? (
-                  <Button type="button" className="min-h-11 gap-2" disabled={pickedSessions.length === 0 || publishMutation.isPending}
-                    onClick={() => publishMutation.mutate(pickedSessions.map((item) => item.entry?.id).filter((id): id is string => Boolean(id)))}>
+                  <Button type="button" className="min-h-11 gap-2" disabled={pickedSessions.length === 0 || publishMutation.isPending || isListSwitching}
+                    onClick={() => !isListSwitching && publishMutation.mutate(pickedSessions.map((item) => item.entry?.id).filter((id): id is string => Boolean(id)))}>
                     {publishMutation.isPending ? <Spinner size="sm" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}Valider et publier
                   </Button>
                 ) : (
-                  <Button type="button" className="min-h-11 gap-2" disabled={pickedSessions.length === 0} onClick={() => setReminderSessions(pickedSessions)}>
+                  <Button type="button" className="min-h-11 gap-2" disabled={pickedSessions.length === 0 || isListSwitching} onClick={() => { if (!isListSwitching) setReminderSessions(pickedSessions) }}>
                     <Send className="h-4 w-4" aria-hidden="true" />Relancer
                   </Button>
                 )}
@@ -299,7 +304,7 @@ export default function LessonLogPage() {
               <EmptyState title={tab === "late" ? "Aucune séance en retard" : tab === "to_write" ? "Aucune séance à rédiger" : tab === "to_validate" ? "Rien à valider" : "Aucune séance publiée"}
                 message={tab === "published" ? "Les séances validées apparaîtront ici." : "Tout est à jour pour ces filtres."} />
             ) : (
-              <ul className="divide-y" aria-label={`Séances : ${TABS.find((item) => item.id === tab)?.label}`}>
+              <ul className={cn("divide-y", busyZoneClass(isListSwitching))} aria-busy={isListSwitching} aria-label={`Séances : ${TABS.find((item) => item.id === tab)?.label}`}>
                 {items.map((session) => {
                   const key = sessionKeyOf(session)
                   const active = detailKey && sessionKeyOf(detailKey) === key

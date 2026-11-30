@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Info } from "lucide-react"
 
 import { AlertBanner, EmptyState, MonthPicker, OfflineGuard, PageLayout, QueryErrorState } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { cn } from "@/lib/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -62,6 +64,8 @@ export default function SubscriptionRevenuePage() {
   const summaryQuery = useQuery({
     queryKey: ["subscriptions", "revenue", "summary", month],
     queryFn: () => getSubscriptionsRevenueSummary(month),
+    // Changement de mois : on garde le mois précédent (atténué) au lieu de repasser par un état vide.
+    placeholderData: keepPreviousData,
   })
 
   const historyQuery = useQuery({
@@ -71,10 +75,14 @@ export default function SubscriptionRevenuePage() {
   const monthSubscriptionsQuery = useQuery({
     queryKey: ["subscriptions", "revenue", "details", month],
     queryFn: () => getSubscriptionsRevenueDetails(month),
+    // Changement de mois : on garde le mois précédent (atténué) au lieu de repasser par un état vide.
+    placeholderData: keepPreviousData,
   })
   const paymentsQuery = useQuery({
     queryKey: ["subscriptions", "revenue", "payments", month],
     queryFn: () => getSubscriptionsRevenuePayments(month),
+    // Changement de mois : on garde le mois précédent (atténué) au lieu de repasser par un état vide.
+    placeholderData: keepPreviousData,
   })
 
   const commissionOverdueQuery = useQuery({
@@ -83,6 +91,9 @@ export default function SubscriptionRevenuePage() {
     staleTime: 5 * 60 * 1000,
   })
 
+  // Vrai tant que les données affichées sont celles du mois précédent.
+  const isMonthSwitching =
+    summaryQuery.isPlaceholderData || monthSubscriptionsQuery.isPlaceholderData || paymentsQuery.isPlaceholderData
   const summary = summaryQuery.data
   const history = historyQuery.data ?? []
   const monthSubscriptions = monthSubscriptionsQuery.data ?? []
@@ -235,7 +246,11 @@ export default function SubscriptionRevenuePage() {
         />
       ) : null}
       {summary ? (
-        <section className="space-y-3 rounded-lg border p-4" data-tour="revenue-commission">
+        <section
+          className={cn("space-y-3 rounded-lg border p-4", busyZoneClass(isMonthSwitching))}
+          aria-busy={isMonthSwitching}
+          data-tour="revenue-commission"
+        >
           <div>
             <h2 className="text-sm font-semibold">Commission IvoirEdu</h2>
             <p className="text-sm text-muted-foreground">
@@ -245,7 +260,8 @@ export default function SubscriptionRevenuePage() {
             </p>
           </div>
 
-          {summary.commission_remaining_fcfa > 0 && summary.total_collected_fcfa > 0 ? (
+          {/* Le message nomme le mois affiché : jamais avec les montants du mois précédent. */}
+          {!isMonthSwitching && summary.commission_remaining_fcfa > 0 && summary.total_collected_fcfa > 0 ? (
             <AlertBanner
               type="warning"
               title="Reversement en attente"
@@ -255,7 +271,7 @@ export default function SubscriptionRevenuePage() {
         </section>
       ) : null}
 
-      <Tabs defaultValue="subscriptions" className="space-y-3">
+      <Tabs defaultValue="subscriptions" className={cn("space-y-3", busyZoneClass(isMonthSwitching))} aria-busy={isMonthSwitching}>
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="subscriptions" data-tour="revenue-tab-subscriptions" className="min-h-12">Détail abonnements du mois ({monthSubscriptions.length})</TabsTrigger>
           <TabsTrigger value="payments" data-tour="revenue-tab-payments"  className="min-h-12">Historique des reversements du mois</TabsTrigger>

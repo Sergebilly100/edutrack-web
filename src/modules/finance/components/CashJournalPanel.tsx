@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { ChevronDown, ChevronLeft, ChevronRight, Loader2, ReceiptText } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 import { listClasses } from "@/modules/academic/academic.api"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 import { useCanExportData } from "@/shared/hooks/useCanExportData"
 import { usePermissions } from "@/shared/hooks/usePermissions"
@@ -114,7 +115,9 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
   }
 
   const filter: CashJournalFilter = { schoolYearId, from, to, classId: classId === "all" ? undefined : classId, method: method === "all" ? undefined : method, status: status === "all" ? undefined : status }
-  const journalQuery = useQuery({ queryKey: ["finance", "cash-journal", filter, currentPage], queryFn: () => getCashJournal({ ...filter, page: currentPage, limit: JOURNAL_PAGE_SIZE }), enabled: Boolean(schoolYearId && from && to && !rangeError) })
+  const journalQuery = useQuery({ queryKey: ["finance", "cash-journal", filter, currentPage], queryFn: () => getCashJournal({ ...filter, page: currentPage, limit: JOURNAL_PAGE_SIZE }), enabled: Boolean(schoolYearId && from && to && !rangeError), placeholderData: keepPreviousData })
+  // Vrai tant que le journal affiché correspond aux anciens filtres : ni export ni reçu sur ces lignes.
+  const isJournalSwitching = journalQuery.isPlaceholderData
   const classesQuery = useQuery({ queryKey: ["academic", "classes", schoolYearId], queryFn: () => listClasses(schoolYearId), enabled: Boolean(schoolYearId) })
   const pdf = usePdfExportJob({ fallbackFileName: "journal-caisse.pdf", startedMessage: "Le journal PDF est en préparation.", successMessage: "Journal PDF téléchargé" })
   const receipt = usePdfExportJob({ fallbackFileName: "recu-paiement.pdf", startedMessage: "Le reçu est en cours de préparation.", successMessage: "Reçu téléchargé", errorMessage: "Impossible de générer le reçu." })
@@ -125,14 +128,15 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
   const className = classesQuery.data?.classes.find((item) => item.id === classId)?.name
 
   useEffect(() => { setCurrentPage(1) }, [schoolYearId, from, to, classId, method, status])
-  useEffect(() => { if (journal && currentPage !== journal.pagination.page) setCurrentPage(journal.pagination.page) }, [currentPage, journal])
+  useEffect(() => { if (journal && !isJournalSwitching && currentPage !== journal.pagination.page) setCurrentPage(journal.pagination.page) }, [currentPage, journal, isJournalSwitching])
 
   const downloadExcel = async () => {
+    if (isJournalSwitching) return
     setIsExcelRunning(true)
     try { await exportCashJournalExcel(filter) } finally { setIsExcelRunning(false) }
   }
   const exporting = isExcelRunning || pdf.isRunning
-  const onReceipt = (id: string) => void receipt.launch(() => requestPaymentReceipt(id))
+  const onReceipt = (id: string) => { if (!isJournalSwitching) void receipt.launch(() => requestPaymentReceipt(id)) }
   const groups = journal ? groupByDay(journal.entries) : []
   const dayRowFormat = (group: (typeof groups)[number]) => `${group.confirmedCount} ${pluralize(group.confirmedCount, "confirmé")} · ${formatFcfa(group.confirmedTotal)}${group.cancelledCount > 0 ? ` · ${group.cancelledCount} ${pluralize(group.cancelledCount, "annulé")}` : ""}`
   const noun = studentNoun(labels, 1, { capitalized: true })
@@ -143,8 +147,8 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
         {PERIOD_PRESETS.map((item) => <Button key={item.value} type="button" variant="outline" aria-pressed={preset === item.value} onClick={() => choosePreset(item.value)} className={cn("min-h-10 rounded-2xl", preset === item.value && "border-primary bg-primary/10 text-primary")}>{item.label}</Button>)}
       </div>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button variant="outline" className="min-h-10" data-tour="finance-journal-export" disabled={exporting || !canExport} title={canExport ? undefined : "L’export de données est désactivé pour cet établissement."}>{exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Exporter<ChevronDown aria-hidden="true" className="ml-2 h-4 w-4" /></Button></DropdownMenuTrigger>
-        <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => void downloadExcel()}>Excel</DropdownMenuItem><DropdownMenuItem onSelect={() => void pdf.launch(() => exportCashJournalPdf(filter, { includeChiefBox }))}>PDF</DropdownMenuItem>
+        <DropdownMenuTrigger asChild><Button variant="outline" className="min-h-10" data-tour="finance-journal-export" disabled={exporting || !canExport || isJournalSwitching} title={canExport ? undefined : "L’export de données est désactivé pour cet établissement."}>{exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Exporter<ChevronDown aria-hidden="true" className="ml-2 h-4 w-4" /></Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => void downloadExcel()}>Excel</DropdownMenuItem><DropdownMenuItem onSelect={() => { if (!isJournalSwitching) void pdf.launch(() => exportCashJournalPdf(filter, { includeChiefBox })) }}>PDF</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuCheckboxItem checked={includeChiefBox} onCheckedChange={(checked) => setIncludeChiefBox(checked === true)} onSelect={(event) => event.preventDefault()}>Ajouter le visa du chef de l’établissement (PDF)</DropdownMenuCheckboxItem>
         </DropdownMenuContent>
@@ -173,7 +177,7 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
     </div>
     {rangeError || dateMessage ? <p id="journal-date-message" role="alert" className="text-sm text-destructive">{rangeError ?? dateMessage}</p> : null}
 
-    {journal ? <div className="grid gap-3 lg:grid-cols-[1fr_2fr]" data-tour="finance-journal-totals">
+    {journal ? <div className={cn("grid gap-3 lg:grid-cols-[1fr_2fr]", busyZoneClass(isJournalSwitching))} aria-busy={isJournalSwitching} data-tour="finance-journal-totals">
       <StatCard title="Total confirmé" headerExtra={cancelledCount > 0 ? <StatusPill tone="danger">{`${cancelledCount} ${pluralize(cancelledCount, "annulé")} · ${pluralize(cancelledCount, "exclu", "exclus")} du total`}</StatusPill> : null}>
         <p className="text-3xl font-semibold tabular-nums">{formatFcfa(journal.totals.grandTotal)}</p>
         <p className="text-sm text-muted-foreground">{confirmedCount} {pluralize(confirmedCount, "paiement")} {pluralize(confirmedCount, "confirmé")}</p>
@@ -195,7 +199,7 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
     {journalQuery.isError ? <QueryErrorState message="Impossible de charger le journal de caisse." onRetry={() => void journalQuery.refetch()} /> : null}
     {journal && journal.entries.length === 0 ? <EmptyState icon={ReceiptText} title="Aucun paiement sur cette période" message="Modifiez les filtres ou élargissez la période." /> : null}
 
-    {journal && journal.entries.length > 0 ? <div className="space-y-4 rounded-lg border bg-card" data-tour="finance-journal-list">
+    {journal && journal.entries.length > 0 ? <div className={cn("space-y-4 rounded-lg border bg-card", busyZoneClass(isJournalSwitching))} aria-busy={isJournalSwitching} data-tour="finance-journal-list">
       <div className="hidden overflow-x-auto md:block">
         <Table className="min-w-[900px]">
           <TableHeader><TableRow><TableHead>{noun}</TableHead><TableHead>Classe</TableHead><TableHead>Mode</TableHead><TableHead>Référence</TableHead><TableHead>Reçu</TableHead><TableHead>Statut</TableHead><TableHead className="text-right">Montant</TableHead></TableRow></TableHeader>

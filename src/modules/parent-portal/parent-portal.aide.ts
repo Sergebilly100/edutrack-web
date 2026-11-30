@@ -171,6 +171,7 @@ export const parentGradesAide: AidePage = {
     "« À valider » signale une moyenne que l'école n'a pas encore validée.",
     "Un message signale quand des résultats sont en cours de révision.",
     "La conduite est affichée sur 20, une fois validée.",
+    "Quand vous changez de période, les résultats de la précédente restent affichés, atténués, le temps du chargement : attendez qu'ils reprennent leur aspect normal.",
   ],
 }
 

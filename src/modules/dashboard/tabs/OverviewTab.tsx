@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts"
 import { BookOpenCheck, ChevronRight, GraduationCap, UsersRound } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -130,7 +131,10 @@ export function OverviewTab({
     queryKey: ["dashboard", "pilotage", schoolYearId, gradingPeriodId],
     queryFn: () => getDashboardPilotage({ schoolYearId, gradingPeriodId }),
     staleTime: QUERY_STALE_TIME,
+    // Changement de période : on garde les indicateurs précédents (atténués) au lieu de repasser par un squelette.
+    placeholderData: keepPreviousData,
   })
+  const isPeriodSwitching = pilotageQuery.isPlaceholderData
   const statsQuery = useQuery({ ...dashboardStatsQuery, enabled: canViewAttendance })
   const financialQuery = useQuery({ ...financialSummaryQuery(schoolYearId), enabled: canViewFinance && Boolean(schoolYearId) })
 
@@ -147,7 +151,7 @@ export function OverviewTab({
   return (
     <div className="space-y-4 sm:space-y-5">
       {kpiCount > 0 ? (
-        <section className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${KPI_COLUMNS[kpiCount]}`} data-tour="dashboard-stats">
+        <section className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${KPI_COLUMNS[kpiCount]} ${busyZoneClass(isPeriodSwitching)}`} aria-busy={isPeriodSwitching} data-tour="dashboard-stats">
           <PilotageKpis
             canViewAttendance={canViewAttendance}
             canViewStudentCounts={canViewStudentCounts}
@@ -172,12 +176,12 @@ export function OverviewTab({
                 {canViewProgression ? (
         <ProgressionCard schoolYearId={schoolYearId} gradingPeriodId={gradingPeriodId} canViewLessonLog={canViewLessonLog} />
       ) : null}
-          {showRisk ? <RiskSummary
+          {showRisk ? <div className={busyZoneClass(isPeriodSwitching)} aria-busy={isPeriodSwitching}><RiskSummary
             risks={pilotage?.risks}
             canViewTeachers={canViewTeachers}
             schoolYearId={schoolYearId}
             gradingPeriodId={gradingPeriodId}
-          /> : null}
+          /></div> : null}
         </section>
       ) : null}
 

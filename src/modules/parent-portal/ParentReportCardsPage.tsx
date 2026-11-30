@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { BusyZone, busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import {
   getPdfExportJobStatus,
   triggerPdfExportDownload,
@@ -71,6 +73,8 @@ export default function ParentReportCardsPage() {
     refetchInterval: PARENT_POLL_INTERVAL_MS,
     refetchOnWindowFocus: "always",
     enabled: Boolean(studentId && schoolYearId),
+    // Changement d'année : on garde les bulletins précédents (atténués). Changement d'enfant : on recharge.
+    placeholderData: keepPreviousWithin((key) => key[2] === studentId),
   })
 
   const downloadMutation = useMutation({
@@ -181,12 +185,15 @@ export default function ParentReportCardsPage() {
             isRetrying={yearsQuery.isFetching || cardsQuery.isFetching}
           />
         ) : (cardsQuery.data?.reportCards?.length ?? 0) === 0 ? (
-          <ParentEmpty
-            title={(cardsQuery.data?.inRevision ?? yearsQuery.data?.inRevision) ? "Bulletin en révision" : "Aucun bulletin publié"}
-            message={(cardsQuery.data?.inRevision ?? yearsQuery.data?.inRevision) ? "L’école prépare une version corrigée. Elle apparaîtra ici après sa publication." : schoolYearId ? "Aucun bulletin publié pour cette année." : "Les bulletins apparaîtront ici dès que l'école les aura publiés."}
-          />
+          // Même zone atténuée que la liste : sans cela, un état vide ne laisse rien voir du chargement de l'autre année.
+          <BusyZone busy={cardsQuery.isPlaceholderData}>
+            <ParentEmpty
+              title={(cardsQuery.data?.inRevision ?? yearsQuery.data?.inRevision) ? "Bulletin en révision" : "Aucun bulletin publié"}
+              message={(cardsQuery.data?.inRevision ?? yearsQuery.data?.inRevision) ? "L’école prépare une version corrigée. Elle apparaîtra ici après sa publication." : schoolYearId ? "Aucun bulletin publié pour cette année." : "Les bulletins apparaîtront ici dès que l'école les aura publiés."}
+            />
+          </BusyZone>
         ) : (
-          <div className="space-y-3">
+          <div className={`space-y-3 ${busyZoneClass(cardsQuery.isPlaceholderData)}`} aria-busy={cardsQuery.isPlaceholderData}>
             {cardsQuery.data?.inRevision ? <p role="status" className="rounded-card border bg-muted p-3 text-sm">Un bulletin est en révision. Il sera visible après publication.</p> : null}
             <div className="grid gap-3 sm:grid-cols-2" data-tour="parent-reports-list">
               {(cardsQuery.data?.reportCards ?? []).map((card) => (
@@ -213,7 +220,7 @@ export default function ParentReportCardsPage() {
                     variant="outline"
                     className={PARENT_OUTLINE_BUTTON}
                     disabled={downloadMutation.isPending}
-                    onClick={() => downloadMutation.mutate(card.id)}
+                    onClick={() => { if (!cardsQuery.isPlaceholderData) downloadMutation.mutate(card.id) }}
                   >
                     {downloadMutation.isPending && downloadMutation.variables === card.id ? (
                       <Loader2 className="animate-spin" aria-hidden="true" />

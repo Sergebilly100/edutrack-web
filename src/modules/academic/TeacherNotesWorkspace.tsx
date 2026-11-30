@@ -23,6 +23,18 @@ import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 
 type NotesTab = "evaluations" | "moyennes" | "conduite"
 
+/**
+ * Dernier état connu de l'onglet Conduite pour cet appareil. L'onglet n'est confirmé qu'après deux requêtes ;
+ * sans repère, la barre d'onglets passerait de deux à trois colonnes en plein chargement (les onglets bougent).
+ */
+const CONDUCT_TAB_HINT_KEY = "ivoiredu:teacher-notes:conduct-tab"
+const readConductTabHint = (): boolean => {
+  try { return window.localStorage.getItem(CONDUCT_TAB_HINT_KEY) === "1" } catch { return false }
+}
+const writeConductTabHint = (visible: boolean) => {
+  try { window.localStorage.setItem(CONDUCT_TAB_HINT_KEY, visible ? "1" : "0") } catch { /* repère facultatif */ }
+}
+
 export default function TeacherNotesWorkspace() {
   const tour = useTourGuide("teacher-notes", true)
   const [searchParams, setSearchParams] = useSearchParams()
@@ -57,6 +69,14 @@ export default function TeacherNotesWorkspace() {
   const decisionsSettled = !workspaceQuery.isLoading
   const canConduct = (reviewVerified && openScopes.length > 0) || decisionScopes.length > 0
   const conductVerified = reviewVerified && decisionsSettled
+  const [conductTabHint] = useState(readConductTabHint)
+  // Tant que la vérification court, l'onglet garde sa place d'après le cache de requêtes ou le dernier état connu.
+  const showConductTab = conductVerified
+    ? canConduct
+    : canConduct || openScopes.length > 0 || conductTabHint
+  useEffect(() => {
+    if (conductVerified) writeConductTabHint(canConduct)
+  }, [conductVerified, canConduct])
   useEffect(() => {
     if (rawTab !== "decisions") return
     setSearchParams((current) => {
@@ -103,10 +123,10 @@ export default function TeacherNotesWorkspace() {
     }}>
       {/* Les onglets vivent dans le bandeau bleu (portail) : le contexte Radix Tabs les suit. */}
       <TeacherPageBand title="Notes">
-        <TabsList aria-label="Sections de Notes" data-tour="notes-tabs" className={cn(BAND_TABS_LIST, canConduct ? "grid-cols-3" : "grid-cols-2")}>
+        <TabsList aria-label="Sections de Notes" data-tour="notes-tabs" className={cn(BAND_TABS_LIST, showConductTab ? "grid-cols-3" : "grid-cols-2")}>
           <TabsTrigger ref={evaluationsTabRef} value="evaluations" className={BAND_TABS_TRIGGER}>Évaluations</TabsTrigger>
           <TabsTrigger value="moyennes" className={BAND_TABS_TRIGGER}>Moyennes</TabsTrigger>
-          {canConduct ? <TabsTrigger value="conduite" className={cn(BAND_TABS_TRIGGER, "gap-1")}>Conduite<ActionBadge count={conductPendingCount} label={`${conductPendingCount} action(s) de conduite à faire`} /></TabsTrigger> : null}
+          {showConductTab ? <TabsTrigger value="conduite" className={cn(BAND_TABS_TRIGGER, "gap-1")}>Conduite<ActionBadge count={conductPendingCount} label={`${conductPendingCount} action(s) de conduite à faire`} /></TabsTrigger> : null}
         </TabsList>
       </TeacherPageBand>
     </Tabs>

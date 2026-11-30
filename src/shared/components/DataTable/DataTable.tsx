@@ -34,12 +34,15 @@ import { ListPagination } from "@/shared/components/ListPagination"
 import { DataTablePagination } from "./DataTablePagination"
 import { DataTableSkeleton } from "./DataTableSkeleton"
 import { DataTableToolbar } from "./DataTableToolbar"
+import { busyZoneClass } from "../BusyZone"
 import { Button } from "@/components/ui/button"
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   isLoading?: boolean
+  /** Vrai tant que les lignes sont celles de l'ancien paramètre (`isPlaceholderData`) : liste atténuée et non cliquable, sans squelette. */
+  busy?: boolean
   searchKey?: string
   searchPlaceholder?: string
   emptyState?: React.ReactNode
@@ -58,6 +61,7 @@ export function DataTable<TData, TValue>({
   columns,
   data,
   isLoading,
+  busy = false,
   searchKey,
   searchPlaceholder,
   emptyState,
@@ -185,6 +189,7 @@ export function DataTable<TData, TValue>({
         />
       ) : null}
 
+      <div className={cn("space-y-4", busyZoneClass(busy))} aria-busy={busy}>
       {mobileCard ? (
         <>
           <ul className={cn("space-y-3 md:hidden", variant === "embedded" && "px-4")}>
@@ -214,6 +219,7 @@ export function DataTable<TData, TValue>({
       ) : (
         <DataTablePagination table={table} pageSize={pageSize} serverTotal={serverPagination?.total} />
       )}
+      </div>
     </div>
   )
 }

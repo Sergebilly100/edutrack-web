@@ -1,3 +1,5 @@
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { useEffect, useMemo, useState } from "react"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { ChevronRight, Search, Users } from "lucide-react"
@@ -75,7 +77,8 @@ export function RecoveryStudentsDialog({ open, onClose, schoolYearId, levelId, s
     initialPageParam: 1,
     getNextPageParam: (last) => (last.pagination.page < last.pagination.totalPages ? last.pagination.page + 1 : undefined),
     enabled: open && Boolean(schoolYearId && classId),
-    placeholderData: (previous) => previous,
+    // Recherche ou filtre : on garde la liste précédente (atténuée). Autre classe, niveau ou année : on recharge.
+    placeholderData: keepPreviousWithin((key) => key[3] === schoolYearId && key[4] === classId && key[5] === (levelId ?? "")),
   })
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
 
@@ -112,7 +115,7 @@ export function RecoveryStudentsDialog({ open, onClose, schoolYearId, levelId, s
         {loading ? <div aria-label={`Chargement des ${studentPlural(labels)}`} className="space-y-3">{Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-14 w-full" />)}</div> : null}
         {query.isError ? <QueryErrorState message={`Impossible de charger les ${studentPlural(labels)} de cette classe.`} onRetry={() => void query.refetch()} /> : null}
         {!loading && !query.isError && students.length === 0 ? <EmptyState icon={Users} title={`Aucun ${studentNoun(labels, 1)} dans cette sélection`} message="Modifiez la recherche ou le filtre." /> : null}
-        {!loading && visible.length > 0 ? <ul aria-label={`Liste des ${studentPlural(labels)}`}>{visible.map((item) => <StudentRow key={item.studentId} student={item} href={hrefFor(item.studentId)} />)}</ul> : null}
+        {!loading && visible.length > 0 ? <ul aria-label={`Liste des ${studentPlural(labels)}`} className={busyZoneClass(query.isPlaceholderData)} aria-busy={query.isPlaceholderData}>{visible.map((item) => <StudentRow key={item.studentId} student={item} href={hrefFor(item.studentId)} />)}</ul> : null}
         {!loading && hidden > 0 ? <Button type="button" variant="link" className="min-h-10 px-0" onClick={showMore} disabled={isFetchingNextPage}>Afficher les {hidden} autres {studentNoun(labels, hidden)}</Button> : null}
       </div>
       <DialogFooter className="border-t p-4 sm:justify-end sm:space-x-0"><DialogClose asChild><Button type="button" variant="outline" className="min-h-11">Fermer</Button></DialogClose></DialogFooter>

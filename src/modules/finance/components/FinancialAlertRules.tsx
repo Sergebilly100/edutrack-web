@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -205,13 +206,17 @@ function AlertsLog() {
   const logsQuery = useQuery({
     queryKey: ["finance", "financial-alert-logs", page],
     queryFn: () => fetchFinancialAlertLogs(page),
+    // Changement de page : on garde les relances précédentes (atténuées).
+    placeholderData: keepPreviousData,
   })
   const logsPage = logsQuery.data
   const pagination = logsPage?.pagination
 
   useEffect(() => {
+    // La page des données précédentes ne doit pas ramener la page demandée en arrière.
+    if (logsQuery.isPlaceholderData) return
     if (pagination && page !== pagination.page) setPage(pagination.page)
-  }, [page, pagination])
+  }, [page, pagination, logsQuery.isPlaceholderData])
 
   return (
     <Card className="rounded-lg shadow-sm" data-tour="settings-alert-log">
@@ -226,7 +231,7 @@ function AlertsLog() {
           <p className="text-sm text-muted-foreground py-4">Aucune relance envoyée pour le moment. Elles apparaîtront ici dès qu’une règle se déclenche.</p>
         ) : (
           <div className="space-y-4">
-            <div className="overflow-x-auto rounded-lg border">
+            <div className={`overflow-x-auto rounded-lg border ${busyZoneClass(logsQuery.isPlaceholderData)}`} aria-busy={logsQuery.isPlaceholderData}>
               <Table>
                 <TableHeader>
                   <TableRow>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { isCivilDate } from "@/shared/lib/date-validation"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { Navigate, useNavigate } from "react-router-dom"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { cn } from "@/lib/utils"
@@ -212,8 +213,11 @@ export default function SchedulePage() {
   const scheduleQuery = useQuery({
     queryKey: weeklyQueryKey,
     queryFn: () => fetchWeeklySchedule(selectedWeekMonday),
-    placeholderData: undefined,
+    // Changement de semaine : on garde la semaine précédente (atténuée) au lieu de vider l'écran.
+    // Aucun créneau affiché ne s'ouvre, ne se crée ni ne se modifie tant que c'est le cas (isWeekSwitching).
+    placeholderData: keepPreviousData,
   })
+  const isWeekSwitching = scheduleQuery.isPlaceholderData
 
   const nextWeekCoverageQuery = useQuery({
     queryKey: ["schedule", "next-week-coverage", nextWeekMonday],
@@ -370,8 +374,10 @@ export default function SchedulePage() {
     return filteredSchedules.filter((item) => ids.has(item.id))
   }, [clusterView, filteredSchedules])
 
-  const openCluster = (cluster: SlotCluster) =>
+  const openCluster = (cluster: SlotCluster) => {
+    if (isWeekSwitching) return
     setClusterView({ title: formatClusterTitle(cluster), slotIds: cluster.slotIds })
+  }
 
   // Vue liste sur mobile : cours du jour choisi, regroupés par plage horaire.
   const mobileGroups = useMemo(() => {
@@ -385,6 +391,7 @@ export default function SchedulePage() {
   }, [filteredSchedules, mobileDay])
 
   const openSlotDetail = (item: ScheduleRow) => {
+    if (isWeekSwitching) return
     setSelectedSchedule(item)
     setDetailOpen(true)
   }
@@ -400,7 +407,7 @@ export default function SchedulePage() {
   }
 
   const openCreateModal = (prefill?: SlotCreatePrefill) => {
-    if (!data) return
+    if (!data || isWeekSwitching) return
     if (schoolYearFinished || schoolYearNotStarted || selectedWeekAfterSchoolYear) {
       toast({ variant: "destructive", title: "Créneau indisponible", description: schoolYearUnavailableMessage })
       return
@@ -980,13 +987,13 @@ export default function SchedulePage() {
       ) : null}
 
       {!scheduleQuery.isLoading && data && viewMode === "grid" ? (
-        <div data-tour="schedule-grid">
+        <div data-tour="schedule-grid" className={busyZoneClass(isWeekSwitching)} aria-busy={isWeekSwitching}>
         <WeekGrid
           slots={filteredSchedules}
           weekStart={weekStartDate}
           hasPeriod={!!data.period}
-          isLoading={scheduleQuery.isFetching}
-          onSlotClick={(slot) => { setSelectedSchedule(slot); setDetailOpen(true) }}
+          isLoading={scheduleQuery.isLoading}
+          onSlotClick={openSlotDetail}
           onSlotAdd={(day, hour) => { if (!canEditSchedule) return; openCreateModal({ dayOfWeek: day, hour }) }}
           onWeekChange={(next) => setWeekFromIso(toISODate(next))}
           onToday={() => setWeekFromIso(currentWeekMonday)}
@@ -998,6 +1005,7 @@ export default function SchedulePage() {
       ) : null}
 
       {!scheduleQuery.isLoading && data?.period && viewMode === "day" ? (
+        <div className={busyZoneClass(isWeekSwitching)} aria-busy={isWeekSwitching}>
         <DayResourceView
           slots={filteredSchedules}
           day={mobileDay}
@@ -1009,12 +1017,13 @@ export default function SchedulePage() {
           isBlockedTeacher={(id) => blockedTeachers.has(id)}
           onSlotClick={openSlotDetail}
         />
+        </div>
       ) : null}
 
       {!scheduleQuery.isLoading && data && viewMode === "list" ? (
         <>
           {/* Vue desktop */}
-          <Card className="hidden md:block" data-tour="schedule-grid">
+          <Card className={cn("hidden md:block", busyZoneClass(isWeekSwitching))} aria-busy={isWeekSwitching} data-tour="schedule-grid">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <ScheduleIcon className="h-5 w-5" />Vue liste
@@ -1111,7 +1120,7 @@ export default function SchedulePage() {
           </Card>
 
           {/* Vue mobile */}
-          <Card className="md:hidden">
+          <Card className={cn("md:hidden", busyZoneClass(isWeekSwitching))} aria-busy={isWeekSwitching}>
             <CardHeader>
               <CardTitle>Créneaux par jour</CardTitle>
               <CardDescription>Sélectionnez un jour pour voir ses cours.</CardDescription>

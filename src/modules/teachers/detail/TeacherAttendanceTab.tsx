@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getTeacherMonthlyAttendance } from "@/modules/teachers/teachers.api"
 import { EmptyState, QueryErrorState, StatusPill } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { businessToday } from "@/shared/lib/academic-calendar"
 import { cn } from "@/lib/utils"
@@ -54,6 +55,8 @@ export function TeacherAttendanceTab({ teacherId, teacherType, canViewAttendance
     queryKey: ["teacher", teacherId, "monthly-attendance", month],
     queryFn: () => getTeacherMonthlyAttendance(teacherId, month),
     enabled: canViewAttendance,
+    // Changement de mois : on garde le mois précédent (atténué) au lieu de repasser par un squelette.
+    placeholderData: keepPreviousData,
   })
 
   if (!canViewAttendance) {
@@ -144,6 +147,7 @@ export function TeacherAttendanceTab({ teacherId, teacherType, canViewAttendance
     <div className="space-y-4">
       {monthSelector}
 
+      <div className={cn("space-y-4", busyZoneClass(query.isPlaceholderData))} aria-busy={query.isPlaceholderData}>
       <Alert data-testid="teacher-hours-contract-note">
         <AlertDescription>
           {teacherType === "permanent"
@@ -282,6 +286,7 @@ export function TeacherAttendanceTab({ teacherId, teacherType, canViewAttendance
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

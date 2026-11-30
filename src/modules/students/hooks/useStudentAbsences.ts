@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
 
 import { listClasses, listLevels, listSubjects } from "@/modules/academic/academic.api"
@@ -166,6 +166,8 @@ export const useStudentAbsences = () => {
     queryKey: ["students", "absence", "stats", filters],
     queryFn: () => getStudentAbsenceStats(filters),
     enabled: queryEnabled,
+    // Nouveaux filtres appliqués : on garde les résultats précédents (atténués) au lieu de repasser par un squelette.
+    placeholderData: keepPreviousData,
   })
 
   const handleApply = () => {

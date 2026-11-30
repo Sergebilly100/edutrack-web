@@ -2,7 +2,7 @@ import { OnboardingReturn, useOnboardingContext } from "@/modules/onboarding/Onb
 import { Link } from "react-router-dom"
 import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { ArrowLeft, ChevronLeft, ChevronRight, Info } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge"
 import { fetchImportContext, fetchImportHistory, type ImportType } from "@/modules/import-export/import-export.api"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { Spinner } from "@/shared/components/Spinner"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
@@ -114,6 +115,8 @@ export default function ImportPage() {
         type: historyType,
       }),
     enabled: canViewHistory,
+    // Changement de page ou de filtre : on garde l'historique précédent (atténué).
+    placeholderData: keepPreviousData,
   })
 
   useEffect(() => {
@@ -317,7 +320,7 @@ export default function ImportPage() {
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent className={`space-y-4 ${busyZoneClass(historyQuery.isPlaceholderData)}`} aria-busy={historyQuery.isPlaceholderData}>
               {historyQuery.isLoading ? (
                 <p className="text-sm text-muted-foreground">
                   Chargement de l’historique...

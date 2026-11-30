@@ -1,6 +1,7 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useId, useRef, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { Check, Search, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -52,8 +53,12 @@ export function StudentSearch({
       : listFinancialProfiles({ schoolYearId, search: normalizedQuery, limit: 8, isActive: true, ...(includePendingEnrollments ? { includePendingEnrollments: true } : {}) }),
     enabled: Boolean(schoolYearId) && open && normalizedQuery.length >= 2 && !value,
     staleTime: 30_000,
+    // Frappe en cours : les suggestions précédentes restent (atténuées) au lieu de disparaître à chaque lettre.
+    placeholderData: keepPreviousData,
   })
   const students = searchQuery.data?.data ?? []
+  // Les suggestions affichées sont celles d'un texte précédent : elles ne se valident pas à l'aveugle (touche Entrée).
+  const suggestionsStale = searchQuery.isPlaceholderData
 
   useEffect(() => {
     if (value) setQuery(studentLabel(value))
@@ -99,7 +104,7 @@ export function StudentSearch({
           } else if (event.key === "ArrowUp" && students.length > 0) {
             event.preventDefault()
             setActiveIndex((current) => Math.max(current - 1, 0))
-          } else if (event.key === "Enter" && open && students[activeIndex]) {
+          } else if (event.key === "Enter" && open && students[activeIndex] && !suggestionsStale) {
             event.preventDefault()
             choose(students[activeIndex])
           } else if (event.key === "Enter" && value) {
@@ -143,6 +148,7 @@ export function StudentSearch({
           {!searchQuery.isFetching && normalizedQuery.length >= 2 && students.length === 0 ? (
             <p className="px-3 py-2 text-sm text-muted-foreground">{includeBlockedReEnrollments ? "Aucun inscrit confirmé ni dossier bloqué pour impayé trouvé." : includePendingEnrollments ? "Aucun inscrit confirmé ni inscription en attente de caisse trouvé pour cette année." : "Aucun inscrit confirmé trouvé pour cette année."}</p>
           ) : null}
+          <div className={busyZoneClass(suggestionsStale)} aria-busy={suggestionsStale}>
           {students.map((student, index) => (
             <Button
               key={student.id}
@@ -167,6 +173,7 @@ export function StudentSearch({
               </span>
             </Button>
           ))}
+          </div>
         </PopoverContent>
       ) : null}
     </Popover>

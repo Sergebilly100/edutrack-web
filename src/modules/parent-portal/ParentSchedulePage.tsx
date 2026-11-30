@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { QueryErrorState } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { getParentSchedule, listParentStudents, type ParentSlotStatus } from "@/modules/parent-portal/parent.api"
@@ -62,6 +64,8 @@ export default function ParentSchedulePage() {
     queryKey: ["parent", "schedule", selectedStudentId, week],
     queryFn: () => getParentSchedule(selectedStudentId, week),
     enabled: selectedStudentId.length > 0,
+    // Changement de semaine : on garde la semaine précédente (atténuée). Changement d'enfant : on recharge, l'ancien planning serait trompeur.
+    placeholderData: keepPreviousWithin((key) => key[2] === selectedStudentId),
   })
 
   const selectedStudent = useMemo(
@@ -99,7 +103,12 @@ export default function ParentSchedulePage() {
   const isInitialScheduleLoading = scheduleQuery.isPending && !scheduleQuery.data
 
   if (studentsQuery.isLoading) {
-    return <ParentCardsSkeleton label="Chargement de l'emploi du temps" count={3} cardClassName="h-24" />
+    return (
+      <div className="space-y-3 text-base">
+        <ParentPageHeader title="Emploi du temps" />
+        <ParentCardsSkeleton label="Chargement de l'emploi du temps" count={3} cardClassName="h-24" />
+      </div>
+    )
   }
 
   // Audit F-T11-01 : une erreur de chargement ne doit pas s'afficher comme un emploi du temps vide.
@@ -156,9 +165,10 @@ export default function ParentSchedulePage() {
         </div>
 
         {scheduleQuery.isFetching && !isInitialScheduleLoading ? (
-          <p className="text-xs text-muted-foreground">Mise à jour du programme…</p>
+          <p role="status" className="sr-only">Mise à jour du programme…</p>
         ) : null}
 
+        <div className={cn("space-y-3", busyZoneClass(scheduleQuery.isPlaceholderData))} aria-busy={scheduleQuery.isPlaceholderData}>
         <div className="grid grid-cols-6 gap-1.5" data-tour="parent-schedule-days">
           {days.map((day, index) => {
             const isToday = day.date === todayInBusinessTimezone()
@@ -224,6 +234,7 @@ export default function ParentSchedulePage() {
             })}
           </div>
         )}
+        </div>
       </section>
     </div>
   )

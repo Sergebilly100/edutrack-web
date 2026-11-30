@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import axios from "axios"
 import { ChevronDown, ChevronUp, ListFilter } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -123,18 +124,20 @@ export default function EvaluationReviewPage() {
   const activeYear = yearsQuery.data?.schoolYears.find((item) => item.active)
   const schoolYearId = year || activeYear?.id || ""
   const calendarQuery = useQuery({ queryKey: ["evaluation-review", "calendar", schoolYearId],
-    queryFn: () => fetchReviewOptions({ schoolYearId }), enabled: Boolean(schoolYearId) })
+    queryFn: () => fetchReviewOptions({ schoolYearId }), enabled: Boolean(schoolYearId), placeholderData: keepPreviousData })
   const availablePeriods = calendarQuery.data?.gradingPeriods ?? []
   const gradingPeriodId = availablePeriods.some((item) => item.id === period) ? period : currentReviewPeriodId(availablePeriods)
   const optionsQuery = useQuery({ queryKey: ["evaluation-review", "options", schoolYearId, gradingPeriodId, level, classId, subject],
     queryFn: () => fetchReviewOptions({ schoolYearId, gradingPeriodId, levelId: level || undefined,
-      classId: classId || undefined, subjectId: subject || undefined }), enabled: Boolean(gradingPeriodId) })
+      classId: classId || undefined, subjectId: subject || undefined }), enabled: Boolean(gradingPeriodId), placeholderData: keepPreviousData })
   const options = optionsQuery.data
   const resultQuery = useQuery({
     queryKey: ["evaluation-review", "list", schoolYearId, gradingPeriodId, level, classId, subject, teacher, sort, page],
     queryFn: () => fetchEvaluationReview({ schoolYearId, gradingPeriodId, levelId: level || undefined,
       classId: classId || undefined, subjectId: subject || undefined, teacherId: teacher || undefined, sort, page }),
     enabled: view === "scheduled" && optionsQuery.isSuccess && !optionsQuery.isFetching,
+    // Changement de filtre ou de page : on garde les évaluations précédentes (atténuées) au lieu d'un squelette.
+    placeholderData: keepPreviousData,
   })
   const spontaneousQuery = useQuery({
     queryKey: ["evaluation-review", "spontaneous", schoolYearId, gradingPeriodId, level, classId, subject, teacher, studentSearch, spontaneousPage, spontaneousPageSize],
@@ -142,7 +145,10 @@ export default function EvaluationReviewPage() {
       classId: classId || undefined, subjectId: subject || undefined, teacherId: teacher || undefined,
       studentSearch: studentSearch || undefined, page: spontaneousPage, pageSize: spontaneousPageSize }),
     enabled: view === "spontaneous" && optionsQuery.isSuccess && !optionsQuery.isFetching,
+    placeholderData: keepPreviousData,
   })
+  // Vrai tant que les lignes affichées correspondent aux anciens filtres : aucune relance ne doit les viser.
+  const isReviewSwitching = view === "scheduled" ? resultQuery.isPlaceholderData : spontaneousQuery.isPlaceholderData
   const result = resultQuery.data
   const spontaneous = spontaneousQuery.data
   const remindMutation = useMutation({
@@ -224,8 +230,8 @@ export default function EvaluationReviewPage() {
         <TabsTrigger value="spontaneous" className="min-h-12 whitespace-nowrap">Notes spontanées</TabsTrigger>
       </TabsList>
       <TabsContent ref={scheduledSectionRef} value="scheduled" className="space-y-4">
-    {yearsQuery.isLoading || calendarQuery.isLoading || optionsQuery.isLoading || resultQuery.isLoading || resultQuery.isFetching ? <div aria-label="Chargement des évaluations" className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div> : null}
-    {result && !resultQuery.isFetching ? <>
+    {yearsQuery.isLoading || calendarQuery.isLoading || optionsQuery.isLoading || resultQuery.isLoading ? <div aria-label="Chargement des évaluations" className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div> : null}
+    {result ? <div className={`space-y-4 ${busyZoneClass(resultQuery.isPlaceholderData)}`} aria-busy={resultQuery.isPlaceholderData}>
       <section aria-label="Synthèse" data-tour="evaluations-summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card><CardContent className="p-4 sm:p-5">
           <strong className="block text-3xl font-semibold tabular-nums">{result.summary.evaluations}</strong>
@@ -300,7 +306,7 @@ export default function EvaluationReviewPage() {
               <Badge variant="outline" className={badgeClass}>{status.label}</Badge>
               {lastReminder && !Number.isNaN(lastReminder.getTime()) ? <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">Relancé le {lastReminder.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })}</Badge> : null}
               {status.canRemind ? <Button type="button" variant="outline" className="min-h-10" disabled={remindMutation.isPending}
-                onClick={() => setRemindTarget(evaluation)}>Relancer</Button> : null}
+                onClick={() => { if (!isReviewSwitching) setRemindTarget(evaluation) }}>Relancer</Button> : null}
             </div>
             </div>
             <div className="mt-3 flex items-center gap-3"><Progress value={completionPercent(entered, expected)} aria-label={`Progression des notes de ${evaluation.label}`} aria-valuenow={completionPercent(entered, expected)} aria-valuemin={0} aria-valuemax={100} className="flex-1" />
@@ -317,12 +323,12 @@ export default function EvaluationReviewPage() {
         })}</section>}
       <ReviewPagination label="évaluation" plural="évaluations" total={result.total} page={page} pageSize={result.pageSize}
         onPageChange={goToScheduledPage} />
-    </> : null}
+    </div> : null}
       </TabsContent>
       <TabsContent value="spontaneous" className="space-y-4">
     {gradingPeriodId ? <section ref={spontaneousSectionRef} aria-label="Notes spontanées" className="space-y-4">
       <div><h2 className="text-xl font-medium">Notes spontanées</h2>
-        {spontaneous && !spontaneousQuery.isFetching ? <p className="mt-1 text-sm text-muted-foreground">{spontaneous.totalNotes} note{spontaneous.totalNotes > 1 ? "s" : ""} spontanée{spontaneous.totalNotes > 1 ? "s" : ""} pour {spontaneous.totalStudents} élève{spontaneous.totalStudents > 1 ? "s" : ""}</p> : null}</div>
+        {spontaneous && !spontaneousQuery.isPlaceholderData ? <p className="mt-1 text-sm text-muted-foreground">{spontaneous.totalNotes} note{spontaneous.totalNotes > 1 ? "s" : ""} spontanée{spontaneous.totalNotes > 1 ? "s" : ""} pour {spontaneous.totalStudents} élève{spontaneous.totalStudents > 1 ? "s" : ""}</p> : null}</div>
       <form role="search" aria-label="Rechercher dans les notes spontanées" className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); applyStudentSearch(studentSearchInput) }}>
         <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="spontaneous-student-search">Rechercher un élève</Label>
           <Input id="spontaneous-student-search" value={studentSearchInput} maxLength={80} placeholder="Nom, prénom ou matricule" onChange={(event) => setStudentSearchInput(event.target.value)} />
@@ -330,8 +336,8 @@ export default function EvaluationReviewPage() {
         <div className="flex gap-2"><Button type="submit" className="min-h-10">Rechercher</Button>
           {studentSearch ? <Button type="button" variant="outline" className="min-h-10" onClick={() => { setStudentSearchInput(""); applyStudentSearch("") }}>Effacer</Button> : null}</div>
       </form>
-      {spontaneousQuery.isLoading || spontaneousQuery.isFetching ? <div aria-label="Chargement des notes spontanées" className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div> : null}
-      {spontaneous && !spontaneousQuery.isFetching ? <>
+      {spontaneousQuery.isLoading ? <div aria-label="Chargement des notes spontanées" className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div> : null}
+      {spontaneous ? <div className={`space-y-4 ${busyZoneClass(spontaneousQuery.isPlaceholderData)}`} aria-busy={spontaneousQuery.isPlaceholderData}>
       {spontaneous.students.length === 0 ? <EmptyState title={studentSearch ? "Aucun élève trouvé" : "Aucune note spontanée"}
         description={studentSearch ? "Essayez un autre nom ou matricule, ou effacez la recherche." : "Aucun élève n’a reçu de note spontanée pour cette sélection."} /> :
         <div className="divide-y rounded-lg border bg-card">{spontaneous.students.map((student) => {
@@ -358,7 +364,7 @@ export default function EvaluationReviewPage() {
       <ReviewPagination label="élève" plural="élèves" total={spontaneous.totalStudents} page={spontaneousPage} pageSize={spontaneous.pageSize}
         onPageChange={goToSpontaneousPage}
         onPageSizeChange={(size) => { setSpontaneousPageSize(size); goToSpontaneousPage(1) }} />
-      </> : null}
+      </div> : null}
     </section> : null}
       </TabsContent>
     </Tabs>
@@ -389,7 +395,7 @@ export default function EvaluationReviewPage() {
       <Label htmlFor="select-all-remindable" className="min-w-0 flex-1 text-sm">{selectedItems.length > 0 ? `${selectedItems.length} sélectionnée${selectedItems.length > 1 ? "s" : ""}` : `Tout sélectionner (${remindableItems.length})`}</Label>
       <Button type="button" variant="ghost" className="min-h-12" onClick={() => { setSelectMode(false); setSelectedIds([]) }}>Annuler</Button>
       <Button type="button" className="min-h-12" disabled={selectedItems.length === 0 || batchMutation.isPending}
-        onClick={() => setBatchOpen(true)}>Relancer la sélection{selectedItems.length > 0 ? ` (${selectedItems.length})` : ""}</Button>
+        onClick={() => { if (!isReviewSwitching) setBatchOpen(true) }}>Relancer la sélection{selectedItems.length > 0 ? ` (${selectedItems.length})` : ""}</Button>
     </div> : null}
     {batchOpen ? (() => {
       const byTeacher = new Map<string, ReviewEvaluation[]>()

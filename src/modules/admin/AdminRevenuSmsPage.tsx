@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { AlertTriangle, MessageSquare, TrendingUp, Wallet } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -19,6 +19,7 @@ import {
 import { monthLabel, platformYearMonths, useConsoleSchoolYear, yearOverYearTrend } from "@/modules/admin/admin-year"
 import ConsoleYearSelect from "@/modules/admin/components/ConsoleYearSelect"
 import { EmptyState, QueryErrorState, StatCard } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 const fmt = (v: number) =>
@@ -51,6 +52,8 @@ export default function AdminRevenuSmsPage() {
       // Liste des années indisponible : mois en cours, sans comparaison (comportement d'origine).
       : getSmsFeatureGlobalStats(chosenMonth).then((items) => ({ items, month: chosenMonth ?? currentMonth })),
     enabled: consoleYear.ready,
+    // Changement de mois ou d'année : on garde les chiffres précédents (atténués). Les libellés suivent q.data.month.
+    placeholderData: keepPreviousData,
   })
   const month = q.data?.month ?? chosenMonth ?? currentMonth
   const monthOptions = consoleYear.schoolYear
@@ -141,6 +144,7 @@ export default function AdminRevenuSmsPage() {
         </Alert>
       )}
 
+      <div className={`space-y-6 ${busyZoneClass(q.isPlaceholderData)}`} aria-busy={q.isPlaceholderData}>
       {/* KPIs mois */}
       <div className="space-y-1">
         <p className="text-xs font-semibold uppercase text-muted-foreground tracking-wide">
@@ -329,6 +333,7 @@ export default function AdminRevenuSmsPage() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

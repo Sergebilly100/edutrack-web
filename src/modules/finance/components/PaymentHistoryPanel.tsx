@@ -1,3 +1,4 @@
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { dateRangeIssue, updateDateRange } from "@/shared/lib/date-validation"
 import { useEffect, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -203,7 +204,7 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
       ) : null}
       {historyQuery.data && historyQuery.data.entries.length > 0 ? (
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-lg border" data-tour="finance-history-table">
+          <div className={`overflow-x-auto rounded-lg border ${busyZoneClass(historyQuery.isPlaceholderData)}`} aria-busy={historyQuery.isPlaceholderData} data-tour="finance-history-table">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -272,11 +273,13 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
                         variant="outline"
                         size="sm"
                         className="min-h-10"
-                        onClick={() =>
+                        onClick={() => {
+                          // Les lignes d'un ancien filtre (autre année) ne s'ouvrent pas avec l'année choisie.
+                          if (historyQuery.isPlaceholderData) return
                           navigate(
                             `${FINANCE_PATHS.historyDetail(entry.studentId)}?schoolYearId=${schoolYearId}`,
                           )
-                        }
+                        }}
                       >
                         Détails
                       </Button>

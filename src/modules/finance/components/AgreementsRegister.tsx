@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react"
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { Link, useSearchParams } from "react-router-dom"
 import { Plus, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -106,8 +108,11 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
     queryFn: () =>
       listAgreementsRegister({ schoolYearId, kind, status, payment, search, page }),
     enabled: Boolean(schoolYearId),
-    placeholderData: keepPreviousData,
+    // Filtre, recherche ou page : on garde le registre précédent (atténué). Autre type d'accord ou autre année : on recharge.
+    placeholderData: keepPreviousWithin((key) => key[2] === schoolYearId && key[3] === kind),
   });
+  // Vrai tant que les accords affichés sont ceux des anciens filtres : aucun accord ne s'ouvre ni ne se modifie depuis eux.
+  const isRegisterSwitching = query.isPlaceholderData;
   const entries = query.data?.entries ?? [];
   const pagination = query.data?.pagination;
   return (
@@ -238,7 +243,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
         />
       ) : entries.length ? (
         <>
-          <div className="overflow-x-auto rounded-lg border" data-tour="finance-agreements-table">
+          <div className={`overflow-x-auto rounded-lg border ${busyZoneClass(isRegisterSwitching)}`} aria-busy={isRegisterSwitching} data-tour="finance-agreements-table">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -257,12 +262,14 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
                   <AgreementRow
                     entry={entry}
                     key={entry.id}
-                    onDetail={() => set({ detail: entry.id })}
+                    onDetail={() => { if (!isRegisterSwitching) set({ detail: entry.id }) }}
                     onEditOverride={() => {
+                      if (isRegisterSwitching) return;
                       setEditingOverride(entry);
                       setOverrideOpen(true);
                     }}
                     onEditSchedule={() => {
+                      if (isRegisterSwitching) return;
                       setEditingSchedule(entry);
                       setScheduleOpen(true);
                     }}

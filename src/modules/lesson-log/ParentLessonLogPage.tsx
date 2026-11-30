@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { useMutation, useQuery } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { ChevronRight, Download, FileText, Paperclip, PenLine, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useToast } from "@/components/ui/use-toast"
@@ -13,6 +17,7 @@ import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSele
 import {
   PARENT_ERROR_CLASS,
   PARENT_OUTLINE_BUTTON,
+  PARENT_SELECT_TRIGGER,
   ParentCard,
   ParentCardsSkeleton,
   ParentEmpty,
@@ -20,6 +25,7 @@ import {
   ParentPageHeader,
   ParentPill,
 } from "@/modules/parent-portal/ParentUi"
+import { MonthSelect } from "@/shared/components/MonthSelect"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { TourGuide } from "@/shared/components/TourGuide"
@@ -127,11 +133,22 @@ export default function ParentLessonLogPage() {
   const [selectedStudentId, setSelectedStudentId] = useState(() => requested || readStoredStudent())
   const studentId = students.some((student) => student.id === selectedStudentId) ? selectedStudentId : students[0]?.id ?? ""
   const entryId = params.get("entry")
+  // Période et mois vivent dans l'adresse (« ?period= », « ?month= ») : un lien ou un retour arrière retrouve le même écran.
+  const period = params.get("period") ?? ""
+  const month = params.get("month") ?? ""
+  const setRangeParam = (key: "period" | "month", value: string) => setParams((current) => {
+    const next = new URLSearchParams(current)
+    if (value && value !== "all") next.set(key, value)
+    else next.delete(key)
+    return next
+  }, { replace: true })
 
   const listQuery = useQuery({
-    queryKey: ["lesson-log", "parent", "list", studentId, filter],
-    queryFn: () => fetchParentLessonLog(studentId, filter),
+    queryKey: ["lesson-log", "parent", "list", studentId, filter, period, month],
+    queryFn: () => fetchParentLessonLog(studentId, filter, { gradingPeriodId: period || undefined, month: month || undefined }),
     enabled: Boolean(studentId),
+    // Changement de filtre, de période ou de mois : on garde la liste précédente (atténuée). Changement d'enfant : on recharge.
+    placeholderData: keepPreviousWithin((key) => key[3] === studentId),
   })
   const readMutation = useMutation({ mutationFn: markParentNotificationsReadForTarget })
 
@@ -152,7 +169,14 @@ export default function ParentLessonLogPage() {
     return next
   })
 
-  if (studentsQuery.isLoading) return <ParentCardsSkeleton label="Chargement du cahier de textes" count={3} cardClassName="h-28" />
+  if (studentsQuery.isLoading) {
+    return (
+      <div className="space-y-3 text-base">
+        <ParentPageHeader title="Cahier de textes" subtitle="Ce qui a été vu en classe et le travail à faire." back={{ to: "/parent/dashboard", label: "Accueil" }} />
+        <ParentCardsSkeleton label="Chargement du cahier de textes" count={3} cardClassName="h-28" />
+      </div>
+    )
+  }
   if (studentsQuery.isError && !studentsQuery.data) {
     return <QueryErrorState className={PARENT_ERROR_CLASS} title="Cahier de textes indisponible" message="Impossible de charger la liste de vos enfants. Vérifiez votre connexion puis réessayez." onRetry={() => void studentsQuery.refetch()} isRetrying={studentsQuery.isFetching} />
   }
@@ -173,6 +197,23 @@ export default function ParentLessonLogPage() {
       ) : (
         <>
           <ParentStudentSelector students={students} selectedStudentId={studentId} onSelect={selectStudent} />
+          {/* Toujours affichés (désactivés le temps de connaître les options) : la page ne se décale pas à l'arrivée des données. */}
+          <div className="grid grid-cols-2 gap-3" data-tour="parent-lesson-log-range">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor="parent-ll-period" className="text-base font-bold">Période</Label>
+              <Select value={period || "all"} onValueChange={(value) => setRangeParam("period", value)} disabled={!data?.periods.length || Boolean(month)}>
+                <SelectTrigger id="parent-ll-period" className={PARENT_SELECT_TRIGGER}><SelectValue placeholder="Toutes les périodes" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Toutes les périodes</SelectItem>
+                  {(data?.periods ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor="parent-ll-month" className="text-base font-bold">Mois</Label>
+              <MonthSelect id="parent-ll-month" months={data?.months ?? []} value={month} triggerClassName={PARENT_SELECT_TRIGGER} onChange={(value) => setRangeParam("month", value)} />
+            </div>
+          </div>
           {listQuery.isError && !data ? (
             <QueryErrorState className={PARENT_ERROR_CLASS} title="Cahier de textes indisponible" message={errorMessageOf(listQuery.error, "Réessayez dans un instant.")} onRetry={() => void listQuery.refetch()} isRetrying={listQuery.isFetching} />
           ) : !data ? (
@@ -191,8 +232,9 @@ export default function ParentLessonLogPage() {
                 ))}
               </div>
               {listQuery.isFetching && !listQuery.isLoading ? <span className="sr-only" role="status">Mise à jour…</span> : null}
+              <div className={`space-y-4 ${busyZoneClass(listQuery.isPlaceholderData)}`} aria-busy={listQuery.isPlaceholderData}>
               {data.entries.length === 0 ? (
-                <ParentEmpty title={filter === "homework" ? "Aucun devoir" : filter === "attachments" ? "Aucune pièce jointe" : "Aucune séance publiée"} message="Les séances apparaissent ici dès que l’école les publie." />
+                <ParentEmpty title={filter === "homework" ? "Aucun devoir" : filter === "attachments" ? "Aucune pièce jointe" : "Aucune séance publiée"} message={period || month ? "Aucune séance publiée sur cette période. Essayez une autre période ou un autre mois." : "Les séances apparaissent ici dès que l’école les publie."} />
               ) : groupByDay(data.entries).map((group) => (
                 <section key={group.date} className="space-y-3" aria-labelledby={`parent-ll-${group.date}`} data-tour="parent-lesson-log-list">
                   <h2 id={`parent-ll-${group.date}`} className="text-section font-extrabold">{formatDayHeading(group.date)}</h2>
@@ -222,6 +264,7 @@ export default function ParentLessonLogPage() {
                   </ul>
                 </section>
               ))}
+              </div>
             </>
           )}
         </>

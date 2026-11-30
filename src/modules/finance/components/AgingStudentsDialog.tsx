@@ -1,3 +1,5 @@
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useCallback, useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -58,7 +60,8 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
     queryKey: ["finance", "aging", "students", schoolYearId, bucket, page, debouncedSearch, classId],
     queryFn: () => fetchAgingStudents({ schoolYearId, bucket: bucket!, page, limit: PAGE_LIMIT, search: debouncedSearch, classId: classId === "all" ? undefined : classId }),
     enabled: bucket !== null && Boolean(schoolYearId),
-    placeholderData: (previous) => previous,
+    // Page, recherche ou classe : on garde la liste précédente (atténuée). Autre tranche ou autre année : on recharge.
+    placeholderData: keepPreviousWithin((key) => key[3] === schoolYearId && key[4] === bucket),
   })
   const data = query.data
   const students = data?.students ?? []
@@ -119,7 +122,7 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
               <EmptyState icon={Users} title={debouncedSearch || classId !== "all" ? "Aucun élève trouvé" : "Aucun impayé dans cette tranche"} message={debouncedSearch || classId !== "all" ? "Essayez un autre nom ou matricule, ou changez de classe." : "Aucun élève n’a de solde échu sur cette période."} />
             ) : null}
             {students.length > 0 ? (
-              <ul aria-label={`Élèves en retard : ${label}`}>
+              <ul aria-label={`Élèves en retard : ${label}`} className={busyZoneClass(query.isPlaceholderData)} aria-busy={query.isPlaceholderData}>
                 {students.map((student) => {
                   const href = hrefFor(student.student_id)
                   const content = (

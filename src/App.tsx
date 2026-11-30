@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState, type ReactElement } from "react"
+import { Suspense, createContext, lazy, useContext, useEffect, useState, type ReactElement } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import axios from "axios"
@@ -10,7 +10,8 @@ import { FINANCE_PATHS, getFinancePathFromLegacyTab } from "@/modules/finance/fi
 import { useEndOfYearReviewStatus } from "@/modules/class-decisions/useEndOfYearReviewStatus"
 import { AppShell } from "@/shared/components/layout/AppShell"
 import { AideButton } from "@/shared/aide/AideButton"
-import { TeacherBandProvider, TeacherScrollArea } from "@/shared/components/layout/TeacherBand"
+import { TeacherBandProvider, TeacherBandReserve, TeacherScrollArea } from "@/shared/components/layout/TeacherBand"
+import { Skeleton } from "@/components/ui/skeleton"
 import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
@@ -282,6 +283,35 @@ function ParentLoginRoute() {
   return <ParentLoginPage />
 }
 
+/** Vrai à l'intérieur du shell professeur : un écran n'y ajoute jamais un second shell (voir TeacherShellOnce). */
+const TeacherShellContext = createContext(false)
+
+/**
+ * Habille un écran du shell professeur sauf s'il en est déjà entouré. Les écrans professeur sont posés sous
+ * un seul parcours partagé (TeacherSpaceLayout) : le shell (bandeau, cloche, barre de navigation basse) reste
+ * monté d'un onglet à l'autre au lieu d'être détruit puis reconstruit à chaque appui sur le menu du bas.
+ */
+export function TeacherShellOnce({ element }: { element: ReactElement }) {
+  return useContext(TeacherShellContext) ? element : <TeacherShell element={element} />
+}
+
+/** Parcours partagé des écrans professeur : même instance du shell pour tous les onglets. Les autres rôles passent. */
+export function TeacherSpaceLayout() {
+  const role = useAuthStore((state) => state.user?.role)
+  return role === "teacher" ? <TeacherShell element={<Outlet />} /> : <Outlet />
+}
+
+/** Remplace uniquement la zone de contenu pendant le chargement d'un écran : le shell reste affiché. */
+function TeacherRouteFallback() {
+  return (
+    <div role="status" aria-label="Chargement de l'écran" className="space-y-3">
+      <TeacherBandReserve />
+      <Skeleton className="h-24 w-full rounded-card" />
+      <Skeleton className="h-24 w-full rounded-card" />
+    </div>
+  )
+}
+
 function TeacherShell({ element }: { element: ReactElement }) {
   // Le shell porte le seul défilement de l’espace professeur. La hauteur
   // dynamique suit la zone réellement visible de Chrome Android (barres du
@@ -306,6 +336,7 @@ function TeacherShell({ element }: { element: ReactElement }) {
   const isStudentNotesRoute = location.pathname.includes("/academic/students/") || /^\/cahier-de-textes\/[^/]+\/[^/]+/.test(location.pathname)
 
   return (
+    <TeacherShellContext.Provider value>
     <TeacherBandProvider>
       <div className="relative flex h-dvh min-w-0 flex-col overflow-hidden bg-background">
         {/* Panneau d'aide de la page, ouvert par « Aide et support » (menu profil) ou par « ? » : plus de bouton dans les pages. */}
@@ -313,11 +344,14 @@ function TeacherShell({ element }: { element: ReactElement }) {
         <TeacherTopBar>{!isStudentNotesRoute ? <TeacherNavigation variant="desktop" /> : null}</TeacherTopBar>
         {/* pb-24 : place réservée sous le contenu pour la barre flottante (mobile) ; les barres d'action collantes (bottom-0) se calent au-dessus. */}
         <TeacherScrollArea className={`min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-none ${isStudentNotesRoute ? "" : "pb-24 md:pb-0"}`}>
-          <div className="mx-auto w-full min-w-0 max-w-lg px-3 py-3 lg:max-w-4xl lg:py-6">{element}</div>
+          <div className="mx-auto w-full min-w-0 max-w-lg px-3 py-3 lg:max-w-4xl lg:py-6">
+            <Suspense fallback={<TeacherRouteFallback />}>{element}</Suspense>
+          </div>
         </TeacherScrollArea>
         {!isStudentNotesRoute ? <TeacherNavigation variant="mobile" /> : null}
       </div>
     </TeacherBandProvider>
+    </TeacherShellContext.Provider>
   )
 }
 
@@ -430,7 +464,7 @@ function AttendanceRoute() {
   }
 
   if (user.role === "teacher") {
-    return <TeacherShell element={<AttendancePage />} />
+    return <TeacherShellOnce element={<AttendancePage />} />
   }
 
   return <AppShell><AttendancePage /></AppShell>
@@ -442,7 +476,7 @@ function DashboardEntryRoute() {
   if (!user) return <LoginRedirect />
   if (user.mustChangePassword) return <Navigate to="/account/first-login-password" replace />
   if (user.role === "super_admin") return <Navigate to="/admin" replace />
-  if (user.role === "teacher") return <TeacherShell element={<DashboardRoute />} />
+  if (user.role === "teacher") return <TeacherShellOnce element={<DashboardRoute />} />
 
   return <AppShell><DashboardRoute /></AppShell>
 }
@@ -488,7 +522,7 @@ function TeacherLessonLogRoute({ editor = false }: { editor?: boolean }) {
   if (!user) return <LoginRedirect />
   if (user.mustChangePassword) return <Navigate to="/account/first-login-password" replace />
   if (user.role !== "teacher") return <Navigate to="/academic/cahier-de-textes" replace />
-  return <TeacherShell element={editor ? <TeacherLessonLogEditorPage /> : <TeacherLessonLogPage />} />
+  return <TeacherShellOnce element={editor ? <TeacherLessonLogEditorPage /> : <TeacherLessonLogPage />} />
 }
 
 export function TeacherAcademicShellRoute() {
@@ -503,7 +537,7 @@ export function TeacherAcademicShellRoute() {
   }
 
   if (user.role === "teacher") {
-    return <TeacherShell element={<Outlet />} />
+    return <TeacherShellOnce element={<Outlet />} />
   }
 
   return <AppShell />
@@ -521,7 +555,7 @@ function AccountRoute() {
   }
 
   if (user.role === "teacher") {
-    return <TeacherShell element={<AccountPage />} />
+    return <TeacherShellOnce element={<AccountPage />} />
   }
 
   if (user.role === "super_admin") {
@@ -543,7 +577,7 @@ function AideRoute() {
   }
 
   if (user.role === "teacher") {
-    return <TeacherShell element={<AideCenterPage />} />
+    return <TeacherShellOnce element={<AideCenterPage />} />
   }
 
   return <AppShell><AideCenterPage /></AppShell>
@@ -759,11 +793,24 @@ export default function App() {
         <Route path="/admin/login" element={<AdminLoginRoute />} />
         <Route path="/parent/login" element={<ParentLoginRoute />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
-        <Route path="/attendance" element={<AttendanceRoute />} />
         <Route path="/onboarding" element={<OnboardingRoute />} />
         <Route path="/account/first-login-password" element={<FirstLoginPasswordRoute />} />
 
-        <Route path="/dashboard" element={<DashboardEntryRoute />} />
+        {/* Écrans partagés avec le professeur : un seul parcours, donc un seul shell professeur monté d'un onglet à l'autre. */}
+        <Route element={<TeacherSpaceLayout />}>
+          <Route path="/attendance" element={<AttendanceRoute />} />
+          <Route path="/dashboard" element={<DashboardEntryRoute />} />
+          <Route element={<TeacherAcademicShellRoute />}>
+            <Route path="/academic/notes" element={<TeacherNotesWorkspace />} />
+            <Route path="/academic/calculation" element={<CalculationPage />} />
+            <Route path="/academic/conduct" element={<ConductLegacyRoute />} />
+            <Route path="/academic/conduct/decision" element={<ConductLegacyRoute decision />} />
+          </Route>
+          <Route path="/cahier-de-textes" element={<TeacherLessonLogRoute />} />
+          <Route path="/cahier-de-textes/:scheduleId/:sessionDate" element={<TeacherLessonLogRoute editor />} />
+          <Route path="/account" element={<AccountRoute />} />
+          <Route path="/aide" element={<AideRoute />} />
+        </Route>
 
         <Route element={<NonTeacherShellRoute />}>
           <Route path="/onboarding/fees" element={<OnboardingFeesPage />} />
@@ -819,18 +866,6 @@ export default function App() {
           <Route path="/settings" element={<PermissionRoute href="/settings" element={<SettingsPage />} />} />
           <Route path="/dashboard/risks" element={<PermissionRoute href="/dashboard" requiredAnyPermissions={["students.view", "teachers.view", "attendance.view"]} element={<RiskDetailsPage />} />} />
         </Route>
-
-        <Route element={<TeacherAcademicShellRoute />}>
-          <Route path="/academic/notes" element={<TeacherNotesWorkspace />} />
-          <Route path="/academic/calculation" element={<CalculationPage />} />
-          <Route path="/academic/conduct" element={<ConductLegacyRoute />} />
-          <Route path="/academic/conduct/decision" element={<ConductLegacyRoute decision />} />
-        </Route>
-
-        <Route path="/cahier-de-textes" element={<TeacherLessonLogRoute />} />
-        <Route path="/cahier-de-textes/:scheduleId/:sessionDate" element={<TeacherLessonLogRoute editor />} />
-        <Route path="/account" element={<AccountRoute />} />
-        <Route path="/aide" element={<AideRoute />} />
 
         <Route path="/parent" element={<ParentPortalLayout />}>
           <Route path="first-login-password" element={<ParentFirstLoginPasswordPage />} />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { teacherScheduleApi, type ScheduleSlot } from "@/modules/attendance/attendance.api"
 import CourseCard from "@/modules/attendance/components/CourseCard"
@@ -20,6 +20,7 @@ import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { TEACHER_BAND_OVERLAP, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
 import { cn } from "@/lib/utils"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { teacherAppTourSteps } from "@/shared/lib/tour-steps"
 import { CalendarIcon } from "@/shared/components/icons"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
@@ -121,6 +122,8 @@ export default function TeacherSchedulePage() {
     queryFn: () => teacherScheduleApi.getMyScheduleWeek(selectedDateKey),
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 30,
+    // Changement de jour : on garde les cours affichés (atténués) au lieu de repasser par un squelette.
+    placeholderData: keepPreviousData,
   })
 
   // Arrêt des notes de fin d'année : pas de « Note spontanée » dans les classes concernées.
@@ -137,7 +140,10 @@ export default function TeacherSchedulePage() {
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 30,
     refetchInterval: (query) => query.state.data?.some((entry) => entry.validation_status === "pending") ? 30_000 : false,
+    placeholderData: keepPreviousData,
   })
+  // Vrai tant que les cours ou pointages affichés sont ceux du jour précédent : aucune action ne doit les viser.
+  const isDaySwitching = scheduleQuery.isPlaceholderData || attendanceQuery.isPlaceholderData
 
   const complianceQuery = useQuery({
     queryKey: ["teacher-compliance", currentMonth],
@@ -166,6 +172,8 @@ export default function TeacherSchedulePage() {
   }, [scheduleQuery.data, selectedDateKey, selectedDayOfWeek])
 
   useEffect(() => {
+    // Les pointages du jour précédent ne disent rien du jour affiché : pas de fermeture automatique tant qu'ils sont là.
+    if (isDaySwitching) return
     const now = new Date()
 
     for (const slot of daySlots) {
@@ -190,7 +198,7 @@ export default function TeacherSchedulePage() {
     }
     // nowTick : relance cette vérification à chaque tick d'horloge (60s) pour que
     // l'auto-fermeture s'applique à l'heure dite sans rechargement.
-  }, [attendanceBySchedule, daySlots, markFlowDone, selectedDate, selectedDateKey, nowTick])
+  }, [attendanceBySchedule, daySlots, isDaySwitching, markFlowDone, selectedDate, selectedDateKey, nowTick])
 
   /**
    * Les points highlighted dans le DayPicker = jours de la semaine affichée
@@ -327,19 +335,19 @@ export default function TeacherSchedulePage() {
       ) : null}
 
       {!scheduleQuery.isLoading && daySlots.length > 0 ? (
-        <ul className="space-y-2" data-testid="teacher-schedule-list">
+        <ul className={cn("space-y-2", busyZoneClass(isDaySwitching))} aria-busy={isDaySwitching} data-testid="teacher-schedule-list">
           {daySlots.map((slot, index) => (
             <CourseCard
               key={slot.id}
               tourAnchors={index === 0}
               slot={slot}
               attendance={attendanceBySchedule.get(slot.id)}
-              onStartCourse={(s) => { setEditingRollCall(false); setActiveSlot(s) }}
-              onEditRollCall={(s) => { setEditingRollCall(true); setActiveSlot(s) }}
-              onAddSpontaneousGrade={closedClassIds.has(slot.class_id) ? undefined : setSpontaneousGradeSlot}
+              onStartCourse={(s) => { if (isDaySwitching) return; setEditingRollCall(false); setActiveSlot(s) }}
+              onEditRollCall={(s) => { if (isDaySwitching) return; setEditingRollCall(true); setActiveSlot(s) }}
+              onAddSpontaneousGrade={closedClassIds.has(slot.class_id) ? undefined : (s) => { if (!isDaySwitching) setSpontaneousGradeSlot(s) }}
               lessonLog={canWriteLessonLog && slot.date ? {
                 pending: pendingLessonLog.has(`${slot.id}_${slot.date}`),
-                onOpen: (course) => navigate(`/cahier-de-textes/${course.id}/${course.date}`),
+                onOpen: (course) => { if (!isDaySwitching) navigate(`/cahier-de-textes/${course.id}/${course.date}`) },
               } : undefined}
             />
           ))}

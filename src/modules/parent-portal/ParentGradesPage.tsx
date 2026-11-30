@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { Link } from "react-router-dom"
 import { cn } from "@/lib/utils"
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { statusToneIconBg, statusToneText, type StatusTone } from "@/shared/utils/status-tone"
 import { getParentGrades, listParentReportCards, listParentStudents } from "./parent.api"
 import { markParentNotificationsReadForTarget } from "@/modules/lesson-log/lesson-log.api"
@@ -28,6 +30,17 @@ import {
 import { describePointsAdjustment, formatAverageFr, PARENT_POLL_INTERVAL_MS, sumPoints } from "./parent.utils"
 
 const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
+/** Bannière « bulletin disponible » fermée : dernier bulletin vu, par enfant, conservé d'une visite à l'autre. */
+const DISMISSED_REPORT_CARDS_KEY = "ivoiredu:parent:dismissed-report-cards"
+const readDismissedReportCards = (): Record<string, string> => {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(DISMISSED_REPORT_CARDS_KEY) ?? "{}")
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, string> : {}
+  } catch { return {} }
+}
+const writeDismissedReportCards = (value: Record<string, string>) => {
+  try { window.localStorage.setItem(DISMISSED_REPORT_CARDS_KEY, JSON.stringify(value)) } catch { /* stockage indisponible : fermée jusqu'au prochain chargement */ }
+}
 
 const formatAverage = new Intl.NumberFormat("fr-FR", {
   minimumFractionDigits: 2,
@@ -195,7 +208,8 @@ export default function ParentGradesPage() {
   }, [selectedStudentId, students]) // eslint-disable-line react-hooks/exhaustive-deps -- une fois par enfant affiché
   const [selectedGradingPeriodId, setSelectedGradingPeriodId] = useState<string | null>(null)
   const [periods, setPeriods] = useState<Array<{ id: string; label: string; isCurrent: boolean }>>([])
-  const [dismissedReportCardId, setDismissedReportCardId] = useState<string | null>(null)
+  const [dismissedReportCards, setDismissedReportCards] = useState(readDismissedReportCards)
+  const dismissedReportCardId = dismissedReportCards[selectedStudentId] ?? null
   const [openSubjectId, setOpenSubjectId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -231,6 +245,8 @@ export default function ParentGradesPage() {
     refetchOnMount: "always",
     refetchOnWindowFocus: "always",
     refetchOnReconnect: "always",
+    // Changement de période : on garde les résultats de l'ancienne période (atténués) le temps du chargement. Changement d'enfant : on recharge.
+    placeholderData: keepPreviousWithin((key) => key[2] === selectedStudentId),
   })
 
   const reportCardsQuery = useQuery({
@@ -249,14 +265,21 @@ export default function ParentGradesPage() {
   const selectedPeriodId = selectedGradingPeriodId
     ?? gradesQuery.data?.selectedGradingPeriodId
     ?? ""
+  const isSwitchingPeriod = gradesQuery.isPlaceholderData
   const showingCurrentData = Boolean(
     gradesQuery.data &&
     gradesQuery.data.selectedGradingPeriodId === selectedPeriodId &&
-    !gradesQuery.isFetching
+    // Garde de fraîcheur : à l'ouverture, on n'affiche pas un cache tant que la vérification n'est pas revenue (résultats mis en révision).
+    // Une fois cette vérification faite, un rechargement en arrière-plan (retour sur l'onglet) ne remplace plus la liste par un squelette.
+    (!gradesQuery.isFetching || gradesQuery.isFetchedAfterMount)
   )
-  const subjects = showingCurrentData ? gradesQuery.data?.subjects ?? [] : []
-  const conductGrade = showingCurrentData ? gradesQuery.data?.conductGrade ?? null : null
-  const resultsInRevision = showingCurrentData && (gradesQuery.data?.resultsInRevision ?? false)
+  // Pendant un changement de période, on montre les résultats de l'ancienne période, atténués et non cliquables,
+  // avec leur propre période (jamais sous l'étiquette de la nouvelle) : plus de squelette qui remplace la liste.
+  const showingData = showingCurrentData || (isSwitchingPeriod && Boolean(gradesQuery.data))
+  const displayedPeriodId = isSwitchingPeriod ? gradesQuery.data?.selectedGradingPeriodId ?? selectedPeriodId : selectedPeriodId
+  const subjects = showingData ? gradesQuery.data?.subjects ?? [] : []
+  const conductGrade = showingData ? gradesQuery.data?.conductGrade ?? null : null
+  const resultsInRevision = showingData && (gradesQuery.data?.resultsInRevision ?? false)
   const latestPublishedReportCard = reportCardsQuery.data?.reportCards[0] ?? null
   const showReportCardAlert = latestPublishedReportCard !== null
     && latestPublishedReportCard.id !== dismissedReportCardId
@@ -265,17 +288,16 @@ export default function ParentGradesPage() {
     setSelectedStudentId(studentId)
     setSelectedGradingPeriodId(null)
     setPeriods([])
-    setDismissedReportCardId(null)
     setOpenSubjectId(null)
     sessionStorage.setItem(SELECTED_STUDENT_STORAGE_KEY, studentId)
   }
 
-  const selectedPeriodLabel = periods.find((period) => period.id === selectedPeriodId)?.label ?? null
   const gradesSchoolYearLabel = gradesQuery.data?.schoolYear.label ?? null
   // Moyenne du trimestre : celle du bulletin publié de la période affichée (aucune moyenne n'est recalculée ici).
-  const periodReportCard = showingCurrentData && selectedPeriodLabel
+  const displayedPeriodLabel = periods.find((period) => period.id === displayedPeriodId)?.label ?? null
+  const periodReportCard = showingData && displayedPeriodLabel
     ? (reportCardsQuery.data?.reportCards ?? []).find(
-        (card) => card.periodLabel === selectedPeriodLabel && (!gradesSchoolYearLabel || card.schoolYearLabel === gradesSchoolYearLabel),
+        (card) => card.periodLabel === displayedPeriodLabel && (!gradesSchoolYearLabel || card.schoolYearLabel === gradesSchoolYearLabel),
       ) ?? null
     : null
 
@@ -336,7 +358,7 @@ export default function ParentGradesPage() {
 
           {periodReportCard ? (
             <ParentHeroFigure
-              label={`Moyenne du ${selectedPeriodLabel!.charAt(0).toLowerCase()}${selectedPeriodLabel!.slice(1)}`}
+              label={`Moyenne du ${displayedPeriodLabel!.charAt(0).toLowerCase()}${displayedPeriodLabel!.slice(1)}`}
               value={formatAverageFr(periodReportCard.generalAverage)}
               unit="/20"
               unitClassName="ml-0"
@@ -374,7 +396,11 @@ export default function ParentGradesPage() {
                 size="icon"
                 className="h-11 w-11 shrink-0 rounded-full text-brand-strong hover:translate-y-0 hover:bg-brand-soft hover:text-brand-strong"
                 aria-label="Fermer l’alerte du bulletin"
-                onClick={() => setDismissedReportCardId(latestPublishedReportCard.id)}
+                onClick={() => {
+                  const next = { ...dismissedReportCards, [selectedStudentId]: latestPublishedReportCard.id }
+                  setDismissedReportCards(next)
+                  writeDismissedReportCards(next)
+                }}
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </Button>
@@ -389,7 +415,7 @@ export default function ParentGradesPage() {
               onRetry={() => void gradesQuery.refetch()}
               isRetrying={gradesQuery.isFetching}
             />
-          ) : gradesQuery.isPending || gradesQuery.isFetching ? (
+          ) : gradesQuery.isPending || (gradesQuery.isFetching && !isSwitchingPeriod && !showingCurrentData) ? (
             <ParentCardsSkeleton label="Chargement des résultats" count={3} cardClassName="h-20" />
           ) : resultsInRevision && subjects.length === 0 && conductGrade === null ? (
             <Alert role="status" className="rounded-card">
@@ -401,7 +427,7 @@ export default function ParentGradesPage() {
               message="Les évaluations apparaissent ici après la saisie complète des notes. La moyenne de matière s’affiche après validation."
             />
           ) : (
-            <section aria-label="Résultats validés" data-tour="parent-grades-results" className="space-y-3">
+            <section aria-label="Résultats validés" data-tour="parent-grades-results" aria-busy={isSwitchingPeriod} className={cn("space-y-3", busyZoneClass(isSwitchingPeriod))}>
               {resultsInRevision ? (
                 <Alert role="status" className="rounded-card">
                   <AlertDescription>

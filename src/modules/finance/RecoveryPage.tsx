@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { WalletCards } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
 
@@ -46,12 +47,16 @@ export default function RecoveryPage() {
     setDetailClass(null)
   }
 
-  const base = useQuery({ queryKey: ["finance", "recovery", schoolYearId, "", ""], queryFn: () => fetchRecoverySummary(schoolYearId), enabled: Boolean(schoolYearId) })
+  const base = useQuery({ queryKey: ["finance", "recovery", schoolYearId, "", ""], queryFn: () => fetchRecoverySummary(schoolYearId), enabled: Boolean(schoolYearId), placeholderData: keepPreviousData })
   const summary = useQuery({
     queryKey: ["finance", "recovery", schoolYearId, levelId, classId],
     queryFn: () => fetchRecoverySummary(schoolYearId, levelId || undefined, classId || undefined),
     enabled: Boolean(schoolYearId),
+    // Changement d'année, de niveau ou de classe : on garde le recouvrement précédent (atténué) au lieu des squelettes.
+    placeholderData: keepPreviousData,
   })
+  // Vrai tant que les chiffres affichés sont ceux de l'ancienne sélection : on n'ouvre aucun détail de classe depuis eux.
+  const isSelectionSwitching = summary.isPlaceholderData
   const allLevels = base.data?.levels ?? []
   const allClasses = (base.data?.classes ?? []).filter((item) => !levelId || item.levelId === levelId)
   const levelName = allLevels.find((item) => item.levelId === levelId)?.levelName
@@ -90,7 +95,7 @@ export default function RecoveryPage() {
     {!years.isLoading && !schoolYearId ? <EmptyState icon={WalletCards} title="Aucune année scolaire" message="Créez une année scolaire pour consulter le recouvrement." /> : null}
     {summary.isError || base.isError ? <QueryErrorState message="Impossible de charger le recouvrement." onRetry={() => { void summary.refetch(); void base.refetch() }} /> : null}
 
-    {selection && summary.data && !loading ? <>
+    {selection && summary.data && !loading ? <div className={`space-y-4 ${busyZoneClass(isSelectionSwitching)}`} aria-busy={isSelectionSwitching}>
       <section aria-label="Indicateurs de recouvrement" data-tour="finance-recovery-stats" className="grid gap-3 lg:grid-cols-[2fr_1.2fr_1.2fr]">
         <StatCard title="Taux de recouvrement">
           <div className="flex items-center gap-4"><p className="text-4xl font-semibold tabular-nums">{ratePercent(selection.recoveryRate)} %</p><RateBar rate={selection.recoveryRate} label="Taux de recouvrement" className="flex-1" barClassName="h-2" /></div>
@@ -104,8 +109,8 @@ export default function RecoveryPage() {
       </section>
       {selection.studentCount === 0
         ? <EmptyState icon={WalletCards} title="Aucune inscription confirmée" message={`Aucun ${studentNoun(labels, 1)} ne correspond aux filtres sélectionnés.`} />
-        : <section className="min-w-0 space-y-3" data-tour="finance-recovery-table"><h2 className="text-lg font-semibold">Par niveau et par classe</h2><RecoveryTable levels={summary.data.levels} classes={summary.data.classes} total={selection} labels={labels} onViewStudents={(item, opener) => { openerRef.current = opener; setDetailClass(item) }} /></section>}
-    </> : null}
+        : <section className="min-w-0 space-y-3" data-tour="finance-recovery-table"><h2 className="text-lg font-semibold">Par niveau et par classe</h2><RecoveryTable levels={summary.data.levels} classes={summary.data.classes} total={selection} labels={labels} onViewStudents={(item, opener) => { if (isSelectionSwitching) return; openerRef.current = opener; setDetailClass(item) }} /></section>}
+    </div> : null}
 
     <RecoveryStudentsDialog open={detailClass !== null} onClose={() => setDetailClass(null)} schoolYearId={schoolYearId} levelId={detailClass?.levelId} schoolClass={detailClass} labels={labels} canOpenStudent={hasPermission("payments.view")} returnFocusRef={openerRef} />
   </PageLayout>

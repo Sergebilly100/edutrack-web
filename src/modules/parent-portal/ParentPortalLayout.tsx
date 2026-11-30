@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { logout as logoutRequest } from "@/modules/auth/auth.api"
 import { fetchParentSchoolInfo } from "@/modules/parent-portal/parent.api"
 import { ParentBottomNav } from "@/modules/parent-portal/ParentBottomNav"
 import { ParentTopBar } from "@/modules/parent-portal/ParentTopBar"
+import { ParentCardsSkeleton } from "@/modules/parent-portal/ParentUi"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { AideButton } from "@/shared/aide/AideButton"
 import { useAideStore } from "@/shared/aide/aide.store"
@@ -112,7 +113,10 @@ export default function ParentPortalLayout() {
         {/* pb-32 : place réservée sous le contenu pour la barre flottante (64 px + marge de 20 px). */}
         <main className="mx-auto w-full max-w-2xl space-y-2 px-3 pb-32 pt-2">
           <OfflineIndicator appearance="card" />
-          <Outlet />
+          {/* Suspense local : charger l'écran suivant ne remplace pas toute la page (barre du haut, menu du bas) par le chargeur de session. */}
+          <Suspense fallback={<ParentCardsSkeleton label="Chargement de l'écran" count={3} cardClassName="h-24" />}>
+            <Outlet />
+          </Suspense>
         </main>
 
         <ParentBottomNav />

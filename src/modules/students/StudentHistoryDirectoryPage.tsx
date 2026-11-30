@@ -1,6 +1,6 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { Search, X } from "lucide-react"
 
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { EmptyState, PageLayout } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { useDebounce } from "@/shared/hooks/useDebounce"
 import { listLevels, listSchoolYears } from "@/modules/academic/academic.api"
@@ -40,7 +41,11 @@ export default function StudentHistoryDirectoryPage() {
       levelId: levelId || undefined,
       sortByName: true,
     }),
+    // Changement de filtre, de recherche ou de page : on garde la liste précédente (atténuée).
+    placeholderData: keepPreviousData,
   })
+  // Vrai tant que la liste affichée n'est pas celle de la recherche ou des filtres saisis.
+  const isListSwitching = searchPending || query.isPlaceholderData
   const returnTo = `${location.pathname}${location.search}`
   const detailHref = (studentId: string, matchedYearId?: string) => {
     const detailSearch = new URLSearchParams()
@@ -126,10 +131,10 @@ export default function StudentHistoryDirectoryPage() {
           </div>
           {yearsQuery.isError || levelsQuery.isError ? <QueryErrorState title="Filtres indisponibles" message="Impossible de charger les années scolaires ou les niveaux." onRetry={() => { void yearsQuery.refetch(); void levelsQuery.refetch() }} /> : null}
         </section>
-        {query.isPending || searchPending ? <p className="text-sm text-muted-foreground" role="status">Recherche des dossiers…</p> : null}
-        {!searchPending && query.isError ? <QueryErrorState title="Dossiers indisponibles" message="Impossible de charger les dossiers élèves." onRetry={() => void query.refetch()} /> : null}
-        {!searchPending && query.isSuccess && query.data.data.length === 0 ? <EmptyState title="Aucun dossier trouvé" description={search || schoolYearId || levelId ? "Aucun élève ne correspond à la recherche et aux filtres sélectionnés." : scope === "current" ? "Aucun élève confirmé cette année. Essayez Tous les dossiers." : "Aucun profil élève disponible."} /> : null}
-        {!searchPending && query.isSuccess && query.data.data.length > 0 ? <>
+        {query.isPending || isListSwitching ? <p className="text-sm text-muted-foreground" role="status">Recherche des dossiers…</p> : null}
+        {!isListSwitching && query.isError ? <QueryErrorState title="Dossiers indisponibles" message="Impossible de charger les dossiers élèves." onRetry={() => void query.refetch()} /> : null}
+        {!isListSwitching && query.isSuccess && query.data.data.length === 0 ? <EmptyState title="Aucun dossier trouvé" description={search || schoolYearId || levelId ? "Aucun élève ne correspond à la recherche et aux filtres sélectionnés." : scope === "current" ? "Aucun élève confirmé cette année. Essayez Tous les dossiers." : "Aucun profil élève disponible."} /> : null}
+        {query.isSuccess && query.data.data.length > 0 ? <div className={`space-y-5 ${busyZoneClass(isListSwitching)}`} aria-busy={isListSwitching}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
             <p>{query.data.pagination.total} dossier{query.data.pagination.total > 1 ? "s" : ""} trouvé{query.data.pagination.total > 1 ? "s" : ""}</p>
             {scope === "current" ? <Button asChild variant="link" className="min-h-12 px-0"><Link to="/students">Voir les effectifs et absences</Link></Button> : null}
@@ -144,7 +149,7 @@ export default function StudentHistoryDirectoryPage() {
                   {(scope === "current" || schoolYearId || levelId) && student.className ? <Badge variant="secondary">{student.className}</Badge> : null}
                 </div>
               </div>
-              <Button variant="outline" className="min-h-10 w-full sm:w-auto" asChild><Link to={detailHref(student.id, student.schoolYearId)}>Ouvrir le dossier</Link></Button>
+              <Button variant="outline" className="min-h-10 w-full sm:w-auto" asChild><Link to={detailHref(student.id, student.schoolYearId)} onClick={(event) => { if (isListSwitching) event.preventDefault() }}>Ouvrir le dossier</Link></Button>
             </div>)}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -154,7 +159,7 @@ export default function StudentHistoryDirectoryPage() {
               <Button variant="outline" className="min-h-12" disabled={page >= query.data.pagination.totalPages || query.isFetching} onClick={() => setPage((value) => value + 1)}>Suivant</Button>
             </div>
           </div>
-        </> : null}
+        </div> : null}
       </div>
     </PageLayout>
   )

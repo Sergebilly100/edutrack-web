@@ -1,6 +1,6 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { ColumnDef } from "@tanstack/react-table"
 import axios from "axios"
 
@@ -190,7 +190,13 @@ export default function ClassDecisionsPage() {
   const [isConfigDialogOpen, setConfigDialogOpen] = useState(false)
   const [isPreviewDialogOpen, setPreviewDialogOpen] = useState(false)
   const filters = { levelId: levelFilter === ALL_FILTER ? undefined : levelFilter, classId: classFilter === ALL_FILTER ? undefined : classFilter }
-  const query = useQuery({ queryKey: [...DECISIONS_KEY, filters], queryFn: () => listFilteredClassDecisions(filters) })
+  const query = useQuery({
+    queryKey: [...DECISIONS_KEY, filters],
+    queryFn: () => listFilteredClassDecisions(filters),
+    // Changement de niveau ou de classe : on garde la liste précédente (atténuée) au lieu d'un tableau vide.
+    placeholderData: keepPreviousData,
+  })
+  const isScopeSwitching = query.isPlaceholderData
   const mutation = useMutation({
     mutationFn: ({ studentId, draft }: { studentId: string; draft: Draft }) => {
       if (!draft.finalDecision) throw new Error("Décision requise")
@@ -267,11 +273,12 @@ export default function ClassDecisionsPage() {
     || (statusFilter === "validated" ? decision.finalDecision !== null : decision.finalDecision === null))
   const progress = allDecisions.length === 0 ? 0 : Math.round((validatedCount / allDecisions.length) * 100)
   useEffect(() => {
+    if (isScopeSwitching) return
     if (classFilter !== ALL_FILTER && !classes.some((schoolClass) => schoolClass.id === classFilter)) {
       setClassFilter(ALL_FILTER)
       setBulkPreview(null)
     }
-  }, [classFilter, classes])
+  }, [classFilter, classes, isScopeSwitching])
   const controls = (decision: ClassDecision) => (
     <DecisionControls
       decision={decision}
@@ -452,8 +459,8 @@ export default function ClassDecisionsPage() {
                 type="button"
                 className="min-h-12"
                 data-tour="end-year-auto"
-                onClick={() => setConfigDialogOpen(true)}
-                disabled={!isLevelSelected}
+                onClick={() => { if (!isScopeSwitching) setConfigDialogOpen(true) }}
+                disabled={!isLevelSelected || isScopeSwitching}
               >
                 Décision automatique
               </Button>
@@ -667,6 +674,7 @@ export default function ClassDecisionsPage() {
             columns={columns}
             data={visibleDecisions}
             isLoading={query.isLoading}
+            busy={isScopeSwitching}
             searchKey="student"
             searchPlaceholder="Rechercher un élève…"
             emptyState={

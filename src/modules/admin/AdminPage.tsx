@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Navigate, useLocation, useNavigate } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { AlertTriangle, BarChart3, Building2, TrendingDown, TrendingUp, Users } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -29,6 +29,7 @@ import { monthLabel, useConsoleSchoolYear, yearOverYearTrend } from "@/modules/a
 import RevenueChart from "@/modules/admin/components/RevenueChart"
 import SchoolFormModal from "@/modules/admin/components/SchoolFormModal"
 import { OfflineGuard, OfflineIndicator, QueryErrorState, StatCard } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 type FilterPlan = "all" | SchoolSmsMode
@@ -82,6 +83,8 @@ export default function AdminPage() {
         search: debouncedSearch || undefined,
       }),
     enabled: isSchoolsView,
+    // Changement de page, de filtre ou de recherche : on garde la liste précédente (atténuée).
+    placeholderData: keepPreviousData,
   })
 
   const recentSchoolsQuery = useQuery({
@@ -104,12 +107,15 @@ export default function AdminPage() {
     queryKey: ["admin", "metrics", dashboardYear ?? "current"],
     queryFn: () => getAdminMetrics(dashboardYear),
     enabled: isSchoolsView || consoleYear.ready,
+    // Changement d'année : on garde les chiffres précédents (atténués).
+    placeholderData: keepPreviousData,
   })
 
   const revenueQuery = useQuery({
     queryKey: ["admin", "revenue", "summary", dashboardYear ?? "current"],
     queryFn: () => getRevenueSummary(dashboardYear),
     enabled: !isSchoolsView && consoleYear.ready,
+    placeholderData: keepPreviousData,
   })
 
   const smsDashboardQuery = useQuery({
@@ -130,7 +136,10 @@ export default function AdminPage() {
       ? getSmsFeatureGlobalYearStats(dashboardYear).then((stats) => stats.items)
       : getSmsFeatureGlobalStats(),
     enabled: !isSchoolsView && consoleYear.ready,
+    placeholderData: keepPreviousData,
   })
+  const isYearSwitching = !isSchoolsView && (metricsQuery.isPlaceholderData || revenueQuery.isPlaceholderData || smsFeatureGlobalStatsQuery.isPlaceholderData)
+  const isSchoolListSwitching = isSchoolsView && schoolsQuery.isPlaceholderData
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
@@ -227,7 +236,7 @@ export default function AdminPage() {
       ) : null}
 
       {!isSchoolsView ? (
-        <>
+        <div className={`space-y-6 ${busyZoneClass(isYearSwitching)}`} aria-busy={isYearSwitching}>
           {/* Ligne 1 - Financier prioritaire */}
           {(revenue?.cards?.totalOverdueFcfa ?? 0) > 0 && (
             <Alert variant="destructive" className="py-2">
@@ -347,7 +356,7 @@ export default function AdminPage() {
               />
             ))}
           </section>
-        </>
+        </div>
       ) : null}
 
       {failedDashboardQueries.length > 0 ? (
@@ -362,10 +371,12 @@ export default function AdminPage() {
         revenueQuery.isLoading || !consoleYear.ready
           ? <Skeleton className="h-[280px] w-full rounded-lg" />
           : (
-            <RevenueChart
-              title={schoolYear ? `Encaissements réels vs MRR cible - ${schoolYear.label}` : undefined}
-              data={(revenue?.monthly ?? []).map((e) => ({ month: e.month, mrr_fcfa: e.mrr_fcfa, collected_fcfa: e.collected_fcfa }))}
-            />
+            <div className={busyZoneClass(isYearSwitching)} aria-busy={isYearSwitching}>
+              <RevenueChart
+                title={schoolYear ? `Encaissements réels vs MRR cible - ${schoolYear.label}` : undefined}
+                data={(revenue?.monthly ?? []).map((e) => ({ month: e.month, mrr_fcfa: e.mrr_fcfa, collected_fcfa: e.collected_fcfa }))}
+              />
+            </div>
           )
       ) : null}
 
@@ -512,6 +523,7 @@ export default function AdminPage() {
           </div>
         </div>
 
+        <div className={busyZoneClass(isSchoolListSwitching)} aria-busy={isSchoolListSwitching}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -558,6 +570,7 @@ export default function AdminPage() {
             ))}
           </TableBody>
         </Table>
+        </div>
 
         <div className="mt-4 flex items-center justify-between">
           <p className="text-xs text-muted-foreground">

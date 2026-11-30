@@ -1,10 +1,11 @@
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Banknote, Building2, Percent, ArrowRightLeft } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { getSubscriptionsRevenueStats } from "../subscriptions.api"
 import { formatFcfa, formatRate } from "@/shared/utils/formatting"
 import { cn } from "@/lib/utils"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 
 const QUERY_STALE_TIME = 5 * 60 * 1000 // 5 minutes
 
@@ -42,11 +43,13 @@ function StatCardSkeleton() {
 }
 
 export function SubscriptionsStatsCards({ month }: SubscriptionsStatsCardsProps) {
-  const { data: stats, isLoading, error } = useQuery({
+  const { data: stats, isLoading, isPlaceholderData, error } = useQuery({
     queryKey: ["subscriptions", "revenue", "stats", month ?? "current"],
     queryFn: () => getSubscriptionsRevenueStats(month),
     staleTime: QUERY_STALE_TIME,
     refetchOnWindowFocus: true,
+    // Changement de mois : les cartes restent affichées (atténuées) le temps du chargement.
+    placeholderData: keepPreviousData,
   })
 
   if (isLoading) {
@@ -78,7 +81,7 @@ export function SubscriptionsStatsCards({ month }: SubscriptionsStatsCardsProps)
   const reverseBgColor = isOverdue ? "bg-red-50" : stats.remainingToReverse === 0 ? "bg-green-50" : "bg-blue-50"
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className={cn("grid grid-cols-2 lg:grid-cols-4 gap-4", busyZoneClass(isPlaceholderData))} aria-busy={isPlaceholderData}>
       {/* CARD 1: Montant encaissé ce mois */}
       <Card className="bg-white border border-gray-300/80 rounded-2xl p-5 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
         <div className="flex items-start justify-between mb-3">

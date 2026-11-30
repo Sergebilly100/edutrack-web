@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
+import { useSettledValue } from "@/shared/hooks/useSettledValue"
 import { useQuery } from "@tanstack/react-query"
 import { CheckCircle2, X } from "lucide-react"
 
 import { MonthPicker, QueryErrorState } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { cn } from "@/lib/utils"
 import { getParentAbsences, listParentStudents } from "@/modules/parent-portal/parent.api"
 import { isExcusedAbsence } from "@/modules/parent-portal/parent-slot-status"
@@ -48,7 +51,12 @@ export default function ParentAbsenceHistoryPage() {
     queryKey: ["parent", "absences", selectedStudentId, month],
     queryFn: () => getParentAbsences(selectedStudentId, month),
     enabled: selectedStudentId.length > 0,
+    // Changement de mois : on garde le mois précédent (atténué). Changement d'enfant : on recharge, ses absences ne sont pas celles d'un autre.
+    placeholderData: keepPreviousWithin((key) => key[2] === selectedStudentId),
   })
+  const isMonthSwitching = absencesQuery.isPlaceholderData
+  // Le libellé du mois suit les données affichées, pas le mois en cours de chargement.
+  const displayedMonth = useSettledValue(month, isMonthSwitching)
 
   const excusedCount = (absencesQuery.data ?? []).filter(isExcusedAbsence).length
 
@@ -58,7 +66,12 @@ export default function ParentAbsenceHistoryPage() {
   )
 
   if (studentsQuery.isLoading) {
-    return <ParentCardsSkeleton label="Chargement des absences" count={3} cardClassName="h-24" />
+    return (
+      <div className="space-y-3 text-base">
+        <ParentPageHeader title="Historique des absences" />
+        <ParentCardsSkeleton label="Chargement des absences" count={3} cardClassName="h-24" />
+      </div>
+    )
   }
 
   // Audit F-T11-01 : une erreur de chargement ne doit jamais s'afficher comme « aucune absence ».
@@ -101,6 +114,7 @@ export default function ParentAbsenceHistoryPage() {
         />
       </div>
 
+      <div className={busyZoneClass(isMonthSwitching)} aria-busy={isMonthSwitching}>
       {(studentsQuery.data ?? []).length === 0 ? (
         <ParentEmpty title={`Aucun ${studentLabels.singularLower} rattaché`} message="Contactez l'école pour rattacher votre compte à votre enfant." />
       ) : absencesQuery.isError && !absencesQuery.data ? (
@@ -122,7 +136,7 @@ export default function ParentAbsenceHistoryPage() {
               tone="danger"
               footer={
                 <p className="text-base text-muted-foreground">
-                  absence{absencesQuery.data.length > 1 && "s"} en {monthLabelFr(month)}
+                  absence{absencesQuery.data.length > 1 && "s"} en {monthLabelFr(displayedMonth)}
                   {excusedCount > 0 ? ` dont ${excusedCount} justifiée(s)` : ""}
                 </p>
               }
@@ -162,6 +176,7 @@ export default function ParentAbsenceHistoryPage() {
           <p className="max-w-xs text-sm text-muted-foreground">Votre enfant n'a pas d'absence enregistrée sur cette période.</p>
         </ParentCard>
       )}
+      </div>
     </div>
   )
 }

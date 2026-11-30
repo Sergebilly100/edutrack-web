@@ -1,7 +1,7 @@
 import { formatPersonName } from "@/shared/utils/person-name"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { Column, ColumnDef } from "@tanstack/react-table"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import axios from "axios"
 
@@ -160,6 +160,8 @@ export default function StudentsPage() {
         sortByName: true,
       }),
     enabled: canViewStudents,
+    // Changement de filtre, de recherche ou de page : on garde la liste précédente (atténuée).
+    placeholderData: keepPreviousData,
   })
 
   const parentAccessModeQuery = useQuery({
@@ -191,13 +193,15 @@ export default function StudentsPage() {
   })
 
   useEffect(() => {
+    // Le nombre de pages d'un ancien filtre ne doit pas ramener la page demandée en arrière.
+    if (studentsQuery.isPlaceholderData) return
     const totalPages = studentsQuery.data?.pagination.totalPages
     if (totalPages === undefined || listPage <= Math.max(1, totalPages)) return
     const next = new URLSearchParams(searchParams)
     if (totalPages <= 1) next.delete("list_page")
     else next.set("list_page", String(totalPages))
     setSearchParams(next, { replace: true })
-  }, [studentsQuery.data?.pagination.totalPages, listPage, searchParams, setSearchParams])
+  }, [studentsQuery.data?.pagination.totalPages, studentsQuery.isPlaceholderData, listPage, searchParams, setSearchParams])
 
 
   const students = studentsQuery.data?.data ?? []
@@ -516,6 +520,7 @@ export default function StudentsPage() {
               columns={columns}
               data={tableData}
               isLoading={studentsQuery.isLoading}
+              busy={studentsQuery.isPlaceholderData}
               pageSize={STUDENTS_PAGE_SIZE}
               serverPagination={{
                 pageIndex: listPage - 1,

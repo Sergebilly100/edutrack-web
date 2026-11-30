@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { Link, useSearchParams } from "react-router-dom"
 import { ArrowLeft, ArrowRight, Check, Loader2, Plus, Search, UserRound } from "lucide-react"
 
@@ -277,7 +278,9 @@ export default function ReportCardClaimsPage() {
     queryFn: () => listReportCardClaimStudents(formClassId), enabled: createOpen && Boolean(formClassId) })
   const filters = { schoolYearId: optional(schoolYearId), gradingPeriodId: optional(gradingPeriodId), classId: optional(classId) }
   const claimsQuery = useQuery({ queryKey: ["report-card-claims", filters], queryFn: () => listReportCardClaims(filters),
-    enabled: yearsQuery.isSuccess && periodsQuery.isSuccess })
+    enabled: yearsQuery.isSuccess && periodsQuery.isSuccess,
+    // Changement d'année, de période ou de classe : on garde la liste précédente (atténuée).
+    placeholderData: keepPreviousData })
 
   const searchTerm = studentSearch.trim().toLocaleLowerCase("fr")
   const searchedClaims = (claimsQuery.data ?? []).filter((claim) => !searchTerm
@@ -397,7 +400,7 @@ export default function ReportCardClaimsPage() {
   </div> : claimsQuery.isError ? <Alert variant="destructive" className="m-3 w-auto"><AlertDescription className="flex flex-wrap items-center gap-3">
     Impossible de charger les réclamations.
     <Button variant="outline" className="min-h-10" onClick={() => void claimsQuery.refetch()}>Réessayer</Button>
-  </AlertDescription></Alert> : queueClaims.length ? <><ul className="divide-y">
+  </AlertDescription></Alert> : queueClaims.length ? <><ul className={cn("divide-y", busyZoneClass(claimsQuery.isPlaceholderData))} aria-busy={claimsQuery.isPlaceholderData}>
     {visibleClaims.map((claim) => {
       const active = selectedClaim?.id === claim.id
       return <li key={claim.id}>

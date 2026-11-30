@@ -198,6 +198,15 @@ export const parentLessonLogAide: AidePage = {
       ],
     },
     {
+      id: "periode-mois",
+      titre: "Comment retrouver les séances d’une période ou d’un mois ?",
+      etapes: [
+        "Sous le choix de l’enfant, ouvrez « Période » et choisissez un trimestre ou un semestre.",
+        "Ou ouvrez « Mois » et choisissez un mois : il remplace alors la période.",
+        "Pour tout revoir, choisissez « Toutes les périodes » ou « Tous les mois ».",
+      ],
+    },
+    {
       id: "piece-jointe",
       titre: "Comment télécharger une pièce jointe ?",
       etapes: [
@@ -209,6 +218,8 @@ export const parentLessonLogAide: AidePage = {
   ],
   bonASavoir: [
     "Seules les séances publiées par l’école apparaissent.",
+    "Sans choix de période ni de mois, toutes les séances publiées de l’enfant sont affichées, les plus récentes d’abord.",
+    "Quand vous changez de période ou de mois, la liste précédente reste affichée, atténuée, jusqu’à l’arrivée de la nouvelle : attendez qu’elle reprenne son aspect normal avant de toucher une séance.",
     "Les notifications du cahier de textes se règlent dans Compte, bloc « Notifications ».",
   ],
 }

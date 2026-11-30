@@ -282,6 +282,11 @@ export type ParentLessonLogEntry = {
 
 export type ParentLessonLogList = {
   student: { id: string; firstName: string; lastName: string; className: string | null } | null
+  /** Périodes et mois de l'année scolaire active (options des filtres) ; période/mois effectivement appliqués. */
+  periods: Array<{ id: string; label: string; startDate: string; endDate: string }>
+  months: string[]
+  gradingPeriodId: string | null
+  month: string | null
   weekHomeworkCount: number
   nextDueDate: string | null
   counts: { all: number; homework: number; attachments: number }
@@ -290,8 +295,12 @@ export type ParentLessonLogList = {
 
 export type ParentLessonLogDetail = Omit<ParentLessonLogEntry, "attachmentCount"> & { attachments: LessonLogAttachment[] }
 
-export const fetchParentLessonLog = async (studentId: string, filter: "all" | "homework" | "attachments"): Promise<ParentLessonLogList> =>
-  (await apiClient.get(`/parent/students/${studentId}/cahier-textes`, { params: { filter } })).data
+export const fetchParentLessonLog = async (
+  studentId: string,
+  filter: "all" | "homework" | "attachments",
+  range: { gradingPeriodId?: string; month?: string } = {},
+): Promise<ParentLessonLogList> =>
+  (await apiClient.get(`/parent/students/${studentId}/cahier-textes`, { params: { filter, ...clean(range) } })).data
 
 export const fetchParentLessonLogEntry = async (studentId: string, entryId: string): Promise<ParentLessonLogDetail> =>
   (await apiClient.get(`/parent/students/${studentId}/cahier-textes/${entryId}`)).data

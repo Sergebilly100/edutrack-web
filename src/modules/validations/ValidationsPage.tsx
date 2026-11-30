@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { useDebounce } from "@/shared/hooks/useDebounce"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, CircleX, Clock, History, Info, TriangleAlert } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useBulkSelection } from "@/shared/hooks/useBulkSelection"
@@ -32,6 +32,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useToast } from "@/components/ui/use-toast"
 import { OfflineIndicator, QueryErrorState } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import {
   OfflineMutationQueuedError,
   useOfflineMutation,
@@ -340,7 +341,10 @@ export default function ValidationsPage() {
     queryKey: ["validations", "missing-end-scans", endScanMonth],
     queryFn: () => fetchMissingEndScans(endScanMonth === "all_months" ? undefined : endScanMonth),
     staleTime: 60_000,
+    // Changement de mois : on garde la liste précédente (atténuée). Aucune action ne doit la viser (voir isEndScanSwitching).
+    placeholderData: keepPreviousData,
   })
+  const isEndScanSwitching = endScanQuery.isPlaceholderData
 
   const warnMutation = useMutation({
     mutationFn: (teacherIds: string[]) => bulkWarnEndScans(
@@ -438,6 +442,7 @@ export default function ValidationsPage() {
       limit: HISTORY_LIMIT,
     }),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   })
 
   const gpsResolved = resolveGpsFilter(gpsFilter)
@@ -452,7 +457,10 @@ export default function ValidationsPage() {
       limit: HISTORY_LIMIT,
     }),
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   })
+  // Vrai tant que l'historique affiché correspond aux anciens filtres : on n'y annule aucune décision.
+  const isHistorySwitching = shortHoursHistoryQuery.isPlaceholderData || gpsHistoryQuery.isPlaceholderData
 
   const endScanTeachers = endScanQuery.data ?? []
   // Nombre de cours encore à traiter : on exclut les sessions déjà actionnées
@@ -697,7 +705,7 @@ export default function ValidationsPage() {
                 )}
               </dl>
               {canCancelDecision && (
-                <Button type="button" size="sm" variant="outline" className="mt-3 w-full" onClick={() => setCancelDecisionTarget(item)}>
+                <Button type="button" size="sm" variant="outline" className="mt-3 w-full" onClick={() => { if (!isHistorySwitching) setCancelDecisionTarget(item) }}>
                   Annuler la décision
                 </Button>
               )}
@@ -758,7 +766,7 @@ export default function ValidationsPage() {
                   </TableCell>
                   {canCancelDecision && (
                     <TableCell className="text-right">
-                      <Button type="button" size="sm" variant="outline" onClick={() => setCancelDecisionTarget(item)}>
+                      <Button type="button" size="sm" variant="outline" onClick={() => { if (!isHistorySwitching) setCancelDecisionTarget(item) }}>
                         Annuler la décision
                       </Button>
                     </TableCell>
@@ -1123,7 +1131,7 @@ export default function ValidationsPage() {
 
   const renderHistoryView = (
     kind: "short_hours" | "gps_suspicious",
-    query: { isLoading: boolean; isError: boolean; refetch: () => unknown; data?: { items: ValidationHistoryItem[]; total: number } }
+    query: { isLoading: boolean; isError: boolean; isPlaceholderData: boolean; refetch: () => unknown; data?: { items: ValidationHistoryItem[]; total: number } }
   ) => {
     const items = query.data?.items ?? []
     const filtersActive =
@@ -1140,7 +1148,9 @@ export default function ValidationsPage() {
     return (
       <div className="space-y-4">
         {renderHistoryFilters(kind)}
-        {renderHistoryTable(items, query.data?.total ?? 0, false, kind)}
+        <div className={busyZoneClass(query.isPlaceholderData)} aria-busy={query.isPlaceholderData}>
+          {renderHistoryTable(items, query.data?.total ?? 0, false, kind)}
+        </div>
       </div>
     )
   }
@@ -1228,8 +1238,8 @@ export default function ValidationsPage() {
                 size="sm"
                 variant="outline"
                 className="w-full sm:w-auto"
-                disabled={warnMutation.isPending || endScanTotal === 0}
-                onClick={() => setBulkWarnTarget({ scope: "all" })}
+                disabled={warnMutation.isPending || endScanTotal === 0 || isEndScanSwitching}
+                onClick={() => { if (!isEndScanSwitching) setBulkWarnTarget({ scope: "all" }) }}
               >
                 <TriangleAlert className="mr-2 h-4 w-4" />
                 {warnMutation.isPending ? "Traitement..." : "Tolérer tous avec un avertissement"}
@@ -1246,7 +1256,7 @@ export default function ValidationsPage() {
           </p>
         ) : null}
 
-        <div className="space-y-2">
+        <div className={`space-y-2 ${busyZoneClass(isEndScanSwitching)}`} aria-busy={isEndScanSwitching}>
           {sortedTeachers.map((teacher) => {
             // Trier les sessions du plus récent au plus ancien
             const sortedSessions = [...teacher.sessions].sort((a, b) => {
@@ -1296,15 +1306,16 @@ export default function ValidationsPage() {
                       size="sm"
                       variant="outline"
                       className="w-full border-amber-200 text-amber-900 hover:bg-amber-50 sm:w-auto"
-                      disabled={warnMutation.isPending}
-                      onClick={() =>
+                      disabled={warnMutation.isPending || isEndScanSwitching}
+                      onClick={() => {
+                        if (isEndScanSwitching) return
                         setBulkWarnTarget({
                           scope: "teacher",
                           teacherId: teacher.teacherId,
                           teacherName: teacher.teacherName,
                           teacherMatricule: teacher.teacherMatricule,
                         })
-                      }
+                      }}
                     >
                       <TriangleAlert className="mr-2 h-3 w-3" />
                       Tolérer tous ses cours avec un avertissement
@@ -1352,7 +1363,7 @@ export default function ValidationsPage() {
                                 type="button"
                                 variant="outline"
                                 className="mt-3 w-full border-red-200 text-red-600 hover:bg-red-50"
-                                onClick={() => setCancelSanctionTarget({ session, teacher })}
+                                onClick={() => { if (!isEndScanSwitching) setCancelSanctionTarget({ session, teacher }) }}
                               >
                                 Annuler la sanction
                               </Button>
@@ -1446,7 +1457,7 @@ export default function ValidationsPage() {
                                       size="sm"
                                       variant="outline"
                                       className="min-h-10 text-red-600 border-red-200 hover:bg-red-50"
-                                      onClick={() => setCancelSanctionTarget({ session, teacher })}
+                                      onClick={() => { if (!isEndScanSwitching) setCancelSanctionTarget({ session, teacher }) }}
                                     >
                                       Annuler la sanction
                                     </Button>

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { ArrowRight, BookOpenCheck, CircleAlert, TrendingDown, TrendingUp } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -202,6 +203,8 @@ export function ProgressionCard({ schoolYearId, gradingPeriodId, canViewLessonLo
     queryKey: ["dashboard", "progression", schoolYearId, gradingPeriodId],
     queryFn: () => getDashboardProgression({ schoolYearId, gradingPeriodId }),
     staleTime: 60_000,
+    // Changement de période : on garde la progression précédente (atténuée).
+    placeholderData: keepPreviousData,
   })
   return (
     <Card data-tour="dashboard-academic" className="rounded-card shadow-sm">
@@ -220,7 +223,7 @@ export function ProgressionCard({ schoolYearId, gradingPeriodId, canViewLessonLo
           <Link to="/academic/evaluations">Détails</Link>
         </Button>
       </CardHeader>
-      <CardContent className="space-y-5 px-5 pb-5">
+      <CardContent className={`space-y-5 px-5 pb-5 ${busyZoneClass(query.isPlaceholderData)}`} aria-busy={query.isPlaceholderData}>
         {query.isLoading ? (
           <div role="status" aria-label="Chargement de la progression" className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-48 w-full" /></div>
         ) : query.isError || !query.data ? (

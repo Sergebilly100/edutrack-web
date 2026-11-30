@@ -1,7 +1,7 @@
 import { dateRangeIssue, updateDateRange } from "@/shared/lib/date-validation"
 import { useMemo, useState } from "react"
 import type { ColumnDef, Column } from "@tanstack/react-table"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import axios from "axios"
 
@@ -65,6 +65,7 @@ import {
   ViewIcon,
 } from "@/shared/components/icons"
 import { ConfirmActionDialog, DataTable, EmptyState, OfflineGuard, PageLayout, StatusPill, MonthPicker } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { KeyFigure } from "@/shared/components/KeyFigure"
 import { ListPagination } from "@/shared/components/ListPagination"
 import { getInitials } from "@/shared/utils/avatar"
@@ -230,6 +231,8 @@ export function TeacherRankingPanel({
     queryFn: () => getTeacherCompliance(month, subject === "all" ? undefined : subject),
     staleTime: 60_000,
     retry: false,
+    // Changement de mois ou de matière : on garde le classement précédent (atténué).
+    placeholderData: keepPreviousData,
   })
   const rankingTeachers = rankingTeachersQuery.data?.data ?? teachers
   const teachersById = useMemo(() => new Map(rankingTeachers.map((teacher) => [teacher.id, teacher])), [rankingTeachers])
@@ -308,6 +311,7 @@ export function TeacherRankingPanel({
         </div>
       </div>
 
+      <div className={cn("space-y-3", busyZoneClass(complianceQuery.isPlaceholderData))} aria-busy={complianceQuery.isPlaceholderData}>
       <div className="grid gap-4 sm:grid-cols-3">
         <KeyFigure variant="boxed" size="xl" label="Professeurs classés" value={complianceQuery.isPending ? "…" : rankedRows.length} />
         <KeyFigure variant="boxed" size="xl" label="Meilleur taux" tone={top ? "success" : "default"}
@@ -391,6 +395,7 @@ export function TeacherRankingPanel({
           </div>
         </div>
       )}
+      </div>
     </div>
   )
 }
@@ -456,6 +461,8 @@ export default function TeachersPage() {
         subject: subjectFilter.trim() || undefined,
         sortByName: true,
       }),
+    // Changement de filtre : on garde la liste précédente (atténuée).
+    placeholderData: keepPreviousData,
   })
 
   const teachers = teachersQuery.data?.data ?? []
@@ -870,6 +877,7 @@ export default function TeachersPage() {
                 columns={columns}
                 data={visibleRows}
                 isLoading={teachersQuery.isLoading}
+                busy={teachersQuery.isPlaceholderData}
                 pageSize={20}
                 onRowClick={(teacher) => navigate(`/teachers/${teacher.id}`)}
                 emptyState={

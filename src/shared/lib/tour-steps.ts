@@ -1654,6 +1654,12 @@ export const parentLessonLogTourSteps: AideStep[] = [
     placement: "bottom",
   },
   {
+    target: "[data-tour='parent-lesson-log-range']",
+    title: "Période et mois",
+    content: "Choisissez une période (trimestre, semestre) ou un mois pour retrouver d’anciennes séances. Le mois remplace la période.",
+    placement: "bottom",
+  },
+  {
     target: "[data-tour='parent-lesson-log-filters']",
     title: "Filtrer",
     content: "« Tout », seulement les « Devoirs », ou seulement les séances avec des « Pièces jointes ».",

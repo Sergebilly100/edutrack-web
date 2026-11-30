@@ -1,6 +1,7 @@
 import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
 import { useMemo, useState } from "react";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { busyZoneClass } from "@/shared/components/BusyZone";
 import {
   FileCheck2,
   Loader2,
@@ -261,6 +262,8 @@ export default function EnrollmentsPage() {
       }),
     select: (data) => normalizeEnrollmentsListResponse(data, page, 20),
     enabled: yearsQuery.isSuccess && Boolean(dossierYearId),
+    // Changement de page, de filtre ou de recherche : on garde la liste précédente (atténuée).
+    placeholderData: keepPreviousData,
   });
   const dossierCountsQuery = useQuery({
     queryKey: ["enrollments", "year-counts", dossierYearId],
@@ -325,7 +328,11 @@ export default function EnrollmentsPage() {
         limit: 20,
       }),
     enabled: selectedTab === "re-enrollment" && Boolean(recentYearId),
+    placeholderData: keepPreviousData,
   });
+  // Vrai tant que les candidats affichés sont ceux des anciens filtres : aucune réinscription ne les vise.
+  const isCandidatesSwitching = candidatesQuery.isPlaceholderData;
+  const isDossiersSwitching = enrollmentsQuery.isPlaceholderData;
   const candidates = candidatesQuery.data?.candidates ?? [];
   const campaignTargetLabel = candidatesQuery.data?.targetSchoolYear?.label ?? targetLabel;
   const campaignCounts = candidatesQuery.data?.counts;
@@ -592,7 +599,7 @@ export default function EnrollmentsPage() {
             />
           ) : null}
           {sortedEnrollments.length > 0 ? (
-            <div className="space-y-3 md:hidden">
+            <div className={`space-y-3 md:hidden ${busyZoneClass(isDossiersSwitching)}`} aria-busy={isDossiersSwitching}>
               {sortedEnrollments.map(({ enrollment, isActiveYear }) => {
                 const href = dossierHref(enrollment, isActiveYear);
                 // Audit F-T12-15 : plus de carte « lien » contenant le bouton d'actions (élément interactif
@@ -621,7 +628,7 @@ export default function EnrollmentsPage() {
             </div>
           ) : null}
           {sortedEnrollments.length > 0 ? (
-            <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
+            <div className={`hidden overflow-x-auto rounded-lg border bg-card md:block ${busyZoneClass(isDossiersSwitching)}`} aria-busy={isDossiersSwitching}>
               <Table className="min-w-[60rem]">
                 <TableHeader><TableRow>
                   <TableHead aria-sort={dossierSort === "student" ? dossierSortDescending ? "descending" : "ascending" : "none"}>
@@ -805,7 +812,7 @@ export default function EnrollmentsPage() {
           ) : null}
           {candidates.length > 0 ? (
             <div role="region" aria-label="Tableau des candidats à la réinscription" tabIndex={0} data-tour="enrollments-candidates"
-              className="overflow-x-auto rounded-lg border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              className={`overflow-x-auto rounded-lg border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${busyZoneClass(isCandidatesSwitching)}`} aria-busy={isCandidatesSwitching}>
               <Table className="min-w-[76rem]">
                 <TableHeader><TableRow>
                   <TableHead>Élève</TableHead>
@@ -872,8 +879,8 @@ export default function EnrollmentsPage() {
                       <TableCell><Badge variant="outline" className={campaignStatusClassName[candidate.status]}>{campaignStatusLabels[candidate.status]}</Badge></TableCell>
                       <TableCell onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                         {candidate.status === "ready" && targetYear ? <Button className="min-h-12"
-                          disabled={!classSelections[candidate.studentId] || reEnrollmentMutation.isPending}
-                          onClick={() => reEnrollmentMutation.mutate({
+                          disabled={!classSelections[candidate.studentId] || reEnrollmentMutation.isPending || isCandidatesSwitching}
+                          onClick={() => !isCandidatesSwitching && reEnrollmentMutation.mutate({
                             studentId: candidate.studentId,
                             classId: classSelections[candidate.studentId]!,
                             isRepeating: repeatingSelections[candidate.studentId] === "true",

@@ -132,6 +132,8 @@ describe("cahier de textes (parent)", () => {
     api.readTarget.mockReset().mockResolvedValue(undefined)
     api.parentList.mockReset().mockResolvedValue({
       student: null, weekHomeworkCount: 2, nextDueDate: "2026-11-30", counts: { all: 1, homework: 1, attachments: 1 },
+      periods: [{ id: "p1", label: "Trimestre 1", startDate: "2026-09-01", endDate: "2026-12-15" }, { id: "p2", label: "Trimestre 2", startDate: "2027-01-05", endDate: "2027-03-31" }],
+      months: ["2026-11", "2026-10"], gradingPeriodId: null, month: null,
       entries: [{ id: "e1", sessionDate: "2026-11-26", startTime: "08:30", endTime: "09:30", subjectName: "Mathématiques", teacherName: "Koffi N’Guessan", content: "Fractions", homework: { type: "exercises", description: "Ex. 8", dueDate: "2026-11-30" }, attachmentCount: 1 }],
     })
     api.parentEntry.mockReset().mockResolvedValue({ id: "e1", sessionDate: "2026-11-26", startTime: "08:30", endTime: "09:30", subjectName: "Mathématiques", teacherName: "Koffi N’Guessan", content: "Fractions", homework: { type: "exercises", description: "Exercices 8 et 9 page 53", dueDate: "2026-11-30" }, attachments: [] })
@@ -144,7 +146,7 @@ describe("cahier de textes (parent)", () => {
     expect(screen.getByRole("button", { name: "Devoirs · 1" })).toBeInTheDocument()
     await waitFor(() => expect(api.readTarget.mock.calls[0]?.[0]).toEqual({ studentId: "st1", target: "lesson_log" }))
     fireEvent.click(screen.getByRole("button", { name: "Devoirs · 1" }))
-    await waitFor(() => expect(api.parentList).toHaveBeenCalledWith("st1", "homework"))
+    await waitFor(() => expect(api.parentList).toHaveBeenCalledWith("st1", "homework", { gradingPeriodId: undefined, month: undefined }))
   })
 
   it("ouvre le détail par lien direct (?entry=) et se ferme par Échap", async () => {
@@ -153,5 +155,47 @@ describe("cahier de textes (parent)", () => {
     expect(await within(dialog).findByText("Exercices 8 et 9 page 53")).toBeInTheDocument()
     fireEvent.keyDown(dialog, { key: "Escape" })
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
+  it("période : filtre côté serveur, mémorisée dans l'adresse, et garde la liste (atténuée) pendant le chargement", async () => {
+    wrap(<ParentLessonLogPage />, "/parent/cahier-de-textes")
+    expect(await screen.findByText("Mathématiques")).toBeInTheDocument()
+    let release: (value: unknown) => void = () => undefined
+    api.parentList.mockImplementationOnce(() => new Promise((resolve) => { release = resolve }))
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Période" }))
+    fireEvent.click(await screen.findByRole("option", { name: "Trimestre 2" }))
+
+    await waitFor(() => expect(api.parentList).toHaveBeenLastCalledWith("st1", "all", { gradingPeriodId: "p2", month: undefined }))
+    await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).not.toBeNull())
+    expect(screen.getByText("Mathématiques")).toBeInTheDocument()
+    expect(screen.queryByLabelText("Chargement des séances")).not.toBeInTheDocument()
+
+    release({ student: null, weekHomeworkCount: 0, nextDueDate: null, counts: { all: 0, homework: 0, attachments: 0 }, periods: [], months: [], gradingPeriodId: "p2", month: null, entries: [] })
+    expect(await screen.findByText("Aucune séance publiée")).toBeInTheDocument()
+    expect(screen.getByText(/Essayez une autre période ou un autre mois/)).toBeInTheDocument()
+  })
+
+  it("mois : filtre côté serveur et remplace la période (sélecteur de période désactivé)", async () => {
+    wrap(<ParentLessonLogPage />, "/parent/cahier-de-textes")
+    expect(await screen.findByText("Mathématiques")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("combobox", { name: "Mois" }))
+    fireEvent.click(await screen.findByRole("option", { name: "Octobre 2026" }))
+
+    await waitFor(() => expect(api.parentList).toHaveBeenLastCalledWith("st1", "all", { gradingPeriodId: undefined, month: "2026-10" }))
+    expect(screen.getByRole("combobox", { name: "Période" })).toBeDisabled()
+  })
+
+  it("lien direct (?period= / ?month=) : les filtres sont appliqués dès le premier chargement", async () => {
+    wrap(<ParentLessonLogPage />, "/parent/cahier-de-textes?period=p1")
+    await waitFor(() => expect(api.parentList).toHaveBeenCalledWith("st1", "all", { gradingPeriodId: "p1", month: undefined }))
+  })
+
+  it("les sélecteurs de période et de mois sont présents (désactivés) avant l'arrivée des données : la page ne se décale pas", async () => {
+    api.parentList.mockReset().mockReturnValue(new Promise(() => undefined))
+    wrap(<ParentLessonLogPage />, "/parent/cahier-de-textes")
+    expect(await screen.findByRole("combobox", { name: "Période" })).toBeDisabled()
+    expect(screen.getByRole("combobox", { name: "Mois" })).toBeDisabled()
   })
 })

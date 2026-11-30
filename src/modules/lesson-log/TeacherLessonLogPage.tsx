@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { PenLine, Paperclip, ShieldCheck } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { EmptyState } from "@/shared/components/EmptyState"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { MonthSelect } from "@/shared/components/MonthSelect"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
@@ -69,6 +70,8 @@ export default function TeacherLessonLogPage() {
   const listQuery = useQuery({
     queryKey: ["lesson-log", "teacher", "list", gradingPeriodId ?? "", classId ?? "", month ?? ""],
     queryFn: () => fetchTeacherLessonLog({ gradingPeriodId, classId, month }),
+    // Changement de période, de classe ou de mois : on garde la liste précédente (atténuée) ; les filtres gardent leurs options.
+    placeholderData: keepPreviousData,
   })
   const data = listQuery.data
   const setFilter = (key: "period" | "class" | "month", value: string) => setParams((current) => {
@@ -117,7 +120,7 @@ export default function TeacherLessonLogPage() {
         ) : listQuery.isError || !data ? (
           <QueryErrorState title="Cahier de textes indisponible" message={errorMessageOf(listQuery.error, "Vérifiez la connexion puis réessayez.")} onRetry={() => void listQuery.refetch()} isRetrying={listQuery.isFetching} />
         ) : (
-          <>
+          <div className={`space-y-5 ${busyZoneClass(listQuery.isPlaceholderData)}`} aria-busy={listQuery.isPlaceholderData}>
             <p className="text-sm text-muted-foreground mt-4">{periodLabel} · {classLabel} · <span className="font-bold text-foreground">{total} séance{total > 1 ? "s" : ""}</span></p>
 
             {data.pending.length > 0 ? (
@@ -157,7 +160,7 @@ export default function TeacherLessonLogPage() {
                 </ul>
               </section>
             ))}
-          </>
+          </div>
         )}
       </div>
     </>

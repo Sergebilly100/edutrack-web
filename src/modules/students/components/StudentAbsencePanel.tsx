@@ -30,6 +30,7 @@ import StudentAbsenceDetail from "@/modules/students/components/StudentAbsenceDe
 import { exportStudentAbsences, type StudentAbsenceStat } from "@/modules/students/students.api"
 import { useStudentAbsences } from "@/modules/students/hooks/useStudentAbsences"
 import { DateInput, EmptyState } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 
@@ -87,6 +88,8 @@ export default function StudentAbsencePanel() {
     setDateMessage(next.message)
   }
 
+  // Vrai tant que les lignes affichées correspondent aux anciens filtres : ni export ni détail ne les visent.
+  const isStatsSwitching = statsQuery.isPlaceholderData
   const statsRows = statsQuery.data ?? []
   const hasRows = statsRows.length > 0
   const statsTotalPages = Math.max(1, Math.ceil(statsRows.length / STATS_PAGE_SIZE))
@@ -125,7 +128,7 @@ export default function StudentAbsencePanel() {
   })
 
   const handleExportPdf = () =>
-    absencesExport.launch(() =>
+    isStatsSwitching ? undefined : absencesExport.launch(() =>
       exportStudentAbsences({ ...filters, student_label: studentLabels.singular })
     )
 
@@ -285,14 +288,14 @@ export default function StudentAbsencePanel() {
 
       {queryEnabled ? (
         <Card data-tour="students-absences-results">
-          <CardContent className="space-y-4 p-4">
+          <CardContent className={cn("space-y-4 p-4", busyZoneClass(isStatsSwitching))} aria-busy={isStatsSwitching}>
             {hasRows ? (
               <div className="flex justify-end">
                 <Button
                   className="min-h-12"
                   variant="outline"
                   onClick={handleExportPdf}
-                  disabled={absencesExport.isRunning}
+                  disabled={absencesExport.isRunning || isStatsSwitching}
                 >
                   {absencesExport.isRunning ? "Génération du PDF..." : "Export PDF"}
                 </Button>
@@ -377,7 +380,7 @@ export default function StudentAbsencePanel() {
                       </div>
 
                       <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                        <Button variant="outline" onClick={() => setSelectedStudent(row)}>
+                        <Button variant="outline" onClick={() => { if (!isStatsSwitching) setSelectedStudent(row) }}>
                           <Eye className="h-4 w-4" />
                           Détail
                         </Button>
@@ -460,7 +463,7 @@ export default function StudentAbsencePanel() {
                                 size="sm"
                                 variant="outline"
                                 className="min-h-12"
-                                onClick={() => setSelectedStudent(row)}
+                                onClick={() => { if (!isStatsSwitching) setSelectedStudent(row) }}
                               >
                                 Voir détail
                               </Button>

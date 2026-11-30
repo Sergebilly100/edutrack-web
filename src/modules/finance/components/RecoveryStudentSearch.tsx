@@ -1,5 +1,7 @@
 import { useState } from "react"
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
+import { useInfiniteQuery } from "@tanstack/react-query"
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { Search, Users, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -40,7 +42,8 @@ export function RecoveryStudentSearch({ schoolYearId, levelId, classId, labels, 
     initialPageParam: 1,
     getNextPageParam: (last) => (last.pagination.page < last.pagination.totalPages ? last.pagination.page + 1 : undefined),
     enabled: Boolean(schoolYearId) && active,
-    placeholderData: keepPreviousData,
+    // Frappe ou filtre : on garde les résultats précédents (atténués). Autre année : on recharge.
+    placeholderData: keepPreviousWithin((key) => key[3] === schoolYearId),
   })
   const students = query.data?.pages.flatMap((page) => page.students) ?? []
   const total = query.data?.pages[0]?.pagination.total ?? 0
@@ -75,7 +78,7 @@ export function RecoveryStudentSearch({ schoolYearId, levelId, classId, labels, 
         <EmptyState icon={Users} title={`Aucun ${noun} trouvé`} message={`Aucun ${noun} ne correspond à « ${term} » avec les filtres choisis.`} />
       ) : null}
       {active && students.length > 0 ? (
-        <div className="rounded-lg border p-3">
+        <div className={`rounded-lg border p-3 ${busyZoneClass(query.isPlaceholderData)}`} aria-busy={query.isPlaceholderData}>
           <p className="mb-1 text-sm text-muted-foreground" role="status">{total} résultat{total > 1 ? "s" : ""}</p>
           <ul aria-label={`Résultats : ${studentPlural(labels)}`}>
             {students.map((student) => (

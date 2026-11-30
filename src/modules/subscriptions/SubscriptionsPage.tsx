@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Info, MoreHorizontal, Search } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -54,6 +54,8 @@ import {
   type SubscriptionStatus,
 } from "@/modules/subscriptions/subscriptions.api"
 import { ALL_MONTHS, ContextualHelp, EmptyState, MonthPicker, OfflineGuard, PageLayout } from "@/shared/components"
+import { busyZoneClass } from "@/shared/components/BusyZone"
+import { cn } from "@/lib/utils"
 import { ParentAccessResetDialog } from "@/modules/subscriptions/components/ParentAccessResetDialog"
 import { useSchoolYearMonths } from "@/shared/hooks/useSchoolYearMonths"
 import { usePermissions } from "@/shared/hooks/usePermissions"
@@ -272,7 +274,15 @@ export default function SubscriptionsPage() {
       }),
     refetchInterval: 0,
     enabled: subscriptionsMonetized,
+    // Changement de filtre, de mois, de recherche ou de page : on garde la liste précédente (atténuée).
+    placeholderData: keepPreviousData,
   })
+  // Vrai tant que la liste affichée correspond aux anciens filtres : aucune action ne doit viser ces lignes.
+  const isListSwitching = parentsQuery.isPlaceholderData
+  const whenListReady = <T,>(action: (value: T) => void) => (value: T) => {
+    if (isListSwitching) return
+    action(value)
+  }
   const detailsQuery = useQuery({
     queryKey: ["subscriptions", "details", detailsTarget?.parent_id],
     queryFn: () => getParentSubscriptionDetails(detailsTarget!.parent_id),
@@ -472,7 +482,7 @@ export default function SubscriptionsPage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3" data-tour="subscriptions-stats">
+      <section className={cn("grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3", busyZoneClass(isListSwitching))} aria-busy={isListSwitching} data-tour="subscriptions-stats">
         <Card className="rounded-lg shadow-sm">
           <CardContent className="space-y-1 p-3 sm:p-4">
             <p className="text-xs text-muted-foreground">Actifs affichés</p>
@@ -499,7 +509,7 @@ export default function SubscriptionsPage() {
         </Card>
       </section>
 
-      <section className="space-y-3 md:hidden">
+      <section className={cn("space-y-3 md:hidden", busyZoneClass(isListSwitching))} aria-busy={isListSwitching}>
         {items.map((item) => {
           const latest = item.latest_subscription
           return (
@@ -519,11 +529,11 @@ export default function SubscriptionsPage() {
                   canRenew={canRenew && canSubscribeNow}
                   canCancel={canCancel}
                   canResetPassword={canResetPassword}
-                  onDetails={setDetailsTarget}
-                  onRenew={setRenewTarget}
-                  onEditContact={openContactEditor}
-                  onResetPassword={setPasswordResetTarget}
-                  onCancel={setCancelTarget}
+                  onDetails={whenListReady(setDetailsTarget)}
+                  onRenew={whenListReady(setRenewTarget)}
+                  onEditContact={whenListReady(openContactEditor)}
+                  onResetPassword={whenListReady(setPasswordResetTarget)}
+                  onCancel={whenListReady(setCancelTarget)}
                   compact
                 />
               </CardContent>
@@ -541,7 +551,7 @@ export default function SubscriptionsPage() {
         </Alert>
       ) : null}
 
-      <section className="hidden overflow-x-auto rounded-lg border bg-card shadow-sm md:block" data-tour="subscriptions-table">
+      <section className={cn("hidden overflow-x-auto rounded-lg border bg-card shadow-sm md:block", busyZoneClass(isListSwitching))} aria-busy={isListSwitching} data-tour="subscriptions-table">
         <table className="w-full min-w-[960px] text-sm">
           <thead className="bg-muted/50">
             <tr>
@@ -583,11 +593,11 @@ export default function SubscriptionsPage() {
                       canRenew={canRenew && canSubscribeNow}
                       canCancel={canCancel}
                       canResetPassword={canResetPassword}
-                      onDetails={setDetailsTarget}
-                      onRenew={setRenewTarget}
-                      onEditContact={openContactEditor}
-                      onResetPassword={setPasswordResetTarget}
-                      onCancel={setCancelTarget}
+                      onDetails={whenListReady(setDetailsTarget)}
+                      onRenew={whenListReady(setRenewTarget)}
+                      onEditContact={whenListReady(openContactEditor)}
+                      onResetPassword={whenListReady(setPasswordResetTarget)}
+                      onCancel={whenListReady(setCancelTarget)}
                     />
                   </td>
                 </tr>
