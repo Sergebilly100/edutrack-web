@@ -120,9 +120,8 @@ export function RoomTable({
                   ) : null}
                   {canDeleteRoom ? (
                     <OfflineGuard>
-                      <Button size="sm" variant="destructive" onClick={() => onDelete(room)}>
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Supprimer
+                      <Button size="sm" variant="destructive" aria-label="Supprimer" title="Supprimer" onClick={() => onDelete(room)}>
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </OfflineGuard>
                   ) : null}

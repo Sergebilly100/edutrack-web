@@ -35,7 +35,7 @@ describe("ClassesPage - effectif confirmé", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={client}><MemoryRouter><ClassesPage /></MemoryRouter></QueryClientProvider>)
 
-    expect(await screen.findByRole("columnheader", { name: "Élèves confirmés" })).toBeInTheDocument()
+    expect(await screen.findByRole("columnheader", { name: "Nbr. Élèves confirmés" })).toBeInTheDocument()
     expect(screen.getByText("6ème · 0 élève confirmé")).toBeInTheDocument()
     expect(screen.getByText("6ème · 1 élève confirmé")).toBeInTheDocument()
   })

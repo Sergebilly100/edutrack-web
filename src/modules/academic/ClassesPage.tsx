@@ -40,6 +40,7 @@ import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { readEnrollmentClassDraft } from "@/shared/lib/enrollment-class-flow"
 import { userMessageOf } from "@/shared/api/api-error"
+import { Archive } from "lucide-react"
 
 const SCHOOL_YEARS_KEY = ["academic", "school-years"] as const
 const LEVELS_KEY = ["academic", "levels"] as const
@@ -153,14 +154,14 @@ function ClassesContent() {
     { accessorKey: "name", header: "Classe", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
     { id: "level", header: "Niveau", cell: ({ row }) => row.original.level.name },
     { id: "teacher", header: "Professeur principal", cell: ({ row }) => row.original.homeroomTeacher?.name ?? <span className="text-muted-foreground">Non attribué</span> },
-    { accessorKey: "studentCount", header: "Élèves confirmés" },
+    { accessorKey: "studentCount", header: "Nbr. Élèves confirmés" },
     {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => row.original.schoolYear.id === activeSchoolYearId && (canEdit || canArchive) ? (
         <div className="flex flex-wrap gap-1">
-          {canEdit ? <Button type="button" variant="ghost" size="sm" onClick={() => openEdit(row.original)}><EditIcon className="mr-2 h-4 w-4" />Modifier</Button> : null}
-          {canArchive ? <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setClassPendingArchive(row.original)}><DeleteIcon className="mr-2 h-4 w-4" />Archiver</Button> : null}
+          {canEdit ? <Button type="button" variant="outline" size="sm" onClick={() => openEdit(row.original)}><EditIcon className="mr-2 h-4 w-4" />Modifier</Button> : null}
+          {canArchive ? <Button type="button" variant="destructive" size="sm" aria-label="Archiver" title="Archiver" onClick={() => setClassPendingArchive(row.original)}><Archive className="h-4 w-4" /></Button> : null}
         </div>
       ) : <Badge variant="outline">Lecture seule</Badge>,
     },

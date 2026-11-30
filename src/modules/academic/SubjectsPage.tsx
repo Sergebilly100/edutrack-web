@@ -147,7 +147,7 @@ export default function SubjectsPage() {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => canEdit ? (
-        <Button type="button" variant="ghost" size="sm" className="min-h-12" onClick={() => openEdit(row.original)}>
+        <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => openEdit(row.original)}>
           <EditIcon className="mr-2 h-4 w-4" />Modifier
         </Button>
       ) : null,

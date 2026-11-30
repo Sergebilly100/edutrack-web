@@ -30,7 +30,7 @@ describe("brouillon du plan de l'école", () => {
     })
   })
 
-  it("plan 3 : commission obligatoire entre 0 et 100, virgule acceptée", () => {
+  it("plan Medium : commission obligatoire entre 0 et 100, virgule acceptée", () => {
     expect(validateSchoolPlanDraft({ ...valid, smsMode: "subscription" })).toHaveProperty("commissionPct")
     expect(validateSchoolPlanDraft({ ...valid, smsMode: "subscription", commissionPct: "101" })).toHaveProperty("commissionPct")
     expect(validateSchoolPlanDraft({ ...valid, smsMode: "subscription", commissionPct: "0" })).toEqual({})

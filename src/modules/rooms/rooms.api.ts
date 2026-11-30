@@ -34,6 +34,8 @@ export type RoomQrPayload = {
   roomName: string
   qrToken: string
   qrUrl: string
+  /** Code de secours à imprimer sous le QR (8 caractères), calculé par le serveur. */
+  manualCode: string
 }
 
 const parseRoom = (value: unknown): RoomListItem => {
@@ -159,6 +161,7 @@ export const regenerateRoomQr = async (roomId: string): Promise<RoomQrPayload> =
     roomName: asString(room.name),
     qrToken: asString(room.qrToken),
     qrUrl: asString(payload.qr_url),
+    manualCode: asString(payload.manual_code),
   }
 }
 
@@ -170,5 +173,6 @@ export const getRoomQr = async (roomId: string): Promise<RoomQrPayload> => {
     roomName: asString(payload.room_name),
     qrToken: asString(payload.qr_token),
     qrUrl: asString(payload.qr_url),
+    manualCode: asString(payload.manual_code),
   }
 }

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/shared/hooks/use-toast"
 import { useQRScanner } from "@/shared/hooks/useQRScanner"
+import { normalizeRoomQrCodeInput } from "@/shared/utils/roomQrCode"
 
 type QRScannerProps = {
   onTokenDetected?: (token: string) => void
@@ -58,10 +59,15 @@ export default function QRScanner({ onTokenDetected, scheduleId, scanType, showM
   }, [error, isScanning, lastResult])
 
   const handleManualSubmit = () => {
-    const token = manualCode.trim()
+    if (!manualCode.trim()) {
+      setManualError("Veuillez saisir un code QR valide")
+      return
+    }
+
+    const token = normalizeRoomQrCodeInput(manualCode)
 
     if (!token) {
-      setManualError("Veuillez saisir un code QR valide")
+      setManualError("Code incorrect : saisissez les 8 caractères imprimés sous le QR de la salle (ex. K7M2-9QXP).")
       return
     }
 
@@ -134,7 +140,7 @@ export default function QRScanner({ onTokenDetected, scheduleId, scanType, showM
               value={manualCode}
               onChange={(event) => setManualCode(event.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") handleManualSubmit() }}
-              placeholder="Code QR de la salle..."
+              placeholder="Code sous le QR (8 caractères)"
               autoFocus={manualOpen}
             />
             <Button

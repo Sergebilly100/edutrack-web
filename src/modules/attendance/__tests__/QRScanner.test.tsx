@@ -48,4 +48,25 @@ describe("QRScanner", () => {
     expect(screen.getByText("Veuillez saisir un code QR valide")).toBeInTheDocument()
     expect(onTokenDetected).not.toHaveBeenCalled()
   })
+
+  it("refuse un code incomplet avec un message qui renvoie au code imprimé sous le QR", () => {
+    const onTokenDetected = vi.fn()
+    render(<QRScanner scheduleId="schedule-1" scanType="start" onTokenDetected={onTokenDetected} />)
+
+    fireEvent.change(screen.getByTestId("teacher-qr-manual-input"), { target: { value: "K7M2" } })
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }))
+
+    expect(screen.getByText(/saisissez les 8 caractères imprimés sous le QR/)).toBeInTheDocument()
+    expect(onTokenDetected).not.toHaveBeenCalled()
+  })
+
+  it("accepte le code tel qu'imprimé (avec tiret) ou recopié en minuscules, et l'envoie sans tiret", () => {
+    const onTokenDetected = vi.fn()
+    render(<QRScanner scheduleId="schedule-1" scanType="start" onTokenDetected={onTokenDetected} />)
+
+    fireEvent.change(screen.getByTestId("teacher-qr-manual-input"), { target: { value: "k7m2-9qxp" } })
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }))
+
+    expect(onTokenDetected).toHaveBeenCalledWith("K7M29QXP")
+  })
 })

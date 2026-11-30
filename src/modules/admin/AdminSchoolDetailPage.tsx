@@ -1850,7 +1850,7 @@ export default function AdminSchoolDetailPage() {
                 </Card>
               </div>
 
-              {/* Revenus : plan 3, ou ancienne école en plan 3 qui doit encore un reversement. */}
+              {/* Revenus : plan Medium, ou ancienne école en plan Medium qui doit encore un reversement. */}
               {school.plan.smsMode === "subscription" || overdueMonths.length > 0 ? (
                 <>
                   <Separator />

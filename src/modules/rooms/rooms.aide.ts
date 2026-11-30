@@ -29,7 +29,7 @@ export const roomsAide: AidePage = {
       etapes: [
         "Repérez la salle dans la liste.",
         "Cliquez sur « QR » sur sa ligne.",
-        "Imprimez ou téléchargez le code.",
+        "Imprimez ou téléchargez l'image : un code de secours de 8 caractères y figure sous le QR.",
         "Collez-le dans la salle, à la vue des professeurs.",
       ],
     },

@@ -7,6 +7,8 @@
  * cette image et distincte des tokens d'interface.
  */
 
+import { formatRoomManualCode } from "./roomQrCode"
+
 export const ROOM_QR_BRAND_LABEL = "IvoirEdu - Gestion scolaire"
 
 /** Côté (px) du QR dessiné dans l'image téléchargée : net à l'impression. */
@@ -23,6 +25,11 @@ const PADDING_BOTTOM = 36
 const TITLE_GAP = 32
 const BRAND_GAP = 24
 const BRAND_FONT_SIZE = 18
+const CODE_FONT_SIZE = 56
+const CODE_LINE_HEIGHT = 68
+const CODE_HINT = "Scan impossible ? Saisissez ce code :"
+const CODE_HINT_FONT_SIZE = 20
+const CODE_GAP = 20
 const TITLE_MAX_FONT_SIZE = 64
 const TITLE_MIN_FONT_SIZE = 32
 const TITLE_FONT_STEP = 4
@@ -104,7 +111,7 @@ const resolveFontFamily = (): string => {
  * Dessine l'image finale : nom de la salle (en grand), QR, mention IvoirEdu (tout petit).
  * Retourne `null` si le contexte 2D du canvas est indisponible.
  */
-export function composeRoomQrImage(qrCanvas: HTMLCanvasElement, roomName: string): HTMLCanvasElement | null {
+export function composeRoomQrImage(qrCanvas: HTMLCanvasElement, roomName: string, manualCode?: string): HTMLCanvasElement | null {
   const measureCanvas = document.createElement("canvas")
   const measureCtx = measureCanvas.getContext("2d")
   if (!measureCtx) return null
@@ -120,8 +127,10 @@ export function composeRoomQrImage(qrCanvas: HTMLCanvasElement, roomName: string
   const titleLineHeight = Math.round(title.fontSize * TITLE_LINE_HEIGHT_RATIO)
   const titleHeight = title.lines.length * titleLineHeight
   const qrSize = ROOM_QR_IMAGE_QR_SIZE
+  const codeLines = manualCode ? [formatRoomManualCode(manualCode)] : []
+  const codeHeight = codeLines.length > 0 ? CODE_GAP + CODE_HINT_FONT_SIZE + 8 + codeLines.length * CODE_LINE_HEIGHT : 0
   const height =
-    PADDING_TOP + titleHeight + TITLE_GAP + qrSize + BRAND_GAP + BRAND_FONT_SIZE + PADDING_BOTTOM
+    PADDING_TOP + titleHeight + TITLE_GAP + qrSize + codeHeight + BRAND_GAP + BRAND_FONT_SIZE + PADDING_BOTTOM
 
   const canvas = document.createElement("canvas")
   canvas.width = IMAGE_WIDTH
@@ -145,9 +154,25 @@ export function composeRoomQrImage(qrCanvas: HTMLCanvasElement, roomName: string
   const qrY = PADDING_TOP + titleHeight + TITLE_GAP
   ctx.drawImage(qrCanvas, (IMAGE_WIDTH - qrSize) / 2, qrY, qrSize, qrSize)
 
+  let cursorY = qrY + qrSize
+  if (codeLines.length > 0) {
+    // Le code de secours est la seule issue du professeur quand le scan échoue : lisible, en police à chasse fixe.
+    cursorY += CODE_GAP
+    ctx.fillStyle = PRINT_MUTED
+    ctx.font = `400 ${CODE_HINT_FONT_SIZE}px ${fontFamily}`
+    ctx.fillText(CODE_HINT, centerX, cursorY)
+    cursorY += CODE_HINT_FONT_SIZE + 8
+    ctx.fillStyle = PRINT_INK
+    ctx.font = `700 ${CODE_FONT_SIZE}px ui-monospace, Menlo, Consolas, monospace`
+    ctx.letterSpacing = "6px"
+    codeLines.forEach((line, index) => ctx.fillText(line, centerX, cursorY + index * CODE_LINE_HEIGHT))
+    cursorY += codeLines.length * CODE_LINE_HEIGHT
+  }
+
+  ctx.letterSpacing = "0px"
   ctx.fillStyle = PRINT_MUTED
   ctx.font = `400 ${BRAND_FONT_SIZE}px ${fontFamily}`
-  ctx.fillText(ROOM_QR_BRAND_LABEL, centerX, qrY + qrSize + BRAND_GAP)
+  ctx.fillText(ROOM_QR_BRAND_LABEL, centerX, cursorY + BRAND_GAP)
 
   return canvas
 }

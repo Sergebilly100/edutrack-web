@@ -18,7 +18,7 @@ export type SchoolPlanDraft = {
 
 export type SchoolPlanDraftErrors = Partial<Record<"amountFcfa" | "maxTeachers" | "maxStaff" | "commissionPct", string>>
 
-/** Commission proposée par défaut au passage en plan 3 (modifiable : la négociation reste libre). */
+/** Commission proposée par défaut au passage en plan Medium (modifiable : la négociation reste libre). */
 export const DEFAULT_SUBSCRIPTION_COMMISSION_PCT = "70"
 
 export const EMPTY_SCHOOL_PLAN_DRAFT: SchoolPlanDraft = {

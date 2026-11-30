@@ -41,7 +41,7 @@ export const subscriptionsAide: AidePage = {
       titre: "Comment renouveler un abonnement ?",
       etapes: [
         "Repérez le parent dans la liste.",
-        "Cliquez sur « Renouveler l'accès ».",
+        "Cliquez sur « Renouveler ».",
         "Choisissez la durée et confirmez.",
       ],
       requires: ["subscriptions.renew"],

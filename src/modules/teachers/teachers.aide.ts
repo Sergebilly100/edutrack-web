@@ -38,7 +38,8 @@ export const teachersAide: AidePage = {
       etapes: [
         "Cliquez sur « Envoyer les identifiants ».",
         "Lisez le message de confirmation.",
-        "Confirmez : chaque professeur sans accès reçoit un mot de passe temporaire.",
+        "Confirmez : chaque professeur sans accès reçoit un mot de passe temporaire par e-mail.",
+        "Sans e-mail, le professeur est ignoré : réinitialisez son mot de passe depuis sa fiche, il s'affiche à l'écran.",
       ],
       requires: ["teachers.password.reset"],
       reserve: "Réservé aux personnes qui gèrent les accès des professeurs",

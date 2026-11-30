@@ -508,7 +508,9 @@ export default function TeachersPage() {
       await queryClient.invalidateQueries({ queryKey: ["teachers"] })
       const lines = [
         `${data.sentCount} email(s) envoyé(s).`,
-        data.skippedNoEmailCount > 0 ? `${data.skippedNoEmailCount} prof(s) sans email ignoré(s).` : "",
+        data.skippedNoEmailCount > 0
+          ? `${data.skippedNoEmailCount} prof(s) sans email ignoré(s) : ${data.skippedNoEmail.slice(0, 5).map((entry) => entry.name).join(", ")}${data.skippedNoEmail.length > 5 ? "…" : ""}. Ouvrez leur fiche, onglet Infos, « Réinitialiser le mot de passe » : il s'affichera à l'écran.`
+          : "",
         data.failedCount > 0 ? `${data.failedCount} échec(s) d'envoi.` : "",
       ].filter(Boolean)
       toast({

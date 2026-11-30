@@ -136,7 +136,7 @@ export default function SchoolPlanFields({
         <RadioGroup value={value.smsMode} onValueChange={(next) => onChange({
             ...value,
             smsMode: next as SchoolSmsMode,
-            // Plan 3 : commission préremplie à 70 % tant que rien n'est saisi.
+            // Plan Medium : commission préremplie à 70 % tant que rien n'est saisi.
             commissionPct: next === "subscription" && value.commissionPct.trim() === ""
               ? DEFAULT_SUBSCRIPTION_COMMISSION_PCT
               : value.commissionPct,

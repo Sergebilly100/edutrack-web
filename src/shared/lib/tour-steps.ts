@@ -579,7 +579,7 @@ export const subscriptionsTourSteps: Step[] = [
   {
     target: "[data-tour='subscriptions-actions-col']",
     title: "Voir, renouveler, modifier",
-    content: "« Voir dossier » ouvre la fiche complète du parent et ses abonnements. « Renouveler l'accès » prolonge l'abonnement. Le menu permet aussi de modifier les coordonnées ou d'annuler.",
+    content: "« Voir dossier » ouvre la fiche complète du parent et ses abonnements. « Renouveler » prolonge l'abonnement. Le menu permet aussi de modifier les coordonnées ou d'annuler.",
     placement: "left",
   },
   {

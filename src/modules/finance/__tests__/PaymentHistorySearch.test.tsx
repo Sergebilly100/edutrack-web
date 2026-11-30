@@ -30,6 +30,8 @@ describe("Historique & reçus – recherche", () => {
 
   it("envoie le terme saisi après une pause, remet la page à 1 et garde le tableau pendant la requête", async () => {
     mount()
+    // La recherche est repliée derrière le lien « Rechercher » : il faut l'ouvrir.
+    fireEvent.click(await screen.findByRole("button", { name: "Rechercher" }))
     const input = await screen.findByLabelText("Rechercher un paiement")
     expect((await screen.findAllByText("Fatou Koné")).length).toBeGreaterThan(0)
     expect(mocks.getPaymentHistory).toHaveBeenLastCalledWith(expect.not.objectContaining({ search: expect.anything() }))
@@ -42,6 +44,8 @@ describe("Historique & reçus – recherche", () => {
 
   it("explique une recherche sans résultat et se vide avec le bouton dédié", async () => {
     mount()
+    // La recherche est repliée derrière le lien « Rechercher » : il faut l'ouvrir.
+    fireEvent.click(await screen.findByRole("button", { name: "Rechercher" }))
     const input = await screen.findByLabelText("Rechercher un paiement")
     mocks.getPaymentHistory.mockResolvedValue(history([]))
     fireEvent.change(input, { target: { value: "zzz" } })

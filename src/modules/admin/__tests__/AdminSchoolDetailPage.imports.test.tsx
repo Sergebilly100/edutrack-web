@@ -140,7 +140,7 @@ describe('school imports regrouping', () => {
     expect(mocks.details).not.toHaveBeenCalled()
   })
 
-  it('shows the school plan in Facturation and edits it (plan 3 requires a commission)', async () => {
+  it('shows the school plan in Facturation and edits it (plan Medium requires a commission)', async () => {
     mocks.updatePlan.mockResolvedValue({})
     mount('abonnement')
 

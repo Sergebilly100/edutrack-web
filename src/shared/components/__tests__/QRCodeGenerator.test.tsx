@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe("QRCodeGenerator", () => {
   it("affiche le nom de la salle en grand au-dessus du QR, puis la mention IvoirEdu en tout petit", () => {
-    const { container } = render(<QRCodeGenerator roomName="Salle 101" roomToken={TOKEN} />)
+    const { container } = render(<QRCodeGenerator roomName="Salle 101" roomToken={TOKEN} manualCode="K7M29QXP" />)
 
     const sheet = screen.getByTestId("room-qr-sheet")
     const heading = screen.getByRole("heading", { name: "Salle 101" })
@@ -35,7 +35,13 @@ describe("QRCodeGenerator", () => {
     expect((qr as Node).compareDocumentPosition(brand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(heading).toHaveClass("text-2xl", "font-bold")
     expect(brand).toHaveClass("text-[10px]")
-    expect(container.querySelectorAll("[data-testid='room-qr-sheet'] p")).toHaveLength(1)
+    // Le code de secours est dans la feuille imprimée, sous le QR et avant la mention IvoirEdu.
+    const code = screen.getByTestId("room-qr-code")
+    expect(sheet).toContainElement(code)
+    expect(code).toHaveTextContent("K7M2-9QXP")
+    expect((qr as Node).compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(code.compareDocumentPosition(brand) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(container.querySelectorAll("[data-testid='room-qr-code'] p")).toHaveLength(2)
   })
 
   it("télécharge l'image composée (nom + QR + mention) sous un nom de fichier propre", () => {
@@ -46,11 +52,12 @@ describe("QRCodeGenerator", () => {
     Object.assign(URL, { createObjectURL, revokeObjectURL })
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
 
-    render(<QRCodeGenerator roomName="Salle Étoile 1" roomToken={TOKEN} />)
+    render(<QRCodeGenerator roomName="Salle Étoile 1" roomToken={TOKEN} manualCode="K7M29QXP" />)
     fireEvent.click(screen.getByRole("button", { name: /Télécharger/i }))
 
     expect(composeMock).toHaveBeenCalledTimes(1)
     expect(composeMock.mock.calls[0]?.[1]).toBe("Salle Étoile 1")
+    expect(composeMock.mock.calls[0]?.[2]).toBe("K7M29QXP")
     expect(toBlob).toHaveBeenCalledWith(expect.any(Function), "image/png")
     expect(createObjectURL).toHaveBeenCalledTimes(1)
     expect(clickSpy).toHaveBeenCalledTimes(1)
@@ -62,7 +69,7 @@ describe("QRCodeGenerator", () => {
     const createObjectURL = vi.fn()
     Object.assign(URL, { createObjectURL })
 
-    render(<QRCodeGenerator roomName="Salle 101" roomToken={TOKEN} />)
+    render(<QRCodeGenerator roomName="Salle 101" roomToken={TOKEN} manualCode="K7M29QXP" />)
     fireEvent.click(screen.getByRole("button", { name: /Télécharger/i }))
 
     expect(createObjectURL).not.toHaveBeenCalled()

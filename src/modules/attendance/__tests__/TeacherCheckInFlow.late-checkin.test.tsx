@@ -56,10 +56,13 @@ const renderFlow = () =>
     </QueryClientProvider>,
   )
 
+// Code de secours tel qu'imprimé sous le QR : 64 caractères hexadécimaux.
+const ROOM_CODE = "b".repeat(64)
+
 const submitManualCode = async () => {
   fireEvent.click(screen.getByTestId("teacher-checkin-submit"))
   const input = await screen.findByTestId("teacher-qr-manual-input")
-  fireEvent.change(input, { target: { value: "room-token" } })
+  fireEvent.change(input, { target: { value: ROOM_CODE } })
   fireEvent.click(screen.getByTestId("teacher-qr-manual-submit"))
 }
 

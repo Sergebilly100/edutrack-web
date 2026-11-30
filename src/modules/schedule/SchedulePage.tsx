@@ -1241,7 +1241,7 @@ export default function SchedulePage() {
           ) : null}
           {canEditSchedule && selectedSchedule ? (
             <DialogFooter className="gap-2 sm:justify-between">
-              <Button variant="destructive"
+              <Button variant="destructive" aria-label="Supprimer le cours" title="Supprimer le cours"
                 onClick={() => setConfirmDeleteOpen(true)}
                 disabled={
                   deleteMutation.isPending ||
@@ -1252,7 +1252,7 @@ export default function SchedulePage() {
                     new Date()
                   )
                 }>
-                <DeleteIcon className="mr-2 h-4 w-4" />Supprimer
+                <DeleteIcon className="h-4 w-4" />
               </Button>
               {selectedSchedule.hasPastAttendance ? (
                 <TooltipProvider>

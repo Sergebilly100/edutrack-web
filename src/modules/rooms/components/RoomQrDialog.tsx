@@ -16,7 +16,7 @@ export function RoomQrDialog({ open, onOpenChange, qrPayload }: RoomQrDialogProp
           <DialogTitle>QR code de salle</DialogTitle>
           <DialogDescription>Imprimez ou téléchargez ce QR pour affichage en classe.</DialogDescription>
         </DialogHeader>
-        {qrPayload ? <QRCodeGenerator roomName={qrPayload.roomName} roomToken={qrPayload.qrToken} /> : null}
+        {qrPayload ? <QRCodeGenerator roomName={qrPayload.roomName} roomToken={qrPayload.qrToken} manualCode={qrPayload.manualCode} /> : null}
       </DialogContent>
     </Dialog>
   )

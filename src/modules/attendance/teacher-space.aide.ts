@@ -134,8 +134,9 @@ export const teacherAppAide: AidePage = {
       id: "qr-impossible",
       titre: "Que faire si le scan du QR code ne marche pas ?",
       etapes: [
-        "Dans l'étape « Salle », saisissez le code dans « Saisir le code manuellement ».",
-        "Cliquez sur « Valider ».",
+        "Dans l'étape « Salle », touchez « QR illisible ? Saisir le code manuellement ».",
+        "Saisissez les 8 caractères imprimés sous le QR (ex. K7M2-9QXP), puis cliquez sur « Valider ».",
+        "Pas de code sous le QR ? La direction doit réimprimer l'affiche.",
         "Si le bouton « Valider sans QR » est proposé, vous pouvez l'utiliser : l'école a rendu le scan facultatif.",
         "Sinon, prévenez la direction : elle pourra valider votre présence.",
       ],

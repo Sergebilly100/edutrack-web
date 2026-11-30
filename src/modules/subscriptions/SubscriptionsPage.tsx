@@ -133,7 +133,7 @@ function SubscriptionActions({
       {!compact && canShowRenew ? (
         <OfflineGuard>
           <Button size="sm" variant="outline" onClick={() => onRenew(item)}>
-            Renouveler l'accès
+            Renouveler
           </Button>
         </OfflineGuard>
       ) : null}
@@ -155,7 +155,7 @@ function SubscriptionActions({
             {compact && canShowRenew ? (
               <OfflineGuard>
                 <DropdownMenuItem onClick={() => onRenew(item)}>
-                  Renouveler l'accès
+                  Renouveler
                 </DropdownMenuItem>
               </OfflineGuard>
             ) : null}

@@ -50,7 +50,7 @@ export const SMS_MODE_DESCRIPTIONS: Readonly<Record<SchoolSmsMode, string>> = {
   free: "Les SMS sont envoyés sans abonnement parent. Aucun reversement.",
 }
 
-/** Nom commercial du plan : plan 1 = Basic, plan 2 = Premium, plan 3 = Medium. */
+/** Nom commercial du plan : plan 1 = Basic, plan 2 = Medium, plan 3 = Premium (même numérotation que le serveur). */
 export const SMS_MODE_PLAN_NAME: Readonly<Record<SchoolSmsMode, string>> = {
   disabled: "Basic",
   subscription: "Medium",

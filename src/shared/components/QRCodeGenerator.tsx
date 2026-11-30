@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/components/ui/use-toast"
 import { copyText } from "@/shared/utils/clipboard"
+import { formatRoomManualCode } from "@/shared/utils/roomQrCode"
 import {
   composeRoomQrImage,
   ROOM_QR_BRAND_LABEL,
@@ -14,6 +15,8 @@ import {
 type QRCodeGeneratorProps = {
   roomToken: string
   roomName: string
+  /** Code de secours (8 caractères) fourni par le serveur ; absent : seul le QR est imprimé. */
+  manualCode?: string
   building?: string
   size?: number
 }
@@ -31,6 +34,7 @@ function sanitizeFilename(name: string) {
 export function QRCodeGenerator({
   roomToken,
   roomName,
+  manualCode,
   building,
   size = 200,
 }: QRCodeGeneratorProps) {
@@ -43,7 +47,7 @@ export function QRCodeGenerator({
     if (!qrCanvas) return
 
     // Image finale : nom de la salle en grand, QR, mention IvoirEdu en tout petit.
-    const sheet = composeRoomQrImage(qrCanvas, roomName)
+    const sheet = composeRoomQrImage(qrCanvas, roomName, manualCode)
     if (!sheet) return
 
     sheet.toBlob((blob) => {
@@ -78,12 +82,17 @@ export function QRCodeGenerator({
           {roomName}
         </h3>
         <QRCodeSVG value={roomToken} size={size} level="M" includeMargin />
+        {manualCode ? (
+          <div data-testid="room-qr-code" className="w-full text-center">
+            <p className="text-[10px] text-muted-foreground print:text-xs">Scan impossible ? Saisissez ce code :</p>
+            <p className="font-mono text-2xl font-bold tracking-[0.2em] text-foreground print:text-3xl">{formatRoomManualCode(manualCode)}</p>
+          </div>
+        ) : null}
         <p className="text-[10px] text-muted-foreground">{ROOM_QR_BRAND_LABEL}</p>
       </div>
 
       <div className="mt-3 w-full space-y-1 border-t border-border pt-3 text-center print:hidden">
         {building ? <p className="text-xs text-muted-foreground">{building}</p> : null}
-        <p className="text-[10px] font-mono text-muted-foreground">{roomToken.slice(0, 8)}…</p>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2 print:hidden">
