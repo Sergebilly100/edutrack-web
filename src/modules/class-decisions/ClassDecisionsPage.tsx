@@ -153,7 +153,7 @@ function BulkRuleControls({
             finalDecision: value,
             nextLevelId: value === "expelled" ? null : rule.nextLevelId,
           })}>
-            <SelectTrigger id={`${idPrefix}-decision`} className="min-h-12"><SelectValue aria-label={`Décision : ${label}`} /></SelectTrigger>
+            <SelectTrigger id={`${idPrefix}-decision`} className="min-h-10"><SelectValue aria-label={`Décision : ${label}`} /></SelectTrigger>
             <SelectContent>
               {Object.entries(decisionLabels).map(([value, decisionLabel]) => <SelectItem key={value} value={value}>{decisionLabel}</SelectItem>)}
             </SelectContent>
@@ -163,7 +163,7 @@ function BulkRuleControls({
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor={`${idPrefix}-next-level`}>Niveau de destination</label>
           <Select value={rule.nextLevelId ?? NONE_LEVEL} onValueChange={(value) => onChange({ ...rule, nextLevelId: value === NONE_LEVEL ? null : value })} disabled={!requiresNextLevel}>
-            <SelectTrigger id={`${idPrefix}-next-level`} className="min-h-12"><SelectValue placeholder="Niveau de destination" /></SelectTrigger>
+            <SelectTrigger id={`${idPrefix}-next-level`} className="min-h-10"><SelectValue placeholder="Niveau de destination" /></SelectTrigger>
             <SelectContent>
               <SelectItem value={NONE_LEVEL}>Aucun niveau suivant</SelectItem>
               {levels.map((level) => <SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>)}
@@ -391,7 +391,7 @@ export default function ClassDecisionsPage() {
                 value={levelFilter}
                 onValueChange={(value) => updateScope(value, ALL_FILTER)}
               >
-                <SelectTrigger id="class-decisions-level" className="min-h-12" data-tour="end-year-level">
+                <SelectTrigger id="class-decisions-level" className="min-h-10" data-tour="end-year-level">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -415,7 +415,7 @@ export default function ClassDecisionsPage() {
                 value={classFilter}
                 onValueChange={(value) => updateScope(levelFilter, value)}
               >
-                <SelectTrigger id="class-decisions-class" className="min-h-12" data-tour="end-year-class">
+                <SelectTrigger id="class-decisions-class" className="min-h-10" data-tour="end-year-class">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -445,7 +445,7 @@ export default function ClassDecisionsPage() {
               <div role="group" aria-label="Afficher" className="flex flex-wrap gap-2">
                 {([["all", "Tous"], ["pending", "À valider"], ["validated", "Validées"]] as const).map(([value, label]) => (
                   <Button key={value} type="button" variant="outline" aria-pressed={statusFilter === value}
-                    className={cn("min-h-10 rounded-2xl", statusFilter === value && "border-primary bg-primary/10 text-primary")}
+                    className={cn("min-h-8 rounded-2xl py-1", statusFilter === value && "border-primary bg-primary/10 text-primary")}
                     onClick={() => setStatusFilter(value)}>
                     {label}
                   </Button>
@@ -457,7 +457,7 @@ export default function ClassDecisionsPage() {
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 type="button"
-                className="min-h-12"
+                className="min-h-10"
                 data-tour="end-year-auto"
                 onClick={() => { if (!isScopeSwitching) setConfigDialogOpen(true) }}
                 disabled={!isLevelSelected || isScopeSwitching}
@@ -512,7 +512,7 @@ export default function ClassDecisionsPage() {
                       }));
                       setBulkPreview(null);
                     }}
-                    className="min-h-12"
+                    className="min-h-10"
                   />
                 </div>
 
@@ -543,14 +543,14 @@ export default function ClassDecisionsPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-12"
+                  className="min-h-10"
                   onClick={() => setConfigDialogOpen(false)}
                 >
                   Annuler
                 </Button>
                 <Button
                   type="button"
-                  className="min-h-12"
+                  className="min-h-10"
                   onClick={() => previewMutation.mutate()}
                   disabled={previewMutation.isPending || !isBulkConfigComplete}
                 >
@@ -643,7 +643,7 @@ export default function ClassDecisionsPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-12"
+                  className="min-h-10"
                   onClick={() => {
                     setPreviewDialogOpen(false);
                     setConfigDialogOpen(true);
@@ -653,7 +653,7 @@ export default function ClassDecisionsPage() {
                 </Button>
                 <Button
                   type="button"
-                  className="min-h-12"
+                  className="min-h-10"
                   onClick={() => bulkValidationMutation.mutate()}
                   disabled={
                     bulkValidationMutation.isPending || !bulkPreview?.canApply

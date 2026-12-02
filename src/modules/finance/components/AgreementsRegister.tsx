@@ -173,7 +173,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
       <div className="grid gap-3 rounded-lg border bg-muted/20 p-4 md:grid-cols-3">
         <div className="relative">
           <Input
-            className="min-h-12 pr-24"
+            className="min-h-10 pr-24"
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             data-tour="finance-agreements-search"
@@ -204,7 +204,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
           value={status}
           onValueChange={(value) => set({ status: value, page: "1" })}
         >
-          <SelectTrigger className="min-h-12" data-tour="finance-agreements-status">
+          <SelectTrigger className="min-h-10" data-tour="finance-agreements-status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -224,7 +224,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
           value={payment}
           onValueChange={(value) => set({ payment: value === "all" ? "" : value, page: "1" })}
         >
-          <SelectTrigger className="min-h-12" aria-label="Situation de paiement" data-tour="finance-agreements-payment">
+          <SelectTrigger className="min-h-10" aria-label="Situation de paiement" data-tour="finance-agreements-payment">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

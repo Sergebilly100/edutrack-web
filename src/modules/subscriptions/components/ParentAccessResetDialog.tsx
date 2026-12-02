@@ -153,35 +153,35 @@ export function ParentAccessResetDialog({
               {!states.length ? <p className="text-sm text-amber-700">Aucune notification demandée. Copiez l’accès et remettez-le au parent en main propre.</p> : null}
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" className="min-h-12" onClick={copy}><Copy className="mr-2 h-4 w-4" />{copied ? "Copié" : "Copier l’accès"}</Button>
+              <Button type="button" variant="outline" className="min-h-10" onClick={copy}><Copy className="mr-2 h-4 w-4" />{copied ? "Copié" : "Copier l’accès"}</Button>
               {states.some((item) => item.status === "failed") ? (
-                <Button type="button" variant="outline" className="min-h-12" onClick={() => { setResult(null); setCopied(false) }}>Générer un nouvel accès</Button>
+                <Button type="button" variant="outline" className="min-h-10" onClick={() => { setResult(null); setCopied(false) }}>Générer un nouvel accès</Button>
               ) : null}
-              <Button type="button" className="min-h-12" onClick={() => { setResult(null); onClose() }}>Fermer et effacer</Button>
+              <Button type="button" className="min-h-10" onClick={() => { setResult(null); onClose() }}>Fermer et effacer</Button>
             </div>
           </div>
         ) : (
           <div className="space-y-4">
             <p className="text-sm">Choisissez les canaux ou la remise en main propre avant de créer le mot de passe temporaire.</p>
-            <label className="flex min-h-12 items-center gap-3 rounded-lg border p-3">
+            <label className="flex min-h-10 items-center gap-3 rounded-lg border p-3">
               <Checkbox checked={sms && phoneAvailable} onCheckedChange={(checked) => { setSms(checked === true); if (checked === true) setPhysicalDelivery(false) }} disabled={!phoneAvailable || pending} aria-label="Envoyer par SMS" />
               <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 text-sm">SMS <span className="block break-all text-muted-foreground">{!smsEnabled ? "Non inclus dans le plan de l’école" : phoneNumberValid ? parent.phone : "Numéro absent ou invalide"}</span></span>
             </label>
-            <label className="flex min-h-12 items-center gap-3 rounded-lg border p-3">
+            <label className="flex min-h-10 items-center gap-3 rounded-lg border p-3">
               <Checkbox checked={email} onCheckedChange={(checked) => { setEmail(checked === true); if (checked === true) setPhysicalDelivery(false) }} disabled={!emailAvailable || pending} aria-label="Envoyer par e-mail" />
               <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 text-sm">E-mail <span className="block break-all text-muted-foreground">{emailAvailable ? parent.email : "Adresse absente ou invalide"}</span></span>
             </label>
-            <label className="flex min-h-12 items-center gap-3 rounded-lg border p-3">
+            <label className="flex min-h-10 items-center gap-3 rounded-lg border p-3">
               <Checkbox checked={physicalDelivery} onCheckedChange={(checked) => { setPhysicalDelivery(checked === true); if (checked === true) { setSms(false); setEmail(false) } }} disabled={pending} aria-label="Ne pas envoyer de notification, transmission physique" />
               <Hand className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 text-sm">Ne pas envoyer de notification <span className="block text-muted-foreground">Transmission physique au parent</span></span>
             </label>
             {manualOnly ? <Alert><AlertDescription>Aucun SMS ni e-mail ne sera envoyé. Copiez l’accès après la réinitialisation et remettez-le au parent en main propre.</AlertDescription></Alert> : null}
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" className="min-h-12" onClick={onClose} disabled={pending}>Annuler</Button>
-              <Button type="button" className="min-h-12" onClick={submit} disabled={pending || (!selected.length && !manualOnly)}>
+              <Button type="button" variant="outline" className="min-h-10" onClick={onClose} disabled={pending}>Annuler</Button>
+              <Button type="button" className="min-h-10" onClick={submit} disabled={pending || (!selected.length && !manualOnly)}>
                 {pending
                   ? "Préparation en cours…"
                   : manualOnly

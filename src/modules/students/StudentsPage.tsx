@@ -445,7 +445,7 @@ export default function StudentsPage() {
               <div className="relative md:col-span-2 xl:col-span-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input
-                  className="min-h-12 pl-9"
+                  className="min-h-10 pl-9"
                   value={searchInput}
                   aria-label={`Rechercher un ${studentLabels.singularLower} par nom`}
                   onChange={(event) => {
@@ -466,7 +466,7 @@ export default function StudentsPage() {
                 next.delete("list_page")
                 setSearchParams(next, { replace: true })
               }}>
-                <SelectTrigger className="min-h-12" aria-label="Niveau de la liste"><SelectValue placeholder="Niveau" /></SelectTrigger>
+                <SelectTrigger className="min-h-10" aria-label="Niveau de la liste"><SelectValue placeholder="Niveau" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les niveaux</SelectItem>
                   {(levelsQuery.data ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
@@ -476,7 +476,7 @@ export default function StudentsPage() {
                 value={classFilter}
                 onValueChange={(value) => setListParam("list_class", value, "all")}
               >
-                <SelectTrigger className="min-h-12" aria-label="Classe de la liste">
+                <SelectTrigger className="min-h-10" aria-label="Classe de la liste">
                   <SelectValue placeholder="Classe" />
                 </SelectTrigger>
                 <SelectContent>
@@ -494,7 +494,7 @@ export default function StudentsPage() {
                   setListParam("list_status", value, "all")
                 }
               >
-                <SelectTrigger className="min-h-12" aria-label="Statut de la liste">
+                <SelectTrigger className="min-h-10" aria-label="Statut de la liste">
                   <SelectValue placeholder="Statut" />
                 </SelectTrigger>
                 <SelectContent>

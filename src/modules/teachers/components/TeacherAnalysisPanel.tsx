@@ -115,7 +115,7 @@ export default function TeacherAnalysisPanel() {
             <div className="min-w-[180px] space-y-2">
               <p className="text-sm font-medium">Du</p>
               <DateInput
-                className="min-h-12"
+                className="min-h-10"
                 value={formValues.from}
                 max={formValues.to}
                 aria-invalid={Boolean(rangeError)}
@@ -126,7 +126,7 @@ export default function TeacherAnalysisPanel() {
             <div className="min-w-[180px] space-y-2">
               <p className="text-sm font-medium">Au</p>
               <DateInput
-                className="min-h-12"
+                className="min-h-10"
                 value={formValues.to}
                 min={formValues.from}
                 aria-invalid={Boolean(rangeError)}
@@ -143,7 +143,7 @@ export default function TeacherAnalysisPanel() {
                   setFormValues((current) => ({ ...current, status_filter: value }))
                 }
               >
-                <SelectTrigger className="min-h-12">
+                <SelectTrigger className="min-h-10">
                   <SelectValue placeholder="Tous" />
                 </SelectTrigger>
                 <SelectContent>
@@ -168,7 +168,7 @@ export default function TeacherAnalysisPanel() {
                   }))
                 }
               >
-                <SelectTrigger className="min-h-12">
+                <SelectTrigger className="min-h-10">
                   <SelectValue placeholder="Tous les professeurs" />
                 </SelectTrigger>
                 <SelectContent>
@@ -189,7 +189,7 @@ export default function TeacherAnalysisPanel() {
                   setFormValues((current) => ({ ...current, subject: value }))
                 }
               >
-                <SelectTrigger className="min-h-12">
+                <SelectTrigger className="min-h-10">
                   <SelectValue placeholder="Toutes les matières" />
                 </SelectTrigger>
                 <SelectContent>
@@ -210,7 +210,7 @@ export default function TeacherAnalysisPanel() {
                   setFormValues((current) => ({ ...current, class_id: value }))
                 }
               >
-                <SelectTrigger className="min-h-12">
+                <SelectTrigger className="min-h-10">
                   <SelectValue placeholder="Toutes les classes" />
                 </SelectTrigger>
                 <SelectContent>
@@ -223,10 +223,10 @@ export default function TeacherAnalysisPanel() {
                 </SelectContent>
               </Select>
             </div>
-            <Button className="min-h-12" size="lg" onClick={handleApply} disabled={Boolean(rangeError || !formValues.from || !formValues.to)}>
+            <Button className="min-h-10" size="lg" onClick={handleApply} disabled={Boolean(rangeError || !formValues.from || !formValues.to)}>
               Analyser
             </Button>
-            <Button className="min-h-12" variant="outline" onClick={handleReset}>
+            <Button className="min-h-10" variant="outline" onClick={handleReset}>
               Réinitialiser
             </Button>
           </div>
@@ -245,7 +245,7 @@ export default function TeacherAnalysisPanel() {
             {statsRows.length > 0 ? (
               <div className="flex justify-end">
                 <Button
-                  className="min-h-12"
+                  className="min-h-10"
                   variant="outline"
                   onClick={handleExportPdf}
                   disabled={attendanceExport.isRunning}

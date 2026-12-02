@@ -68,7 +68,7 @@ function Stepper({ steps }: { steps: Array<{ label: string; done: boolean }> }) 
       {steps.map((step) => (
         <li key={step.label} className="space-y-2">
           <span aria-hidden="true" className={cn("block h-1.5 rounded-full", step.done ? "bg-primary" : "bg-muted")} />
-          <span className={cn("flex items-center gap-1 text-xs sm:text-sm", step.done ? "font-bold text-foreground" : "text-muted-foreground")}>
+          <span className={cn("flex items-center gap-1 text-xs sm:text-sm", step.done ? "font-semibold text-foreground" : "text-muted-foreground")}>
             {step.done ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
             <span className="truncate">{step.label}</span>
             <span className="sr-only">{step.done ? " : fait" : " : à venir"}</span>
@@ -82,12 +82,12 @@ function Stepper({ steps }: { steps: Array<{ label: string; done: boolean }> }) 
 export function AttachmentRow({ attachment, onDownload, pending }: { attachment: LessonLogAttachment; onDownload: () => void; pending: boolean }) {
   return (
     <li className="flex items-center gap-3 rounded-card border bg-card p-3">
-      <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-field bg-danger-soft text-danger-strong"><FileText className="h-5 w-5" /></span>
+      <span aria-hidden="true" className="flex h-10 w-12 shrink-0 items-center justify-center rounded-field bg-danger-soft text-danger-strong"><FileText className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-bold" title={attachment.fileName}>{attachment.fileName}</span>
+        <span className="block truncate font-semibold" title={attachment.fileName}>{attachment.fileName}</span>
         <span className="block text-sm text-muted-foreground">{fileKindLabel(attachment.mimeType)} · {formatFileSize(attachment.sizeBytes)}</span>
       </span>
-      <Button type="button" variant="outline" size="icon" className="h-12 w-12 shrink-0 rounded-button" aria-label={`Télécharger ${attachment.fileName}`} disabled={pending} onClick={onDownload}>
+      <Button type="button" variant="outline" size="icon" className="h-10 w-12 shrink-0 rounded-button" aria-label={`Télécharger ${attachment.fileName}`} disabled={pending} onClick={onDownload}>
         {pending ? <Spinner size="sm" /> : <Download className="h-5 w-5" aria-hidden="true" />}
       </Button>
     </li>
@@ -146,7 +146,7 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
     <article className="space-y-5" aria-labelledby="lesson-log-detail-title">
       <header className="space-y-1">
         <div className="flex items-start justify-between gap-3">
-          <h2 id="lesson-log-detail-title" className="min-w-0 break-words text-2xl font-extrabold">{session.subjectName} · {session.className}</h2>
+          <h2 id="lesson-log-detail-title" className="min-w-0 break-words text-2xl font-semibold">{session.subjectName} · {session.className}</h2>
           <LessonLogStatusPill tone={badge.tone} icon={session.status === "published" ? ShieldCheck : undefined}>{badge.label}</LessonLogStatusPill>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -166,25 +166,25 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
           <div role="status" className={cn("flex gap-3 rounded-card border p-4", session.status === "late" ? "border-danger-border bg-danger-tint text-danger-strong" : "border-warning-border bg-warning-tint text-warning-strong")}>
             <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
-              <p className="font-bold">Aucune entrée au cahier de textes</p>
+              <p className="font-semibold">Aucune entrée au cahier de textes</p>
               <p className="text-sm">
                 La séance a été assurée{timeOf(session.checkedInAt) ? ` (pointage à ${timeOf(session.checkedInAt)})` : ""} mais le contenu n’a pas été rédigé{entry?.status === "draft" ? " (brouillon non envoyé)" : ""}.
               </p>
             </div>
           </div>
           <section className="space-y-1">
-            <h3 className="font-bold">Dernier rappel</h3>
+            <h3 className="font-semibold">Dernier rappel</h3>
             <p className="text-sm text-muted-foreground">
               {lastReminder ? `${lastReminder.isAutomatic ? "Rappel automatique" : `Envoyé par ${lastReminder.sentByName ?? "la direction"}`} le ${dateTime(lastReminder.sentAt)}.` : "Aucun rappel envoyé pour cette séance."}
             </p>
           </section>
           <section className="space-y-2">
-            <h3 className="font-bold">Dernières entrées de ce professeur</h3>
+            <h3 className="font-semibold">Dernières entrées de ce professeur</h3>
             {teacherRecentEntries.length === 0 ? <p className="text-sm text-muted-foreground">Aucune séance rédigée pour le moment.</p> : (
               <ul className="divide-y overflow-hidden rounded-card border">
                 {teacherRecentEntries.map((item) => (
                   <li key={item.id} className="bg-muted/30 p-3">
-                    <p className="truncate"><span className="font-bold">{item.subjectName} · {item.className}</span> <span className="text-sm text-muted-foreground">· {formatShortDate(item.sessionDate)}</span></p>
+                    <p className="truncate"><span className="font-semibold">{item.subjectName} · {item.className}</span> <span className="text-sm text-muted-foreground">· {formatShortDate(item.sessionDate)}</span></p>
                     <p className="line-clamp-2 text-sm text-muted-foreground">{item.content}</p>
                   </li>
                 ))}
@@ -193,8 +193,8 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
           </section>
           {can.remind ? (
             <div className="flex flex-wrap gap-3">
-              <Button type="button" className="min-h-12 gap-2" onClick={onRemind}><Send className="h-4 w-4" aria-hidden="true" />Envoyer un rappel</Button>
-              <Button type="button" variant="outline" className="min-h-12 gap-2" onClick={() => setHistoryOpen(true)}><History className="h-4 w-4" aria-hidden="true" />Historique des rappels</Button>
+              <Button type="button" className="min-h-10 gap-2" onClick={onRemind}><Send className="h-4 w-4" aria-hidden="true" />Envoyer un rappel</Button>
+              <Button type="button" variant="outline" className="min-h-10 gap-2" onClick={() => setHistoryOpen(true)}><History className="h-4 w-4" aria-hidden="true" />Historique des rappels</Button>
             </div>
           ) : null}
         </>
@@ -202,28 +202,28 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
         <>
           {entry.correctionRequested ? (
             <div role="status" className="rounded-card border border-warning-border bg-warning-tint p-4 text-sm text-warning-strong">
-              <p className="font-bold">Correction demandée le {dateTime(entry.correctionRequestedAt)}</p>
+              <p className="font-semibold">Correction demandée le {dateTime(entry.correctionRequestedAt)}</p>
               {entry.correctionComment ? <p>{entry.correctionComment}</p> : null}
             </div>
           ) : null}
           <section className="space-y-2">
-            <h3 className="font-bold">Contenu de la séance</h3>
+            <h3 className="font-semibold">Contenu de la séance</h3>
             <p className="whitespace-pre-line break-words rounded-card bg-muted/50 p-4">{entry.content}</p>
           </section>
           {entry.homework ? (
             <section className="space-y-2">
-              <h3 className="font-bold">Travail à faire</h3>
+              <h3 className="font-semibold">Travail à faire</h3>
               <div className="rounded-card border border-warning-border bg-warning-tint p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <LessonLogStatusPill tone="warning">{HOMEWORK_TYPE_LABEL[entry.homework.type]}</LessonLogStatusPill>
-                  {entry.homework.dueDate ? <p className="text-right text-sm text-warning-strong">Pour le<br /><span className="font-bold">{formatLongDate(entry.homework.dueDate)}</span></p> : null}
+                  {entry.homework.dueDate ? <p className="text-right text-sm text-warning-strong">Pour le<br /><span className="font-semibold">{formatLongDate(entry.homework.dueDate)}</span></p> : null}
                 </div>
                 {entry.homework.description ? <p className="mt-2 break-words font-semibold">{entry.homework.description}</p> : null}
               </div>
             </section>
           ) : null}
           <section className="space-y-2">
-            <h3 className="font-bold">Pièces jointes · {entry.attachments.length}</h3>
+            <h3 className="font-semibold">Pièces jointes · {entry.attachments.length}</h3>
             {entry.attachments.length === 0 ? <p className="text-sm text-muted-foreground">Aucune pièce jointe.</p> : (
               <ul className="space-y-2">
                 {entry.attachments.map((attachment) => (
@@ -251,16 +251,16 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
           {can.validate ? (
             <div className="flex flex-wrap gap-3">
               {canPublish ? (
-                <Button type="button" className="min-h-12 gap-2" disabled={publishMutation.isPending} onClick={() => publishMutation.mutate(entry.id)}>
+                <Button type="button" className="min-h-10 gap-2" disabled={publishMutation.isPending} onClick={() => publishMutation.mutate(entry.id)}>
                   {publishMutation.isPending ? <Spinner size="sm" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
                   {entry.status === "published" ? "Valider la modification" : "Valider et publier"}
                 </Button>
               ) : null}
-              <Button type="button" variant="outline" className="min-h-12 gap-2" onClick={() => setCorrectionOpen(true)}>
+              <Button type="button" variant="outline" className="min-h-10 gap-2" onClick={() => setCorrectionOpen(true)}>
                 <MessageSquareText className="h-4 w-4" aria-hidden="true" />Demander une correction
               </Button>
               {entry.status === "published" ? (
-                <Button type="button" variant="ghost" className="min-h-12 gap-2 text-muted-foreground" onClick={() => setArchiveOpen(true)}>
+                <Button type="button" variant="ghost" className="min-h-10 gap-2 text-muted-foreground" onClick={() => setArchiveOpen(true)}>
                   <Archive className="h-4 w-4" aria-hidden="true" />Archiver
                 </Button>
               ) : null}
@@ -280,8 +280,8 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
             <Textarea id="correction-comment" value={comment} onChange={(event) => setComment(event.target.value)} rows={4} maxLength={1000} placeholder="Ex. Précisez les exercices et la page du manuel." />
           </div>
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" className="min-h-12" onClick={() => setCorrectionOpen(false)}>Annuler</Button>
-            <Button type="button" className="min-h-12" disabled={comment.trim().length < 3 || correctionMutation.isPending || !entry}
+            <Button type="button" variant="outline" className="min-h-10" onClick={() => setCorrectionOpen(false)}>Annuler</Button>
+            <Button type="button" className="min-h-10" disabled={comment.trim().length < 3 || correctionMutation.isPending || !entry}
               onClick={() => entry && correctionMutation.mutate({ entryId: entry.id, comment: comment.trim() })}>
               {correctionMutation.isPending ? <Spinner size="sm" /> : null}Envoyer la demande
             </Button>
@@ -301,7 +301,7 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
             <ul className="max-h-80 space-y-3 overflow-y-auto">
               {historyQuery.data!.map((item) => (
                 <li key={item.id} className="rounded-card border p-3 text-sm">
-                  <p className="font-bold">{item.isAutomatic ? "Rappel automatique" : item.sentByName ?? "Direction"} · {item.status === "scheduled" ? `programmé pour le ${dateTime(item.scheduledFor)}` : dateTime(item.sentAt)}</p>
+                  <p className="font-semibold">{item.isAutomatic ? "Rappel automatique" : item.sentByName ?? "Direction"} · {item.status === "scheduled" ? `programmé pour le ${dateTime(item.scheduledFor)}` : dateTime(item.sentAt)}</p>
                   <p className="text-muted-foreground">{item.message}</p>
                 </li>
               ))}

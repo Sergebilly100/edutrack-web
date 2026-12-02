@@ -55,7 +55,7 @@ export function RecoveryStudentSearch({ schoolYearId, levelId, classId, labels, 
       <div className="relative">
         <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          className="min-h-12 pl-9 pr-12"
+          className="min-h-10 pl-9 pr-12"
           value={input}
           onChange={(event) => setInput(event.target.value)}
           placeholder={`Rechercher un ${noun} par nom ou matricule`}

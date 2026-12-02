@@ -893,7 +893,7 @@ export default function SchedulePage() {
 
           {/* Filtre niveau */}
           <Select value={levelFilter} onValueChange={changeLevelFilter} disabled={!data}>
-            <SelectTrigger data-tour="schedule-filters" aria-label="Filtrer par niveau" className="min-h-[48px] w-full min-w-0 text-xs sm:w-auto sm:min-w-[150px]">
+            <SelectTrigger data-tour="schedule-filters" aria-label="Filtrer par niveau" className="min-h-10 w-full min-w-0 text-xs sm:w-auto sm:min-w-[150px]">
               <SelectValue placeholder="Tous les niveaux" />
             </SelectTrigger>
             <SelectContent>
@@ -906,7 +906,7 @@ export default function SchedulePage() {
 
           {/* Filtre classe */}
           <Select value={classFilter} onValueChange={setClassFilter} disabled={!data}>
-            <SelectTrigger aria-label="Filtrer par classe" className="min-h-[48px] w-full min-w-0 text-xs sm:w-auto sm:min-w-[140px]">
+            <SelectTrigger aria-label="Filtrer par classe" className="min-h-10 w-full min-w-0 text-xs sm:w-auto sm:min-w-[140px]">
               <SelectValue placeholder="Toutes les classes" />
             </SelectTrigger>
             <SelectContent>
@@ -919,7 +919,7 @@ export default function SchedulePage() {
 
           {/* Filtre professeur */}
           <Select value={teacherFilter} onValueChange={setTeacherFilter} disabled={!data}>
-            <SelectTrigger aria-label="Filtrer par professeur" className="min-h-[48px] w-full min-w-0 text-xs sm:w-auto sm:min-w-[160px]">
+            <SelectTrigger aria-label="Filtrer par professeur" className="min-h-10 w-full min-w-0 text-xs sm:w-auto sm:min-w-[160px]">
               <SelectValue placeholder="Tous les professeurs" />
             </SelectTrigger>
             <SelectContent>
@@ -932,7 +932,7 @@ export default function SchedulePage() {
 
           {/* Badges de filtres actifs */}
           {levelFilter !== "all" && (
-            <Button type="button" variant="secondary" size="sm" className="min-h-[48px] gap-1 text-xs"
+            <Button type="button" variant="secondary" size="sm" className="min-h-10 gap-1 text-xs"
               onClick={() => changeLevelFilter("all")}
               aria-label={`Effacer le filtre niveau ${levelOptions.find((level) => level.id === levelFilter)?.name ?? ""}`}>
               Niveau : {levelOptions.find((level) => level.id === levelFilter)?.name ?? "Niveau"}
@@ -941,7 +941,7 @@ export default function SchedulePage() {
           )}
           {teacherFilter !== "all" && (
             <Button type="button" variant="secondary" size="sm"
-              className="min-h-[48px] gap-1 text-xs"
+              className="min-h-10 gap-1 text-xs"
               onClick={() => setTeacherFilter("all")}
               aria-label="Effacer le filtre professeur"
             >
@@ -951,7 +951,7 @@ export default function SchedulePage() {
           )}
           {classFilter !== "all" && (
             <Button type="button" variant="secondary" size="sm"
-              className="min-h-[48px] gap-1 text-xs"
+              className="min-h-10 gap-1 text-xs"
               onClick={() => setClassFilter("all")}
               aria-label="Effacer le filtre classe"
             >

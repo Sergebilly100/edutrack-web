@@ -30,7 +30,7 @@ function Section({ title, description, children }: { title: string; description:
   return (
     <section className="space-y-4 rounded-card border bg-card p-5">
       <header>
-        <h2 className="text-lg font-extrabold">{title}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         <p className="text-sm text-muted-foreground">{description}</p>
       </header>
       {children}
@@ -170,7 +170,7 @@ export default function LessonLogSettingsPage() {
           </Section>
 
           <div className="flex justify-end">
-            <Button type="submit" className="min-h-12" disabled={saveMutation.isPending}>
+            <Button type="submit" className="min-h-10" disabled={saveMutation.isPending}>
               {saveMutation.isPending ? <><Spinner size="sm" />Enregistrement…</> : "Enregistrer"}
             </Button>
           </div>

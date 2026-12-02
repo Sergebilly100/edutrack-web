@@ -529,7 +529,7 @@ export default function EnrollmentsPage() {
           {requiredDocumentsQuery.isSuccess && !documentsConfigured ? <Alert className="border-amber-200 bg-amber-50 text-amber-800">
             <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
               <span>Les documents requis ne sont pas configurés.</span>
-              <Button asChild variant="outline" className="min-h-12"><Link to="/settings?tab=scolarite">Configurer</Link></Button>
+              <Button asChild variant="outline" className="min-h-10"><Link to="/settings?tab=scolarite">Configurer</Link></Button>
             </AlertDescription>
           </Alert> : null}
           <div className="space-y-4 rounded-lg border bg-card p-4" data-tour="enrollments-filters">
@@ -538,7 +538,7 @@ export default function EnrollmentsPage() {
                 ? <p className="text-sm font-medium" aria-label={`Année scolaire affichée : ${selectedYear.label}`}>Année scolaire : {selectedYear.label}</p>
                 : <p className="text-sm text-muted-foreground">Aucune année scolaire active</p>}
               {hasPermission("students.view")
-                ? <Button asChild variant="link" className="min-h-12 px-0"><Link to="/students/history">Dossiers des années passées</Link></Button>
+                ? <Button asChild variant="link" className="min-h-10 px-0"><Link to="/students/history">Dossiers des années passées</Link></Button>
                 : null}
             </div>
             <FilterBar className="lg:grid-cols-4">
@@ -546,7 +546,7 @@ export default function EnrollmentsPage() {
               <Label htmlFor="enrollment-dossier-search">Élève, nom ou matricule</Label>
               <div className="relative">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input id="enrollment-dossier-search" type="search" maxLength={100} className="min-h-12 pl-10" placeholder="Ex. Koné Aya ou MAT-42" value={dossierSearch} onChange={(event) => updateDossierSearch(event.target.value)} />
+                <Input id="enrollment-dossier-search" type="search" maxLength={100} className="min-h-10 pl-10" placeholder="Ex. Koné Aya ou MAT-42" value={dossierSearch} onChange={(event) => updateDossierSearch(event.target.value)} />
               </div>
             </div>
             <DependentSelect id="dossier-level-filter" label="Niveau" value={dossierLevelId}
@@ -561,7 +561,7 @@ export default function EnrollmentsPage() {
             <div className="space-y-2">
               <Label htmlFor="dossier-status-filter">Statut</Label>
               <Select value={dossierStatus} onValueChange={(value) => { setDossierStatus(value as DossierStatusFilter); setPage(1) }}>
-                <SelectTrigger id="dossier-status-filter" className="min-h-12"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="dossier-status-filter" className="min-h-10"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les statuts</SelectItem>
                   {DOSSIER_STATUS_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
@@ -745,7 +745,7 @@ export default function EnrollmentsPage() {
               <div className="flex flex-wrap items-center gap-2 border-t pt-4" role="group" aria-label={`Filtrer les élèves de la campagne ${campaignTargetLabel} par état`}>
                 {visibleCampaignCounters.map(({ status, count }) => (
                   <Button key={status} type="button" variant="outline" aria-pressed={campaignStatus === status}
-                    className={`min-h-8 max-w-full rounded-2xl whitespace-normal border text-left ${campaignStatusClassName[status]} ${campaignStatus === status ? "ring-1 ring-ring " : ""}`}
+                    className={`min-h-8 py-1 max-w-full rounded-2xl whitespace-normal border text-left ${campaignStatusClassName[status]} ${campaignStatus === status ? "ring-1 ring-ring " : ""}`}
                     onClick={() => { setCampaignStatus(status); setCandidatePage(1) }}>
                     {campaignStatusLabels[status]} : {candidatesQuery.isLoading ? "…" : count}
                   </Button>
@@ -776,7 +776,7 @@ export default function EnrollmentsPage() {
               <Label htmlFor="candidate-search">Élève, nom ou matricule</Label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input id="candidate-search" aria-label="Filtrer les élèves" className="min-h-12 pl-9" value={candidateSearch}
+                <Input id="candidate-search" aria-label="Filtrer les élèves" className="min-h-10 pl-9" value={candidateSearch}
                   onChange={(event) => { setCandidateSearch(event.target.value); setCandidatePage(1) }} placeholder="Filtrer par nom ou matricule" />
               </div>
             </div>

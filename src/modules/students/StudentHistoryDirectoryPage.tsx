@@ -95,7 +95,7 @@ export default function StudentHistoryDirectoryPage() {
             {scope === "all" ? <div className="space-y-2">
               <Label htmlFor="records-year-filter">Année scolaire</Label>
               <Select value={schoolYearId || "all"} onValueChange={(value) => setFilter("year", value)}>
-                <SelectTrigger id="records-year-filter" className="min-h-12"><SelectValue placeholder="Toutes les années" /></SelectTrigger>
+                <SelectTrigger id="records-year-filter" className="min-h-10"><SelectValue placeholder="Toutes les années" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Toutes les années</SelectItem>
                   {(yearsQuery.data ?? []).filter((year) => year.status !== "draft" && year.status !== "active").map((year) => <SelectItem key={year.id} value={year.id}>{year.label}</SelectItem>)}
@@ -105,7 +105,7 @@ export default function StudentHistoryDirectoryPage() {
             <div className="space-y-2">
               <Label htmlFor="records-level-filter">Niveau</Label>
               <Select value={levelId || "all"} onValueChange={(value) => setFilter("level", value)}>
-                <SelectTrigger id="records-level-filter" className="min-h-12"><SelectValue placeholder="Tous les niveaux" /></SelectTrigger>
+                <SelectTrigger id="records-level-filter" className="min-h-10"><SelectValue placeholder="Tous les niveaux" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les niveaux</SelectItem>
                   {(levelsQuery.data ?? []).map((level) => <SelectItem key={level.id} value={level.id}>{level.name}</SelectItem>)}
@@ -120,12 +120,12 @@ export default function StudentHistoryDirectoryPage() {
                   id="records-student-search"
                   type="search"
                   maxLength={100}
-                  className="min-h-12 pl-10 pr-12"
+                  className="min-h-10 pl-10 pr-12"
                   value={search}
                   onChange={(event) => setSearchValue(event.target.value)}
                   placeholder="Ex. Koné Aya ou MAT-42"
                 />
-                {search ? <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 min-h-12 min-w-12" aria-label="Effacer la recherche" onClick={() => setSearchValue("")}><X className="h-4 w-4" /></Button> : null}
+                {search ? <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 min-h-10 min-w-10" aria-label="Effacer la recherche" onClick={() => setSearchValue("")}><X className="h-4 w-4" /></Button> : null}
               </div>
             </div>
           </div>

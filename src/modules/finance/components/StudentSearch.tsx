@@ -85,7 +85,7 @@ export function StudentSearch({
         aria-controls={listId}
         aria-expanded={open}
         aria-activedescendant={open && students[activeIndex] ? `${listId}-${students[activeIndex].id}` : undefined}
-        className={cn("pr-10", compact ? "h-10 pl-8 text-sm" : "min-h-12 pl-9")}
+        className={cn("pr-10", compact ? "h-10 pl-8 text-sm" : "min-h-10 pl-9")}
         value={query}
         disabled={disabled}
         placeholder={placeholder}

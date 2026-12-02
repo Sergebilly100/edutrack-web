@@ -21,7 +21,7 @@ import { fetchTeacherLessonLog, type LessonLogSession } from "./lesson-log.api"
 import { HOMEWORK_TYPE_LABEL, formatDayHeading, formatShortDate, groupByDay, teacherEntryBadge } from "./lesson-log.logic"
 import { LessonLogStatusPill } from "./components/LessonLogStatusPill"
 
-const BAND_SELECT = "min-h-12 rounded-field border-0 bg-card text-base font-bold text-foreground shadow-none"
+const BAND_SELECT = "min-h-10 rounded-field border-0 bg-card text-base font-bold text-foreground shadow-none"
 
 const editorPath = (session: { scheduleId: string; sessionDate: string }) => `/cahier-de-textes/${session.scheduleId}/${session.sessionDate}`
 
@@ -31,12 +31,12 @@ function EntryCard({ session, onEdit }: { session: LessonLogSession; onEdit: () 
   return (
     <li className="space-y-3 rounded-card bg-card p-4 shadow-soft">
       <div className="flex items-start gap-3">
-        <span className="flex h-12 w-14 shrink-0 items-center justify-center rounded-field border border-input text-sm font-extrabold tabular-nums">{session.startTime}</span>
+        <span className="flex h-10 w-14 shrink-0 items-center justify-center rounded-field border border-input text-sm font-semibold tabular-nums">{session.startTime}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-item font-bold">{session.subjectName} · {session.className}</span>
+          <span className="block truncate text-item font-semibold">{session.subjectName} · {session.className}</span>
           {session.roomName ? <span className="block truncate text-xs text-muted-foreground">{session.roomName}</span> : null}
         </span>
-        <Button type="button" variant="outline" size="icon" className="h-12 w-12 shrink-0 rounded-button text-brand-strong" aria-label={`Modifier ${session.subjectName} · ${session.className} du ${formatShortDate(session.sessionDate)}`} onClick={onEdit}>
+        <Button type="button" variant="outline" size="icon" className="h-10 w-12 shrink-0 rounded-button text-brand-strong" aria-label={`Modifier ${session.subjectName} · ${session.className} du ${formatShortDate(session.sessionDate)}`} onClick={onEdit}>
           <PenLine className="h-5 w-5" aria-hidden="true" />
         </Button>
       </div>
@@ -126,20 +126,20 @@ export default function TeacherLessonLogPage() {
             {data.pending.length > 0 ? (
               <section aria-labelledby="ll-pending-title" data-tour="teacher-lesson-log-pending" className="rounded-card border border-warning-border bg-warning-tint p-4">
                 <div className="flex items-center justify-between gap-3 border-b border-warning-border pb-2">
-                  <h2 id="ll-pending-title" className="text-section font-extrabold">À rédiger</h2>
-                  <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-warning-soft px-2 text-sm font-bold text-warning-strong">{data.pending.length}</span>
+                  <h2 id="ll-pending-title" className="text-section font-semibold">À rédiger</h2>
+                  <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-warning-soft px-2 text-sm font-semibold text-warning-strong">{data.pending.length}</span>
                 </div>
                 <ul className="divide-y divide-warning-border">
                   {data.pending.map((session) => (
                     <li key={`${session.scheduleId}-${session.sessionDate}`} className="flex items-center gap-3 py-3">
-                      <span className="w-12 shrink-0 text-sm font-bold tabular-nums leading-5">{session.startTime}<br /><span className="font-normal text-muted-foreground">{session.endTime}</span></span>
+                      <span className="w-12 shrink-0 text-sm font-semibold tabular-nums leading-5">{session.startTime}<br /><span className="font-normal text-muted-foreground">{session.endTime}</span></span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-item font-bold">{session.subjectName} · {session.className}</span>
+                        <span className="block truncate text-item font-semibold">{session.subjectName} · {session.className}</span>
                         <span className={cn("block truncate text-sm", session.status === "late" ? "font-semibold text-danger-strong" : "text-muted-foreground")}>
                           {session.status === "late" ? "En retard · " : ""}{session.entry?.status === "draft" ? "Brouillon · " : ""}{formatShortDate(session.sessionDate)}{session.roomName ? ` · ${session.roomName}` : ""}
                         </span>
                       </span>
-                      <Button type="button" className="min-h-12 shrink-0 gap-2 rounded-button px-4" onClick={() => navigate(editorPath(session))}>
+                      <Button type="button" className="min-h-10 shrink-0 gap-2 rounded-button px-4" onClick={() => navigate(editorPath(session))}>
                         <PenLine className="h-4 w-4" aria-hidden="true" />Rédiger
                       </Button>
                     </li>
@@ -154,7 +154,7 @@ export default function TeacherLessonLogPage() {
 
             {groupByDay(data.entries).map((group) => (
               <section key={group.date} aria-labelledby={`ll-day-${group.date}`} className="space-y-3" data-tour="teacher-lesson-log-entries">
-                <h2 id={`ll-day-${group.date}`} className="text-section font-extrabold">{formatDayHeading(group.date)}</h2>
+                <h2 id={`ll-day-${group.date}`} className="text-section font-semibold">{formatDayHeading(group.date)}</h2>
                 <ul className="space-y-3">
                   {group.items.map((session) => <EntryCard key={`${session.scheduleId}-${session.sessionDate}`} session={session} onEdit={() => navigate(editorPath(session))} />)}
                 </ul>

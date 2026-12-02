@@ -31,7 +31,7 @@ export function DependentSelect({ id, label, value, onValueChange, options, depe
   return <div className="min-w-0 space-y-2">
     <Label htmlFor={id}>{label}</Label>
     <Select value={value || (allLabel ? "all" : "")} onValueChange={(next) => onValueChange(next === "all" ? "" : next)} disabled={isDisabled}>
-      <SelectTrigger id={id} aria-invalid={invalid || undefined} aria-describedby={help ? `${id}-help` : undefined} className={cn("min-h-12 w-full", invalid && "border-destructive")}>
+      <SelectTrigger id={id} aria-invalid={invalid || undefined} aria-describedby={help ? `${id}-help` : undefined} className={cn("min-h-10 w-full", invalid && "border-destructive")}>
         <SelectValue placeholder={placeholder ?? allLabel ?? `Choisir ${label.toLowerCase()}`} />
       </SelectTrigger>
       <SelectContent>

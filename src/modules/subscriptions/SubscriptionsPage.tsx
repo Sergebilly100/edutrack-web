@@ -128,13 +128,13 @@ function SubscriptionActions({
   return (
     <div className={compact ? "grid grid-cols-[1fr_auto] gap-2" : "inline-flex items-center gap-2"}>
 
-      <Button size="sm" variant="outline" onClick={() => onDetails(item)}>
+      <Button size="sm" variant="outline" className="min-h-10" onClick={() => onDetails(item)}>
         Voir dossier
       </Button>
 
       {!compact && canShowRenew ? (
         <OfflineGuard>
-          <Button size="sm" variant="outline" onClick={() => onRenew(item)}>
+          <Button size="sm" variant="outline" className="min-h-10" onClick={() => onRenew(item)}>
             Renouveler
           </Button>
         </OfflineGuard>
@@ -147,7 +147,7 @@ function SubscriptionActions({
               type="button"
               size="sm"
               variant="outline"
-              className={compact ? "w-10 px-0" : "px-2"}
+              className={compact ? "w-10 min-h-10 px-0" : "px-2  min-h-10"}
               aria-label={`Actions pour ${item.full_name}`}
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -427,7 +427,7 @@ export default function SubscriptionsPage() {
           <div className="space-y-2">
             <Label>État de l'accès</Label>
             <Select value={status} onValueChange={(value) => setStatus(value as FilterStatus)}>
-              <SelectTrigger className="min-h-12">
+              <SelectTrigger className="min-h-10">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -446,14 +446,14 @@ export default function SubscriptionsPage() {
               onChange={setMonth}
               months={schoolYear.monthsInYear}
               allLabel="Tous les mois"
-              className="min-h-12"
+              className="min-h-10"
             />
           </div>
 
           <div className="space-y-2">
             <Label>Créé par</Label>
             <Select value={createdBy} onValueChange={setCreatedBy}>
-              <SelectTrigger className="min-h-12">
+              <SelectTrigger className="min-h-10">
                 <SelectValue placeholder="Tous" />
               </SelectTrigger>
               <SelectContent>
@@ -472,7 +472,7 @@ export default function SubscriptionsPage() {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                className="pl-9 min-h-12"
+                className="pl-9 min-h-10"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Nom du parent ou téléphone"
@@ -498,7 +498,7 @@ export default function SubscriptionsPage() {
         <Card className="rounded-lg shadow-sm">
           <CardContent className="space-y-1 p-3 sm:p-4">
             <p className="text-xs text-muted-foreground">Période affichée</p>
-            <p className="text-xl font-semibold capitalize">{month === ALL_MONTHS ? "Tous les mois" : monthLabel(month)}</p>
+            <p className="text-xl font-semibold ">{month === ALL_MONTHS ? "Tous les mois" : monthLabel(month)}</p>
           </CardContent>
         </Card>
         <Card className="rounded-lg shadow-sm">

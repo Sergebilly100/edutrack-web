@@ -92,11 +92,11 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative w-full sm:max-w-[16rem]">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input aria-label="Rechercher un élève ou un matricule" placeholder="Élève ou matricule" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-11 pl-9" />
+              <Input aria-label="Rechercher un élève ou un matricule" placeholder="Élève ou matricule" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-10 pl-9" />
             </div>
             <div className="w-full sm:w-48">
               <Select value={classId} onValueChange={setClassId} disabled={(data?.classes.length ?? 0) === 0}>
-                <SelectTrigger aria-label="Filtrer par classe" className="min-h-11"><SelectValue placeholder="Toutes les classes" /></SelectTrigger>
+                <SelectTrigger aria-label="Filtrer par classe" className="min-h-10"><SelectValue placeholder="Toutes les classes" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Toutes les classes</SelectItem>
                   {(data?.classes ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
@@ -104,7 +104,7 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
               </Select>
             </div>
             {classId !== "all" || search ? (
-              <Button type="button" variant="ghost" className="min-h-11" onClick={() => { setSearch(""); setClassId("all") }}>Réinitialiser</Button>
+              <Button type="button" variant="ghost" className="min-h-10" onClick={() => { setSearch(""); setClassId("all") }}>Réinitialiser</Button>
             ) : null}
           </div>
         </div>
@@ -156,7 +156,7 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
               tabIndex={hasMoreBelow ? 0 : -1}
               aria-hidden={!hasMoreBelow}
               onClick={() => { if (hasMoreBelow) listElement?.scrollBy?.({ top: Math.round(listElement.clientHeight * 0.8), behavior: "smooth" }) }}
-              className={`py-0 hover:text-primary hover:translate-y-0 active:translate-y-0 active:scale-100 sticky bottom-0 flex m-auto px-4 items-center justify-center gap-2 overflow-hidden rounded-md border bg-background text-sm font-medium text-primary transition-all duration-300 ease-out hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${hasMoreBelow ? "mt-1 max-h-11 min-h-11 opacity-100" : "pointer-events-none mt-0 max-h-0 min-h-0 border-transparent opacity-0"}`}
+              className={`py-0 hover:text-primary hover:translate-y-0 active:translate-y-0 active:scale-100 sticky bottom-0 flex m-auto px-4 items-center justify-center gap-2 overflow-hidden rounded-md border bg-background text-sm font-medium text-primary transition-all duration-300 ease-out hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${hasMoreBelow ? "mt-1 max-h-11 min-h-10 opacity-100" : "pointer-events-none mt-0 max-h-0 min-h-0 border-transparent opacity-0"}`}
             >
               <ChevronDown aria-hidden="true" className="h-4 w-4" />
               Faites défiler pour voir la suite
@@ -164,20 +164,20 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
           </div>
         </div>
           {data && data.pagination.total > 0 ? (
-          <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-3 text-sm">
+          <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-3 text-sm bg-white">
             <p className="text-muted-foreground" aria-live="polite">
               {(data.pagination.page - 1) * data.pagination.limit + 1}–{Math.min(data.pagination.page * data.pagination.limit, data.pagination.total)} sur {data.pagination.total} élève{data.pagination.total === 1 ? "" : "s"}
             </p>
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" className="min-h-11" disabled={data.pagination.page <= 1 || query.isFetching} onClick={() => setPage((current) => Math.max(1, current - 1))}>Précédent</Button>
+              <Button type="button" variant="outline" className="min-h-10" disabled={data.pagination.page <= 1 || query.isFetching} onClick={() => setPage((current) => Math.max(1, current - 1))}>Précédent</Button>
               <span className="min-w-20 text-center tabular-nums">Page {data.pagination.page} / {data.pagination.totalPages}</span>
-              <Button type="button" variant="outline" className="min-h-11" disabled={data.pagination.page >= data.pagination.totalPages || query.isFetching} onClick={() => setPage((current) => current + 1)}>Suivant</Button>
+              <Button type="button" variant="outline" className="min-h-10" disabled={data.pagination.page >= data.pagination.totalPages || query.isFetching} onClick={() => setPage((current) => current + 1)}>Suivant</Button>
             </div>
           </nav>
           ) : null}
 
         <DialogFooter className="border-t p-4 sm:justify-end sm:space-x-0">
-          <DialogClose asChild><Button type="button" variant="outline" className="min-h-11">Fermer</Button></DialogClose>
+          <DialogClose asChild><Button type="button" variant="outline" className="min-h-10">Fermer</Button></DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

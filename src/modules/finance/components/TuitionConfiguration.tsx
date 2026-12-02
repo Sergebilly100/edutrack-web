@@ -284,7 +284,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
             <div className="space-y-2">
               <Label htmlFor="tuition-level">Niveau</Label>
               <Select value={levelId} onValueChange={setLevelId}>
-                <SelectTrigger id="tuition-level" className="min-h-12">
+                <SelectTrigger id="tuition-level" className="min-h-10">
                   <SelectValue placeholder="Choisir un niveau" />
                 </SelectTrigger>
                 <SelectContent>
@@ -305,7 +305,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
               <div className="relative">
                 <Input
                   id="tuition-total"
-                  className="min-h-12 pr-16 tabular-nums"
+                  className="min-h-10 pr-16 tabular-nums"
                   inputMode="numeric"
                   disabled={!canEdit}
                   value={
@@ -328,7 +328,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
               <div className="relative">
                 <Input
                   id="tuition-registration"
-                  className="min-h-12 pr-16 tabular-nums"
+                  className="min-h-10 pr-16 tabular-nums"
                   inputMode="numeric"
                   disabled={!canEdit}
                   required={simplifiedForOnboarding}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Plus } from "lucide-react"
+import { Plus, Trash } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -216,13 +216,13 @@ export function NewScheduleModal({ schoolYearId, editing, open, onChange, locked
               <div className="grid grid-cols-[1fr_1fr_auto] gap-2" key={index}>
                 <Input type="date" value={step.dueDate} onChange={(event) => setSteps((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, dueDate: event.target.value } : item))} />
                 <Input inputMode="numeric" placeholder="Montant FCFA" value={step.amount || ""} onChange={(event) => setSteps((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, amount: Number(event.target.value.replace(/\D/g, "")) } : item))} />
-                <Button type="button" variant="ghost" disabled={steps.length === 1} onClick={() => setSteps((items) => items.filter((_, itemIndex) => itemIndex !== index))}>Retirer</Button>
+                <Button type="button" className="min-h-9 w-9" variant="destructive" disabled={steps.length === 1} onClick={() => setSteps((items) => items.filter((_, itemIndex) => itemIndex !== index))}><Trash className="h-4 w-4" /></Button>
               </div>
             ))}
           </div>
           {studentId && current.isSuccess && total !== remainingToPlan ? <p className="text-sm text-amber-700">{formatFcfa(Math.abs(remainingToPlan - total))}{total > remainingToPlan ? " en trop" : " reste à planifier"}.</p> : null}
         </div>
-        <DialogFooter>
+        <DialogFooter className="mt-4 flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => close(false)}>Annuler</Button>
           <Button disabled={!valid || mutation.isPending} onClick={() => mutation.mutate()}>{mutation.isPending ? "Enregistrement…" : editing || current.data?.agreement ? "Remplacer l’échéancier" : "Enregistrer"}</Button>
         </DialogFooter>

@@ -93,7 +93,7 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
   const lateDays = Number(draftFor("late").daysOffset)
 
   return (
-    <Card className="rounded-lg shadow-sm" data-tour="settings-alert-rules">
+    <Card className="rounded-lg shadow-sm p-3" data-tour="settings-alert-rules">
       <CardHeader className="pb-3">
         <CardTitle className="text-lg font-semibold">Règles de relance</CardTitle>
         <CardDescription>
@@ -136,7 +136,7 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
                         type="number"
                         min={0}
                         max={365}
-                        className="min-h-12 w-24 lg:w-full"
+                        className="min-h-10 w-24 lg:w-full"
                         value={draft.daysOffset}
                         disabled={!canEdit}
                         onChange={(event) =>
@@ -154,14 +154,14 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
                         }))
                       }
                     >
-                      <SelectTrigger className="min-h-12 w-48 lg:w-full" aria-label={`Canal d’envoi : ${meta.label}`}><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="min-h-10 w-48 lg:w-full" aria-label={`Canal d’envoi : ${meta.label}`}><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="sms" disabled={!smsEnabled}>{CHANNEL_LABELS.sms}</SelectItem>
                         <SelectItem value="in_app">{CHANNEL_LABELS.in_app}</SelectItem>
                         <SelectItem value="both" disabled={!smsEnabled}>{CHANNEL_LABELS.both}</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Label className="flex min-h-12 items-center gap-2 text-sm">
+                    <Label className="flex min-h-10 items-center gap-2 text-sm">
                       <Checkbox
                         checked={draft.isActive}
                         disabled={!canEdit}
@@ -177,7 +177,7 @@ function RulesEditor({ canEdit }: { canEdit: boolean }) {
                     <Button
                       type="button"
                       variant={existing(meta.type) && dirty ? "default" : "outline"}
-                      className="min-h-12"
+                      className="min-h-10"
                       disabled={!canEdit || !valid || !dirty || saveMutation.isPending}
                       onClick={() =>
                         saveMutation.mutate({ type: meta.type, daysOffset: parsed, channel: draft.channel, isActive: draft.isActive })
@@ -220,7 +220,7 @@ function AlertsLog() {
 
   return (
     <Card className="rounded-lg shadow-sm" data-tour="settings-alert-log">
-      <CardHeader className="pb-3">
+      <CardHeader className="pb-3 border-none">
         <CardTitle className="text-lg font-semibold">Historique des relances</CardTitle>
         <CardDescription>Toutes les relances envoyées par l&apos;école, de la plus récente à la plus ancienne.</CardDescription>
       </CardHeader>

@@ -167,7 +167,7 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
           <div id="finance-history-search" className="relative sm:col-span-2 xl:col-span-5">
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              className="min-h-12 pl-9 pr-12"
+              className="min-h-10 pl-9 pr-12"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Nom, matricule ou référence (reçu, Mobile Money, reçu papier)"
@@ -310,15 +310,15 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
 }
 
 function FilterDate({ label, id, value, min, max, invalid, describedBy, onChange }: { label: string; id: string; value: string; min?: string; max?: string; invalid?: boolean; describedBy?: string; onChange: (value: string) => void }) {
-  return <div className="space-y-2"><Label htmlFor={id}>{label}</Label><Input id={id} type="date" className="min-h-12" value={value} min={min} max={max} aria-invalid={invalid} aria-describedby={describedBy} onChange={(event) => onChange(event.target.value)} /></div>
+  return <div className="space-y-2"><Label htmlFor={id}>{label}</Label><Input id={id} type="date" className="min-h-10" value={value} min={min} max={max} aria-invalid={invalid} aria-describedby={describedBy} onChange={(event) => onChange(event.target.value)} /></div>
 }
 
 function FilterSelect({ label, value, onValueChange, allLabel, items }: { label: string; value: string; onValueChange: (value: string) => void; allLabel: string; items: Array<{ value: string; label: string }> }) {
-  return <div className="space-y-2"><Label>{label}</Label><Select value={value} onValueChange={onValueChange}><SelectTrigger className="min-h-12"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{allLabel}</SelectItem>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+  return <div className="space-y-2"><Label>{label}</Label><Select value={value} onValueChange={onValueChange}><SelectTrigger className="min-h-10"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{allLabel}</SelectItem>{items.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
 }
 
 function Pagination({ page, totalPages, total, pageStart, pageEnd, isFetching, onPrevious, onNext }: { page: number; totalPages: number; total: number; pageStart: number; pageEnd: number; isFetching: boolean; onPrevious: () => void; onNext: () => void }) {
-  return <div className="flex flex-col gap-3 border-t pt-4 text-sm sm:flex-row sm:items-center sm:justify-between"><p className="text-muted-foreground">{pageStart}–{pageEnd} sur {total} paiement{total > 1 ? "s" : ""}</p><div className="flex items-center gap-2"><Button type="button" variant="outline" size="sm" className="min-h-12" disabled={page === 1 || isFetching} onClick={onPrevious}><ChevronLeft className="mr-1 h-4 w-4" />Précédent</Button><span className="min-w-20 text-center tabular-nums" aria-live="polite">Page {page} / {totalPages}</span><Button type="button" variant="outline" size="sm" className="min-h-12" disabled={page === totalPages || isFetching} onClick={onNext}>Suivant<ChevronRight className="ml-1 h-4 w-4" /></Button></div></div>
+  return <div className="flex flex-col gap-3 border-t pt-4 text-sm sm:flex-row sm:items-center sm:justify-between"><p className="text-muted-foreground">{pageStart}–{pageEnd} sur {total} paiement{total > 1 ? "s" : ""}</p><div className="flex items-center gap-2"><Button type="button" variant="outline" size="sm" className="min-h-10" disabled={page === 1 || isFetching} onClick={onPrevious}><ChevronLeft className="mr-1 h-4 w-4" />Précédent</Button><span className="min-w-20 text-center tabular-nums" aria-live="polite">Page {page} / {totalPages}</span><Button type="button" variant="outline" size="sm" className="min-h-10" disabled={page === totalPages || isFetching} onClick={onNext}>Suivant<ChevronRight className="ml-1 h-4 w-4" /></Button></div></div>
 }
 
 function StudentPaymentDetails({ schoolYearId, schoolYearLabel, canCancel, studentId }: Required<PaymentHistoryPanelProps>) {
@@ -353,7 +353,7 @@ function StudentPaymentDetails({ schoolYearId, schoolYearLabel, canCancel, stude
           {student ? <><h2 className="truncate text-xl font-semibold">{student.name}</h2><p className="text-sm text-muted-foreground">Matricule {student.matricule ?? "non renseigné"} · Année {schoolYearLabel}</p></> : <div className="space-y-2" aria-busy="true"><Skeleton className="h-6 w-48" /><Skeleton className="h-4 w-64" /></div>}
         </div>
       </div>
-      {canRecord ? <Button type="button" className="min-h-12" onClick={startPayment}>Enregistrer un paiement</Button> : null}
+      {canRecord ? <Button type="button" className="min-h-10" onClick={startPayment}>Enregistrer un paiement</Button> : null}
     </div>
 
     {statusQuery.isLoading ? <Skeleton className="h-44 w-full rounded-xl" /> : null}

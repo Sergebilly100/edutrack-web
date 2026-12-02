@@ -282,7 +282,7 @@ export function TeacherRankingPanel({
         <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
           <div className="space-y-1.5 sm:w-60">
             <Label id="ranking-month-label" className="text-sm font-semibold">Mois</Label>
-            <div className="flex min-h-12 items-center justify-between gap-1 rounded-md border bg-background px-1" role="group" aria-labelledby="ranking-month-label">
+            <div className="flex min-h-10 items-center justify-between gap-1 rounded-md border bg-background px-1" role="group" aria-labelledby="ranking-month-label">
               <Button type="button" variant="ghost" size="icon" className="h-10 w-10" aria-label="Mois précédent" disabled={!canGoPrev} onClick={() => changeMonth(getPreviousMonth(month))}>
                 <ChevronLeftIcon className="h-4 w-4" />
               </Button>
@@ -295,7 +295,7 @@ export function TeacherRankingPanel({
           <div className="space-y-1.5">
             <Label htmlFor="ranking-subject" className="text-sm font-semibold">Matière</Label>
             <Select value={subject} onValueChange={(value) => { setSubject(value); setPage(1) }}>
-              <SelectTrigger id="ranking-subject" className="min-h-12 sm:w-56">
+              <SelectTrigger id="ranking-subject" className="min-h-10 sm:w-56">
                 <SelectValue placeholder="Matière" />
               </SelectTrigger>
               <SelectContent>
@@ -812,7 +812,7 @@ export default function TeachersPage() {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Rechercher un professeur"
                   aria-label="Rechercher un professeur"
-                  className="min-h-12 pl-9"
+                  className="min-h-10 pl-9"
                   data-testid="datatable-search-input"
                 />
               </div>
@@ -820,7 +820,7 @@ export default function TeachersPage() {
                 value={typeFilter}
                 onValueChange={(value: "all" | "vacataire" | "permanent") => setTypeFilter(value)}
               >
-                <SelectTrigger className="min-h-12" aria-label="Type de professeur">
+                <SelectTrigger className="min-h-10" aria-label="Type de professeur">
                   <SelectValue placeholder="Type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -834,7 +834,7 @@ export default function TeachersPage() {
                 value={subjectFilter || "all"}
                 onValueChange={(value) => setSubjectFilter(value === "all" ? "" : value)}
               >
-                <SelectTrigger className="min-h-12" aria-label="Matière" data-testid="teachers-subject-filter-input">
+                <SelectTrigger className="min-h-10" aria-label="Matière" data-testid="teachers-subject-filter-input">
                   <SelectValue placeholder="Filtrer par matière" />
                 </SelectTrigger>
                 <SelectContent>
@@ -851,7 +851,7 @@ export default function TeachersPage() {
                 value={statusFilter}
                 onValueChange={(value: "all" | "active" | "inactive") => setStatusFilter(value)}
               >
-                <SelectTrigger className="min-h-12" aria-label="Statut">
+                <SelectTrigger className="min-h-10" aria-label="Statut">
                   <SelectValue placeholder="Statut" />
                 </SelectTrigger>
                 <SelectContent>

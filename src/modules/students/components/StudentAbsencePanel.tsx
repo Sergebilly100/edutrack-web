@@ -145,7 +145,7 @@ export default function StudentAbsencePanel() {
             <div className="min-w-0 space-y-2">
               <p className="text-sm font-medium">Du</p>
               <DateInput
-                className="min-h-12"
+                className="min-h-10"
                 value={formValues.from}
                 max={formValues.to}
                 aria-invalid={Boolean(rangeError)}
@@ -156,7 +156,7 @@ export default function StudentAbsencePanel() {
             <div className="min-w-0 space-y-2">
               <p className="text-sm font-medium">Au</p>
               <DateInput
-                className="min-h-12"
+                className="min-h-10"
                 value={formValues.to}
                 min={formValues.from}
                 aria-invalid={Boolean(rangeError)}
@@ -177,7 +177,7 @@ export default function StudentAbsencePanel() {
                   ) ? "all" : current.class_id,
                 }))
               }>
-                <SelectTrigger className="min-h-12" aria-label="Niveau des absences"><SelectValue placeholder="Tous les niveaux" /></SelectTrigger>
+                <SelectTrigger className="min-h-10" aria-label="Niveau des absences"><SelectValue placeholder="Tous les niveaux" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tous les niveaux</SelectItem>
                   {(levelsQuery.data ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
@@ -192,7 +192,7 @@ export default function StudentAbsencePanel() {
                   setFormValues((current) => ({ ...current, class_id: value }))
                 }
               >
-                <SelectTrigger className="min-h-12" aria-label="Classe des absences">
+                <SelectTrigger className="min-h-10" aria-label="Classe des absences">
                   <SelectValue placeholder="Toutes les classes" />
                 </SelectTrigger>
                 <SelectContent>
@@ -213,7 +213,7 @@ export default function StudentAbsencePanel() {
                   setFormValues((current) => ({ ...current, subject: value === "all" ? "" : value }))
                 }
               >
-                <SelectTrigger className="min-h-12" aria-label="Matière des absences">
+                <SelectTrigger className="min-h-10" aria-label="Matière des absences">
                   <SelectValue placeholder="Toutes les matières" />
                 </SelectTrigger>
                 <SelectContent>
@@ -234,7 +234,7 @@ export default function StudentAbsencePanel() {
                   setFormValues((current) => ({ ...current, sms_status: value }))
                 }
               >
-                <SelectTrigger className="min-h-12">
+                <SelectTrigger className="min-h-10">
                   <SelectValue placeholder="Tous" />
                 </SelectTrigger>
                 <SelectContent>
@@ -250,7 +250,7 @@ export default function StudentAbsencePanel() {
               <Input
                 type="number"
                 min={1}
-                className="min-h-12"
+                className="min-h-10"
                 value={formValues.min_absences}
                 onChange={(event) =>
                   setFormValues((current) => ({
@@ -262,14 +262,14 @@ export default function StudentAbsencePanel() {
             </div>
             <div className="col-span-full flex flex-col gap-2 pt-2 sm:flex-row sm:justify-start">
               <Button
-                className="min-h-12 w-full sm:w-auto sm:min-w-40"
+                className="min-h-10 w-full sm:w-auto sm:min-w-40"
                 size="lg"
                 onClick={handleApply} disabled={Boolean(rangeError || !formValues.from || !formValues.to)}
               >
                 Analyser
               </Button>
               <Button
-                className="min-h-12 w-full sm:w-auto"
+                className="min-h-10 w-full sm:w-auto"
                 variant="outline"
                 onClick={handleReset}
               >
@@ -292,7 +292,7 @@ export default function StudentAbsencePanel() {
             {hasRows ? (
               <div className="flex justify-end">
                 <Button
-                  className="min-h-12"
+                  className="min-h-10"
                   variant="outline"
                   onClick={handleExportPdf}
                   disabled={absencesExport.isRunning || isStatsSwitching}
@@ -462,14 +462,14 @@ export default function StudentAbsencePanel() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="min-h-12"
+                                className="min-h-10"
                                 onClick={() => { if (!isStatsSwitching) setSelectedStudent(row) }}
                               >
                                 Voir détail
                               </Button>
                               <Button
                                 size="sm"
-                                className="min-h-12"
+                                className="min-h-10"
                                 onClick={() =>
                                   navigate(
                                     `/students/${row.studentId}?returnTo=${encodeURIComponent(

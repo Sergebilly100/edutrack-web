@@ -209,7 +209,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
               <div className="space-y-1.5">
                 <Label htmlFor="quick-payment-method">Mode appliqué aux nouvelles lignes</Label>
                 <Select value={method} onValueChange={(value) => setMethod(value as PaymentMethod)}>
-                  <SelectTrigger id="quick-payment-method" className="min-h-12" data-tour="finance-entry-method"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="quick-payment-method" className="min-h-10" data-tour="finance-entry-method"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(methodLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                   </SelectContent>
@@ -220,7 +220,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
                 <Input
                   id="quick-payment-date"
                   type="date"
-                  className="min-h-12"
+                  className="min-h-10"
                   value={paymentDate}
                   min={oldestDate}
                   max={today}
@@ -232,7 +232,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
                 />
               </div>
               <div className="flex items-end">
-                <Button type="button" variant="outline" className="min-h-12 w-full" onClick={resetSession} disabled={rows.some((row) => row.status === "saving")}>
+                <Button type="button" variant="outline" className="min-h-10 w-full" onClick={resetSession} disabled={rows.some((row) => row.status === "saving")}>
                   <RotateCcw className="mr-2 h-4 w-4" />Nouvelle session
                 </Button>
               </div>

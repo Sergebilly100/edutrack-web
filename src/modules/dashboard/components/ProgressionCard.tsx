@@ -72,29 +72,29 @@ function LevelCells({ level, previousLabel, layout }: { level: ProgressionLevel;
     <>
       <Cell className={cell}>
         {label("Notes ≥ 10/20")}
-        <p className="font-extrabold tabular-nums"><span className="text-lg text-success-soft-foreground">{level.gradesAtLeastTen.rate === null ? "—" : `${level.gradesAtLeastTen.rate} %`}</span> <span className="text-sm font-normal text-muted-foreground">· {level.gradesAtLeastTen.count}/{level.gradesAtLeastTen.total}</span></p>
+        <p className="font-semibold tabular-nums"><span className="text-base text-success-soft-foreground">{level.gradesAtLeastTen.rate === null ? "—" : `${level.gradesAtLeastTen.rate} %`}</span> <span className="text-xs font-normal text-muted-foreground">· {level.gradesAtLeastTen.count}/{level.gradesAtLeastTen.total}</span></p>
         <Bar rate={level.gradesAtLeastTen.rate} tone="success" />
       </Cell>
       <Cell className={cell}>
         {label("Moyenne générale")}
         <p className="flex flex-wrap items-center gap-2">
-          <span className={cn("text-lg font-extrabold tabular-nums", averageTone(level.average))}>{level.average === null ? "—" : decimal(level.average)}<span className="text-sm font-bold text-muted-foreground">/20</span></span>
+          <span className={cn("text-base font-semibold tabular-nums", averageTone(level.average))}>{level.average === null ? "—" : decimal(level.average)}<span className="text-xs font-bold text-muted-foreground">/20</span></span>
           <Evolution value={level.evolution} against={layout === "stack" ? previousLabel : undefined} />
         </p>
         {/* <AverageGauge value={level.average} /> */}
       </Cell>
       <Cell className={cell}>
         {label("Matières clôturées")}
-        <p className="text-lg font-extrabold tabular-nums">{level.subjects.completed}<span className="text-sm text-muted-foreground">/{level.subjects.total}</span></p>
+        <p className="text-base font-semibold tabular-nums">{level.subjects.completed}<span className="text-xs text-muted-foreground">/{level.subjects.total}</span></p>
         {/* <SubjectSegments completed={level.subjects.completed} total={level.subjects.total} /> */}
         {level.subjects.total === 0 ? null : level.subjects.toClose > 0
           ? <span className="mt-1 inline-flex rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning-strong">{level.subjects.toClose} à clôturer</span>
-          : <p className="mt-1 text-xs font-semibold text-success-soft-foreground">Toutes clôturées</p>}
+          : <p className="mt-1 text-xs font-medium text-success-soft-foreground">Toutes clôturées</p>}
       </Cell>
 
       <Cell className={cell}>
         {label("Cahier de textes")}
-        <p className="font-extrabold tabular-nums"><span className="text-lg">{lesson.rate === null ? "—" : `${lesson.rate} %`}</span> <span className="text-sm font-normal text-muted-foreground">· {lesson.written}/{plural(lesson.held, "séance")}</span></p>
+        <p className="font-semibold tabular-nums"><span className="text-base">{lesson.rate === null ? "—" : `${lesson.rate} %`}</span> <span className="text-xs font-normal text-muted-foreground">· {lesson.written}/{plural(lesson.held, "séance")}</span></p>
         <Bar rate={lesson.rate} tone="primary" />
         {lesson.held === 0 ? null : lesson.late > 0
           ? <span className="mt-2 inline-flex rounded-full bg-danger-soft px-2.5 py-0.5 text-xs font-medium text-danger-strong">{lesson.late} en retard</span>
@@ -144,19 +144,19 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
         <table className="w-full table-fixed text-sm">
           <thead className="border-b text-left text-sm text-muted-foreground">
             <tr>
-              <th scope="col" className="w-[18%] pb-3 font-semibold">Niveau</th>
-              <th scope="col" className="w-[19%] pb-3 font-semibold">Notes ≥ 10/20</th>
-              <th scope="col" className="w-[22%] pb-3 font-semibold">Moyenne générale</th>
-              <th scope="col" className="w-[18%] pb-3 font-semibold">Matières clôturées</th>
-              <th scope="col" className="w-[23%] pb-3 font-semibold">Cahier de textes</th>
+              <th scope="col" className="w-[18%] pb-3 font-medium text-muted-foreground">Niveau</th>
+              <th scope="col" className="w-[19%] pb-3 font-medium text-muted-foreground">Notes ≥ 10/20</th>
+              <th scope="col" className="w-[22%] pb-3 font-medium text-muted-foreground">Moyenne générale</th>
+              <th scope="col" className="w-[18%] pb-3 font-medium text-muted-foreground">Matières clôturées</th>
+              <th scope="col" className="w-[23%] pb-3 font-medium text-muted-foreground">Cahier de textes</th>
             </tr>
           </thead>
           <tbody>
             {levels.map((level) => (
               <tr key={level.levelId} className="border-b last:border-0">
                 <th scope="row" className="py-2 pr-4 text-left align-top font-normal">
-                  <span className="block truncate text-lg font-extrabold" title={level.levelName}>{level.levelName}</span>
-                  <span className="block text-xs text-muted-foreground mt-1">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")}</span>
+                  <span className="block truncate text-base font-semibold" title={level.levelName}>{level.levelName}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")}</span>
                 </th>
                 <LevelCells level={level} layout="table" />
               </tr>
@@ -170,7 +170,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
         {levels.map((level) => (
           <li key={level.levelId} className="space-y-3 rounded-card border p-4">
             <div>
-              <p className="truncate text-sm font-extrabold">{level.levelName}</p>
+              <p className="truncate text-sm font-semibold">{level.levelName}</p>
               <p className="text-xs text-muted-foreground">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")} · {plural(level.gradeCount, "note")}</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2"><LevelCells level={level} previousLabel={previousLabel} layout="stack" /></div>
@@ -210,7 +210,7 @@ export function ProgressionCard({ schoolYearId, gradingPeriodId, canViewLessonLo
     <Card data-tour="dashboard-academic" className="rounded-card shadow-sm">
       <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-5 pb-3">
         <div>
-          <CardTitle className="text-xl font-extrabold">Progression pédagogique</CardTitle>
+          <CardTitle className="text-xl font-semibold">Progression pédagogique</CardTitle>
           <CardDescription>Avancement de la période : résultats, clôture des notes et cahier de textes, par niveau.</CardDescription>
         </div>
         <Button

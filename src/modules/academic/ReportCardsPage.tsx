@@ -503,7 +503,7 @@ export default function ReportCardsPage() {
             setSelectedClassId("")
             setGradingPeriodId("")
           }}>
-            <SelectTrigger id="report-cards-year" className="min-h-12"><SelectValue placeholder="Choisir une année" /></SelectTrigger>
+            <SelectTrigger id="report-cards-year" className="min-h-10"><SelectValue placeholder="Choisir une année" /></SelectTrigger>
             <SelectContent>
               {yearsQuery.isPending ? <SelectItem value="loading-years" disabled>Chargement des années…</SelectItem> : null}
               {yearsQuery.isError ? <SelectItem value="years-error" disabled>Années indisponibles</SelectItem> : null}
@@ -525,7 +525,7 @@ export default function ReportCardsPage() {
               setLevelId(nextLevelId)
             }}
           >
-            <SelectTrigger id="report-cards-level" className="min-h-12"><SelectValue /></SelectTrigger>
+            <SelectTrigger id="report-cards-level" className="min-h-10"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Tous les niveaux</SelectItem>
               {levelsQuery.isPending ? <SelectItem value="loading-levels" disabled>Chargement des niveaux…</SelectItem> : null}
@@ -539,7 +539,7 @@ export default function ReportCardsPage() {
         <div className="space-y-2">
           <Label htmlFor="report-cards-class" className="flex min-h-6 items-center gap-1">Classe <span aria-hidden="true" className="text-destructive">*</span><span className="sr-only"> (obligatoire)</span></Label>
           <Select value={classId} onValueChange={setSelectedClassId} disabled={!schoolYearId || classesQuery.isPending} required>
-            <SelectTrigger id="report-cards-class" className="min-h-12" aria-required="true" aria-describedby={!classId ? "report-cards-class-help" : undefined}><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
+            <SelectTrigger id="report-cards-class" className="min-h-10" aria-required="true" aria-describedby={!classId ? "report-cards-class-help" : undefined}><SelectValue placeholder="Choisir une classe" /></SelectTrigger>
             <SelectContent>
               {classesQuery.isPending ? <SelectItem value="loading-classes" disabled>Chargement des classes…</SelectItem> : null}
               {classesQuery.isError ? <SelectItem value="classes-error" disabled>Classes indisponibles</SelectItem> : null}
@@ -560,7 +560,7 @@ export default function ReportCardsPage() {
             onValueChange={(value) => setGradingPeriodId(value === "none" ? "" : value)}
             disabled={!schoolYearId || periodsQuery.isPending}
           >
-            <SelectTrigger id="report-cards-period" className="min-h-12"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
+            <SelectTrigger id="report-cards-period" className="min-h-10"><SelectValue placeholder="Choisir une période" /></SelectTrigger>
             <SelectContent>
               {periods.map((period) => (
                 <SelectItem key={period.id} value={period.id} disabled={!historicalYear && !period.bulletinGenerationAvailable && !period.isClosed && !period.hasGeneratedCards}>{period.label}{isClassUnderCorrection(period, classId) ? " · en correction" : period.bulletinGenerationAvailable ? " · en revue" : period.isClosed ? " · finalisée" : historicalYear || period.hasGeneratedCards ? " · historique" : " · à venir"}</SelectItem>
@@ -598,7 +598,7 @@ export default function ReportCardsPage() {
             </Alert>
           ) : null}
 
-          {!readOnlyClass && preparationLoading ? <div className={cn(CARD, "space-y-3 p-5")}><Skeleton className="h-6 w-64" /><Skeleton className="h-12 w-full" /></div> : null}
+          {!readOnlyClass && preparationLoading ? <div className={cn(CARD, "space-y-3 p-5")}><Skeleton className="h-6 w-64" /><Skeleton className="h-10 w-full" /></div> : null}
 
           {!readOnlyClass && !preparationLoading && readinessForClass?.headcount === 0 ? (
             <div className={cn(CARD, "p-5")}>
@@ -625,7 +625,7 @@ export default function ReportCardsPage() {
                   <p className="max-w-2xl text-sm text-muted-foreground">{statusCard.text}</p>
                 </div>
                 {hasPermission("report_cards.publish") ? (
-                  <Button type="button" variant={canGenerate ? "default" : "secondary"} className="min-h-12 shrink-0"
+                  <Button type="button" variant={canGenerate ? "default" : "secondary"} className="min-h-10 shrink-0"
                     onClick={() => generateMutation.mutate()} disabled={generateMutation.isPending || !canGenerate}>
                     {generateMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
                     {classClosed ? "Recalculer les bulletins non publiés" : "Générer les bulletins"}
@@ -763,8 +763,8 @@ export default function ReportCardsPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="min-h-12">Annuler</AlertDialogCancel>
-            <AlertDialogAction className="min-h-12" disabled={reminderMutation.isPending}
+            <AlertDialogCancel className="min-h-10">Annuler</AlertDialogCancel>
+            <AlertDialogAction className="min-h-10" disabled={reminderMutation.isPending}
               onClick={(event) => { event.preventDefault(); if (recentReminderSubject) reminderMutation.mutate({ subjectId: recentReminderSubject.id, name: recentReminderSubject.name, force: true }) }}>
               {reminderMutation.isPending ? "Envoi…" : "Relancer quand même"}
             </AlertDialogAction>
@@ -781,8 +781,8 @@ export default function ReportCardsPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="min-h-12">Annuler</AlertDialogCancel>
-            <AlertDialogAction className="min-h-12" disabled={noEvaluationMutation.isPending}
+            <AlertDialogCancel className="min-h-10">Annuler</AlertDialogCancel>
+            <AlertDialogAction className="min-h-10" disabled={noEvaluationMutation.isPending}
               onClick={(event) => { event.preventDefault(); if (emptySubject) noEvaluationMutation.mutate(emptySubject.id) }}>
               {noEvaluationMutation.isPending ? "Déclaration…" : "Déclarer sans évaluation"}
             </AlertDialogAction>

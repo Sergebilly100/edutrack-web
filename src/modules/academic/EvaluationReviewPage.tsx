@@ -196,7 +196,7 @@ export default function EvaluationReviewPage() {
   return <>
   <TourGuide steps={evaluationsTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
   <PageLayout title="Suivi des évaluations et notes" subtitle="Consultez les évaluations saisies et les notes des élèves." >
-    <section aria-label="Filtres" data-tour="evaluations-filters" className="space-y-4 rounded-lg border bg-card p-4 sm:p-6">
+    <section aria-label="Filtres" data-tour="evaluations-filters" className="space-y-4 rounded-lg border bg-card p-4">
       <AcademicContextFilters yearIdPrefix="review" showPeriod allowAllYears={false}
         years={(yearsQuery.data?.schoolYears ?? []).map((item) => ({ ...item, status: item.active ? "active" as const : "closed" as const }))}
         yearId={schoolYearId} activeYear={activeYear ? { ...activeYear, status: "active" } : undefined}
@@ -262,11 +262,11 @@ export default function EvaluationReviewPage() {
           </div>
         </div>
         <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-          {remindableItems.length > 0 ? <Button type="button" variant="ghost" size="sm" className="min-h-12 text-muted-foreground" aria-pressed={selectMode}
+          {remindableItems.length > 0 ? <Button type="button" variant="ghost" size="sm" className="min-h-10 text-muted-foreground" aria-pressed={selectMode}
             onClick={() => { setSelectMode((on) => !on); setSelectedIds([]) }}>{selectMode ? "Quitter la sélection" : "Relance groupée"}</Button> : null}
           <div className="w-full sm:w-52">
           <Select value={sort} onValueChange={(value: "delay" | "teacher" | "class") => { setSort(value); setPage(1); setOpenId(null) }}>
-            <SelectTrigger id="evaluation-sort" className="min-h-12 border-blue-300 bg-background font-semibold text-foreground shadow-sm transition-colors hover:border-blue-500 hover:bg-blue-50 focus:ring-2 focus:ring-primary dark:hover:bg-blue-950/40"><SelectValue /></SelectTrigger>
+            <SelectTrigger id="evaluation-sort" className="min-h-10 border-blue-300 bg-background font-semibold text-foreground shadow-sm transition-colors hover:border-blue-500 hover:bg-blue-50 focus:ring-2 focus:ring-primary dark:hover:bg-blue-950/40"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="delay">Retard</SelectItem><SelectItem value="teacher">Professeur</SelectItem><SelectItem value="class">Classe</SelectItem></SelectContent>
           </Select>
           </div>
@@ -291,7 +291,7 @@ export default function EvaluationReviewPage() {
             {group && group !== previousGroup ? <h3 className="pt-2 text-base font-semibold">{groupLabel}</h3> : null}
             <article className="rounded-lg border bg-card p-4 shadow-sm transition-[background-color,border-color,box-shadow] duration-150 hover:border-blue-300 hover:bg-blue-50/40 hover:shadow-md focus-within:border-blue-400 focus-within:shadow-sm dark:hover:bg-blue-950/20 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <Button variant="ghost" className="h-auto min-h-12 min-w-0 flex-1 justify-between gap-3 whitespace-normal px-2 text-left hover:bg-blue-100/70 focus-visible:bg-blue-100/70 dark:hover:bg-blue-900/30 dark:focus-visible:bg-blue-900/30" aria-expanded={open}
+            <Button variant="ghost" className="h-auto min-h-10 min-w-0 flex-1 justify-between gap-3 whitespace-normal px-2 text-left hover:bg-blue-100/70 focus-visible:bg-blue-100/70 dark:hover:bg-blue-900/30 dark:focus-visible:bg-blue-900/30" aria-expanded={open}
               aria-controls={`notes-${evaluation.id}`} onClick={() => setOpenId(open ? null : evaluation.id)}>
               <span className="min-w-0"><span className="block font-semibold">{evaluation.label?.trim() || `${evaluation.subject.name} — ${evaluation.class.name}`}</span>
                 <span className="block text-sm font-normal text-muted-foreground">{evaluation.class.name} · {evaluation.teacher.name}{evaluation.teacher.matricule ? ` (${evaluation.teacher.matricule})` : ""} · {displayDate(evaluation.date)} · Coefficient {evaluation.coefficient}</span></span>
@@ -393,8 +393,8 @@ export default function EvaluationReviewPage() {
         checked={selectedItems.length === remindableItems.length ? true : selectedItems.length > 0 ? "indeterminate" : false}
         onCheckedChange={(checked) => setSelectedIds(checked === true ? remindableItems.map((item) => item.id) : [])} />
       <Label htmlFor="select-all-remindable" className="min-w-0 flex-1 text-sm">{selectedItems.length > 0 ? `${selectedItems.length} sélectionnée${selectedItems.length > 1 ? "s" : ""}` : `Tout sélectionner (${remindableItems.length})`}</Label>
-      <Button type="button" variant="ghost" className="min-h-12" onClick={() => { setSelectMode(false); setSelectedIds([]) }}>Annuler</Button>
-      <Button type="button" className="min-h-12" disabled={selectedItems.length === 0 || batchMutation.isPending}
+      <Button type="button" variant="ghost" className="min-h-10" onClick={() => { setSelectMode(false); setSelectedIds([]) }}>Annuler</Button>
+      <Button type="button" className="min-h-10" disabled={selectedItems.length === 0 || batchMutation.isPending}
         onClick={() => { if (!isReviewSwitching) setBatchOpen(true) }}>Relancer la sélection{selectedItems.length > 0 ? ` (${selectedItems.length})` : ""}</Button>
     </div> : null}
     {batchOpen ? (() => {

@@ -16,12 +16,12 @@ export function LessonLogTodayRow({ toWrite, late, className }: { toWrite: numbe
         className,
       )}
     >
-      <span aria-hidden="true" className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-field", pending ? "bg-warning-soft text-warning-strong" : "bg-brand-soft text-brand-strong")}>
+      <span aria-hidden="true" className={cn("flex h-10 w-12 shrink-0 items-center justify-center rounded-field", pending ? "bg-warning-soft text-warning-strong" : "bg-brand-soft text-brand-strong")}>
         <NotebookText className="h-5 w-5" />
       </span>
-      <span className="min-w-0 flex-1 truncate text-section font-extrabold">Cahier de textes</span>
+      <span className="min-w-0 flex-1 truncate text-section font-semibold">Cahier de textes</span>
       <span className={cn(
-        "shrink-0 rounded-full px-3 py-1 text-sm font-bold",
+        "shrink-0 rounded-full px-3 py-1 text-sm font-semibold",
         late > 0 ? "bg-danger-soft text-danger-strong" : pending ? "bg-warning-soft text-warning-strong" : "bg-success-soft text-success-soft-foreground",
       )}>
         {pending ? `${toWrite} à rédiger` : "À jour"}

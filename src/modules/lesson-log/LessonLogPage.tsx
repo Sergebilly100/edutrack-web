@@ -67,7 +67,7 @@ function SearchField({ initial, onSearch }: { initial: string; onSearch: (value:
   return (
     <div className="relative">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-      <Input id="lesson-log-search" type="search" value={value} onChange={(event) => setValue(event.target.value)} placeholder="Professeur ou matière" className="min-h-11 pl-9" />
+      <Input id="lesson-log-search" type="search" value={value} onChange={(event) => setValue(event.target.value)} placeholder="Professeur ou matière" className="min-h-10 pl-9" />
     </div>
   )
 }
@@ -80,7 +80,7 @@ function Kpi({ label, value, hint, tone, children }: { label: string; value: str
       tone === "danger" && "border-danger-border bg-danger-tint text-danger-strong",
     )}>
       <p className={cn("text-sm font-semibold", !tone && "text-muted-foreground")}>{label}</p>
-      <p className="mt-1 text-4xl font-extrabold tabular-nums">{value}</p>
+      <p className="mt-1 text-4xl font-semibold tabular-nums">{value}</p>
       {children}
       <p className={cn("mt-1 text-sm", !tone && "text-muted-foreground")}>{hint}</p>
     </div>
@@ -240,7 +240,7 @@ export default function LessonLogPage() {
             <div className="space-y-2">
               <Label htmlFor="lesson-log-class">Classe</Label>
               <Select value={classId || "all"} onValueChange={(value) => update({ class: value === "all" ? null : value, pick: null, session: null })}>
-                <SelectTrigger id="lesson-log-class" className="min-h-11"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="lesson-log-class" className="min-h-10"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Toutes les classes</SelectItem>
                   {classes.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}
@@ -249,7 +249,7 @@ export default function LessonLogPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="lesson-log-month">Mois</Label>
-              <MonthSelect id="lesson-log-month" months={months} value={monthParam} triggerClassName="min-h-11"
+              <MonthSelect id="lesson-log-month" months={months} value={monthParam} triggerClassName="min-h-10"
                 onChange={(value) => update({ month: value || null, pick: null, session: null })} />
             </div>
             <div className="space-y-2">
@@ -267,7 +267,7 @@ export default function LessonLogPage() {
               <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
                 {TABS.map((item) => {
                   const count = summary ? { late: summary.late, to_write: summary.toWrite, to_validate: summary.toValidate, published: summary.published }[item.id] : null
-                  return <TabsTrigger key={item.id} value={item.id} className="min-h-11 gap-1 whitespace-nowrap font-bold">{item.label}{count !== null ? <span className="font-normal text-muted-foreground">{count}</span> : null}</TabsTrigger>
+                  return <TabsTrigger key={item.id} value={item.id} className="min-h-11 gap-1 whitespace-nowrap font-semibold">{item.label}{count !== null ? <span className="font-normal text-muted-foreground">{count}</span> : null}</TabsTrigger>
                 })}
               </TabsList>
             </Tabs>
@@ -319,7 +319,7 @@ export default function LessonLogPage() {
                         className="h-auto min-h-14 min-w-0 flex-1 justify-between gap-3 whitespace-normal px-2 py-2 text-left font-normal hover:translate-y-0"
                         onClick={() => update({ session: key })}>
                         <span className="min-w-0">
-                          <span className="block truncate font-bold">{session.subjectName} · {session.className}</span>
+                          <span className="block truncate font-semibold">{session.subjectName} · {session.className}</span>
                           <span className="block truncate text-sm text-muted-foreground">{session.teacherName} · {formatShortDate(session.sessionDate)}</span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2">

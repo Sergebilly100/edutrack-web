@@ -159,19 +159,19 @@ export function CashJournalPanel({ schoolYearId }: { schoolYearId: string }) {
         sous les autres filtres, dont l'intitulé est dans le champ. Intitulés en ligne, sur deux colonnes. */}
     <div className={cn("grid gap-3 sm:grid-cols-2", preset === "custom" ? "xl:grid-cols-5" : "xl:grid-cols-4")} data-tour="finance-journal-filters">
       {preset === "custom" ? <div className="grid gap-2 min-[420px]:grid-cols-2 sm:col-span-2">
-        <div className="flex items-center gap-2"><Label htmlFor="journal-from" className="w-6 shrink-0 text-sm text-muted-foreground">Du</Label><Input id="journal-from" type="date" className="min-h-12 min-w-0 flex-1" value={from} max={to || undefined} aria-invalid={Boolean(rangeError)} aria-describedby={rangeError || dateMessage ? "journal-date-message" : undefined} onChange={(event) => changeDate("from", event.target.value)} /></div>
-        <div className="flex items-center gap-2"><Label htmlFor="journal-to" className="w-6 shrink-0 text-sm text-muted-foreground">Au</Label><Input id="journal-to" type="date" className="min-h-12 min-w-0 flex-1" value={to} min={from || undefined} aria-invalid={Boolean(rangeError)} aria-describedby={rangeError || dateMessage ? "journal-date-message" : undefined} onChange={(event) => changeDate("to", event.target.value)} /></div>
-      </div> : <div className="flex min-h-12 items-center rounded-md border bg-background px-3 text-sm" aria-label="Plage de dates">{isoToFr(from)} – {isoToFr(to)}</div>}
+        <div className="flex items-center gap-2"><Label htmlFor="journal-from" className="w-6 shrink-0 text-sm text-muted-foreground">Du</Label><Input id="journal-from" type="date" className="min-h-10 min-w-0 flex-1" value={from} max={to || undefined} aria-invalid={Boolean(rangeError)} aria-describedby={rangeError || dateMessage ? "journal-date-message" : undefined} onChange={(event) => changeDate("from", event.target.value)} /></div>
+        <div className="flex items-center gap-2"><Label htmlFor="journal-to" className="w-6 shrink-0 text-sm text-muted-foreground">Au</Label><Input id="journal-to" type="date" className="min-h-10 min-w-0 flex-1" value={to} min={from || undefined} aria-invalid={Boolean(rangeError)} aria-describedby={rangeError || dateMessage ? "journal-date-message" : undefined} onChange={(event) => changeDate("to", event.target.value)} /></div>
+      </div> : <div className="flex min-h-10 items-center rounded-md border bg-background px-3 text-sm" aria-label="Plage de dates">{isoToFr(from)} – {isoToFr(to)}</div>}
       <Select value={classId} onValueChange={(value) => setParam({ classe: value === "all" ? "" : value })}>
-        <SelectTrigger className="min-h-12" aria-label="Classe"><SelectValue>Classe : {className ?? "Toutes les classes"}</SelectValue></SelectTrigger>
+        <SelectTrigger className="min-h-10" aria-label="Classe"><SelectValue>Classe : {className ?? "Toutes les classes"}</SelectValue></SelectTrigger>
         <SelectContent><SelectItem value="all">Toutes les classes</SelectItem>{classesQuery.data?.classes.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
       </Select>
       <Select value={method} onValueChange={(value) => setParam({ mode: value === "all" ? "" : value })}>
-        <SelectTrigger className="min-h-12" aria-label="Mode de paiement"><SelectValue>Mode : {method === "all" ? "Tous les modes" : methodLabel(method)}</SelectValue></SelectTrigger>
+        <SelectTrigger className="min-h-10" aria-label="Mode de paiement"><SelectValue>Mode : {method === "all" ? "Tous les modes" : methodLabel(method)}</SelectValue></SelectTrigger>
         <SelectContent><SelectItem value="all">Tous les modes</SelectItem>{methods.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent>
       </Select>
       {canSeeCancelled ? <Select value={status} onValueChange={(value) => setParam({ statut: value === "all" ? "" : value })}>
-        <SelectTrigger className="min-h-12" aria-label="Statut"><SelectValue>Statut : {status === "all" ? "Tous" : status === "confirmed" ? "Confirmés" : "Annulés"}</SelectValue></SelectTrigger>
+        <SelectTrigger className="min-h-10" aria-label="Statut"><SelectValue>Statut : {status === "all" ? "Tous" : status === "confirmed" ? "Confirmés" : "Annulés"}</SelectValue></SelectTrigger>
         <SelectContent><SelectItem value="all">Tous</SelectItem><SelectItem value="confirmed">Confirmés</SelectItem><SelectItem value="cancelled">Annulés</SelectItem></SelectContent>
       </Select> : null}
     </div>

@@ -227,7 +227,7 @@ export default function SalariesPage() {
       await queryClient.invalidateQueries({ queryKey: ["salaries-stats", selectedMonth] })
       toast({
         title: options.auto ? "Salaires mis à jour automatiquement" : "Calcul terminé",
-        description: `${result.updatedCount} fiche(s) salaire recalculée(s).`,
+        description: `${result.updatedCount} fiche${result.updatedCount > 1 ? "s" : ""} salaire${result.updatedCount > 1 ? "s" : ""} recalculée${result.updatedCount > 1 ? "s" : ""}.`,
       })
     } catch (error) {
       if (error instanceof OfflineMutationQueuedError) {
@@ -929,7 +929,7 @@ export default function SalariesPage() {
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
                 <div className="min-w-0 space-y-1">
                   <p className="text-sm font-semibold">
-                    {validationCountQuery.data?.total ?? 0} présence(s) en attente de validation (HAV)
+                    {validationCountQuery.data?.total ?? 0} présence{validationCountQuery.data?.total ?? 0 > 1 ? "s" : ""} en attente de validation (HAV)
                   </p>
                   <p className="text-sm">
                     Pour les vacataires, ces heures ne sont pas encore dans les salaires : traitez-les avant de payer le mois. Les permanents
@@ -937,7 +937,7 @@ export default function SalariesPage() {
                   </p>
                 </div>
               </div>
-              <Button asChild variant="outline" className="min-h-[48px] border-amber-300 bg-white">
+              <Button asChild variant="outline" className="min-h-10 border-amber-300 bg-white">
                 <Link to="/validations">Valider maintenant</Link>
               </Button>
             </div>
@@ -978,7 +978,7 @@ export default function SalariesPage() {
                 <div className="min-w-0 space-y-1">
                   <p className="text-sm font-semibold">Salaires des mois passés à régler</p>
                   <p className="text-sm">
-                    {unpaidAlert.count} fiche(s) non soldée(s), pour {formatFcfa(unpaidAlert.totalRemainingFcfa)}.
+                    {unpaidAlert.count} fiche{unpaidAlert.count > 1 ? "s" : ""} non soldée{unpaidAlert.count > 1 ? "s" : ""}, pour {formatFcfa(unpaidAlert.totalRemainingFcfa)}.
                   </p>
                   <p className="text-xs">
                     Mois concernés: {unpaidAlert.months.map((item) => formatMonthLabel(item.month)).join(", ")}
@@ -1049,7 +1049,7 @@ export default function SalariesPage() {
         <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-6" data-testid="salaries-vacataire-section">
           <div className="mb-4 flex items-center justify-between gap-2" data-tour="salaries-vacataire-section">
             <h2 className="text-lg font-semibold">Salaires vacataires • {formatMonthLabel(selectedMonth)}</h2>
-            <Badge variant="outline">{vacataireRows.length} vacataire(s)</Badge>
+            <Badge variant="outline">{vacataireRows.length} vacataire{vacataireRows.length > 1 ? "s" : ""}</Badge>
           </div>
 
           {salarySummaryQuery.isLoading ? (
@@ -1143,7 +1143,7 @@ export default function SalariesPage() {
               </Table>
               <div className="mt-4 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span>
-                  Page {vacataireCurrentPage}/{vacataireTotalPages} • {vacataireRows.length} ligne(s)
+                  Page {vacataireCurrentPage}/{vacataireTotalPages} • {vacataireRows.length} ligne{vacataireRows.length > 1 ? "s" : ""}
                 </span>
                 <div className="flex gap-2">
                   <Button
@@ -1175,7 +1175,7 @@ export default function SalariesPage() {
         <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-6">
           <div className="mb-4 flex items-center justify-between gap-2" data-tour="salaries-fixed-section">
             <h2 className="text-lg font-semibold">Salaires fixes • {formatMonthLabel(selectedMonth)}</h2>
-            <Badge variant="outline">{permanentRows.length} permanent(s)</Badge>
+            <Badge variant="outline">{permanentRows.length} permanent{permanentRows.length > 1 ? "s" : ""}</Badge>
           </div>
 
           {permanentRows.length === 0 ? (

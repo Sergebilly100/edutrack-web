@@ -73,7 +73,7 @@ function NavItemComponent({
     <Link
       to={item.href}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 min-h-[44px] text-sm font-medium",
+        "flex items-center gap-3 rounded-lg px-3 min-h-[38px] text-sm font-medium",
         "transition-[background-color,color,box-shadow,transform] duration-150 ease-out-quint hover:bg-accent hover:text-accent-foreground active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100",
         isActive && "bg-[var(--nav-active-bg)] text-[var(--nav-active-fg)] ring-1 ring-[var(--nav-active-border)]",
         collapsed && "justify-center px-0 w-11"

@@ -320,7 +320,7 @@ export default function TeacherLessonLogEditorPage() {
       <TeacherPageBand title="Rédiger la séance" back={{ to: "/cahier-de-textes", label: "Cahier de textes" }} tourId="teacher-lesson-log-editor">
         <div className="flex items-center justify-between gap-3 rounded-card bg-white/15 p-4">
           <div className="min-w-0">
-            <p className="truncate text-xl font-extrabold">{session.subjectName} · {session.className}</p>
+            <p className="truncate text-xl font-semibold">{session.subjectName} · {session.className}</p>
             <p className="truncate text-sm text-band-muted">{formatShortDate(session.sessionDate)} · {session.startTime} - {session.endTime}{session.roomName ? ` · ${session.roomName}` : ""}</p>
           </div>
           <LessonLogStatusPill tone="success" icon={CheckCircle2}>Assurée</LessonLogStatusPill>
@@ -345,7 +345,7 @@ export default function TeacherLessonLogEditorPage() {
 
         <section className={cn(CARD, "space-y-4 p-4")} aria-labelledby="ll-content-title" data-tour="teacher-lesson-log-content">
           <header>
-            <h2 id="ll-content-title" className="text-section font-extrabold">Contenu du cours</h2>
+            <h2 id="ll-content-title" className="text-section font-semibold">Contenu du cours</h2>
             <p className="text-sm text-muted-foreground">Ce qui a été vu en classe</p>
           </header>
           <div className="relative">
@@ -353,7 +353,7 @@ export default function TeacherLessonLogEditorPage() {
             <Textarea id="ll-content" value={content} onChange={(event) => setContent(event.target.value)} rows={5} maxLength={10_000}
               placeholder="Ex. Proportionnalité : coefficient de proportionnalité…" className={cn("rounded-field text-base", SpeechCtor && "pr-16")} />
             {SpeechCtor ? (
-              <Button type="button" variant="secondary" size="icon" className={cn("absolute right-2 top-2 h-12 w-12 rounded-field", listening && "bg-danger-soft text-danger-strong")}
+              <Button type="button" variant="secondary" size="icon" className={cn("absolute right-2 top-2 h-10 w-12 rounded-field", listening && "bg-danger-soft text-danger-strong")}
                 aria-label={listening ? "Arrêter la dictée" : "Dicter le contenu"} aria-pressed={listening} onClick={toggleDictation}>
                 {listening ? <MicOff className="h-5 w-5" aria-hidden="true" /> : <Mic className="h-5 w-5" aria-hidden="true" />}
               </Button>
@@ -366,7 +366,7 @@ export default function TeacherLessonLogEditorPage() {
                 <p className="text-sm font-bold">Dernière séance ({formatShortDate(previousEntry.sessionDate)})</p>
                 <p className="line-clamp-2 text-sm text-muted-foreground">{previousEntry.content}</p>
               </div>
-              <Button type="button" variant="outline" className="min-h-11 shrink-0 rounded-button font-bold text-brand-strong"
+              <Button type="button" variant="outline" className="min-h-10 shrink-0 rounded-button font-bold text-brand-strong"
                 onClick={() => setContent((current) => (current.trim() ? appendText(current, previousEntry.content) : previousEntry.content))}>Continuer</Button>
             </div>
           ) : null}
@@ -385,15 +385,15 @@ export default function TeacherLessonLogEditorPage() {
         <Collapsible open={homeworkOpen} onOpenChange={setHomeworkOpen} className={CARD} data-tour="teacher-lesson-log-homework">
           <CollapsibleTrigger asChild>
             <Button type="button" variant="ghost" className="h-auto min-h-16 w-full justify-start gap-3 rounded-card p-4 text-left hover:translate-y-0 hover:bg-transparent" aria-expanded={homeworkOpen}>
-              <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-field bg-brand-soft text-brand-strong"><PenLine className="h-5 w-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-section font-extrabold">Travail à faire</span><span className="block text-sm font-normal text-muted-foreground">Facultatif</span></span>
+              <span aria-hidden="true" className="flex h-10 w-12 shrink-0 items-center justify-center rounded-field bg-brand-soft text-brand-strong"><PenLine className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-section font-semibold">Travail à faire</span><span className="block text-sm font-normal text-muted-foreground">Facultatif</span></span>
               {hasHomework ? <LessonLogStatusPill tone="warning">{HOMEWORK_TYPE_LABEL[homeworkType]}</LessonLogStatusPill> : null}
               <ChevronDown className={cn("h-5 w-5 shrink-0 transition-transform", homeworkOpen && "rotate-180")} aria-hidden="true" />
             </Button>
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-4 border-t p-4">
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="ll-has-homework" className="text-item font-bold">Il y a un devoir</Label>
+              <Label htmlFor="ll-has-homework" className="text-item font-semibold">Il y a un devoir</Label>
               <Switch id="ll-has-homework" checked={hasHomework} onCheckedChange={(checked) => {
                 setHasHomework(checked)
                 if (checked && !dueDate) setDueDate(nextCourseDate ?? addDays(today, 2))
@@ -439,9 +439,9 @@ export default function TeacherLessonLogEditorPage() {
         <Collapsible open={attachmentsOpen} onOpenChange={setAttachmentsOpen} className={CARD} data-tour="teacher-lesson-log-attachments">
           <CollapsibleTrigger asChild>
             <Button type="button" variant="ghost" className="h-auto min-h-16 w-full justify-start gap-3 rounded-card p-4 text-left hover:translate-y-0 hover:bg-transparent" aria-expanded={attachmentsOpen}>
-              <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-field bg-brand-soft text-brand-strong"><Paperclip className="h-5 w-5" /></span>
-              <span className="min-w-0 flex-1"><span className="block text-section font-extrabold">Pièces jointes</span><span className="block text-sm font-normal text-muted-foreground">Images et PDF</span></span>
-              {attachments.length > 0 ? <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-muted px-2 text-sm font-bold">{attachments.length}</span> : null}
+              <span aria-hidden="true" className="flex h-10 w-12 shrink-0 items-center justify-center rounded-field bg-brand-soft text-brand-strong"><Paperclip className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-section font-semibold">Pièces jointes</span><span className="block text-sm font-normal text-muted-foreground">Images et PDF</span></span>
+              {attachments.length > 0 ? <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-muted px-2 text-sm font-semibold">{attachments.length}</span> : null}
               <ChevronDown className={cn("h-5 w-5 shrink-0 transition-transform", attachmentsOpen && "rotate-180")} aria-hidden="true" />
             </Button>
           </CollapsibleTrigger>
@@ -450,11 +450,11 @@ export default function TeacherLessonLogEditorPage() {
             <div className="grid grid-cols-2 gap-3">
               <input ref={photoInput} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => onFiles(event.target.files)} />
               <input ref={fileInput} type="file" accept={settings.allowedMimeTypes.join(",")} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(event) => onFiles(event.target.files)} />
-              <Button type="button" variant="outline" className="h-auto min-h-20 flex-col gap-2 rounded-card border-dashed font-bold text-brand-strong"
+              <Button type="button" variant="outline" className="h-auto min-h-20 flex-col gap-2 rounded-card border-dashed font-semibold text-brand-strong"
                 disabled={!isOnline || uploadMutation.isPending || attachments.length >= settings.maxFilesPerEntry} onClick={() => photoInput.current?.click()}>
                 <Camera className="h-6 w-6" aria-hidden="true" />Photo du tableau
               </Button>
-              <Button type="button" variant="outline" className="h-auto min-h-20 flex-col gap-2 rounded-card border-dashed font-bold text-brand-strong"
+              <Button type="button" variant="outline" className="h-auto min-h-20 flex-col gap-2 rounded-card border-dashed font-semibold text-brand-strong"
                 disabled={!isOnline || uploadMutation.isPending || attachments.length >= settings.maxFilesPerEntry} onClick={() => fileInput.current?.click()}>
                 <Upload className="h-6 w-6" aria-hidden="true" />Fichier ou PDF
               </Button>
@@ -470,7 +470,7 @@ export default function TeacherLessonLogEditorPage() {
                       onClick={() => downloadMutation.mutate(attachment.id)}>
                       <span className="min-w-0"><span className="block truncate font-bold">{attachment.fileName}</span><span className="block text-sm font-normal text-muted-foreground">{fileKindLabel(attachment.mimeType)} · {formatFileSize(attachment.sizeBytes)}</span></span>
                     </Button>
-                    <Button type="button" variant="ghost" size="icon" className="h-12 w-12 shrink-0 text-danger-strong" aria-label={`Retirer ${attachment.fileName}`}
+                    <Button type="button" variant="ghost" size="icon" className="h-10 w-12 shrink-0 text-danger-strong" aria-label={`Retirer ${attachment.fileName}`}
                       disabled={removeAttachment.isPending} onClick={() => removeAttachment.mutate(attachment.id)}>
                       <Trash2 className="h-5 w-5" aria-hidden="true" />
                     </Button>
@@ -483,7 +483,7 @@ export default function TeacherLessonLogEditorPage() {
 
         {otherClasses.length > 0 && entry?.status !== "published" ? (
           <section className={cn(CARD, "space-y-3 p-4")} aria-labelledby="ll-also-title" data-tour="teacher-lesson-log-also">
-            <h2 id="ll-also-title" className="text-section font-extrabold">Publier aussi pour</h2>
+            <h2 id="ll-also-title" className="text-section font-semibold">Publier aussi pour</h2>
             <p className="text-sm text-muted-foreground">Vos autres classes de la même matière (séance à rédiger la plus récente).</p>
             <ul className="space-y-1">
               {otherClasses.map((other) => {
@@ -506,7 +506,7 @@ export default function TeacherLessonLogEditorPage() {
         ) : null}
 
         {entry?.status === "draft" ? (
-          <Button type="button" variant="ghost" className="min-h-12 gap-2 text-danger-strong" onClick={() => setDeleteOpen(true)}>
+          <Button type="button" variant="ghost" className="min-h-10 gap-2 text-danger-strong" onClick={() => setDeleteOpen(true)}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />Supprimer le brouillon
           </Button>
         ) : null}

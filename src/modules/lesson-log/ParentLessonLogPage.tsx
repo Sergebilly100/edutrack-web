@@ -70,18 +70,18 @@ function EntryDetailSheet({ studentId, entryId, onClose }: { studentId: string; 
       <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto rounded-t-card px-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] [&>button]:hidden">
         <div aria-hidden="true" className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
         {detailQuery.isLoading ? (
-          <div role="status" aria-label="Chargement de la séance" className="space-y-3"><Skeleton className="h-12 w-2/3" /><Skeleton className="h-24 w-full" /></div>
+          <div role="status" aria-label="Chargement de la séance" className="space-y-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-24 w-full" /></div>
         ) : detailQuery.isError || !entry ? (
           <QueryErrorState className={PARENT_ERROR_CLASS} title="Séance indisponible" message={errorMessageOf(detailQuery.error, "Cette séance n’est plus disponible.")} onRetry={() => void detailQuery.refetch()} />
         ) : (
           <div className="space-y-5 text-base">
             <SheetHeader className="flex-row items-start gap-3 space-y-0 text-left">
-              <span aria-hidden="true" className="flex h-14 w-14 shrink-0 items-center justify-center rounded-field bg-brand-soft text-sm font-extrabold uppercase text-brand-strong">{entry.subjectName.slice(0, 4)}</span>
+              <span aria-hidden="true" className="flex h-10 w-14 shrink-0 items-center justify-center rounded-field bg-brand-soft text-sm font-semibold uppercase text-brand-strong">{entry.subjectName.slice(0, 4)}</span>
               <span className="min-w-0 flex-1">
-                <SheetTitle className="break-words text-2xl font-extrabold">{entry.subjectName}</SheetTitle>
+                <SheetTitle className="break-words text-2xl font-semibold">{entry.subjectName}</SheetTitle>
                 <SheetDescription className="text-sm text-muted-foreground">{entry.teacherName} · {formatShortDate(entry.sessionDate)} · {entry.startTime} - {entry.endTime}</SheetDescription>
               </span>
-              <Button type="button" variant="secondary" size="icon" className="h-12 w-12 shrink-0 rounded-field" aria-label="Fermer" onClick={onClose}><X className="h-5 w-5" aria-hidden="true" /></Button>
+              <Button type="button" variant="secondary" size="icon" className="h-10 w-12 shrink-0 rounded-field" aria-label="Fermer" onClick={onClose}><X className="h-5 w-5" aria-hidden="true" /></Button>
             </SheetHeader>
             <section className="space-y-1">
               <h3 className="font-bold">Ce qui a été vu</h3>
@@ -91,9 +91,9 @@ function EntryDetailSheet({ studentId, entryId, onClose }: { studentId: string; 
               <section className="rounded-card border border-warning-border bg-warning-tint p-4" aria-label="Travail à faire">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <ParentPill tone="warning" icon={PenLine}>À faire</ParentPill>
-                  {entry.homework.dueDate ? <span className="text-sm font-bold text-warning-strong">Pour {formatLongDate(entry.homework.dueDate)} · {relativeDueLabel(entry.homework.dueDate)}</span> : null}
+                  {entry.homework.dueDate ? <span className="text-sm font-semibold text-warning-strong">Pour {formatLongDate(entry.homework.dueDate)} · {relativeDueLabel(entry.homework.dueDate)}</span> : null}
                 </div>
-                {entry.homework.description ? <p className="mt-2 break-words text-lg font-extrabold">{entry.homework.description}</p> : null}
+                {entry.homework.description ? <p className="mt-2 break-words text-lg font-semibold">{entry.homework.description}</p> : null}
               </section>
             ) : null}
             {entry.attachments.length > 0 ? (
@@ -102,9 +102,9 @@ function EntryDetailSheet({ studentId, entryId, onClose }: { studentId: string; 
                 <ul className="space-y-2">
                   {entry.attachments.map((attachment) => (
                     <li key={attachment.id} className="flex items-center gap-3 rounded-card border bg-card p-3">
-                      <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-field bg-danger-soft text-danger-strong"><FileText className="h-5 w-5" /></span>
-                      <span className="min-w-0 flex-1"><span className="block truncate font-bold" title={attachment.fileName}>{attachment.fileName}</span><span className="block text-sm text-muted-foreground">{fileKindLabel(attachment.mimeType)} · {formatFileSize(attachment.sizeBytes)}</span></span>
-                      <Button type="button" size="icon" className="h-12 w-12 shrink-0 rounded-field" aria-label={`Télécharger ${attachment.fileName}`}
+                      <span aria-hidden="true" className="flex h-10 w-12 shrink-0 items-center justify-center rounded-field bg-danger-soft text-danger-strong"><FileText className="h-5 w-5" /></span>
+                      <span className="min-w-0 flex-1"><span className="block truncate font-semibold" title={attachment.fileName}>{attachment.fileName}</span><span className="block text-sm text-muted-foreground">{fileKindLabel(attachment.mimeType)} · {formatFileSize(attachment.sizeBytes)}</span></span>
+                      <Button type="button" size="icon" className="h-10 w-12 shrink-0 rounded-field" aria-label={`Télécharger ${attachment.fileName}`}
                         disabled={downloadMutation.isPending} onClick={() => downloadMutation.mutate(attachment.id)}>
                         <Download className="h-5 w-5" aria-hidden="true" />
                       </Button>
@@ -227,7 +227,7 @@ export default function ParentLessonLogPage() {
               <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrer les séances" data-tour="parent-lesson-log-filters">
                 {filters.map((item) => (
                   <Button key={item.id} type="button" variant="outline" aria-pressed={filter === item.id}
-                    className={cn("min-h-12 shrink-0 rounded-full px-5 text-base font-bold shadow-none", filter === item.id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}
+                    className={cn("min-h-10 shrink-0 rounded-full px-5 text-base font-bold shadow-none", filter === item.id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}
                     onClick={() => setFilter(item.id)}>{item.label}</Button>
                 ))}
               </div>
@@ -237,7 +237,7 @@ export default function ParentLessonLogPage() {
                 <ParentEmpty title={filter === "homework" ? "Aucun devoir" : filter === "attachments" ? "Aucune pièce jointe" : "Aucune séance publiée"} message={period || month ? "Aucune séance publiée sur cette période. Essayez une autre période ou un autre mois." : "Les séances apparaissent ici dès que l’école les publie."} />
               ) : groupByDay(data.entries).map((group) => (
                 <section key={group.date} className="space-y-3" aria-labelledby={`parent-ll-${group.date}`} data-tour="parent-lesson-log-list">
-                  <h2 id={`parent-ll-${group.date}`} className="text-section font-extrabold">{formatDayHeading(group.date)}</h2>
+                  <h2 id={`parent-ll-${group.date}`} className="text-section font-semibold">{formatDayHeading(group.date)}</h2>
                   <ul className="space-y-3">
                     {group.items.map((entry) => (
                       <li key={entry.id}>
@@ -245,7 +245,7 @@ export default function ParentLessonLogPage() {
                           <Button type="button" variant="ghost" className="h-auto w-full flex-col items-stretch gap-2 whitespace-normal rounded-card p-4 text-left font-normal hover:translate-y-0 hover:bg-accent"
                             onClick={() => openEntry(entry.id)} aria-label={`${entry.subjectName}, ${formatShortDate(entry.sessionDate)} : voir le détail`}>
                             <span className="flex items-baseline justify-between gap-3">
-                              <span className="min-w-0 truncate text-lg font-extrabold">{entry.subjectName}</span>
+                              <span className="min-w-0 truncate text-lg font-semibold">{entry.subjectName}</span>
                               <span className="shrink-0 text-sm font-bold tabular-nums text-muted-foreground">{entry.startTime}</span>
                             </span>
                             <span className="truncate text-sm text-muted-foreground">{entry.teacherName}</span>

@@ -84,7 +84,7 @@ export function ReminderDialog({ open, onOpenChange, sessions, autoReminder, can
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-card sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="text-xl font-extrabold">Envoyer un rappel de rédaction</DialogTitle>
+          <DialogTitle className="text-xl font-semibold">Envoyer un rappel de rédaction</DialogTitle>
           <DialogDescription>
             {sessions.length} séance{sessions.length > 1 ? "s" : ""} sélectionnée{sessions.length > 1 ? "s" : ""} · {groups.length} professeur{groups.length > 1 ? "s" : ""}
           </DialogDescription>
@@ -141,8 +141,8 @@ export function ReminderDialog({ open, onOpenChange, sessions, autoReminder, can
         {!canConfigure ? <p id="auto-reminder-locked" className="-mt-2 text-xs text-muted-foreground">Réglage réservé aux personnes qui paramètrent le cahier de textes.</p> : null}
 
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" className="min-h-12" onClick={() => onOpenChange(false)}>Annuler</Button>
-          <Button type="button" className="min-h-12 gap-2" disabled={sendMutation.isPending || message.trim().length < 10 || groups.length === 0} onClick={send}>
+          <Button type="button" variant="outline" className="min-h-10" onClick={() => onOpenChange(false)}>Annuler</Button>
+          <Button type="button" className="min-h-10 gap-2" disabled={sendMutation.isPending || message.trim().length < 10 || groups.length === 0} onClick={send}>
             {sendMutation.isPending ? <Spinner size="sm" /> : sendAt === "now" ? <Send className="h-4 w-4" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
             {sendMutation.isPending ? "Envoi…" : `Envoyer ${groups.length} rappel${groups.length > 1 ? "s" : ""}`}
           </Button>

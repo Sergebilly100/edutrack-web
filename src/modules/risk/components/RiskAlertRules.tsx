@@ -89,7 +89,7 @@ function RuleEditor({ definition, existing }: { definition: RuleDefinition; exis
             max={name === "periodDays" ? 365 : name === "thresholdValue" ? 999 : undefined}
             step={name === "thresholdValue" && !isLateness ? "any" : 1}
             inputMode={name === "thresholdValue" && !isLateness ? "decimal" : "numeric"}
-            className="min-h-12 rounded-lg"
+            className="min-h-10 rounded-lg"
             onChange={(event) => { field.onChange(event); void form.trigger() }}
           />
         </FormControl>
@@ -126,7 +126,7 @@ function RuleEditor({ definition, existing }: { definition: RuleDefinition; exis
           </div>
           <FormField control={form.control} name="isActive" render={({ field }) => (
             <FormItem className="shrink-0 space-y-0">
-              <FormLabel className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 text-foreground">
+              <FormLabel className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-2 text-foreground">
                 <FormControl>
                   <Checkbox
                     checked={field.value} onCheckedChange={(checked) => { field.onChange(checked === true); void form.trigger() }}
@@ -179,7 +179,7 @@ function RuleEditor({ definition, existing }: { definition: RuleDefinition; exis
             <div className="flex w-full flex-wrap gap-2 sm:w-auto">
               {isDirty ? (
                 <Button
-                  type="button" variant="ghost" className="min-h-12 flex-1 rounded-lg sm:flex-none"
+                  type="button" variant="ghost" className="min-h-10 flex-1 rounded-lg sm:flex-none"
                   aria-label={`Annuler les modifications : ${definition.label}`} disabled={saveMutation.isPending}
                   onClick={() => { form.reset(); saveMutation.reset() }}
                 >
@@ -188,7 +188,7 @@ function RuleEditor({ definition, existing }: { definition: RuleDefinition; exis
               ) : null}
               <Button
                 type="submit" variant={isDirty ? "default" : "outline"}
-                className={`min-h-12 flex-1 rounded-lg sm:flex-none ${isDirty ? "bg-blue-800 text-primary-foreground hover:bg-blue-900 dark:bg-blue-300 dark:text-blue-950 dark:hover:bg-blue-200" : ""}`}
+                className={`min-h-10 flex-1 rounded-lg sm:flex-none ${isDirty ? "bg-blue-800 text-primary-foreground hover:bg-blue-900 dark:bg-blue-300 dark:text-blue-950 dark:hover:bg-blue-200" : ""}`}
                 aria-label={`Enregistrer : ${definition.label}`}
                 disabled={!isDirty || !isValid || saveMutation.isPending}
               >
@@ -215,21 +215,21 @@ export function RiskAlertRules() {
     )
   }
   if (rulesQuery.isError && !rulesQuery.data) {
-    return <QueryErrorState onRetry={() => void rulesQuery.refetch()} isRetrying={rulesQuery.isFetching} className="[&_button]:min-h-12" />
+    return <QueryErrorState onRetry={() => void rulesQuery.refetch()} isRetrying={rulesQuery.isFetching} className="[&_button]:min-h-10" />
   }
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
+      <header className="space-y-1">
         <h2 className="flex items-center gap-2 text-xl font-semibold">
           <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" /> Règles de risque
         </h2>
         <p className=" text-sm leading-relaxed">Définissez les situations à suivre sur le tableau de bord de direction.</p>
         <p className=" text-sm leading-relaxed">Les signaux sont recalculés au plus tard dans 15 minutes. La tolérance des retards s'applique aux prochains pointages après enregistrement.</p>
       </header>
-      {rulesQuery.isError ? <QueryErrorState title="Actualisation impossible" message="Les règles affichées restent disponibles. Réessayez pour les actualiser." onRetry={() => void rulesQuery.refetch()} isRetrying={rulesQuery.isFetching} className="[&_button]:min-h-12" /> : null}
+      {rulesQuery.isError ? <QueryErrorState title="Actualisation impossible" message="Les règles affichées restent disponibles. Réessayez pour les actualiser." onRetry={() => void rulesQuery.refetch()} isRetrying={rulesQuery.isFetching} className="[&_button]:min-h-10" /> : null}
       {(["student", "teacher"] as const).map((subjectType) => (
-        <section key={subjectType} data-tour={subjectType === "student" ? "settings-risk-student" : "settings-risk-teacher"} aria-labelledby={`risk-${subjectType}-title`} className="rounded-lg border border-border bg-card p-4 text-card-foreground sm:p-6">
+        <section key={subjectType} data-tour={subjectType === "student" ? "settings-risk-student" : "settings-risk-teacher"} aria-labelledby={`risk-${subjectType}-title`} className="rounded-lg border border-border bg-card p-4 text-card-foreground">
           <div className="mb-5 space-y-1 border-b border-border pb-4">
             <h3 id={`risk-${subjectType}-title`} className="text-xl font-semibold">{subjectType === "student" ? "Élèves" : "Professeurs"}</h3>
             <p className="text-sm">{subjectType === "student" ? "Assiduité, résultats scolaires et paiements." : "Ces signaux alimentent l'action « Professeurs à suivre »."}</p>

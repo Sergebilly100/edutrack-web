@@ -48,7 +48,7 @@ export function ParentNotificationPreferencesCard() {
   return (
     <ParentCard data-tour="parent-account-notifications" className="space-y-3">
       <div>
-        <h2 className="text-section font-extrabold">Notifications</h2>
+        <h2 className="text-section font-semibold">Notifications</h2>
         <p className="text-sm text-muted-foreground">Dans l’application, jamais entre 20:00 et 07:00, regroupées pour ne pas vous déranger.</p>
       </div>
       {preferencesQuery.isLoading ? <Skeleton className="h-32 w-full rounded-field" /> : preferencesQuery.isError || !preferences ? (
@@ -58,7 +58,7 @@ export function ParentNotificationPreferencesCard() {
           {OPTIONS.map((option) => (
             <li key={option.key} className="flex min-h-16 items-center justify-between gap-4 py-2">
               <Label htmlFor={`parent-notif-${option.key}`} className="space-y-0.5 font-normal">
-                <span className="block text-base font-bold">{option.label}</span>
+                <span className="block text-base font-semibold">{option.label}</span>
                 <span className="block text-sm text-muted-foreground">{option.hint}</span>
               </Label>
               <Switch id={`parent-notif-${option.key}`} checked={preferences[option.key]} disabled={mutation.isPending}

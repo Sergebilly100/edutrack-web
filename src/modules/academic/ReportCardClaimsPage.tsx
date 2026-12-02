@@ -116,7 +116,7 @@ function NextAction({ claim, canDecide, canCorrectPublished, canCancel, decision
   if (stage === "to_regenerate" || stage === "to_publish") {
     return <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/40">
       <p className="text-sm font-medium text-amber-900 dark:text-amber-100">{stage === "to_regenerate" ? "Prochaine étape : régénérer les bulletins" : "Prochaine étape : publier les bulletins"}</p>
-      <Button asChild className="min-h-12 w-full sm:w-auto"><Link to={reportCardsHref}>
+      <Button asChild className="min-h-10 w-full sm:w-auto"><Link to={reportCardsHref}>
         {stage === "to_regenerate" ? `Régénérer les bulletins de ${claim.class_name}` : `Publier les bulletins de ${claim.class_name}`}<ArrowRight className="ml-2 h-4 w-4" />
       </Link></Button>
     </div>
@@ -125,7 +125,7 @@ function NextAction({ claim, canDecide, canCorrectPublished, canCancel, decision
     return <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/40">
       <p className="text-sm font-medium text-amber-900 dark:text-amber-100">Prochaine étape : clôturer la réclamation</p>
       <p className="text-sm text-amber-900/90 dark:text-amber-100/90">Lisez la réponse du professeur ci-dessous. Clôturer retire l’alerte et classe la réclamation dans « Terminées ».</p>
-      {canDecide ? <Button className="min-h-12 w-full sm:w-auto" disabled={closePending} onClick={onClose}>
+      {canDecide ? <Button className="min-h-10 w-full sm:w-auto" disabled={closePending} onClick={onClose}>
         {closePending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Clôturer la réclamation
       </Button> : <p className="text-sm text-muted-foreground">Un membre de la direction autorisé à publier les bulletins doit clôturer cette réclamation.</p>}
     </div>
@@ -147,16 +147,16 @@ function NextAction({ claim, canDecide, canCorrectPublished, canCancel, decision
         <p id={`decision-${claim.id}-help`} className="text-xs text-muted-foreground">Facultatif pour l’envoi au professeur. Obligatoire pour refuser (10 caractères minimum).</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button className="min-h-12" disabled={!canApprove || decisionPending || (trimmed.length > 0 && trimmed.length < 10)}
+        <Button className="min-h-10" disabled={!canApprove || decisionPending || (trimmed.length > 0 && trimmed.length < 10)}
           onClick={() => onDecide("approved", trimmed || claim.reason)}>
           {decisionPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Envoyer au professeur
         </Button>
-        <Button variant="outline" className="min-h-12" disabled={trimmed.length < 10 || decisionPending}
+        <Button variant="outline" className="min-h-10" disabled={trimmed.length < 10 || decisionPending}
           onClick={() => onDecide("refused", trimmed)}>Refuser</Button>
       </div>
       {!canApprove && stage === "to_authorize" ? <p className="text-sm text-muted-foreground">Le droit « Autoriser une correction exceptionnelle après publication » est requis pour envoyer cette réclamation.</p> : null}
     </> : <p className="text-sm text-muted-foreground">Un membre de la direction autorisé à publier les bulletins doit décider de cette réclamation.</p>}
-    {canCancel ? <Button variant="ghost" className="min-h-12 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+    {canCancel ? <Button variant="ghost" className="min-h-10 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
       disabled={cancelPending} onClick={() => setConfirmCancel(true)}>Annuler la réclamation</Button> : null}
     <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
       <AlertDialogContent>
@@ -165,8 +165,8 @@ function NextAction({ claim, canDecide, canCorrectPublished, canCancel, decision
           <AlertDialogDescription>Elle restera dans l’historique comme annulée. Le professeur n’a pas encore été sollicité.</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-12">Garder</AlertDialogCancel>
-          <AlertDialogAction className="min-h-12" onClick={onCancel}>Annuler la réclamation</AlertDialogAction>
+          <AlertDialogCancel className="min-h-10">Garder</AlertDialogCancel>
+          <AlertDialogAction className="min-h-10" onClick={onCancel}>Annuler la réclamation</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -424,7 +424,7 @@ export default function ReportCardClaimsPage() {
   <ShowAllButton showAll={showAllClaims || selectedHidden} hiddenCount={hiddenClaims} onToggle={() => { if (showAllClaims || selectedHidden) { setShowAllClaims(false); if (selectedHidden) setSelectedId(null) } else setShowAllClaims(true) }} className="border-t" /></> : <EmptyState title={(claimsQuery.data ?? []).length ? "Rien dans cette file" : "Aucune réclamation"}
     description={CLAIM_QUEUES.find((item) => item.key === queue)!.empty}
     action={(claimsQuery.data ?? []).length ? undefined : { label: "Nouvelle réclamation", onClick: openCreate }}
-    classNameRendu="py-10 [&>button]:min-h-12" />
+    classNameRendu="py-10 [&>button]:min-h-10" />
 
   return <PageLayout title="Réclamation de moyennes" subtitle="Signalez une moyenne à vérifier : le professeur est prévenu et la correction est suivie jusqu’à la mise à jour du bulletin."
     actions={<><Button asChild variant="outline" className="min-h-10"><Link to="/academic/report-cards"><ArrowLeft className="mr-2 h-4 w-4" />Retour aux bulletins</Link></Button>
@@ -440,7 +440,7 @@ export default function ReportCardClaimsPage() {
         dependsOn={{ field: "year", value: schoolYearId || "all" }} allLabel="Toutes les classes" onValueChange={setClassId} />
       <div className="space-y-2"><Label htmlFor="claim-student-search">Rechercher</Label>
         <div className="relative"><Search className="pointer-events-none absolute left-3 top-4 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <Input id="claim-student-search" className="min-h-12 pl-10" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Élève ou matière" /></div>
+          <Input id="claim-student-search" className="min-h-10 pl-10" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Élève ou matière" /></div>
       </div>
       <ResetFiltersButton active={filtersActive}
         onReset={() => { setYearChoice(""); setPeriodChoice(""); setClassId(""); setStudentSearch("") }} />
@@ -450,7 +450,7 @@ export default function ReportCardClaimsPage() {
       <section aria-label="Files de réclamations" className="overflow-hidden rounded-lg border bg-card">
         <Tabs value={queue} onValueChange={(value) => { setQueueChoice(value as ClaimQueue); setSelectedId(null); setShowAllClaims(false) }}>
           <TabsList className="grid h-auto w-full grid-cols-3 rounded-none border-b bg-muted/40 p-1">
-            {CLAIM_QUEUES.map((item) => <TabsTrigger key={item.key} value={item.key} className="min-h-11 whitespace-normal px-2 text-xs sm:text-sm">
+            {CLAIM_QUEUES.map((item) => <TabsTrigger key={item.key} value={item.key} className="min-h-10 whitespace-normal px-2 text-xs sm:text-sm">
               {item.label}<span className="ml-1 tabular-nums text-muted-foreground">{queueCounts[item.key]}</span>
             </TabsTrigger>)}
           </TabsList>
@@ -465,13 +465,13 @@ export default function ReportCardClaimsPage() {
     </div>
 
     {!isDesktop ? <Sheet open={Boolean(selectedClaim)} onOpenChange={(open) => { if (!open) setSelectedId(null) }}>
-      <SheetContent className="w-full overflow-y-auto [&>button]:min-h-12 [&>button]:min-w-12 sm:max-w-xl">
+      <SheetContent className="w-full overflow-y-auto [&>button]:min-h-10 [&>button]:min-w-12 sm:max-w-xl">
         <SheetHeader className="sr-only"><SheetTitle>Détail de la réclamation</SheetTitle><SheetDescription>Avancement, motif et historique.</SheetDescription></SheetHeader>
         {selectedClaim ? <div className="pt-8"><ClaimDetail key={selectedClaim.id} {...detailProps(selectedClaim)} /></div> : null}
       </SheetContent>
     </Sheet> : null}
 
-    <Dialog open={createOpen} onOpenChange={setCreateOpen}><DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0 [&>button]:min-h-12 [&>button]:min-w-12">
+    <Dialog open={createOpen} onOpenChange={setCreateOpen}><DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0 [&>button]:min-h-10 [&>button]:min-w-12">
       <DialogHeader className="px-6 pb-3 pr-16 pt-6"><DialogTitle>Nouvelle réclamation</DialogTitle>
         <DialogDescription>{canPublish ? "Le professeur de la matière sera prévenu immédiatement." : "La direction décidera de l’envoyer au professeur."}</DialogDescription></DialogHeader>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-3">
@@ -483,34 +483,34 @@ export default function ReportCardClaimsPage() {
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2"><Label htmlFor="claim-form-class">Classe</Label>
             <Select value={formClassId} onValueChange={(value) => { setFormClassId(value); setFormPeriodId(""); setFormSubjectId(""); setFormStudentId("") }}>
-              <SelectTrigger id="claim-form-class" className={cn("min-h-12", createAttempted && createErrors.classId && "border-destructive")} aria-invalid={createAttempted && createErrors.classId || undefined}
+              <SelectTrigger id="claim-form-class" className={cn("min-h-10", createAttempted && createErrors.classId && "border-destructive")} aria-invalid={createAttempted && createErrors.classId || undefined}
                 aria-describedby={createAttempted && createErrors.classId ? "claim-form-class-error" : undefined}><SelectValue placeholder="Sélectionner une classe" /></SelectTrigger>
               <SelectContent>{(classesQuery.data ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
             </Select>{createAttempted && createErrors.classId ? <p id="claim-form-class-error" className="text-sm text-destructive">Sélectionnez une classe.</p> : null}</div>
           <div className="space-y-2"><Label htmlFor="claim-form-period">Période</Label>
             <Select value={formPeriodId} onValueChange={setFormPeriodId} disabled={!formClassId}>
-              <SelectTrigger id="claim-form-period" className={cn("min-h-12", createAttempted && createErrors.periodId && "border-destructive")} aria-invalid={createAttempted && createErrors.periodId || undefined}
+              <SelectTrigger id="claim-form-period" className={cn("min-h-10", createAttempted && createErrors.periodId && "border-destructive")} aria-invalid={createAttempted && createErrors.periodId || undefined}
                 aria-describedby={createAttempted && createErrors.periodId ? "claim-form-period-error" : undefined}><SelectValue placeholder="Sélectionner une période" /></SelectTrigger>
               <SelectContent>{formPeriods.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent>
             </Select>{createAttempted && createErrors.periodId ? <p id="claim-form-period-error" className="text-sm text-destructive">Sélectionnez une période.</p> : null}</div>
         </div>
         <div className="space-y-2"><Label htmlFor="claim-form-subject">Matière</Label>
           <Select value={formSubjectId} onValueChange={setFormSubjectId} disabled={!formClassId}>
-            <SelectTrigger id="claim-form-subject" className={cn("min-h-12", createAttempted && createErrors.subjectId && "border-destructive")} aria-invalid={createAttempted && createErrors.subjectId || undefined}
+            <SelectTrigger id="claim-form-subject" className={cn("min-h-10", createAttempted && createErrors.subjectId && "border-destructive")} aria-invalid={createAttempted && createErrors.subjectId || undefined}
               aria-describedby={createAttempted && createErrors.subjectId ? "claim-form-subject-error" : undefined}><SelectValue placeholder="Sélectionner une matière" /></SelectTrigger>
             <SelectContent>{formSubjects.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
           </Select>{!formClassId ? <p className="text-xs text-muted-foreground">Choisissez d’abord une classe.</p> : null}
           {createAttempted && createErrors.subjectId ? <p id="claim-form-subject-error" className="text-sm text-destructive">Sélectionnez une matière.</p> : null}</div>
         <div className="space-y-3"><p className="text-sm font-medium">Concerne</p><div className="flex flex-wrap gap-2" role="group" aria-label="Cible de la réclamation">
-          <Button type="button" variant={target === "student" ? "default" : "outline"} className="min-h-12" aria-pressed={target === "student"} onClick={() => setTarget("student")}>Un élève</Button>
-          <Button type="button" variant={target === "class" ? "default" : "outline"} className="min-h-12" aria-pressed={target === "class"} onClick={() => { setTarget("class"); setFormStudentId("") }}>Toute la classe</Button>
+          <Button type="button" variant={target === "student" ? "default" : "outline"} className="min-h-10" aria-pressed={target === "student"} onClick={() => setTarget("student")}>Un élève</Button>
+          <Button type="button" variant={target === "class" ? "default" : "outline"} className="min-h-10" aria-pressed={target === "class"} onClick={() => { setTarget("class"); setFormStudentId("") }}>Toute la classe</Button>
         </div>{target === "student" ? <div className="space-y-2"><Label htmlFor="claim-form-student">Élève concerné</Label>
           <Select value={formStudentId} onValueChange={setFormStudentId} disabled={!formClassId || studentsQuery.isPending}>
-            <SelectTrigger id="claim-form-student" className={cn("min-h-12", createAttempted && createErrors.studentId && "border-destructive")} aria-invalid={createAttempted && createErrors.studentId || undefined}
+            <SelectTrigger id="claim-form-student" className={cn("min-h-10", createAttempted && createErrors.studentId && "border-destructive")} aria-invalid={createAttempted && createErrors.studentId || undefined}
               aria-describedby={createAttempted && createErrors.studentId ? "claim-form-student-error" : undefined}><SelectValue placeholder="Sélectionner un élève" /></SelectTrigger>
             <SelectContent>{(studentsQuery.data ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.fullName}</SelectItem>)}</SelectContent>
           </Select>{studentsQuery.isPending && formClassId ? <p className="text-xs text-muted-foreground">Chargement des élèves…</p> : null}
-          {studentsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les élèves. <Button variant="link" className="min-h-12 p-0" onClick={() => void studentsQuery.refetch()}>Réessayer</Button></p> : null}
+          {studentsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les élèves. <Button variant="link" className="min-h-10 p-0" onClick={() => void studentsQuery.refetch()}>Réessayer</Button></p> : null}
           {createAttempted && createErrors.studentId ? <p id="claim-form-student-error" className="text-sm text-destructive">Sélectionnez un élève.</p> : null}
         </div> : null}</div>
         <div className="space-y-2"><Label htmlFor="claim-reason">Motif détaillé</Label>
@@ -522,8 +522,8 @@ export default function ReportCardClaimsPage() {
           {createAttempted && createErrors.reason ? <p id="claim-reason-error" className="text-sm text-destructive">Décrivez le motif en au moins 10 caractères.</p> : null}</div>
       </div>
       <DialogFooter className="border-t bg-background px-6 py-4">
-        <Button variant="outline" className="min-h-12" onClick={() => setCreateOpen(false)}>Annuler</Button>
-        <Button className="min-h-12" disabled={createMutation.isPending} onClick={() => {
+        <Button variant="outline" className="min-h-10" onClick={() => setCreateOpen(false)}>Annuler</Button>
+        <Button className="min-h-10" disabled={createMutation.isPending} onClick={() => {
           setCreateAttempted(true)
           if (!Object.values(createErrors).some(Boolean)) createMutation.mutate()
         }}>{createMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}{canPublish ? "Envoyer au professeur" : "Enregistrer la réclamation"}</Button>

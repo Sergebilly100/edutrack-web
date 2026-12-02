@@ -341,7 +341,7 @@ export default function CreateSubscriptionModal({
                     <Button
                       type="button"
                       variant={parentMode === "existing" ? "default" : "outline"}
-                      className="min-h-[48px] justify-start gap-2"
+                      className="min-h-10 justify-start gap-2"
                       onClick={() => setParentMode("existing")}
                     >
                       <UserCheck className="h-4 w-4" /> Parent déjà enregistré
@@ -349,7 +349,7 @@ export default function CreateSubscriptionModal({
                     <Button
                       type="button"
                       variant={parentMode === "new" ? "default" : "outline"}
-                      className="min-h-[48px] justify-start gap-2"
+                      className="min-h-10 justify-start gap-2"
                       onClick={() => {
                         setParentMode("new")
                         setSelectedParent(null)
@@ -403,7 +403,7 @@ export default function CreateSubscriptionModal({
                                   // Un abonnement annulé n'empêche pas d'en créer un nouveau ; actif ou expiré : voir / renouveler.
                                   disabled={Boolean(existing) && existing?.status !== "cancelled"}
                                   aria-pressed={selected}
-                                  className="h-auto min-h-[48px] min-w-0 flex-1 justify-start whitespace-normal rounded-md px-2 py-2 text-left"
+                                  className="h-auto min-h-10 min-w-0 flex-1 justify-start whitespace-normal rounded-md px-2 py-2 text-left"
                                   onClick={() => {
                                     setSelectedParent({ full_name: parent.full_name, phone: parent.phone, email: parent.email })
                                     setSelectedClassId(parent.students[0]?.class_id ?? "")
@@ -532,18 +532,18 @@ export default function CreateSubscriptionModal({
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="min-h-[48px]"
+                          className="min-h-10"
                           onClick={() => setStudentPickerOpen((current) => !current)}
                         >
                           {showStudentPicker ? "Masquer la liste de classe" : `Ajouter un autre ${studentLabels.singularLower}`}
                         </Button>
                       </div>
-                      <ul className="space-y-2">
+                      <ul className="space-y-1">
                         {form.student_ids.map((studentId) => {
                           const student = selectedStudentMap[studentId]
                           const name = student?.fullName ?? `${studentLabels.singular} sélectionné`
                           return (
-                            <li key={studentId} className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-3 py-2">
+                            <li key={studentId} className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-3">
                               <span className="min-w-0 text-sm">
                                 <span className="block break-words font-medium">{name}</span>
                                 {student?.className ? <span className="block text-xs text-muted-foreground">{student.className}{student.registrationNumber ? ` · ${student.registrationNumber}` : ""}</span> : null}
@@ -675,7 +675,7 @@ export default function CreateSubscriptionModal({
                         <Label htmlFor="subscription-duration">Durée (mois)</Label>
                         <Input
                           id="subscription-duration"
-                          className="min-h-[48px]"
+                          className="min-h-10"
                           type="number"
                           min={1}
                           max={maxDuration}
@@ -696,7 +696,7 @@ export default function CreateSubscriptionModal({
                       </div>
                       <div className="space-y-2">
                         <Label>Tarif total</Label>
-                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
+                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm min-h-10">
                           {form.student_ids.length} × {formatFcfa(smsUnitPriceFcfa ?? 0)} × {form.duration_months} mois ={" "}
                           <span className="font-semibold">{formatFcfa(computedTotal)}</span>
                         </div>
@@ -746,11 +746,11 @@ export default function CreateSubscriptionModal({
                   <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3 text-sm">
                     <p className="font-medium">Récapitulatif</p>
                     <Separator />
-                    <p>Parent: {selectedParent?.full_name ?? form.full_name ?? "-"}</p>
-                    <p>{`${studentLabels.plural}: ${form.student_ids.length}`}</p>
-                    <p>Durée: {form.duration_months} mois (jusqu’au {formatIsoDate(projectedEndsAt)})</p>
-                    <p>Méthode: {paymentMethodLabels[form.payment_method]}</p>
-                    <p className="font-semibold">Total: {formatFcfa(computedTotal)}</p>
+                    <p>Parent : {selectedParent?.full_name ?? form.full_name ?? "-"}</p>
+                    <p>{`${studentLabels.plural} : ${form.student_ids.length}`}</p>
+                    <p>Durée : {form.duration_months} mois (jusqu’au {formatIsoDate(projectedEndsAt)})</p>
+                    <p>Méthode : {paymentMethodLabels[form.payment_method]}</p>
+                    <p className="font-semibold">Total : {formatFcfa(computedTotal)}</p>
                   </div>
 
                   <SchoolYearEndWarning endsAt={projectedEndsAt} schoolYearEndDate={schoolYearEndDate} schoolYearLabel={schoolYearLabel} />
@@ -786,7 +786,7 @@ export default function CreateSubscriptionModal({
 
               <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                 {success.credentials ? (
-                  <Button type="button" variant="outline" onClick={copyCredentials} className="min-h-[48px] gap-2">
+                  <Button type="button" variant="outline" onClick={copyCredentials} className="min-h-10 gap-2">
                     <Copy className="h-4 w-4" /> Copier les accès
                   </Button>
                 ) : null}
@@ -802,7 +802,7 @@ export default function CreateSubscriptionModal({
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-[48px]"
+                className="min-h-10"
                 onClick={() => {
                   if (step === 1) {
                     handleOpenChange(false)
@@ -817,14 +817,14 @@ export default function CreateSubscriptionModal({
               {step < 3 ? (
                 <Button
                   type="button"
-                  className="min-h-[48px]"
+                  className="min-h-10"
                   onClick={() => setStep((prev) => prev + 1)}
                   disabled={(step === 1 && !canGoStep2) || (step === 2 && !canGoStep3)}
                 >
                   Continuer
                 </Button>
               ) : (
-                <Button type="button" className="min-h-[48px]" onClick={handleSubmit} disabled={isSubmitting || !canGoStep3}>
+                <Button type="button" className="min-h-10" onClick={handleSubmit} disabled={isSubmitting || !canGoStep3}>
                   {isSubmitting ? "Création..." : "Créer l'abonnement"}
                 </Button>
               )}
