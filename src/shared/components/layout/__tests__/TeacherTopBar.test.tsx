@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { MemoryRouter, Route, Routes } from "react-router-dom"
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 Object.defineProperty(window, "matchMedia", {
@@ -32,6 +32,12 @@ beforeAll(async () => {
   await loadAidePages()
 })
 
+/** Montre l’écran d’origine transmis à la présentation. */
+function PresentationProbe() {
+  const state = useLocation().state as { returnTo?: string } | null
+  return <p>Présentation, retour vers {state?.returnTo}</p>
+}
+
 const renderBar = (path = "/dashboard") =>
   render(
     <ThemeProvider>
@@ -47,6 +53,7 @@ const renderBar = (path = "/dashboard") =>
           </TeacherBandProvider>
           <Routes>
             <Route path="/aide" element={<p>Centre d’aide</p>} />
+            <Route path="/bienvenue/presentation" element={<PresentationProbe />} />
             <Route path="*" element={null} />
           </Routes>
         </QueryClientProvider>
@@ -116,6 +123,7 @@ describe("TeacherTopBar — bandeau commun de l'espace professeur", () => {
     expect(within(menu).getByRole("radio", { name: "Sombre" })).toBeInTheDocument()
     expect(within(menu).getByRole("radio", { name: "Auto" })).toBeInTheDocument()
     expect(within(menu).getByRole("button", { name: "Aide et support" })).toBeInTheDocument()
+    expect(within(menu).getByRole("button", { name: "Revoir la présentation" })).toBeInTheDocument()
     expect(within(menu).getByRole("button", { name: "Se déconnecter" })).toBeInTheDocument()
   })
 
@@ -153,6 +161,15 @@ describe("TeacherTopBar — bandeau commun de l'espace professeur", () => {
     fireEvent.click(screen.getByRole("button", { name: "Aide et support" }))
 
     expect(await screen.findByText("Centre d’aide")).toBeInTheDocument()
+  })
+
+  it.each(["/dashboard", "/attendance?date=2026-10-15", "/aide"])("« Revoir la présentation » s’ouvre depuis le menu sur %s", async (path) => {
+    renderBar(path)
+
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir le menu du profil" }))
+    fireEvent.click(screen.getByRole("button", { name: "Revoir la présentation" }))
+
+    expect(await screen.findByText(`Présentation, retour vers ${path}`)).toBeInTheDocument()
   })
 
   it("aucun bouton d'aide n'est posé sur les pages : l'aide passe uniquement par « Aide et support »", () => {

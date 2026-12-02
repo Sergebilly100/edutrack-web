@@ -1,20 +1,13 @@
 import { useState } from "react"
-import { Bell, Download, Share, SquarePlus, Smartphone, X } from "lucide-react"
+import { Bell, Download, Smartphone, X } from "lucide-react"
 
 import { dismissInstallCard, isInstallCardDismissed } from "./install-dismiss"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { useToast } from "@/components/ui/use-toast"
-import { usePushNotifications, type PushAudience } from "@/shared/push/usePushNotifications"
-import { useInstallPrompt } from "./useInstallPrompt"
+import type { PushAudience } from "@/shared/push/usePushNotifications"
+import { InstallHowToDialog } from "./InstallHowToDialog"
+import { useDeviceSetup } from "./useDeviceSetup"
 
 type InstallPwaCardProps = {
   /** 'user' = prof/staff, 'parent' = portail parent. */
@@ -32,10 +25,8 @@ type InstallPwaCardProps = {
  * proposé uniquement tant que les notifications ne sont pas déjà actives.
  */
 export function InstallPwaCard({ audience, headline, className }: InstallPwaCardProps) {
-  const { toast } = useToast()
-  const { isInstalled, canPromptInstall, platform, browser, isUnsupportedBrowser, promptInstall } = useInstallPrompt(audience)
-  const push = usePushNotifications(audience)
-  const [howToOpen, setHowToOpen] = useState(false)
+  const { install, push, installApp, enableNotifications, howTo } = useDeviceSetup(audience)
+  const { isInstalled } = install
   const [dismissed, setDismissed] = useState(isInstallCardDismissed)
 
   const notificationsActive = push.isSubscribed && push.permission === "granted"
@@ -51,32 +42,6 @@ export function InstallPwaCard({ audience, headline, className }: InstallPwaCard
   const handleDismiss = () => {
     dismissInstallCard()
     setDismissed(true)
-  }
-
-  const handleInstall = async () => {
-    if (canPromptInstall) {
-      const accepted = await promptInstall()
-      if (accepted) {
-        toast({ title: "Application installée", description: "Retrouvez IvoirEdu sur votre écran d'accueil." })
-      }
-    } else {
-      // Pas de prompt natif disponible (iOS, ou prompt pas encore prêt) →
-      // on montre les instructions manuelles adaptées à la plateforme.
-      setHowToOpen(true)
-    }
-  }
-
-  const handleEnableNotifications = async () => {
-    const ok = await push.subscribe()
-    if (ok) {
-      toast({ title: "Notifications activées", description: "Vous serez prévenu directement sur cet appareil." })
-    } else if (push.permission === "denied") {
-      toast({
-        variant: "destructive",
-        title: "Notifications bloquées",
-        description: "Autorisez les notifications dans les réglages de votre navigateur pour les recevoir.",
-      })
-    }
   }
 
   return (
@@ -107,7 +72,7 @@ export function InstallPwaCard({ audience, headline, className }: InstallPwaCard
           {/* grid 1 colonne sur mobile (boutons pleine largeur), auto en ligne sur desktop */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:shrink-0">
             {showInstall ? (
-              <Button size="sm" onClick={handleInstall} className="min-h-10 w-full lg:w-auto">
+              <Button size="sm" onClick={() => void installApp()} className="min-h-10 w-full lg:w-auto">
                 <Download className="mr-1.5 h-4 w-4" />
                 Installer l'app
               </Button>
@@ -116,7 +81,7 @@ export function InstallPwaCard({ audience, headline, className }: InstallPwaCard
               <Button
                 size="sm"
                 variant="outline"
-                onClick={handleEnableNotifications}
+                onClick={() => void enableNotifications()}
                 disabled={push.isBusy}
                 className="min-h-10 w-full lg:w-auto"
               >
@@ -128,92 +93,7 @@ export function InstallPwaCard({ audience, headline, className }: InstallPwaCard
         </CardContent>
       </Card>
 
-      <Dialog open={howToOpen} onOpenChange={setHowToOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Installer IvoirEdu</DialogTitle>
-            <DialogDescription>
-              En quelques secondes, ajoutez l'app à votre écran d'accueil.
-            </DialogDescription>
-          </DialogHeader>
-          {platform === "ios" && browser === "safari" ? (
-            <ol className="space-y-3 text-sm">
-              <li className="flex items-start gap-2">
-                <Share className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                <span>Touchez le bouton <strong>Partager</strong> en bas de Safari.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <SquarePlus className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                <span>Choisissez <strong>« Sur l'écran d'accueil »</strong>.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Download className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                <span>Validez avec <strong>Ajouter</strong>. L'icône IvoirEdu apparaît sur votre écran.</span>
-              </li>
-            </ol>
-          ) : platform === "ios" ? (
-            <div className="space-y-3">
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                <p className="font-medium">L'installation iPhone se fait depuis Safari.</p>
-                <p className="mt-1 text-xs">
-                  Ouvrez la <strong>page de connexion IvoirEdu</strong> dans <strong>Safari</strong>, puis utilisez le bouton
-                  <strong> Partager</strong> pour l'ajouter à l'écran d'accueil.
-                </p>
-              </div>
-              <ol className="space-y-3 text-sm">
-                <li className="flex items-start gap-2">
-                  <Share className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                  <span>Dans Safari, touchez <strong>Partager</strong>.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <SquarePlus className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                  <span>Choisissez <strong>« Sur l'écran d'accueil »</strong>, puis <strong>Ajouter</strong>.</span>
-                </li>
-              </ol>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {isUnsupportedBrowser ? (
-                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-                  <p className="font-medium">Ce navigateur ne permet pas l'installation.</p>
-                  <p className="mt-1 text-xs">
-                    Ouvrez la <strong>page de connexion IvoirEdu</strong> dans <strong>Google Chrome</strong> :
-                    touchez le menu <strong>⋮</strong> puis <strong>« Ouvrir dans Chrome »</strong>,
-                    ou copiez le lien et collez-le dans Chrome. L'installation y est plus simple.
-                  </p>
-                </div>
-              ) : null}
-              <ol className="space-y-3 text-sm">
-                <li className="flex items-start gap-2">
-                  <SquarePlus className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                  {browser === "safari" ? (
-                    <span>
-                      Dans <strong>Safari</strong>, ouvrez le menu <strong>Fichier</strong> puis choisissez
-                      <strong> Ajouter au Dock</strong>.
-                    </span>
-                  ) : (
-                    <span>
-                      Dans <strong>Chrome</strong>, touchez le menu <strong>⋮</strong>{" "}
-                      {platform === "desktop" ? "en haut à droite" : "en haut à droite de l'écran"}.
-                    </span>
-                  )}
-                </li>
-                <li className="flex items-start gap-2">
-                  <Download className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                  <span>
-                    Touchez <strong>« Installer l'application »</strong> (ou{" "}
-                    <strong>« Ajouter à l'écran d'accueil »</strong>), puis confirmez.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                  <span>L'icône IvoirEdu apparaît sur votre écran d'accueil.</span>
-                </li>
-              </ol>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <InstallHowToDialog {...howTo} />
     </>
   )
 }

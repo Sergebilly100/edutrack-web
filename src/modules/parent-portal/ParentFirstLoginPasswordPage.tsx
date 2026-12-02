@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { useNavigate } from "react-router-dom"
+import { Navigate, useNavigate } from "react-router-dom"
 import { KeyRound } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { changeParentPassword } from "@/modules/parent-portal/parent.api"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
+import { PARENT_WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { PasswordInput } from "@/shared/components/PasswordInput"
 import { PARENT_PRIMARY_BUTTON, ParentCard } from "./ParentUi"
 import { userMessageOf } from "@/shared/api/api-error"
@@ -34,12 +35,14 @@ export default function ParentFirstLoginPasswordPage() {
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  // Décidé à l'arrivée : après l'enregistrement, c'est la page elle-même qui conduit vers la présentation.
+  const [arrivedToChangePassword] = useState(() => user?.mustChangePassword === true)
 
   const mutation = useMutation({
     mutationFn: changeParentPassword,
     onSuccess: () => {
       if (user) setUser({ ...user, mustChangePassword: false })
-      navigate("/parent/dashboard", { replace: true })
+      navigate(PARENT_WELCOME_PATH, { replace: true })
     },
     onError: (error) => {
       setErrorMessage(
@@ -64,6 +67,8 @@ export default function ParentFirstLoginPasswordPage() {
 
     mutation.mutate({ current_password: currentPassword, new_password: newPassword })
   }
+
+  if (!arrivedToChangePassword) return <Navigate to="/parent/dashboard" replace />
 
   return (
     <div className="flex items-start justify-center">

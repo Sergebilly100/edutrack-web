@@ -7,6 +7,7 @@ import { ParentBottomNav } from "@/modules/parent-portal/ParentBottomNav"
 import { ParentTopBar } from "@/modules/parent-portal/ParentTopBar"
 import { ParentCardsSkeleton } from "@/modules/parent-portal/ParentUi"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
+import { PARENT_PRESENTATION_PATH } from "@/modules/welcome/welcome.paths"
 import { AideButton } from "@/shared/aide/AideButton"
 import { useAideStore } from "@/shared/aide/aide.store"
 import { useAide } from "@/shared/aide/useAide"
@@ -68,9 +69,6 @@ export default function ParentPortalLayout() {
   if (user.mustChangePassword && location.pathname !== "/parent/first-login-password") {
     return <Navigate to="/parent/first-login-password" replace />
   }
-  if (!user.mustChangePassword && location.pathname === "/parent/first-login-password") {
-    return <Navigate to="/parent/dashboard" replace />
-  }
 
   const parentName = user.fullName ?? "Parent"
 
@@ -95,6 +93,10 @@ export default function ParentPortalLayout() {
           name={parentName}
           subtitle="Parent"
           onHelp={helpAvailable ? openHelp : undefined}
+          onPresentation={user.mustChangePassword ? undefined : () => {
+            setMenuOpen(false)
+            navigate(PARENT_PRESENTATION_PATH)
+          }}
           onLogout={() => {
             setMenuOpen(false)
             setLogoutConfirmOpen(true)

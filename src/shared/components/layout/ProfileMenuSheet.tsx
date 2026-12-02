@@ -1,5 +1,5 @@
 import { useId } from "react"
-import { ChevronRight, CircleHelp, LogOut, Moon, Sun } from "lucide-react"
+import { ChevronRight, CircleHelp, LogOut, Moon, Presentation, Sun } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -24,14 +24,16 @@ type ProfileMenuSheetProps = {
   photoUrl?: string | null
   /** Absent : la ligne « Aide et support » n'est pas affichée. */
   onHelp?: () => void
+  /** Absent : la ligne « Revoir la présentation » n'est pas affichée. */
+  onPresentation?: () => void
   onLogout: () => void
 }
 
 /**
  * Panneau du bas ouvert par le bouton profil des espaces professeur et parent :
- * identité, apparence (Clair / Sombre / Auto), aide et déconnexion.
+ * identité, apparence (Clair / Sombre / Auto), aide, présentation et déconnexion.
  */
-export function ProfileMenuSheet({ open, onOpenChange, name, subtitle, photoUrl, onHelp, onLogout }: ProfileMenuSheetProps) {
+export function ProfileMenuSheet({ open, onOpenChange, name, subtitle, photoUrl, onHelp, onPresentation, onLogout }: ProfileMenuSheetProps) {
   const { theme, setTheme } = useTheme()
   const themeLabelId = useId()
 
@@ -81,6 +83,13 @@ export function ProfileMenuSheet({ open, onOpenChange, name, subtitle, photoUrl,
             <Button type="button" variant="ghost" className="h-auto min-h-14 w-full justify-start gap-3 rounded-none px-0 py-2 text-item font-semibold hover:translate-y-0 hover:bg-transparent" onClick={onHelp}>
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-field bg-field-disabled" aria-hidden="true"><CircleHelp className="!size-5" /></span>
               <span className="flex-1 text-left">Aide et support</span>
+              <ChevronRight className="!size-5 text-muted-foreground" aria-hidden="true" />
+            </Button>
+          ) : null}
+          {onPresentation ? (
+            <Button type="button" variant="ghost" className="h-auto min-h-14 w-full justify-start gap-3 rounded-none px-0 py-2 text-item font-semibold hover:translate-y-0 hover:bg-transparent" onClick={onPresentation}>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-field bg-field-disabled" aria-hidden="true"><Presentation className="!size-5" /></span>
+              <span className="flex-1 text-left">Revoir la présentation</span>
               <ChevronRight className="!size-5 text-muted-foreground" aria-hidden="true" />
             </Button>
           ) : null}

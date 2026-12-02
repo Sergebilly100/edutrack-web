@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom"
 
+import { PRESENTATION_PATH } from "@/modules/welcome/welcome.paths"
 import { useAideStore } from "@/shared/aide/aide.store"
 import { useAide } from "@/shared/aide/useAide"
 import { ProfileMenuSheet } from "@/shared/components/layout/ProfileMenuSheet"
@@ -15,13 +16,13 @@ type TeacherProfileMenuProps = {
 const HELP_OPEN_DELAY_MS = 150
 
 /**
- * Panneau du bas ouvert par le bouton profil du professeur : identité, apparence, aide et déconnexion.
+ * Panneau du bas ouvert par le bouton profil du professeur : identité, apparence, aide, présentation et déconnexion.
  * « Aide et support » est le seul point d'entrée de l'aide : il ouvre l'aide de l'écran courant (qui renvoie vers
  * « Toute l'aide »), ou le centre d'aide quand l'écran n'a pas d'aide propre.
  */
 export function TeacherProfileMenu({ open, onOpenChange, onLogout }: TeacherProfileMenuProps) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const user = useAuthStore((state) => state.user)
   const { available: pageHelpAvailable, markOpened } = useAide()
   const setHelpPanelOpen = useAideStore((state) => state.setPanelOpen)
@@ -39,6 +40,12 @@ export function TeacherProfileMenu({ open, onOpenChange, onLogout }: TeacherProf
     }, HELP_OPEN_DELAY_MS)
   }
 
+  // La présentation ramène ensuite à l'écran d'où on l'a ouverte.
+  const openPresentation = () => {
+    onOpenChange(false)
+    navigate(PRESENTATION_PATH, { state: { returnTo: `${pathname}${search}` } })
+  }
+
   return (
     <ProfileMenuSheet
       open={open}
@@ -47,6 +54,7 @@ export function TeacherProfileMenu({ open, onOpenChange, onLogout }: TeacherProf
       subtitle="Professeur · IvoirEdu"
       photoUrl={user?.profilePhotoUrl}
       onHelp={openHelp}
+      onPresentation={openPresentation}
       onLogout={onLogout}
     />
   )

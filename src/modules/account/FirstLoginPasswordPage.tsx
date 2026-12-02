@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { resolveDirectorHomeRoute } from "@/modules/onboarding/onboarding.api"
 import { changePassword } from "@/modules/settings/settings.api"
-import { STAFF_WELCOME_PATH, WELCOME_PATH } from "@/modules/welcome/welcome.paths"
+import { STAFF_WELCOME_PATH, TEACHER_WELCOME_PATH, WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { PasswordInput } from "@/shared/components/PasswordInput"
@@ -28,9 +28,9 @@ const validateNewPassword = (value: string): string | null => {
 }
 
 const resolveHomeForRole = (role: string | undefined): string => {
-  // Le personnel découvre d'abord les fenêtres que la direction lui a ouvertes.
+  // Personnel et professeurs sont d'abord accueillis.
   if (role === "staff") return STAFF_WELCOME_PATH
-  if (role === "teacher") return "/dashboard"
+  if (role === "teacher") return TEACHER_WELCOME_PATH
   if (role === "super_admin") return "/admin"
   return "/dashboard"
 }
