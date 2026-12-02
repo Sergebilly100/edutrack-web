@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { ResumeSetupCard } from "@/modules/onboarding/ResumeSetupCard"
 import { schoolInfoQuery } from "@/shared/api/school-info.query"
 import { listSchoolYears, type SchoolYear } from "@/modules/academic/academic.api"
 import {
@@ -663,6 +664,8 @@ export default function DashboardPage() {
             </>
           }
         />
+
+        <ResumeSetupCard />
 
         {noActiveYear ? (
           <Alert>

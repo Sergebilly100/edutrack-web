@@ -7,7 +7,7 @@ import { reportServerReachable } from "@/shared/api/server-reachability"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { getLoginPathForPathname } from "@/shared/lib/login-path"
 import { useAuthStore } from "@/shared/store/auth.store"
-import { ApiError } from "@/shared/api/api-error"
+import { ApiError, isNetworkUnavailable, userMessageOf } from "@/shared/api/api-error"
 
 export { ApiError }
 
@@ -115,7 +115,8 @@ const requestTokenRefresh = async (): Promise<string | null> => {
   return newAccessToken
 }
 
-const redirectToSessionExpired = (): void => {
+/** Fin de session prouvée par le serveur : déconnexion (file hors ligne gardée) et page de connexion. */
+export const redirectToSessionExpired = (): void => {
   // Déconnexion volontaire en cours : la navigation vers la page de connexion
   // est gérée par l'appelant, pas de redirection « session expirée ».
   if (isLogoutInProgress) return
@@ -199,7 +200,14 @@ apiClient.interceptors.response.use(
         originalRequest.headers = originalRequest.headers ?? {}
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
         return apiClient(originalRequest)
-      } catch {
+      } catch (refreshError) {
+        // Réseau coupé ou serveur en erreur pendant le refresh : la session n'est pas invalidée.
+        // L'erreur repart sans statut, pour que la file hors ligne la rejoue plus tard.
+        if (isNetworkUnavailable(refreshError)) {
+          return Promise.reject(
+            new ApiError(userMessageOf(refreshError, "Connexion au serveur impossible. Réessayez."), { cause: refreshError })
+          )
+        }
         redirectToSessionExpired()
       }
     }

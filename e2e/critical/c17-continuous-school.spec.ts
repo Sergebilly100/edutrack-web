@@ -81,6 +81,10 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     const token = await completeFirstLogin(director, directorPassword, `C17-Direction-${suffix}A1`)
       ?? (await directorLogin.json() as { accessToken: string }).accessToken
     const headers = { authorization: `Bearer ${token}`, "x-tenant-schema": schema }
+    // Accueil du directeur (première connexion) avant l'assistant.
+    await expect(director).toHaveURL(/\/bienvenue/)
+    await director.getByRole("button", { name: "Voir les étapes" }).click()
+    await director.getByRole("button", { name: "Commencer la configuration" }).click()
     await expect(director).toHaveURL(/\/onboarding/)
     // Audit T12 (C5) : les informations saisies à la création suffisent à valider l'étape 1 ; l'assistant
     // ouvre l'étape 2. On revient vérifier la reprise de l'adresse.
@@ -147,6 +151,7 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await director.getByRole("button", { name: "Continuer sans import" }).click()
     await expect(director.getByRole("button", { name: "Accéder au tableau de bord" })).toBeEnabled()
     await director.getByRole("button", { name: "Accéder au tableau de bord" }).click()
+    await director.getByRole("button", { name: "Entrer directement" }).click()
     await expect(director).toHaveURL(/\/dashboard$/)
 
     const teachersBefore = await director.request.get(`${process.env.E2E_API_URL}/teachers`, { headers, params: { search: `T-C17-${suffix}`, limit: 100 } })

@@ -828,7 +828,7 @@ export default function SalariesPage() {
                 </Button>
 
                 <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                  <SelectTrigger className={`${HEADER_CONTROL_HEIGHT} w-[210px]`} data-testid="salaries-month-select-trigger" aria-label="Mois de paie">
+                  <SelectTrigger className={`${HEADER_CONTROL_HEIGHT} w-[210px] max-[359px]:w-[190px]`} data-testid="salaries-month-select-trigger" aria-label="Mois de paie">
                     <SelectValue placeholder="Sélectionner un mois" />
                   </SelectTrigger>
                   <SelectContent>

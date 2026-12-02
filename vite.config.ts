@@ -94,7 +94,7 @@ export default defineConfig(({ mode }) => {
       : []),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "icon.svg", "apple-touch-icon.png", "icons/*.png", "manifest*.webmanifest"],
+      includeAssets: ["favicon.ico", "icon.svg", "apple-touch-icon.png", "icons/*.png", "illustrations/*.webp", "manifest*.webmanifest"],
       // Les manifestes sont statiques pour pouvoir installer une app distincte
       // selon l'espace qui déclenche l'installation (global / prof / parent).
       manifest: false,

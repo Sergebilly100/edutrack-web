@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
+  ChevronDown,
   DoorOpen,
   LockKeyhole,
   Moon,
@@ -19,6 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -34,24 +36,20 @@ import {
   canNavigateToStep,
   configurationLink,
   continueMessage,
+  countRequirements,
   firstIncompleteStep,
   isStepComplete,
   isStepAccessible,
+  onboardingRequirements,
   onboardingStepLabels,
   parseStep,
   remainingStepLabel,
   type OnboardingStep,
 } from "./onboarding.progress"
 import { userMessageOf } from "@/shared/api/api-error"
-
-const requirements = [
-  { key: "activeYear", label: "Année scolaire active" },
-  { key: "schoolInfoComplete", label: "Infos école" },
-  { key: "levels", label: "Au moins un niveau" },
-  { key: "subjects", label: "Au moins une matière" },
-  { key: "rooms", label: "Au moins une salle" },
-  { key: "fees", label: "Frais de l’année" },
-] as const
+import { schoolInfoQuery, type SchoolInfoPayload as SharedSchoolInfo } from "@/shared/api/school-info.query"
+import { SUPPORT_EMAIL } from "@/shared/lib/support-contact"
+import { SCHOOL_READY_PATH } from "@/modules/welcome/welcome.paths"
 
 const errorMessage = (error: unknown) =>
   userMessageOf(error, "Vérifiez votre connexion et réessayez.")
@@ -155,6 +153,8 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
     phone: school.phone ?? "",
   })
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null)
+  // Téléphone : la liste des étapes est repliée pour laisser le formulaire visible.
+  const [isStepListOpen, setStepListOpen] = useState(false)
 
   const status = useQuery<OnboardingStatus, Error>({
     queryKey: ["onboarding-status", schoolId],
@@ -244,9 +244,13 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
     onSuccess: () => {
       queryClient.setQueriesData<SchoolInfoResponse>({ queryKey: ["school-info"] }, (cached) =>
         cached?.id === schoolId ? { ...cached, onboarding_completed: true } : cached)
+      // Le tableau de bord lit la requête partagée : sa carte « Configuration à terminer » doit disparaître.
+      queryClient.setQueriesData<SharedSchoolInfo>({ queryKey: schoolInfoQuery.queryKey }, (cached) =>
+        cached ? { ...cached, onboarding_completed: true } : cached)
       clearProgress(schoolId)
-      toast({ title: "Configuration initiale terminée", duration: 3000 })
-      navigate("/dashboard", { replace: true })
+      // Pas de notification en plus : l'écran « Votre école est prête » est la confirmation, et la
+      // notification en masquait le titre.
+      navigate(SCHOOL_READY_PATH, { replace: true })
     },
     onError: async (error) => {
       await status.refetch()
@@ -259,7 +263,10 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
     },
   })
 
-  if (school.onboarding_completed) return <Navigate to="/dashboard" replace />
+  if (school.onboarding_completed) {
+    // Finalisation faite ici : écran « école prête ». Configuration déjà terminée : tableau de bord.
+    return <Navigate to={complete.isPending || complete.isSuccess ? SCHOOL_READY_PATH : "/dashboard"} replace />
+  }
 
   if (status.isPending) {
     return <Skeleton className="mx-auto h-72 w-full max-w-6xl" aria-label="Vérification des prérequis" />
@@ -302,9 +309,12 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
             <span className="text-lg font-semibold tracking-tight">IvoirEdu</span>
           </Link>
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            <p className="text-sm font-medium text-muted-foreground" aria-live="polite">
+            <p className="hidden text-sm font-medium text-muted-foreground sm:block" aria-live="polite">
               {remainingStepLabel(step)}
             </p>
+            <Button asChild variant="ghost" className="min-h-[48px] text-primary">
+              <Link to="/dashboard">Terminer plus tard</Link>
+            </Button>
             <ThemeToggle />
           </div>
         </div>
@@ -319,6 +329,17 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
       <Card className="overflow-hidden border-border shadow-none">
         <div className="grid min-h-[34rem] lg:grid-cols-[17rem_minmax(0,1fr)]">
           <aside className="border-b bg-muted/20 p-4 lg:border-b-0 lg:border-r lg:p-5">
+            <Collapsible open={isStepListOpen} onOpenChange={setStepListOpen}>
+            <CollapsibleTrigger asChild>
+              <Button type="button" variant="outline" className="h-auto min-h-[48px] w-full justify-between gap-3 whitespace-normal bg-card py-2 text-left lg:hidden">
+                <span>
+                  <span className="block font-semibold">Étape {step} sur 5 · {onboardingStepLabels[step - 1]}</span>
+                  <span className="block text-sm font-normal text-muted-foreground">{countRequirements(statusData)} prérequis sur {onboardingRequirements.length}</span>
+                </span>
+                <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 ${isStepListOpen ? "rotate-180" : ""}`} />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent forceMount className="data-[state=closed]:hidden data-[state=open]:mt-3 lg:!mt-0 lg:!block">
             <nav aria-label="Étapes de configuration" className="space-y-1">
               {onboardingStepLabels.map((label, index) => {
                 const targetStep = (index + 1) as OnboardingStep
@@ -334,7 +355,10 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                     disabled={!accessible}
                     aria-disabled={!accessible}
                     aria-current={isCurrent ? "step" : undefined}
-                    onClick={() => goToStep(targetStep)}
+                    onClick={() => {
+                      setStepListOpen(false)
+                      goToStep(targetStep)
+                    }}
                     className={`min-h-12 w-full justify-start gap-3 px-3 text-left ${isCurrent ? "bg-primary/10 text-primary hover:bg-primary/10 dark:bg-primary/15 dark:text-primary dark:hover:bg-primary/15" : ""} ${!accessible ? "cursor-not-allowed text-muted-foreground" : ""} ${isComplete ? "text-foreground" : ""}`}
                   >
                     {Icon ? (
@@ -355,12 +379,12 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
             <section className="mt-5 border-t pt-4" aria-labelledby="onboarding-followup-title">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 id="onboarding-followup-title" className="text-sm font-semibold">
-                  Obligatoire · {requirements.filter(({ key }) => statusData[key]).length} sur 6
+                  Obligatoire · {countRequirements(statusData)} sur {onboardingRequirements.length}
                 </h2>
                 {status.isFetching ? <Spinner size="sm" /> : null}
               </div>
               <ul className="space-y-2" aria-label="Suivi des prérequis">
-                {requirements.map(({ key, label }) => {
+                {onboardingRequirements.map(({ key, label }) => {
                   const done = statusData[key]
                   return (
                     <li key={key} className="flex min-h-8 items-center gap-2 text-sm">
@@ -373,6 +397,8 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                 })}
               </ul>
             </section>
+            </CollapsibleContent>
+            </Collapsible>
           </aside>
 
           <div className="flex min-w-0 flex-col p-5 md:p-8">
@@ -388,12 +414,12 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                   </AlertDescription>
                 </Alert>
               ) : null}
-              {!statusData.activeYear && step !== 1 ? (
-                <Alert>
-                  <AlertDescription>
-                    Aucune année scolaire active. L’administration doit ouvrir l’année avant de continuer la configuration.
-                  </AlertDescription>
-                </Alert>
+              {!statusData.activeYear ? (
+                // Information permanente, pas une alerte : les messages d'erreur gardent seuls ce rôle.
+                <p className="rounded-lg border border-border bg-muted/40 p-4 text-sm text-foreground">
+                  Aucune année scolaire active : seule l’équipe IvoirEdu peut l’ouvrir. Écrivez-lui à{" "}
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-primary underline underline-offset-4">{SUPPORT_EMAIL}</a>.
+                </p>
               ) : null}
 
               {step === 1 ? (

@@ -1,13 +1,15 @@
 import { useEffect, useRef } from "react"
 import axios from "axios"
 
-import { requestSharedTokenRefresh } from "@/shared/api/client"
+import { redirectToSessionExpired, requestSharedTokenRefresh } from "@/shared/api/client"
+import { useBootStore } from "@/shared/boot/boot.store"
+import { restoreFromSnapshot } from "@/shared/boot/offline-session"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { readAuthSnapshot, useAuthStore } from "@/shared/store/auth.store"
 import { decodeJwtPayload } from "@/shared/utils/jwt"
 import type { AuthTenant, AuthUser } from "@/shared/store/auth.store"
-import { axiosErrorOf } from "@/shared/api/api-error"
+import { hasNoServerResponse, isNetworkUnavailable } from "@/shared/api/api-error"
 
 type MeResponse = {
   user: {
@@ -36,15 +38,13 @@ type JwtPayloadPartial = {
   email?: string
 }
 
-const isNetworkUnavailable = (error: unknown): boolean => {
-  if (typeof navigator !== "undefined" && !navigator.onLine) {
-    return true
-  }
-
-  // Serveur injoignable ou en erreur (5xx, délai dépassé) : la session n'est PAS invalidée,
-  // seul un refus explicite (401/403) du serveur prouve qu'elle est expirée ou révoquée.
-  const original = axiosErrorOf(error)
-  return original !== null && (!original.response || original.response.status >= 500)
+/**
+ * Après « Continuer hors ligne », l'utilisateur a pu se déconnecter ou changer de compte avant
+ * que le serveur réponde : cette réponse tardive ne doit alors rien rétablir.
+ */
+const isSuperseded = (): boolean => {
+  const { continuedUserId } = useBootStore.getState()
+  return continuedUserId !== null && useAuthStore.getState().user?.id !== continuedUserId
 }
 
 /**
@@ -85,6 +85,7 @@ export function useRestoreSession(): void {
         // Refresh partagé avec l'intercepteur 401 : le refresh token est à rotation, deux
         // POST concurrents avec le même cookie feraient échouer le second (= déconnexion).
         const newAccessToken = await requestSharedTokenRefresh()
+        if (isSuperseded()) return
 
         // Étape 2 - Extraire claims du JWT (non-sensible, public dans le payload)
         const jwtClaims = decodeJwtPayload<JwtPayloadPartial>(newAccessToken)
@@ -92,6 +93,8 @@ export function useRestoreSession(): void {
         const role = jwtClaims.role
 
         if (role === "parent") {
+          // Le cookie appartient à un parent : la session personnel ouverte hors ligne n'est pas la sienne.
+          if (useBootStore.getState().continuedUserId) useAuthStore.getState().logout({ keepOfflineQueue: true })
           setParentAccessToken(newAccessToken)
           setParentUser({
             id: jwtClaims.sub ?? "",
@@ -121,6 +124,7 @@ export function useRestoreSession(): void {
           throw error
         })
 
+        if (isSuperseded()) return
         const { user, tenant } = meResponse.data
 
         // Étape 4 - Hydrater le store
@@ -141,17 +145,20 @@ export function useRestoreSession(): void {
         setTenant(tenant ?? null)
         await permissionsLoaded
       } catch (error) {
-        const snapshot = isNetworkUnavailable(error) ? readAuthSnapshot() : null
+        if (isSuperseded()) return
+        const unavailable = isNetworkUnavailable(error)
+        const snapshot = unavailable ? readAuthSnapshot() : null
 
         if (snapshot) {
-          setUser(snapshot.user)
-          setTenant(snapshot.tenant)
-          setPermissions(snapshot.permissions)
-          setParentUser(null)
+          restoreFromSnapshot(snapshot)
+        } else if (!unavailable && useBootStore.getState().continuedUserId) {
+          // Session ouverte hors ligne puis refusée par le serveur : déconnexion explicite.
+          redirectToSessionExpired()
         } else {
           // Cookie absent, expiré ou révoqué → session invalide, comportement normal.
           // La redirection vers /login est gérée par App.tsx (RoleRedirect)
           // une fois isSessionRestored = true.
+          if (hasNoServerResponse(error)) useBootStore.getState().setNoResponse()
           setPermissions([])
           setParentUser(null)
         }

@@ -178,7 +178,7 @@ describe("FirstLoginPasswordPage", () => {
 
   // Audit T12 (C5) : un directeur d'école neuve reprend l'assistant de configuration après son premier
   // mot de passe (avant : tableau de bord), comme après une connexion.
-  it("renvoie le directeur vers l'accueil calculé (assistant si la configuration n'est pas terminée)", async () => {
+  it("accueille le directeur avant l'assistant quand la configuration n'est pas terminée", async () => {
     authUser.role = "director"
     resolveDirectorHomeRouteMock.mockResolvedValueOnce("/onboarding")
     changePasswordMock.mockResolvedValueOnce({ accessToken: "token-directeur" })
@@ -187,6 +187,18 @@ describe("FirstLoginPasswordPage", () => {
     fireEvent.change(document.getElementById("first-login-new-password")!, { target: { value: "Nouveau1A!" } })
     fireEvent.change(document.getElementById("first-login-confirm-password")!, { target: { value: "Nouveau1A!" } })
     fireEvent.submit(screen.getByRole("button", { name: /mettre à jour/i }).closest("form")!)
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/onboarding", { replace: true }))
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/bienvenue", { replace: true }))
+  })
+
+  it("envoie au tableau de bord le directeur dont la configuration est terminée", async () => {
+    authUser.role = "director"
+    resolveDirectorHomeRouteMock.mockResolvedValueOnce("/dashboard")
+    changePasswordMock.mockResolvedValueOnce({ accessToken: "token-directeur" })
+    renderPage()
+    fireEvent.change(document.getElementById("first-login-current-password")!, { target: { value: "Temp123!" } })
+    fireEvent.change(document.getElementById("first-login-new-password")!, { target: { value: "Nouveau1A!" } })
+    fireEvent.change(document.getElementById("first-login-confirm-password")!, { target: { value: "Nouveau1A!" } })
+    fireEvent.submit(screen.getByRole("button", { name: /mettre à jour/i }).closest("form")!)
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/dashboard", { replace: true }))
   })
 })

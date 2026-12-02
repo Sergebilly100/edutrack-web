@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { resolveDirectorHomeRoute } from "@/modules/onboarding/onboarding.api"
 import { changePassword } from "@/modules/settings/settings.api"
+import { WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { PasswordInput } from "@/shared/components/PasswordInput"
@@ -53,8 +54,13 @@ export default function FirstLoginPasswordPage() {
       if (accessToken) setAccessToken(accessToken)
       if (user) setUser({ ...user, mustChangePassword: false })
       await refreshPermissions()
-      // Un directeur d'école neuve reprend l'assistant de configuration, comme après une connexion.
-      navigate(user?.role === "director" ? await resolveDirectorHomeRoute() : resolveHomeForRole(user?.role), { replace: true })
+      if (user?.role !== "director") {
+        navigate(resolveHomeForRole(user?.role), { replace: true })
+        return
+      }
+      // Un directeur d'école neuve est d'abord accueilli, puis passe à l'assistant de configuration.
+      const home = await resolveDirectorHomeRoute()
+      navigate(home === "/onboarding" ? WELCOME_PATH : home, { replace: true })
     },
     onError: (error) => {
       setErrorMessage(userMessageOf(error, "Impossible de modifier le mot de passe."))
@@ -86,8 +92,8 @@ export default function FirstLoginPasswordPage() {
     <div className="mx-auto mt-6 w-full max-w-md px-4">
       {/* En-tête */}
       <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1a56db] shadow-sm">
-          <KeyRound className="h-5 w-5 text-white" strokeWidth={1.75} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <KeyRound className="h-5 w-5" strokeWidth={1.75} />
         </div>
         <div>
           <h1 className="text-lg font-semibold text-foreground">Sécurisez votre compte</h1>

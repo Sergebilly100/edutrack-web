@@ -200,7 +200,8 @@ describe("ReportCardsPage", () => {
   it("ouvre le filtre Niveau au clavier avec une cible tactile suffisante", async () => {
     renderPage()
     const trigger = screen.getByRole("combobox", { name: /niveau/i })
-    expect(trigger).toHaveClass("min-h-12")
+    // Dessin à 40 px ; la zone tactile de 48 px vient de index.css (voir touch-targets.test.ts), jsdom ne la mesure pas.
+    expect(trigger).toHaveClass("min-h-10")
 
     trigger.focus()
     fireEvent.keyDown(trigger, { key: "Enter", code: "Enter" })

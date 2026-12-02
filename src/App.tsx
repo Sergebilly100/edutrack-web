@@ -24,6 +24,10 @@ import { useRestoreSession } from "@/shared/hooks/useRestoreSession"
 import { queryCacheRestorePromise } from "@/shared/api/query-client"
 import { isStaffRole, useAuthStore, type PermissionKey } from "@/shared/store/auth.store"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
+import { BootBoundary } from "@/shared/boot/BootBoundary"
+import { PRESENTATION_PATH, SCHOOL_READY_PATH, WELCOME_PATH } from "@/modules/welcome/welcome.paths"
+import { ADMIN_LOGIN_PATH, PARENT_LOGIN_PATH } from "@/shared/lib/login-path"
+import { isMainPublicDomain } from "@/shared/lib/public-site"
 
 const AdminPage = lazy(() => import("@/modules/admin/AdminPage"))
 const AdminAccountPage = lazy(() => import("@/modules/admin/AdminAccountPage"))
@@ -41,6 +45,8 @@ const RiskDetailsPage = lazy(() => import("@/modules/dashboard/RiskDetailsPage")
 const TeacherDashboardPage = lazy(() => import("@/modules/dashboard/TeacherDashboardPage"))
 const ImportPage = lazy(() => import("@/modules/import-export/ImportPage"))
 const OnboardingWizard = lazy(() => import("@/modules/onboarding/OnboardingWizard"))
+const DirectorIntro = lazy(() => import("@/modules/welcome/DirectorIntro"))
+const DirectorDiscovery = lazy(() => import("@/modules/welcome/DirectorDiscovery"))
 const OnboardingFocusLayout = lazy(() => import("@/modules/onboarding/OnboardingFocusLayout"))
 const OnboardingFeesPage = lazy(() => import("@/modules/onboarding/OnboardingFeesPage"))
 const RoomsPage = lazy(() => import("@/modules/rooms/RoomsPage"))
@@ -49,7 +55,8 @@ const SchedulePage = lazy(() => import("@/modules/schedule/SchedulePage"))
 const SettingsPage = lazy(() => import("@/modules/settings/SettingsPage"))
 const SubscriptionsPage = lazy(() => import("@/modules/subscriptions/SubscriptionsPage"))
 const SubscriptionRevenuePage = lazy(() => import("@/modules/subscriptions/SubscriptionRevenuePage"))
-const ParentLoginPage = lazy(() => import("@/modules/parent-portal/ParentLoginPage"))
+const loadParentLoginPage = () => import("@/modules/parent-portal/ParentLoginPage")
+const ParentLoginPage = lazy(loadParentLoginPage)
 const ParentPortalLayout = lazy(() => import("@/modules/parent-portal/ParentPortalLayout"))
 const ParentFirstLoginPasswordPage = lazy(() => import("@/modules/parent-portal/ParentFirstLoginPasswordPage"))
 const ParentDashboardPage = lazy(() => import("@/modules/parent-portal/ParentDashboardPage"))
@@ -94,33 +101,12 @@ const LessonLogSettingsPage = lazy(() => import("@/modules/lesson-log/LessonLogS
 const TeacherLessonLogPage = lazy(() => import("@/modules/lesson-log/TeacherLessonLogPage"))
 const TeacherLessonLogEditorPage = lazy(() => import("@/modules/lesson-log/TeacherLessonLogEditorPage"))
 const ParentLessonLogPage = lazy(() => import("@/modules/lesson-log/ParentLessonLogPage"))
-const LoginPage = lazy(() => import("./modules/auth/LoginPage"))
-const AdminLoginPage = lazy(() => import("./modules/auth/AdminLoginPage"))
+const loadLoginPage = () => import("./modules/auth/LoginPage")
+const loadAdminLoginPage = () => import("./modules/auth/AdminLoginPage")
+const LoginPage = lazy(loadLoginPage)
+const AdminLoginPage = lazy(loadAdminLoginPage)
 const MaintenancePage = lazy(() => import("./modules/auth/MaintenancePage"))
 const MarketingHomePage = lazy(() => import("@/modules/marketing/MarketingHomePage"))
-
-const MAIN_DOMAIN_HOSTS = new Set([
-  "ivoiredu.ci",
-  "www.ivoiredu.ci",
-  "dev.ivoiredu.novatrixsys.com",
-])
-
-const getPublicSiteHosts = (): Set<string> => {
-  const configuredHosts = (import.meta.env.VITE_PUBLIC_SITE_HOSTS ?? "")
-    .split(",")
-    .map((host) => host.trim().toLowerCase())
-    .filter(Boolean)
-
-  return new Set([...MAIN_DOMAIN_HOSTS, ...configuredHosts])
-}
-
-const isMainPublicDomain = (): boolean => {
-
-  if (import.meta.env.DEV) return true
-
-  return getPublicSiteHosts().has(window.location.hostname.toLowerCase())
-
-}
 
 function DashboardRoute() {
   const [searchParams] = useSearchParams()
@@ -481,16 +467,19 @@ function DashboardEntryRoute() {
   return <AppShell><DashboardRoute /></AppShell>
 }
 
-function OnboardingRoute() {
+/** Écrans plein écran réservés au directeur : assistant de configuration et accueil. */
+function DirectorOnlyRoute({ element }: { element: ReactElement }) {
   const user = useAuthStore((state) => state.user)
 
   if (!user) {
     return <LoginRedirect />
   }
 
+  if (user.mustChangePassword) return <Navigate to="/account/first-login-password" replace />
+
   if (user.role !== "director") return <RoleRedirect />
 
-  return <OnboardingWizard />
+  return element
 }
 
 function NonTeacherShellRoute() {
@@ -585,12 +574,15 @@ function AideRoute() {
 
 function FirstLoginPasswordRoute() {
   const user = useAuthStore((state) => state.user)
+  // Après l'enregistrement du mot de passe, la page reste montée jusqu'à ce qu'elle ait choisi sa
+  // destination : sinon une redirection par rôle la devancerait (tableau de bord entrevu avant l'accueil).
+  const [arrivedToChangePassword] = useState(() => user?.mustChangePassword === true)
 
   if (!user) {
     return <LoginRedirect />
   }
 
-  if (!user.mustChangePassword) {
+  if (!user.mustChangePassword && !arrivedToChangePassword) {
     return <RoleRedirect />
   }
 
@@ -754,6 +746,13 @@ function SessionLoader() {
   )
 }
 
+/** Code de la page de connexion visée à l'ouverture, chargé avant de retirer le logo. */
+const preloadLoginPage = (loginPath: string): Promise<unknown> => {
+  if (loginPath === ADMIN_LOGIN_PATH) return loadAdminLoginPage()
+  if (loginPath === PARENT_LOGIN_PATH) return loadParentLoginPage()
+  return loadLoginPage()
+}
+
 export default function App() {
   useAutoSync()
   useRestoreSession()
@@ -777,15 +776,11 @@ export default function App() {
     }
   }, [])
 
-  // Bloquer tout rendu de route tant que la restauration de session n'est pas
-  // terminée. Sans ce gate, RoleRedirect voit user=null et redirige vers /login
-  // avant même que le cookie refresh ait été tenté.
-  if (!isSessionRestored || !isQueryCacheReady) {
-    return <SessionLoader />
-  }
-
+  // Aucune route n'est rendue tant que la restauration de session n'est pas
+  // terminée (BootBoundary). Sans ce gate, RoleRedirect voit user=null et redirige
+  // vers /login avant même que le cookie refresh ait été tenté.
   return (
-    <Suspense fallback={<SessionLoader />}>
+    <BootBoundary ready={isSessionRestored && isQueryCacheReady} preloadLogin={preloadLoginPage} fallback={<SessionLoader />}>
       <Routes>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/site" element={<MarketingHomePage />} />
@@ -793,7 +788,10 @@ export default function App() {
         <Route path="/admin/login" element={<AdminLoginRoute />} />
         <Route path="/parent/login" element={<ParentLoginRoute />} />
         <Route path="/maintenance" element={<MaintenancePage />} />
-        <Route path="/onboarding" element={<OnboardingRoute />} />
+        <Route path="/onboarding" element={<DirectorOnlyRoute element={<OnboardingWizard />} />} />
+        <Route path={WELCOME_PATH} element={<DirectorOnlyRoute element={<DirectorIntro />} />} />
+        <Route path={SCHOOL_READY_PATH} element={<DirectorOnlyRoute element={<DirectorDiscovery key="ready" mode="ready" />} />} />
+        <Route path={PRESENTATION_PATH} element={<DirectorOnlyRoute element={<DirectorDiscovery key="replay" mode="replay" />} />} />
         <Route path="/account/first-login-password" element={<FirstLoginPasswordRoute />} />
 
         {/* Écrans partagés avec le professeur : un seul parcours, donc un seul shell professeur monté d'un onglet à l'autre. */}
@@ -883,6 +881,6 @@ export default function App() {
 
         <Route path="*" element={<RoleRedirect />} />
       </Routes>
-    </Suspense>
+    </BootBoundary>
   )
 }

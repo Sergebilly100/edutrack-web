@@ -34,6 +34,23 @@ export const axiosErrorOf = (error: unknown): AxiosError | null => {
 export const apiErrorStatus = (error: unknown): number | undefined =>
   axiosErrorOf(error)?.response?.status ?? (error instanceof ApiError ? error.status : undefined)
 
+/**
+ * Le serveur n'a rien prouvé sur la session : réseau coupé, serveur injoignable ou en erreur (5xx).
+ * Seul un refus explicite (401/403) prouve qu'elle est expirée ou révoquée.
+ */
+export const isNetworkUnavailable = (error: unknown): boolean => {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return true
+  const original = axiosErrorOf(error)
+  return original !== null && (!original.response || original.response.status >= 500)
+}
+
+/** Aucune réponse du tout : appareil hors ligne, ou serveur jamais atteint. */
+export const hasNoServerResponse = (error: unknown): boolean => {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return true
+  const original = axiosErrorOf(error)
+  return original !== null && !original.response
+}
+
 /** Code métier renvoyé par l'API (`{ code }`), ou null. */
 export const apiErrorCode = (error: unknown): string | null => {
   if (error instanceof ApiError && error.code) return error.code

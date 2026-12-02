@@ -13,12 +13,12 @@ import { useToast } from "@/components/ui/use-toast"
 import { copyText } from "@/shared/utils/clipboard"
 import { formatFcfa } from "@/shared/utils/formatting"
 import type { OverdueMonth } from "../subscriptions.api"
+import { SUPPORT_EMAIL } from "@/shared/lib/support-contact"
 
 type OverdueReversalBannerProps = {
   overdueMonths: OverdueMonth[]
 }
 
-const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL ?? "support@ivoiredu.ci"
 
 export function OverdueReversalBanner({ overdueMonths }: OverdueReversalBannerProps) {
   const [contactModalOpen, setContactModalOpen] = useState(false)

@@ -3,6 +3,19 @@ import type { OnboardingStatus } from "./onboarding.api"
 export type OnboardingStep = 1 | 2 | 3 | 4 | 5
 export const onboardingStepLabels = ["Infos école", "Référentiel scolaire", "Salles et frais", "Professeurs", "Terminer"] as const
 
+/** Prérequis obligatoires vérifiés par le serveur avant de pouvoir finaliser. */
+export const onboardingRequirements = [
+  { key: "activeYear", label: "Année scolaire active" },
+  { key: "schoolInfoComplete", label: "Infos école" },
+  { key: "levels", label: "Au moins un niveau" },
+  { key: "subjects", label: "Au moins une matière" },
+  { key: "rooms", label: "Au moins une salle" },
+  { key: "fees", label: "Frais de l’année" },
+] as const
+
+export const countRequirements = (status: OnboardingStatus): number =>
+  onboardingRequirements.filter(({ key }) => status[key]).length
+
 export function parseStep(value: unknown): OnboardingStep | null {
   const step = typeof value === "string" && /^[1-5]$/.test(value) ? Number(value) : value
   return typeof step === "number" && Number.isInteger(step) && step >= 1 && step <= 5 ? step as OnboardingStep : null

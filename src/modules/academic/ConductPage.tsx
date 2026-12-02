@@ -267,7 +267,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                   {selectedStudentIds.length > 0 ? <p className="text-xs text-muted-foreground">Les notes sont reportées dans les lignes; enregistrez ensuite avec le bouton du bas.</p> : null}
                 </div>
                 {selectedStudentIds.length > 0 ? (
-                  <div role="group" aria-label="Notes rapides" className="-mx-1 flex gap-2 overflow-x-auto px-1">
+                  <div role="group" aria-label="Notes rapides" className="-mx-1 -my-1.5 flex gap-2 overflow-x-auto px-1 py-1.5">
                     {QUICK_NOTES.map((value) => (
                       <Button key={value} type="button" variant="outline" aria-pressed={bulkNoteValue === value}
                         className={cn("min-h-11 min-w-12 shrink-0 rounded-full bg-card px-4 text-sm font-bold shadow-none hover:translate-y-0", bulkNoteValue === value && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}

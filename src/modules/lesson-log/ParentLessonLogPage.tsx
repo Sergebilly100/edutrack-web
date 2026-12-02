@@ -224,7 +224,7 @@ export default function ParentLessonLogPage() {
                 <ParentHeroFigure label="Devoirs à faire cette semaine" value={data.weekHomeworkCount}
                   footer={data.nextDueDate ? <ParentPill tone="warning">Prochain : {formatLongDate(data.nextDueDate)}</ParentPill> : <p className="text-sm text-muted-foreground">Aucun devoir dans les 7 prochains jours.</p>} />
               </div>
-              <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrer les séances" data-tour="parent-lesson-log-filters">
+              <div className="-mb-0.5 -mt-1.5 flex gap-2 overflow-x-auto py-1.5" role="group" aria-label="Filtrer les séances" data-tour="parent-lesson-log-filters">
                 {filters.map((item) => (
                   <Button key={item.id} type="button" variant="outline" aria-pressed={filter === item.id}
                     className={cn("min-h-10 shrink-0 rounded-full px-5 text-base font-bold shadow-none", filter === item.id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}

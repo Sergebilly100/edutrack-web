@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { HelpCircle } from "lucide-react"
+import { HelpCircle, PlayCircle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PRESENTATION_PATH } from "@/modules/welcome/welcome.paths"
 import { EmptyState, PageLayout } from "@/shared/components"
 import { matchesQuery, visibleAidePages } from "@/shared/aide/aide-registry"
 import { useAidePages } from "@/shared/aide/useAidePages"
@@ -28,6 +29,14 @@ export default function AideCenterPage() {
   const { hasShell } = useTeacherBand()
   const body = (
     <>
+      {viewer.role === "director" ? (
+        <Button asChild variant="outline" className="min-h-[48px] w-full sm:w-auto">
+          <Link to={PRESENTATION_PATH}>
+            <PlayCircle aria-hidden="true" />
+            Revoir la présentation
+          </Link>
+        </Button>
+      ) : null}
       <div className="space-y-1.5">
         <Label htmlFor="aide-centre-recherche">Que voulez-vous faire ?</Label>
         <Input id="aide-centre-recherche" type="search" className={cn("min-h-12 max-w-xl", hasShell && "rounded-field bg-card text-base shadow-none")} placeholder="Ex. paiement, bulletin, emploi du temps" value={query} onChange={(event) => setQuery(event.target.value)} />

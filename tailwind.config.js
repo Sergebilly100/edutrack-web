@@ -1,6 +1,23 @@
+const plugin = require("tailwindcss/plugin")
+
+// min-h-* et min-w-* gardent leur effet habituel et publient en plus la taille demandée : le plancher
+// tactile de index.css (min-height en !important) peut ainsi ne jamais rabaisser un élément plus grand.
+const declaredMinSize = plugin(({ matchUtilities, theme }) => {
+  matchUtilities(
+    { "min-h": (value) => ({ "min-height": value, "--declared-min-h": value }) },
+    { values: theme("minHeight") }
+  )
+  matchUtilities(
+    { "min-w": (value) => ({ "min-width": value, "--declared-min-w": value }) },
+    { values: theme("minWidth") }
+  )
+})
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
+  // Remplacés par declaredMinSize ci-dessus.
+  corePlugins: { minHeight: false, minWidth: false },
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
@@ -145,5 +162,5 @@ module.exports = {
       }
     }
   },
-  plugins: [require("tailwindcss-animate")]
+  plugins: [require("tailwindcss-animate"), declaredMinSize]
 }

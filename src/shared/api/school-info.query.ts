@@ -9,6 +9,8 @@ export type SchoolInfoPayload = {
   can_export_data?: boolean | null
   /** Plan personnalisé de l'école : mode SMS et quotas (professeurs = max_users). */
   sms_mode?: SchoolSmsMode | null
+  /** false tant que le directeur n'a pas finalisé l'assistant de configuration. */
+  onboarding_completed?: boolean | null
   max_users?: number | null
   max_admin_positions?: number | null
   current_teachers?: number | null

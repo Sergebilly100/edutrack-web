@@ -89,6 +89,7 @@ test("parcours directeur : infos, création d’un niveau, retour et finalisatio
   await expect(page.getByText(/Désignez le professeur principal/)).toBeVisible()
   await page.screenshot({ path: ".tmp/c6-finalisation-mobile.png", fullPage: true })
   await page.getByRole("button", { name: "Accéder au tableau de bord" }).click()
+  await page.getByRole("button", { name: "Entrer directement" }).click()
   await expect(page).toHaveURL(/\/dashboard/)
   expect(completed).toBe(true)
   expect(await page.evaluate(() => localStorage.getItem("onboarding_progress:v2:school-a"))).toBeNull()

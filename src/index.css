@@ -327,45 +327,83 @@
 }
 
 /*
- * Audit F-T11-05 (décision Q-T11-1) : zones tactiles d'au moins 48 px sur écran tactile
- * (règle n° 17 d'AGENTS.md), sans changer l'affichage au clavier/souris sur ordinateur.
- * Hors couches Tailwind et en !important pour primer sur les utilitaires de hauteur des
- * composants (min-h-9, h-10…). Cases à cocher, boutons radio et interrupteurs gardent leur
- * dessin : leur zone de toucher est agrandie par un pseudo-élément invisible.
+ * Zones tactiles de 48 px sur écran tactile (règle n° 17 d'AGENTS.md, audit F-T11-05), sans changer
+ * l'affichage au clavier/souris sur ordinateur. Deux niveaux, tous deux en px, donc insensibles à
+ * l'échelle mobile à 90 % :
+ *  - le dessin des commandes et des champs ne descend jamais sous 40 px ;
+ *  - la zone qui réagit au doigt est portée à 48 px par un pseudo-élément invisible, sur les
+ *    boutons, onglets, listes déroulantes, cases, interrupteurs et liens dimensionnés comme des
+ *    cibles. Un champ de saisie ne peut pas porter de pseudo-élément : il garde son dessin.
+ * Hors couches Tailwind ; le plancher est en !important pour primer sur min-h-9, min-h-0, etc.
  */
 @media (pointer: coarse) {
+  /* Remise à zéro, pour ne pas hériter de la taille minimale d'un parent. Spécificité nulle :
+     les classes min-h-* / min-w-* de l'élément l'emportent. */
+  :where(button, [role="button"], [role="tab"], [role="combobox"], input, select) {
+    --declared-min-h: 0px;
+    --declared-min-w: 0px;
+  }
+
   button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]),
   [role="button"],
   [role="tab"],
   [role="combobox"],
   input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
   select {
-    min-height: 40px !important;
+    min-height: max(40px, var(--declared-min-h)) !important;
   }
 
   /* Largeur minimale réservée aux boutons-icônes : les rangées de boutons texte (jours de la
      semaine, onglets) gardent le partage de largeur prévu par leur grille. */
   button:has(> svg:only-child),
   [role="button"]:has(> svg:only-child) {
-    min-width: 40px !important;
+    min-width: max(40px, var(--declared-min-w)) !important;
   }
 
-  [role="checkbox"],
-  [role="radio"],
-  [role="switch"] {
+  /* Spécificité nulle : un élément déjà absolute, fixed ou sticky garde sa position. */
+  :where(
+    button,
+    [role="button"],
+    [role="tab"],
+    [role="combobox"]:not(input),
+    [role="checkbox"],
+    [role="radio"],
+    [role="switch"],
+    a:is([class*="min-h-"], [class*="h-10"], [class*="h-11"], [class*="h-12"])
+  ) {
     position: relative;
   }
 
-  [role="checkbox"]::after,
-  [role="radio"]::after,
-  [role="switch"]::after {
+  :where(
+    button,
+    [role="button"],
+    [role="tab"],
+    [role="combobox"]:not(input),
+    [role="checkbox"],
+    [role="radio"],
+    [role="switch"],
+    a:is([class*="min-h-"], [class*="h-10"], [class*="h-11"], [class*="h-12"])
+  )::after {
     content: "";
     position: absolute;
     left: 50%;
     top: 50%;
-    width: max(100%, 48px);
+    /* En largeur, environ 4 px au plus de chaque côté (100 % exclut la bordure) : dans une rangée
+       serrée de boutons texte (jours de la semaine à 320 px), plus large mordrait sur le voisin. */
+    width: max(100%, min(48px, 100% + 10px));
     height: max(100%, 48px);
     transform: translate(-50%, -50%);
+  }
+
+  /* Une rangée à défilement horizontal ne doit pas se mettre à défiler de 4 px en hauteur à cause
+     de la zone d'un bouton posé sur son bord. */
+  :where(.overflow-x-auto:not([class*="max-h-"])) {
+    overflow-y: hidden;
+  }
+
+  /* Boutons à icône, cases et interrupteurs : petits dessins, zone entière aussi en largeur. */
+  :where(button:has(> svg), [role="checkbox"], [role="radio"], [role="switch"])::after {
+    width: max(100%, 48px);
   }
 }
 

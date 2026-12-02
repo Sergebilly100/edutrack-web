@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { MemoryRouter, useNavigate } from "react-router-dom"
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { useAuthStore } from "@/shared/store/auth.store"
 import OnboardingWizard from "../OnboardingWizard"
@@ -271,5 +271,38 @@ describe("assistant de configuration", () => {
     expect(url.searchParams.get("returnTo")).toBe(`/onboarding?step=${step}&school=A`)
     expect(within(await screen.findByRole("list", { name: "Suivi des prérequis" })).queryByText(/EDT|emploi du temps/)).toBeNull()
     expect(screen.queryByText(/Ajouter le professeur|Ajouter l’élève|Ajouter un créneau/)).not.toBeInTheDocument()
+  })
+
+  it("propose de terminer plus tard et replie la liste des étapes sur téléphone", async () => {
+    mount("/onboarding?step=5&school=A")
+    expect(await screen.findByRole("link", { name: "Terminer plus tard" })).toHaveAttribute("href", "/dashboard")
+    const toggle = screen.getByRole("button", { name: /Étape 5 sur 5 · Terminer/ })
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute("aria-expanded", "true")
+  })
+  it("indique qui contacter quand aucune année scolaire n’est active", async () => {
+    api.status.mockResolvedValue({ ...ready, activeYear: false, canComplete: false, missing: ["activeYear"] })
+    mount("/onboarding?step=1&school=A")
+    expect(await screen.findByRole("link", { name: "support@ivoiredu.ci" })).toHaveAttribute("href", "mailto:support@ivoiredu.ci")
+  })
+
+  it("après la finalisation, ouvre l’écran « école prête » et non directement le tableau de bord", async () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+        <MemoryRouter initialEntries={["/onboarding?step=5&school=A"]}>
+          <Routes>
+            <Route path="/onboarding" element={<OnboardingWizard />} />
+            <Route path="/bienvenue/ecole-prete" element={<p>Écran école prête</p>} />
+            <Route path="/dashboard" element={<p>Écran tableau de bord</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    const button = await screen.findByRole("button", { name: "Accéder au tableau de bord" })
+    await waitFor(() => expect(button).toBeEnabled())
+    fireEvent.click(button)
+    expect(await screen.findByText("Écran école prête")).toBeInTheDocument()
+    expect(screen.queryByText("Écran tableau de bord")).not.toBeInTheDocument()
   })
 })
