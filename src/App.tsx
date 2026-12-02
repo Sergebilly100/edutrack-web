@@ -22,10 +22,10 @@ import { LoginRedirect } from "@/shared/components/LoginRedirect"
 import { useAutoSync } from "@/shared/hooks/useAutoSync"
 import { useRestoreSession } from "@/shared/hooks/useRestoreSession"
 import { queryCacheRestorePromise } from "@/shared/api/query-client"
-import { isStaffRole, useAuthStore, type PermissionKey } from "@/shared/store/auth.store"
+import { isStaffRole, useAuthStore, type AuthRole, type PermissionKey } from "@/shared/store/auth.store"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { BootBoundary } from "@/shared/boot/BootBoundary"
-import { PRESENTATION_PATH, SCHOOL_READY_PATH, WELCOME_PATH } from "@/modules/welcome/welcome.paths"
+import { PRESENTATION_PATH, SCHOOL_READY_PATH, STAFF_WELCOME_PATH, WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { ADMIN_LOGIN_PATH, PARENT_LOGIN_PATH } from "@/shared/lib/login-path"
 import { isMainPublicDomain } from "@/shared/lib/public-site"
 
@@ -47,6 +47,7 @@ const ImportPage = lazy(() => import("@/modules/import-export/ImportPage"))
 const OnboardingWizard = lazy(() => import("@/modules/onboarding/OnboardingWizard"))
 const DirectorIntro = lazy(() => import("@/modules/welcome/DirectorIntro"))
 const DirectorDiscovery = lazy(() => import("@/modules/welcome/DirectorDiscovery"))
+const StaffWelcome = lazy(() => import("@/modules/welcome/StaffWelcome"))
 const OnboardingFocusLayout = lazy(() => import("@/modules/onboarding/OnboardingFocusLayout"))
 const OnboardingFeesPage = lazy(() => import("@/modules/onboarding/OnboardingFeesPage"))
 const RoomsPage = lazy(() => import("@/modules/rooms/RoomsPage"))
@@ -467,8 +468,8 @@ function DashboardEntryRoute() {
   return <AppShell><DashboardRoute /></AppShell>
 }
 
-/** Écrans plein écran réservés au directeur : assistant de configuration et accueil. */
-function DirectorOnlyRoute({ element }: { element: ReactElement }) {
+/** Écrans plein écran (assistant de configuration, accueil), réservés à certains rôles. */
+function FullScreenRoute({ roles, element }: { roles: AuthRole[]; element: ReactElement }) {
   const user = useAuthStore((state) => state.user)
 
   if (!user) {
@@ -477,9 +478,24 @@ function DirectorOnlyRoute({ element }: { element: ReactElement }) {
 
   if (user.mustChangePassword) return <Navigate to="/account/first-login-password" replace />
 
-  if (user.role !== "director") return <RoleRedirect />
+  if (!roles.includes(user.role)) return <RoleRedirect />
 
   return element
+}
+
+function DirectorOnlyRoute({ element }: { element: ReactElement }) {
+  return <FullScreenRoute roles={["director"]} element={element} />
+}
+
+/** « Revoir la présentation » : chacun revoit la sienne. */
+function PresentationRoute() {
+  const isStaff = useAuthStore((state) => isStaffRole(state.user?.role))
+  return (
+    <FullScreenRoute
+      roles={["director", "staff"]}
+      element={isStaff ? <StaffWelcome key="replay" mode="replay" /> : <DirectorDiscovery key="replay" mode="replay" />}
+    />
+  )
 }
 
 function NonTeacherShellRoute() {
@@ -791,7 +807,8 @@ export default function App() {
         <Route path="/onboarding" element={<DirectorOnlyRoute element={<OnboardingWizard />} />} />
         <Route path={WELCOME_PATH} element={<DirectorOnlyRoute element={<DirectorIntro />} />} />
         <Route path={SCHOOL_READY_PATH} element={<DirectorOnlyRoute element={<DirectorDiscovery key="ready" mode="ready" />} />} />
-        <Route path={PRESENTATION_PATH} element={<DirectorOnlyRoute element={<DirectorDiscovery key="replay" mode="replay" />} />} />
+        <Route path={STAFF_WELCOME_PATH} element={<FullScreenRoute roles={["staff"]} element={<StaffWelcome key="ready" mode="ready" />} />} />
+        <Route path={PRESENTATION_PATH} element={<PresentationRoute />} />
         <Route path="/account/first-login-password" element={<FirstLoginPasswordRoute />} />
 
         {/* Écrans partagés avec le professeur : un seul parcours, donc un seul shell professeur monté d'un onglet à l'autre. */}

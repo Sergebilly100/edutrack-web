@@ -201,4 +201,15 @@ describe("FirstLoginPasswordPage", () => {
     fireEvent.submit(screen.getByRole("button", { name: /mettre à jour/i }).closest("form")!)
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/dashboard", { replace: true }))
   })
+
+  it("présente au personnel les fenêtres qui lui sont ouvertes", async () => {
+    authUser.role = "staff"
+    changePasswordMock.mockResolvedValueOnce({ accessToken: "token-personnel" })
+    renderPage()
+    fireEvent.change(document.getElementById("first-login-current-password")!, { target: { value: "Temp123!" } })
+    fireEvent.change(document.getElementById("first-login-new-password")!, { target: { value: "Nouveau1A!" } })
+    fireEvent.change(document.getElementById("first-login-confirm-password")!, { target: { value: "Nouveau1A!" } })
+    fireEvent.submit(screen.getByRole("button", { name: /mettre à jour/i }).closest("form")!)
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/bienvenue/personnel", { replace: true }))
+  })
 })

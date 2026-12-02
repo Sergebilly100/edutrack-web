@@ -29,7 +29,7 @@ export default function AideCenterPage() {
   const { hasShell } = useTeacherBand()
   const body = (
     <>
-      {viewer.role === "director" ? (
+      {viewer.role === "director" || viewer.role === "staff" ? (
         <Button asChild variant="outline" className="min-h-[48px] w-full sm:w-auto">
           <Link to={PRESENTATION_PATH}>
             <PlayCircle aria-hidden="true" />
