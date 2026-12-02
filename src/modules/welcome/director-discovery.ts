@@ -1,6 +1,7 @@
 import {
-  Bell, BookText, CalendarCheck, ClipboardCheck, Coins, HandCoins, Handshake, LifeBuoy, ListChecks,
-  NotebookPen, NotebookText, QrCode, ReceiptText, ScrollText, Smartphone, UserCog, Users,
+  BadgeAlert, Bell, BookText, CalendarCheck, ChartLine, ClipboardCheck, Coins, HandCoins, Handshake, History,
+  LifeBuoy, ListChecks, NotebookPen, NotebookText, QrCode, ReceiptText, ScrollText, Smartphone, TrendingUp,
+  UserCog, Wallet,
 } from "lucide-react"
 
 import type { SchoolSmsMode } from "@/shared/lib/school-plan"
@@ -10,7 +11,7 @@ export type DiscoverySlide = {
   title: string
   description: string
   illustration?: string
-  preview?: { src: string; alt: string; caption: string }
+  preview?: { src: string; alt: string; caption: string; height: number }
   features: Feature[]
   note?: string
 }
@@ -23,6 +24,9 @@ export const parentAlertsText = (smsMode: SchoolSmsMode | null | undefined): str
   return "Selon l’offre de votre école."
 }
 
+/** Hauteur de l'aperçu du tableau de bord pour 1200 px de large (montage de captures, données d'exemple ; à refaire si l'écran change). */
+const PREVIEW_HEIGHT = 1268
+
 /** Découverte de l'application par le directeur, après l'assistant ou depuis le centre d'aide. */
 export const directorDiscoverySlides = (smsMode: SchoolSmsMode | null | undefined): DiscoverySlide[] => [
   {
@@ -30,12 +34,16 @@ export const directorDiscoverySlides = (smsMode: SchoolSmsMode | null | undefine
     description: "En deux minutes, ce qui demande une décision.",
     preview: {
       src: "/illustrations/accueil/apercu-tableau-de-bord.webp",
-      alt: "Aperçu du tableau de bord : présences, effectifs et évolution sur sept jours",
+      alt: "Aperçu du tableau de bord : présences et effectifs, progression pédagogique, élèves et professeurs à risque, actions prioritaires et suivi financier",
       caption: "Aperçu avec des données d’exemple",
+      height: PREVIEW_HEIGHT,
     },
     features: [
+      { icon: CalendarCheck, title: "Présences en un coup d’œil", text: "Professeurs pointés, appels faits, élèves absents, cours du jour et tendance sur 7 jours." },
+      { icon: TrendingUp, title: "Progression pédagogique", text: "Par niveau : moyenne et évolution, notes ≥ 10/20, matières clôturées, cahier de textes." },
+      { icon: BadgeAlert, title: "Élèves et professeurs à risque", text: "Absentéisme, baisse de moyenne, paiements en retard ; absences et retards répétés des professeurs." },
+      { icon: Wallet, title: "Vue financière", text: "Recouvrement et impayé à date, solde annuel restant, détail par niveau." },
       { icon: ListChecks, title: "Actions prioritaires", text: "Elles disparaissent quand le travail est fait." },
-      { icon: Users, title: "Élèves et professeurs à suivre", text: "Selon vos règles." },
     ],
   },
   {
@@ -63,11 +71,12 @@ export const directorDiscoverySlides = (smsMode: SchoolSmsMode | null | undefine
   },
   {
     title: "De la classe au bulletin",
-    description: "Les professeurs saisissent, vous contrôlez et publiez.",
+    description: "Les professeurs saisissent ; vous suivez chaque élève, contrôlez et publiez.",
     illustration: "/illustrations/accueil/direction-notes-bulletins.webp",
     features: [
-      { icon: NotebookPen, title: "Évaluations et notes", text: "Suivi de saisie et rappels." },
-      { icon: ScrollText, title: "Bulletins", text: "Rangs, PDF avec logo et cachet, réclamations de moyennes." },
+      { icon: History, title: "Fil d’activité de l’élève", text: "Inscriptions, absences, paiements, bulletins, et ce qui reste à traiter." },
+      { icon: ChartLine, title: "Résultats de l’élève", text: "Moyenne et rang par période, notes par matière, évolution." },
+      { icon: NotebookPen, title: "Évaluations et bulletins", text: "Suivi de saisie, rappels, rangs, PDF avec logo et cachet, réclamations." },
       { icon: NotebookText, title: "Cahier de textes", text: "Valider, publier, relancer." },
       { icon: CalendarCheck, title: "Conduite et fin d’année", text: "Décisions de conduite et de passage." },
     ],
@@ -77,7 +86,7 @@ export const directorDiscoverySlides = (smsMode: SchoolSmsMode | null | undefine
     description: "Chacun ne voit que ce qui le concerne.",
     illustration: "/illustrations/accueil/direction-familles-equipe.webp",
     features: [
-      { icon: Smartphone, title: "Portail parent", text: "Absences, notes, bulletins, frais." },
+      { icon: Smartphone, title: "Portail parent", text: "Absences, résultats, bulletins, cahier de textes, frais et nouveautés de l’enfant." },
       { icon: Bell, title: "Alertes aux parents", text: parentAlertsText(smsMode) },
       { icon: UserCog, title: "Postes et droits", text: "Créez les comptes du personnel et cochez leurs droits." },
       { icon: LifeBuoy, title: "Aide intégrée", text: "Une aide et des visites guidées par page." },

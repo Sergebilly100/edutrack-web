@@ -125,8 +125,11 @@ export function OverviewTab({
   onRetryPriorityActions,
 }: OverviewTabProps) {
   const { hasPermission } = usePermissions()
-  const canViewProgression = hasPermission("dashboard.progression.consulter")
-  const canViewLessonLog = hasPermission("cahier_textes.consulter")
+  // Le directeur a tous les droits : comme les autres blocs, sa carte ne dépend pas du chargement de la liste
+  // (un échec de /permissions/me la faisait disparaître, seule, du tableau de bord).
+  const isDirector = useAuthStore((state) => state.user?.role) === "director"
+  const canViewProgression = isDirector || hasPermission("dashboard.progression.consulter")
+  const canViewLessonLog = isDirector || hasPermission("cahier_textes.consulter")
   const pilotageQuery = useQuery({
     queryKey: ["dashboard", "pilotage", schoolYearId, gradingPeriodId],
     queryFn: () => getDashboardPilotage({ schoolYearId, gradingPeriodId }),
@@ -171,17 +174,21 @@ export function OverviewTab({
 
 
 
-      {showRisk ? (
-        <section  className={`grid grid-cols-1 gap-4 xl:items-start ${canViewProgression && showRisk ? "xl:grid-cols-[minmax(0,1.8fr)_minmax(22rem,0.82fr)]" : "xl:grid-cols-1"}`}>
-                {canViewProgression ? (
-        <ProgressionCard schoolYearId={schoolYearId} gradingPeriodId={gradingPeriodId} canViewLessonLog={canViewLessonLog} />
-      ) : null}
-          {showRisk ? <div className={busyZoneClass(isPeriodSwitching)} aria-busy={isPeriodSwitching}><RiskSummary
-            risks={pilotage?.risks}
-            canViewTeachers={canViewTeachers}
-            schoolYearId={schoolYearId}
-            gradingPeriodId={gradingPeriodId}
-          /></div> : null}
+      {showRisk || canViewProgression ? (
+        <section className={`grid grid-cols-1 gap-4 xl:items-start ${canViewProgression && showRisk ? "xl:grid-cols-[minmax(0,1.8fr)_minmax(22rem,0.82fr)]" : "xl:grid-cols-1"}`}>
+          {canViewProgression ? (
+            <ProgressionCard schoolYearId={schoolYearId} gradingPeriodId={gradingPeriodId} canViewLessonLog={canViewLessonLog} />
+          ) : null}
+          {showRisk ? (
+            <div className={busyZoneClass(isPeriodSwitching)} aria-busy={isPeriodSwitching}>
+              <RiskSummary
+                risks={pilotage?.risks}
+                canViewTeachers={canViewTeachers}
+                schoolYearId={schoolYearId}
+                gradingPeriodId={gradingPeriodId}
+              />
+            </div>
+          ) : null}
         </section>
       ) : null}
 
@@ -650,5 +657,5 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 truncate text-base font-semibold tabular-nums">{value}</p></div>
+  return <div className="min-w-0 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 break-words text-base font-semibold tabular-nums">{value}</p></div>
 }

@@ -379,12 +379,28 @@ describe("DashboardPage", () => {
     await waitFor(() => expect(screen.getByText("Aucune évaluation sur la période")).toBeInTheDocument(), { timeout: 5000 })
   })
 
-  it("masque la progression sans le droit dashboard.progression.consulter", async () => {
+  it("garde la progression chez le directeur même si la liste de ses droits n'est pas arrivée", async () => {
     setAuth("director", [])
     renderWithQueryClient(<DashboardPage />)
-    expect(await screen.findByText("Bonjour, Directeur Test")).toBeInTheDocument()
+    expect(await screen.findByText("Progression pédagogique", {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(getDashboardProgressionMock).toHaveBeenCalled()
+  })
+
+  it("masque la progression à un membre du personnel sans le droit dashboard.progression.consulter", async () => {
+    getDashboardProgressionMock.mockClear()
+    setAuth("staff", ["students.view", "attendance.view"])
+    renderWithQueryClient(<DashboardPage />)
+    expect(await screen.findByText("Bonjour, Staff Test")).toBeInTheDocument()
+    expect(await screen.findByText("Risques élèves et professeurs", {}, { timeout: 5000 })).toBeInTheDocument()
     expect(screen.queryByText("Progression pédagogique")).not.toBeInTheDocument()
     expect(getDashboardProgressionMock).not.toHaveBeenCalled()
+  })
+
+  it("montre la progression à un membre du personnel qui n'a que ce droit-là", async () => {
+    setAuth("staff", ["dashboard.progression.consulter"])
+    renderWithQueryClient(<DashboardPage />)
+    expect(await screen.findByText("Progression pédagogique", {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(screen.queryByText("Risques élèves et professeurs")).not.toBeInTheDocument()
   })
 
   it("signale le total enseignant sans additionner deux fois les signaux", async () => {

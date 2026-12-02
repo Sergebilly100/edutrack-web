@@ -15,8 +15,8 @@ export type WelcomeSlideProps = {
   description: string
   /** Illustration décorative : le titre et le texte disent la même chose. */
   illustration?: string
-  /** Aperçu d'un écran, à la place d'une illustration. */
-  preview?: { src: string; alt: string; caption: string }
+  /** Aperçu d'un écran, à la place d'une illustration ; `height` : hauteur pour 1200 px de large. */
+  preview?: { src: string; alt: string; caption: string; height: number }
   /** Repère affiché à gauche sur ordinateur seulement (liste des espaces du personnel). */
   aside?: ReactNode
   /** Écran chargé : sur téléphone, la place va au contenu. */
@@ -55,7 +55,7 @@ export function WelcomeSlide({ index, total, title, description, illustration, p
           ? "lg:grid lg:grid-rows-[auto_1fr_auto] lg:text-left"
           : "lg:justify-center",
         illustration && (aside ? "lg:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)]" : "lg:grid-cols-2"),
-        preview && "lg:grid-cols-[2fr_1fr]",
+        preview && "lg:grid-cols-[3fr_2fr]",
       )}
     >
       {aside ? (
@@ -82,12 +82,12 @@ export function WelcomeSlide({ index, total, title, description, illustration, p
       ) : null}
       {preview ? (
         <figure className={cn("order-3 flex flex-1 flex-col items-center justify-center gap-2 px-4 py-3 lg:row-span-3 lg:row-start-1 lg:border-r lg:border-border lg:bg-muted lg:px-8", visualColumn)}>
-          <img src={preview.src} alt={preview.alt} width={1200} height={750} className="h-auto w-full max-w-4xl rounded-lg shadow-lg" />
+          <img key={preview.src} src={preview.src} alt={preview.alt} width={1200} height={preview.height} className="h-auto w-full max-w-4xl rounded-lg shadow-lg animate-in fade-in duration-200 lg:max-h-[calc(100dvh-5rem)] lg:w-auto lg:max-w-full" />
           <figcaption className="text-xs text-muted-foreground">{preview.caption}</figcaption>
         </figure>
       ) : null}
 
-      <footer className={cn("sticky bottom-0 order-5 mt-auto space-y-3 bg-background px-4 pb-4 pt-3", hasVisual ? cn("lg:static lg:row-start-3 lg:mt-0 lg:px-10 lg:pb-8 xl:px-14", textColumn) : "lg:static lg:mx-auto lg:mt-8 lg:w-full lg:max-w-5xl lg:px-10")}>
+      <footer className={cn("sticky bottom-0 order-5 mt-auto space-y-3 bg-background px-4 pb-4 pt-3", hasVisual ? cn("lg:row-start-3 lg:mt-0 lg:px-10 lg:pb-5 xl:px-14", textColumn) : "lg:static lg:mx-auto lg:mt-8 lg:w-full lg:max-w-5xl lg:px-10")}>
         {total > 1 ? (
           <>
             <div className={cn("flex justify-center gap-1.5", hasVisual && "lg:justify-start")} aria-hidden="true">

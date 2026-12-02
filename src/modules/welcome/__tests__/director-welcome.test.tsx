@@ -88,10 +88,18 @@ describe("découverte de l’application", () => {
     click("Découvrir mon espace")
     await title("Votre tableau de bord")
     expect(screen.getByText("Aperçu avec des données d’exemple")).toBeInTheDocument()
-    for (const name of ["Ne payez que les cours donnés", "Suivez chaque franc", "De la classe au bulletin", "Informez les parents, déléguez à l’équipe"]) {
+    // Un seul écran pour le tableau de bord, qui détaille ses zones.
+    for (const zone of ["Présences en un coup d’œil", "Progression pédagogique", "Élèves et professeurs à risque", "Vue financière", "Actions prioritaires"]) {
+      expect(screen.getByText(zone)).toBeInTheDocument()
+    }
+    for (const name of ["Ne payez que les cours donnés", "Suivez chaque franc", "De la classe au bulletin"]) {
       click("Suivant")
       await title(name)
     }
+    expect(screen.getByText("Fil d’activité de l’élève")).toBeInTheDocument()
+    expect(screen.getByText("Résultats de l’élève")).toBeInTheDocument()
+    click("Suivant")
+    await title("Informez les parents, déléguez à l’équipe")
     expect(await screen.findByText("Pas de SMS : portail et notifications.")).toBeInTheDocument()
     click("Entrer dans IvoirEdu")
     expect(screen.getByText("Tableau de bord")).toBeInTheDocument()
