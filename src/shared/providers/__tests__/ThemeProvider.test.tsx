@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { useTheme } from "@/shared/hooks/useTheme"
 import { LEGACY_THEME_STORAGE_KEY, THEME_STORAGE_KEY, ThemeProvider } from "@/shared/providers/ThemeProvider"
 
-const html = readFileSync(path.resolve(__dirname, "../../../../index.html"), "utf8")
-const themeScript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1] ?? "").find((code) => code.includes(THEME_STORAGE_KEY)) ?? ""
+// Script de <head> exécuté avant le premier rendu (sorti de index.html pour la CSP, voir public/boot-head.js).
+const themeScript = readFileSync(path.resolve(__dirname, "../../../../public/boot-head.js"), "utf8")
 
 /** Appareil réglé en sombre : sans choix de l'utilisateur, l'application doit rester claire. */
 const darkSystem = () => {

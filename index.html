@@ -44,36 +44,7 @@
         .boot-tile, .boot-draw, .boot-bar, .boot-text { animation: none; }
       }
     </style>
-    <script>
-      (function () {
-        var path = window.location.pathname;
-        var manifest = path.indexOf("/parent") === 0
-          ? "/manifest-parent.webmanifest"
-          : path.indexOf("/attendance") === 0
-            ? "/manifest-teacher.webmanifest"
-            : null;
-        if (!manifest) return;
-        var link = document.querySelector('link[rel="manifest"]') || document.createElement("link");
-        link.rel = "manifest";
-        link.href = manifest;
-        if (!link.parentNode) document.head.appendChild(link);
-      })();
-    </script>
-    <script>
-      (function () {
-        // Même lecture que ThemeProvider : clair par défaut ; l'ancienne clé ne compte que pour « dark ».
-        let stored = "light";
-        try {
-          stored = localStorage.getItem("ivoiredu-theme")
-            || (localStorage.getItem("edutrack-theme") === "dark" ? "dark" : "light");
-        } catch (_error) {
-          stored = "light";
-        }
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        const dark = stored === "dark" || (stored === "system" && prefersDark);
-        if (dark) document.documentElement.classList.add("dark");
-      })();
-    </script>
+    <script src="/boot-head.js"></script>
   </head>
   <body>
     <!-- Coque d'ouverture : visible avant le JavaScript, retirée par React au premier écran (src/shared/boot). -->

@@ -1,5 +1,6 @@
 # Étape 1 : Build de l'application Angular
-FROM node:23.9.0-alpine AS build
+# Sécurité (03/12/2026) : Node 24 (LTS maintenue) au lieu de 23.9 (sans correctifs).
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm install --legacy-peer-deps
@@ -15,6 +16,8 @@ COPY --from=build /app/dist /usr/share/nginx/html
 # Copier la configuration Nginx comme template
 RUN rm -rf /etc/nginx/conf.d/*
 COPY default.conf /etc/nginx/templates/default.conf.template
+# En-têtes de sécurité partagés par toutes les locations (inclus par default.conf).
+COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
        
 # Installer gettext pour envsubst
 RUN apk add --no-cache gettext

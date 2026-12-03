@@ -34,6 +34,15 @@ describe("fichiers de l’ouverture", () => {
     expect(inlineStyle).toContain("@media (max-width: 480px) { html { font-size: 90%; } }")
   })
 
+  it("aucun script en ligne : la CSP du site (default.conf) n’autorise que les scripts servis par le site", () => {
+    const inlineScripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)]
+    expect(inlineScripts).toHaveLength(0)
+    expect(html).toContain('<script src="/boot-head.js"></script>')
+    expect(existsSync(publicFile("/boot-head.js"))).toBe(true)
+    // Script synchrone placé dans <head> : thème et manifeste posés avant le premier affichage.
+    expect(html.indexOf('src="/boot-head.js"')).toBeLessThan(html.indexOf("</head>"))
+  })
+
   it("réduire les animations : le logo est immobile, sans délai", () => {
     expect(inlineStyle).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\.boot-tile, \.boot-draw, \.boot-bar, \.boot-text \{ animation: none; \}/)
   })
