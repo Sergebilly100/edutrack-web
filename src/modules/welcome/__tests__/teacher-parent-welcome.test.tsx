@@ -58,7 +58,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe("présentation du professeur", () => {
   it("sept écrans, des délais exacts, puis l’accueil", async () => {
     mount(<TeacherWelcome mode="ready" />)
-    await title("Pointez en quatre temps")
+    await title("Pointez en trois temps")
     expect(screen.getByText("Écran 1 sur 7")).toBeInTheDocument()
     expect(screen.getByText("Appel jusqu’à 15 min après le cours, fin jusqu’à 30 min.")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Précédent" })).not.toBeInTheDocument()
@@ -80,7 +80,7 @@ describe("présentation du professeur", () => {
 
   it("« Me montrer à l’écran » demande la visite de l’accueil", async () => {
     mount(<TeacherWelcome mode="ready" />)
-    await title("Pointez en quatre temps")
+    await title("Pointez en trois temps")
     next(6)
     click("Me montrer à l’écran")
     expect(screen.getByText("Accueil professeur")).toBeInTheDocument()
@@ -89,7 +89,7 @@ describe("présentation du professeur", () => {
 
   it("revue depuis l’aide : « Passer » et la fin y ramènent", async () => {
     mount(<TeacherWelcome mode="replay" />)
-    await title("Pointez en quatre temps")
+    await title("Pointez en trois temps")
     next(6)
     click("Retour à l’aide")
     expect(screen.getByText("Centre d’aide")).toBeInTheDocument()
@@ -97,7 +97,7 @@ describe("présentation du professeur", () => {
 
   it("revue depuis le menu du profil : retour à l’écran d’origine", async () => {
     mount(<TeacherWelcome mode="replay" />, { returnTo: "/attendance" })
-    await title("Pointez en quatre temps")
+    await title("Pointez en trois temps")
     next(6)
     click("Terminer")
     expect(screen.getByText("Mes cours")).toBeInTheDocument()

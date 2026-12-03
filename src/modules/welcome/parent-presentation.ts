@@ -45,13 +45,13 @@ export const parentAlertsSlide = (smsMode: SchoolSmsMode | null | undefined): Pr
 export const parentSlides = (smsMode: SchoolSmsMode | null | undefined): PresentationSlide[] => [
   {
     title: "Bienvenue",
-    description: "La scolarité de votre enfant, depuis votre téléphone. Plusieurs enfants sous un seul compte.",
+    description: "La scolarité de vos enfants, depuis votre téléphone.",
     illustration: illustrationPath("parent-bienvenue"),
     features: [],
   },
   {
     title: "Chaque jour",
-    description: "Touchez le nom d’un enfant pour passer de l’un à l’autre.",
+    description: "Suivez les cours, les absences et le cahier de textes de vos enfants.",
     illustration: illustrationPath("parent-quotidien"),
     features: [
       { icon: Home, title: "Accueil", text: "Cours du jour, dernière absence, bulletin, frais." },
@@ -65,9 +65,9 @@ export const parentSlides = (smsMode: SchoolSmsMode | null | undefined): Present
     description: "Visibles une fois validés ou publiés par l’école.",
     illustration: illustrationPath("parent-resultats"),
     features: [
-      { icon: ScrollText, title: "Notes", text: "Moyennes validées et détail des évaluations." },
-      { icon: FileText, title: "Bulletins", text: "Moyenne, rang et PDF à télécharger." },
-      { icon: CircleHelp, title: "Un doute ?", text: "Parlez-en à l’école : elle ouvre la réclamation." },
+      { icon: ScrollText, title: "Notes", text: "Détail des évaluations et moyennes validées." },
+      { icon: FileText, title: "Bulletins", text: "Moyenne, rang et Bulletin PDF à télécharger." },
+      { icon: CircleHelp, title: "Un doute sur la moyenne ?", text: "Parlez-en à l’école : elle ouvre la réclamation." },
     ],
   },
   {
@@ -77,9 +77,9 @@ export const parentSlides = (smsMode: SchoolSmsMode | null | undefined): Present
     features: [
       { icon: Wallet, title: "Situation", text: "Total, déjà versé, reste à payer, échéances." },
       { icon: ReceiptText, title: "Reçus", text: "Téléchargeables depuis l’historique." },
-      { icon: HandCoins, title: "Régler", text: "À la caisse de l’école : espèces, Mobile Money, virement." },
+      { icon: HandCoins, title: "Régler", text: "À la caisse de l’école." },
     ],
-    note: "On ne paie pas dans l’application.",
+    note: "Pas de paiement dans l’application.",
   },
   parentAlertsSlide(smsMode),
 ]

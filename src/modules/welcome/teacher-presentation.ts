@@ -13,8 +13,8 @@ import { illustrationPath } from "./staff-windows"
  */
 export const teacherSlides = (labels: StudentLabels): PresentationSlide[] => [
   {
-    title: "Pointez en quatre temps",
-    description: `Arrivée, QR de la salle, appel des ${labels.pluralLower}, fin du cours.`,
+    title: "Pointez en trois temps",
+    description: `À votre arrivée, scannez le QR de la salle. Ensuite faite l'appel des ${labels.pluralLower}, puis scannez le QR à la fin du cours.`,
     illustration: illustrationPath("professeur-pointage"),
     features: [{ icon: Clock, title: "Les délais", text: "Appel jusqu’à 15 min après le cours, fin jusqu’à 30 min." }],
   },
@@ -32,7 +32,7 @@ export const teacherSlides = (labels: StudentLabels): PresentationSlide[] => [
   },
   {
     title: "Vos notes, sur le téléphone",
-    description: "Votre saisie reste en brouillon jusqu’à l’enregistrement.",
+    description: "Planifiez vos évaluations à l’avance et faites la saisie de vos notes. \n Votre saisie reste en brouillon jusqu’à l’enregistrement.",
     illustration: illustrationPath("professeur-notes"),
     features: [
       { icon: ClipboardList, title: "Évaluations", text: "Notes, « Absent » ou « Dispensé »." },
@@ -46,10 +46,10 @@ export const teacherSlides = (labels: StudentLabels): PresentationSlide[] => [
     description: "Moins d’une minute par séance.",
     illustration: illustrationPath("cahier-de-textes"),
     features: [
-      { icon: NotebookText, title: "Séance", text: "Contenu écrit ou dicté, reprise de la précédente." },
-      { icon: Paperclip, title: "Devoirs et pièces jointes", text: "Photo du tableau ou PDF." },
+      { icon: NotebookText, title: "Cahier de textes", text: "Contenu écrit ou dicté, reprise de la précédente." },
+      { icon: Paperclip, title: "Devoirs et pièces jointes", text: "Photo du tableau ou ficher PDF." },
       { icon: Send, title: "Validation", text: "La direction publie ensuite aux parents." },
-      { icon: UserCheck, title: "Conduite", text: "Votre avis quand la revue est ouverte." },
+      { icon: UserCheck, title: "Conduite", text: "Votre avis quand la revue est ouverte (arrêt des notes)." },
     ],
   },
   {

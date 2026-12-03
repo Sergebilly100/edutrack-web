@@ -19,7 +19,7 @@ export type DiscoverySlide = {
 /** Les alertes aux parents dépendent du plan de l'école ; plan inconnu : aucune promesse de SMS. */
 export const parentAlertsText = (smsMode: SchoolSmsMode | null | undefined): string => {
   if (smsMode === "free") return "SMS inclus dans votre plan."
-  if (smsMode === "subscription") return "SMS par abonnement des parents."
+  if (smsMode === "subscription") return "SMS/e-mails par abonnement des parents."
   if (smsMode === "disabled") return "Pas de SMS : portail et notifications."
   return "Selon l’offre de votre école."
 }
@@ -71,13 +71,13 @@ export const directorDiscoverySlides = (smsMode: SchoolSmsMode | null | undefine
   },
   {
     title: "De la classe au bulletin",
-    description: "Les professeurs saisissent ; vous suivez chaque élève, contrôlez et publiez.",
+    description: "Les professeurs saisissent. Vous suivez chaque élève, contrôlez et publiez.",
     illustration: "/illustrations/accueil/direction-notes-bulletins.webp",
     features: [
       { icon: History, title: "Fil d’activité de l’élève", text: "Inscriptions, absences, paiements, bulletins, et ce qui reste à traiter." },
       { icon: ChartLine, title: "Résultats de l’élève", text: "Moyenne et rang par période, notes par matière, évolution." },
       { icon: NotebookPen, title: "Évaluations et bulletins", text: "Suivi de saisie, rappels, rangs, PDF avec logo et cachet, réclamations." },
-      { icon: NotebookText, title: "Cahier de textes", text: "Valider, publier, relancer." },
+      { icon: NotebookText, title: "Cahier de textes", text: "Valider, publier aux parents." },
       { icon: CalendarCheck, title: "Conduite et fin d’année", text: "Décisions de conduite et de passage." },
     ],
   },
