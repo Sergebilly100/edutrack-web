@@ -3,14 +3,16 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const mocks = vi.hoisted(() => ({ years: vi.fn(), periods: vi.fn(), updateDate: vi.fn(), updatePeriod: vi.fn(), createPeriod: vi.fn() }))
+const mocks = vi.hoisted(() => ({ years: vi.fn(), periods: vi.fn(), updateDate: vi.fn(), updatePeriod: vi.fn(), createPeriod: vi.fn(), confirm: vi.fn() }))
 vi.mock("@/modules/academic/academic.api", () => ({
   listSchoolYears: () => mocks.years(), listGradingPeriods: () => mocks.periods(),
   updateSchoolYearReviewDate: (id: string, payload: unknown) => mocks.updateDate(id, payload),
   updateGradingPeriod: (id: string, payload: unknown) => mocks.updatePeriod(id, payload),
   createGradingPeriod: (payload: unknown) => mocks.createPeriod(payload),
+  confirmSchoolYearCalendar: (id: string) => mocks.confirm(id),
 }))
 vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true }) }))
+vi.mock("@/modules/dashboard/action-badges", () => ({ STRUCTURE_HREF: "/academic", ACTION_BADGE_TARGETS: {}, useActionBadges: () => ({ byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {}, detailsByPageTab: { "/academic/school-years": ["Dates de l’année à confirmer"] } }) }))
 vi.mock("@/shared/components/OfflineIndicator", () => ({ OfflineIndicator: () => null }))
 
 import SchoolYearsPage from "@/modules/academic/SchoolYearsPage"
@@ -33,6 +35,25 @@ beforeEach(() => {
 })
 
 describe("SchoolYearsPage", () => {
+  it("demande de vérifier les dates proposées puis les confirme, avec une pastille sur l’onglet", async () => {
+    mocks.years.mockResolvedValue([{ ...year, calendarConfirmedAt: null }, past])
+    mocks.confirm.mockResolvedValue({})
+    renderPage()
+    const card = await screen.findByTestId("calendar-check")
+    expect(card).toHaveTextContent("Ouverture des décisions de fin d’année : 31/05/2027")
+    expect(screen.getByRole("tab", { name: /Années scolaires/ })).toHaveTextContent("1")
+    fireEvent.click(within(card).getByRole("button", { name: "Confirmer ces dates" }))
+    fireEvent.click(screen.getByRole("button", { name: "Oui, les dates sont bonnes" }))
+    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledWith("y1"))
+  })
+
+  it("calendrier déjà confirmé : aucune demande", async () => {
+    mocks.years.mockResolvedValue([{ ...year, calendarConfirmedAt: "2026-09-02T08:00:00Z" }])
+    renderPage()
+    await screen.findByRole("heading", { name: /Calendrier de l’année/ })
+    expect(screen.queryByTestId("calendar-check")).not.toBeInTheDocument()
+  })
+
   it("affiche un seul statut et relie la sélection aux blocs", async () => {
     renderPage()
     expect(await screen.findByRole("heading", { name: /Calendrier de l’année · 09\/2026/ })).toBeVisible()

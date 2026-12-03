@@ -44,6 +44,8 @@ import {
   onboardingStepLabels,
   parseStep,
   remainingStepLabel,
+  resumeStep,
+  saveCurrentStep,
   type OnboardingStep,
 } from "./onboarding.progress"
 import { userMessageOf } from "@/shared/api/api-error"
@@ -167,11 +169,11 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
   const verified = status.data?.schoolId === schoolId
   const statusData = verified ? status.data : null
   const requestedStep = params.get("school") === schoolId ? parseStep(params.get("step")) : null
-  const step = statusData
-    ? requestedStep && isStepAccessible(requestedStep, statusData)
-      ? requestedStep
-      : firstIncompleteStep(statusData)
-    : 1
+  const step = !statusData
+    ? 1
+    : !requestedStep
+      ? resumeStep(schoolId, statusData)
+      : isStepAccessible(requestedStep, statusData) ? requestedStep : firstIncompleteStep(statusData)
   const shouldCorrectUrl = Boolean(statusData) &&
     (params.get("school") !== schoolId || parseStep(params.get("step")) !== step)
   const classesQuery = useQuery({
@@ -195,6 +197,11 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
       clearProgress(schoolId)
     }
   }, [school.onboarding_completed, schoolId])
+
+  const shownStep = statusData && !shouldCorrectUrl && !school.onboarding_completed ? step : null
+  useEffect(() => {
+    if (shownStep) saveCurrentStep(schoolId, shownStep)
+  }, [schoolId, shownStep])
 
   const goToStep = (next: OnboardingStep, navigationStatus = statusData) => {
     if (!verified || !navigationStatus || !canNavigateToStep(next, step, navigationStatus)) return
@@ -549,11 +556,12 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                   ) : null}
                   {classesQuery.isPending ? <Skeleton className="h-24 w-full" aria-label="Vérification des classes" /> : null}
                   <ol className="space-y-3">
-                    <UpcomingAction index={1} title="Renseigner les documents requis par niveau" href="/settings?tab=scolarite" />
-                    <UpcomingAction index={2} title="Effectuer les premières inscriptions" href="/enrollments/new" />
-                    <UpcomingAction index={3} title="Affecter les professeurs aux matières et aux classes" href="/teachers" disabledReason={!statusData.teachers ? "Importez d’abord les profils des professeurs." : undefined} />
-                    <UpcomingAction index={4} title="Désigner le professeur principal de chaque classe" href="/academic/classes" disabledReason={!classes.length ? "Disponible après les premières inscriptions, lorsque les classes seront créées." : undefined} />
-                    <UpcomingAction index={5} title="Importer l’emploi du temps" href="/import?type=schedule" disabledReason={!classes.length ? "Créez d’abord des classes lors des premières inscriptions." : undefined} />
+                    <UpcomingAction index={1} title="Vérifier puis confirmer les dates des périodes et des décisions de fin d’année" href="/academic/school-years" />
+                    <UpcomingAction index={2} title="Renseigner les documents requis par niveau" href="/settings?tab=scolarite" />
+                    <UpcomingAction index={3} title="Effectuer les premières inscriptions" href="/enrollments/new" />
+                    <UpcomingAction index={4} title="Affecter les professeurs aux matières et aux classes" href="/teachers" disabledReason={!statusData.teachers ? "Importez d’abord les profils des professeurs." : undefined} />
+                    <UpcomingAction index={5} title="Désigner le professeur principal de chaque classe" href="/academic/classes" disabledReason={!classes.length ? "Disponible après les premières inscriptions, lorsque les classes seront créées." : undefined} />
+                    <UpcomingAction index={6} title="Importer l’emploi du temps" href="/import?type=schedule" disabledReason={!classes.length ? "Créez d’abord des classes lors des premières inscriptions." : undefined} />
                   </ol>
                 </section>
               ) : null}

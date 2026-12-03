@@ -5,7 +5,7 @@ import { BellRing } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { fetchConductDecisionWorkspace } from "@/modules/academic/academic.api"
 import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
-import { ACTION_BADGE_TARGETS, useActionBadges } from "@/modules/dashboard/action-badges"
+import { ACTION_BADGE_TARGETS, STRUCTURE_HREF, useActionBadges } from "@/modules/dashboard/action-badges"
 import { getPendingValidationCount } from "@/modules/validations/validations.api"
 import { NAV_ITEMS } from "@/shared/components/layout/nav-items"
 import { isStaffRole } from "@/shared/store/auth.store"
@@ -14,12 +14,18 @@ import { useAuthStore } from "@/shared/store/auth.store"
 const VALIDATIONS_HREF = "/validations"
 const CONDUCT_HREF = "/academic/conduct"
 
+const STRUCTURE_PAGES: ReadonlySet<string> = new Set(["/academic/school-years", "/academic/levels", "/academic/subjects", "/academic/classes"])
+
 /** Pages de menu qui portent une pastille : seules elles chargent des données pour le bandeau. */
 const BANNER_PATHS: ReadonlySet<string> = new Set([
   VALIDATIONS_HREF,
   CONDUCT_HREF,
-  ...Object.values(ACTION_BADGE_TARGETS).map((target) => target.href),
+  ...Object.values(ACTION_BADGE_TARGETS).flatMap((target) => [target.href, ...(target.pageTab ? [target.pageTab] : [])]),
+  ...STRUCTURE_PAGES,
 ])
+
+/** Les onglets de « Structure scolaire » partagent la pastille, donc le bandeau, de leur menu. */
+const menuHrefOf = (pathname: string): string => STRUCTURE_PAGES.has(pathname) ? STRUCTURE_HREF : pathname
 
 const plural = (count: number, singular: string, pluralForm = `${singular}s`) => `${count} ${count > 1 ? pluralForm : singular}`
 
@@ -56,18 +62,18 @@ export function useMenuActionLines(pathname: string): string[] {
     const count = getConductReminderCount(conductQuery.data)
     return count > 0 ? [`${plural(count, "décision")} de conduite à finaliser avant la génération des bulletins.`] : []
   }
-  return actionBadges.detailsByHref[pathname] ?? []
+  return actionBadges.detailsByHref[menuHrefOf(pathname)] ?? []
 }
 
 function MenuActionBannerContent({ pathname }: { pathname: string }) {
   const lines = useMenuActionLines(pathname)
   if (lines.length === 0) return null
-  const label = menuLabelFor(pathname)
+  const label = menuLabelFor(menuHrefOf(pathname))
   return (
     <Alert variant="warning" role="status" data-testid="menu-action-banner">
       <BellRing className="h-4 w-4" aria-hidden="true" />
       <div>
-        <AlertTitle>{plural(lines.length, "action attendue")} dans « {label} »</AlertTitle>
+        <AlertTitle>{plural(lines.length, "action attendue", "actions attendues")} dans « {label} »</AlertTitle>
         <AlertDescription>
           <p>La pastille orange du menu indique ce qui attend votre intervention. Elle disparaît dès que c’est fait.</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">{lines.map((line) => <li key={line}>{line}</li>)}</ul>

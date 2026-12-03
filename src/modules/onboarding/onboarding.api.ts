@@ -1,4 +1,6 @@
+import { WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { apiClient as api } from "@/shared/api/client"
+import { hasSeenIntro } from "./onboarding.progress"
 
 export type SchoolInfoPayload = {
   name: string
@@ -32,11 +34,15 @@ export type OnboardingStatus = {
 export const fetchSchoolInfo = () =>
   api.get<SchoolInfoResponse>("/school/info").then((response) => response.data)
 
-/** Accueil du directeur : l'assistant de configuration tant que celle-ci n'est pas terminée. */
-export const resolveDirectorHomeRoute = async (): Promise<"/dashboard" | "/onboarding"> => {
+/**
+ * Accueil du directeur tant que la configuration n'est pas terminée : la présentation s'il ne l'a
+ * pas encore quittée (avec ou sans premier mot de passe à changer), puis l'assistant.
+ */
+export const resolveDirectorHomeRoute = async (): Promise<"/dashboard" | "/onboarding" | typeof WELCOME_PATH> => {
   try {
     const school = await fetchSchoolInfo()
-    return school.onboarding_completed === true ? "/dashboard" : "/onboarding"
+    if (school.onboarding_completed === true) return "/dashboard"
+    return school.id && !hasSeenIntro(school.id) ? WELCOME_PATH : "/onboarding"
   } catch {
     return "/onboarding"
   }

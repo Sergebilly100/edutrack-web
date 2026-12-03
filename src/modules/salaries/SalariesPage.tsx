@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { ChevronLeft, ChevronRight, Download, Info, TriangleAlert } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { salaryPageSubtitle, salaryHavMessage } from "@/modules/salaries/salaries.wording"
 import { SalaryTypeTabsList } from "@/modules/salaries/components/SalaryTypeTabsList"
 import { SalaryTableSkeleton } from "@/modules/salaries/components/SalaryTableSkeleton"
 import { HoursAwaitingNotice } from "@/modules/salaries/components/HoursAwaitingNotice"
@@ -65,7 +66,7 @@ import { SalarySummaryCards } from "@/modules/salaries/components/SalarySummaryC
 import { SalariesStatsCards } from "@/modules/salaries/components/SalariesStatsCards"
 import { SalaryExportSection } from "@/modules/salaries/components/SalaryExportSection"
 import { withMatricule } from "@/shared/utils/person-name"
-import { ContextualHelp, EmptyState, OfflineGuard, OfflineIndicator, SalaryRow, emptyStateIcons } from "@/shared/components"
+import { ContextualHelp, EmptyState, OfflineGuard, OfflineIndicator, QueryErrorState, SalaryRow, emptyStateIcons } from "@/shared/components"
 import { HEADER_CONTROL_HEIGHT, HeaderAction, PageHeader } from "@/shared/components/PageHeader"
 import { formatDateTimeFr } from "@/shared/utils/formatting"
 import { TourGuide } from "@/shared/components/TourGuide"
@@ -89,6 +90,7 @@ const OFFLINE_ACTION_TITLE = "Indisponible hors ligne - réessayer une fois reco
 
 export default function SalariesPage() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const { toast } = useToast()
   const { hasPermission } = usePermissions()
   const { isOnline } = useNetworkStatus()
@@ -462,6 +464,9 @@ export default function SalariesPage() {
   const permanentSummary = useMemo(() => summarizeSalaryType(items, "permanent"), [items])
   const hasAnyTeacher = vacataireSummary.count + permanentSummary.count > 0
   const showTypeTabs = vacataireSummary.count > 0 && permanentSummary.count > 0
+  // Types présents dans le mois : inconnus tant que le résumé n'est pas chargé.
+  const hasSummary = salarySummaryQuery.data !== undefined
+  const presence = hasSummary ? { vacataire: vacataireSummary.count > 0, permanent: permanentSummary.count > 0 } : null
   const visibleType: "vacataire" | "permanent" = showTypeTabs
     ? activeType
     : permanentSummary.count > 0
@@ -812,7 +817,7 @@ export default function SalariesPage() {
         <div className="space-y-4">
           <PageHeader
             title="Gestion des salaires"
-            subtitle="Pilotage mensuel des paies vacataires"
+            subtitle={salaryPageSubtitle(presence)}
             actions={
               <>
               <div className="flex items-center gap-2" data-tour="salaries-month">
@@ -917,8 +922,8 @@ export default function SalariesPage() {
             month={selectedMonth}
             toPayVacataire={salarySummaryQuery.isSuccess ? toPayVacataire : undefined}
             toPayPermanent={salarySummaryQuery.isSuccess ? toPayPermanent : undefined}
-            hasVacataire={hasAnyTeacher ? vacataireSummary.count > 0 : undefined}
-            hasPermanent={hasAnyTeacher ? permanentSummary.count > 0 : undefined}
+            hasVacataire={presence?.vacataire}
+            hasPermanent={presence?.permanent}
           />
         </div>
 
@@ -932,8 +937,7 @@ export default function SalariesPage() {
                     {validationCountQuery.data?.total ?? 0} présence{validationCountQuery.data?.total ?? 0 > 1 ? "s" : ""} en attente de validation (HAV)
                   </p>
                   <p className="text-sm">
-                    Pour les vacataires, ces heures ne sont pas encore dans les salaires : traitez-les avant de payer le mois. Les permanents
-                    ont un salaire fixe, ces heures n'y changent rien : elles comptent seulement dans leur assiduité.
+                    {salaryHavMessage(presence)}
                   </p>
                 </div>
               </div>
@@ -998,6 +1002,20 @@ export default function SalariesPage() {
           </ContextualHelp>
         ) : null}
 
+        {!hasSummary ? (
+          salarySummaryQuery.isError
+            ? <QueryErrorState onRetry={() => void salarySummaryQuery.refetch()} isRetrying={salarySummaryQuery.isFetching} message="Impossible de charger les salaires de ce mois." />
+            : <SalaryTableSkeleton />
+        ) : !hasAnyTeacher ? (
+          <div className={cn("rounded-lg border border-border bg-card", isMonthSwitching && "opacity-60")} data-testid="salaries-no-teacher" aria-busy={isMonthSwitching}>
+            <EmptyState
+              icon={emptyStateIcons.noTeachers}
+              title={`Aucun salaire en ${formatMonthLabel(selectedMonth)}`}
+              message="Aucun professeur n’a d’activité de paie sur ce mois. Vérifiez le mois choisi, les profils des professeurs et leur emploi du temps."
+              action={hasPermission("teachers.view") ? { label: "Voir les professeurs", onClick: () => navigate("/teachers") } : undefined}
+            />
+          </div>
+        ) : (
         <Tabs
           value={visibleType}
           onValueChange={changeTypeTab}
@@ -1052,13 +1070,11 @@ export default function SalariesPage() {
             <Badge variant="outline">{vacataireRows.length} vacataire{vacataireRows.length > 1 ? "s" : ""}</Badge>
           </div>
 
-          {salarySummaryQuery.isLoading ? (
-            <SalaryTableSkeleton />
-          ) : vacataireRows.length === 0 ? (
+          {vacataireRows.length === 0 ? (
             <EmptyState
               icon={emptyStateIcons.noTeachers}
               title="Aucun salaire vacataire"
-              message="Aucune heure pointée ou fiche calculée n'est disponible pour ce mois. Vérifiez le mois sélectionné ou recalculez les salaires si vous avez le droit."
+              message="Aucune fiche ne correspond. Vérifiez la recherche, le filtre de statut ou le mois sélectionné."
             />
           ) : (
             <div className="overflow-x-auto">
@@ -1298,6 +1314,7 @@ export default function SalariesPage() {
         </section>
         </TabsContent>
         </Tabs>
+        )}
       </div>
 
       <SalaryDetailsDialog

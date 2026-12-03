@@ -11,6 +11,8 @@ export type SchoolYear = {
   endOfYearReviewStartDate: string
   gradingPeriodType: "trimester" | "semester"
   status: SchoolYearStatus
+  /** null tant que la direction n’a pas confirmé les dates proposées. */
+  calendarConfirmedAt?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -110,6 +112,7 @@ const parseSchoolYear = (value: unknown): SchoolYear => {
     endOfYearReviewStartDate: asString(row.endOfYearReviewStartDate ?? row.end_of_year_review_start_date),
     gradingPeriodType: row.gradingPeriodType === "semester" || row.grading_period_type === "semester" ? "semester" : "trimester",
     status: parseStatus(row.status),
+    calendarConfirmedAt: row.calendarConfirmedAt === null ? null : asString(row.calendarConfirmedAt) || undefined,
     createdAt: asString(row.createdAt ?? row.created_at),
     updatedAt: asString(row.updatedAt ?? row.updated_at),
   }
@@ -177,6 +180,11 @@ export async function listSchoolYears(): Promise<SchoolYear[]> {
 
 export async function updateSchoolYearReviewDate(id: string, payload: SchoolYearReviewPayload): Promise<SchoolYear> {
   const response = await api.patch(`/school-years/${id}`, payload)
+  return parseSchoolYear(asRecord(response.data).schoolYear)
+}
+
+export async function confirmSchoolYearCalendar(id: string): Promise<SchoolYear> {
+  const response = await api.post(`/school-years/${id}/confirm-calendar`)
   return parseSchoolYear(asRecord(response.data).schoolYear)
 }
 

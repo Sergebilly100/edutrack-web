@@ -12,11 +12,13 @@ export const LESSON_LOG_HREF = "/academic/cahier-de-textes"
  * Page (entrée du menu) et onglet des paramètres où traiter chaque type d'action.
  * Les validations et décisions de conduite ont déjà leur propre pastille dans le menu : non listées ici.
  */
-export const ACTION_BADGE_TARGETS: Record<string, { href: string; settingsTab?: string }> = {
-  config_active_year: { href: "/academic" },
-  config_levels: { href: "/academic" },
-  config_subjects: { href: "/academic" },
-  config_grading_periods: { href: "/academic" },
+export const STRUCTURE_HREF = "/academic"
+export const ACTION_BADGE_TARGETS: Record<string, { href: string; settingsTab?: string; pageTab?: string }> = {
+  config_active_year: { href: STRUCTURE_HREF, pageTab: "/academic/school-years" },
+  config_grading_periods: { href: STRUCTURE_HREF, pageTab: "/academic/school-years" },
+  config_calendar_dates: { href: STRUCTURE_HREF, pageTab: "/academic/school-years" },
+  config_levels: { href: STRUCTURE_HREF, pageTab: "/academic/levels" },
+  config_subjects: { href: STRUCTURE_HREF, pageTab: "/academic/subjects" },
   config_rooms: { href: "/rooms" },
   config_schedule: { href: "/schedule" },
   config_teachers: { href: "/teachers" },
@@ -39,16 +41,19 @@ export type ActionBadges = {
   /** Ce qu'il faut faire derrière chaque pastille (une ligne par action), pour l'infobulle et les lecteurs d'écran. */
   detailsByHref: Record<string, string[]>
   detailsBySettingsTab: Record<string, string[]>
+  /** Détails par onglet de page (route de l'onglet), pour les menus à onglets comme « Structure scolaire ». */
+  detailsByPageTab: Record<string, string[]>
 }
 
 export const summarizeActionBadges = (items: ReadonlyArray<DashboardActionItem>): ActionBadges => {
-  const result: ActionBadges = { byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {} }
+  const result: ActionBadges = { byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {}, detailsByPageTab: {} }
   for (const item of items) {
     const target = ACTION_BADGE_TARGETS[item.type]
     if (!target) continue
     const line = describeActionItem(item)
     result.byHref[target.href] = (result.byHref[target.href] ?? 0) + 1
     result.detailsByHref[target.href] = [...(result.detailsByHref[target.href] ?? []), line]
+    if (target.pageTab) result.detailsByPageTab[target.pageTab] = [...(result.detailsByPageTab[target.pageTab] ?? []), line]
     if (target.settingsTab) {
       result.bySettingsTab[target.settingsTab] = (result.bySettingsTab[target.settingsTab] ?? 0) + 1
       result.detailsBySettingsTab[target.settingsTab] = [...(result.detailsBySettingsTab[target.settingsTab] ?? []), line]
@@ -57,7 +62,7 @@ export const summarizeActionBadges = (items: ReadonlyArray<DashboardActionItem>)
   return result
 }
 
-const NO_BADGES: ActionBadges = { byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {} }
+const NO_BADGES: ActionBadges = { byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {}, detailsByPageTab: {} }
 
 /** Pastilles du menu et des onglets : dérivées de la même liste d'actions que le tableau de bord et la cloche. */
 export function useActionBadges(): ActionBadges {

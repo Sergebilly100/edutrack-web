@@ -210,6 +210,7 @@ export default function ImportPage() {
               {!initialProfileContext && accessQuery.data?.canImportProfiles ? (
                 <ContextualHelp
                   title="Imports de profils pendant l’initialisation"
+                  className="mb-4"
                 >
                   {user?.tenantId ? (
                     <div className="space-y-3">
@@ -218,7 +219,7 @@ export default function ImportPage() {
                         plusieurs lots avant la finalisation de la configuration
                         initiale.
                       </p>
-                      <Button asChild variant="outline" className="min-h-12">
+                      <Button asChild variant="outline" className="min-h-10">
                         <Link
                           to={`/onboarding?step=4&school=${encodeURIComponent(user.tenantId)}`}
                         >

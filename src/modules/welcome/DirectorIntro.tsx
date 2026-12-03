@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Navigate, useNavigate } from "react-router-dom"
 
 import { Skeleton } from "@/components/ui/skeleton"
-import { onboardingStepLabels } from "@/modules/onboarding/onboarding.progress"
+import { markIntroSeen, onboardingStepLabels } from "@/modules/onboarding/onboarding.progress"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { StepTimeline } from "./components/StepTimeline"
 import { WelcomeSlide } from "./components/WelcomeSlide"
@@ -30,6 +30,11 @@ export default function DirectorIntro() {
   }
   if (school.data?.onboarding_completed) return <Navigate to="/dashboard" replace />
 
+  const leave = (path: string, replace = false) => {
+    if (school.data?.id) markIntroSeen(school.data.id)
+    navigate(path, { replace })
+  }
+
   if (index === 0) {
     return (
       <WelcomeSlide
@@ -39,7 +44,7 @@ export default function DirectorIntro() {
         description={`Préparons ${school.data?.name?.trim() || "votre école"}. Munissez-vous des niveaux, matières, salles et frais de l’année.`}
         illustration="/illustrations/accueil/direction-bienvenue.webp"
         primary={{ label: "Voir les étapes", onClick: () => setIndex(1) }}
-        secondary={{ label: "Plus tard", onClick: () => navigate("/dashboard", { replace: true }) }}
+        secondary={{ label: "Plus tard", onClick: () => leave("/dashboard", true) }}
       />
     )
   }
@@ -50,7 +55,7 @@ export default function DirectorIntro() {
       total={2}
       title={`${steps.length} étapes de configuration`}
       description="Vous pouvez vous arrêter et reprendre."
-      primary={{ label: "Commencer la configuration", onClick: () => navigate("/onboarding") }}
+      primary={{ label: "Commencer la configuration", onClick: () => leave("/onboarding") }}
       onBack={() => setIndex(0)}
     >
       <StepTimeline steps={steps} />

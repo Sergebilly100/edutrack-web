@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useToast } from "@/components/ui/use-toast"
-import { createGradingPeriod, listGradingPeriods, listSchoolYears, updateGradingPeriod, updateSchoolYearReviewDate, type GradingPeriod, type SchoolYear } from "@/modules/academic/academic.api"
+import { confirmSchoolYearCalendar, createGradingPeriod, listGradingPeriods, listSchoolYears, updateGradingPeriod, updateSchoolYearReviewDate, type GradingPeriod, type SchoolYear } from "@/modules/academic/academic.api"
 import { AcademicNavigation } from "@/modules/academic/components/AcademicNavigation"
 import { AcademicTimeline } from "@/shared/components/AcademicTimeline"
 import { EmptyState, PageLayout, QueryErrorState, Spinner } from "@/shared/components"
@@ -18,6 +18,7 @@ import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { schoolYearsTourSteps } from "@/shared/lib/tour-steps"
 import { CalendarIcon } from "@/shared/components/icons"
+import { CalendarCheck } from "@/modules/academic/components/CalendarCheck"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { businessToday, daysUntil, formatAcademicDate, nextAcademicDeadline, periodDateErrors, periodOverlap } from "@/shared/lib/academic-calendar"
 import { currentAcademicPeriodId } from "@/shared/lib/academic-context"
@@ -137,6 +138,11 @@ export default function SchoolYearsPage() {
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["academic"] }); await queryClient.invalidateQueries({ queryKey: ["class-decisions", "review-status"] }); setReviewDateDraft(null); toast({ title: "Ouverture des décisions mise à jour" }) },
     onError: (error) => toast({ title: "Enregistrement impossible", description: apiErrorMessage(error, "La date doit précéder la fin de l’année scolaire."), variant: "destructive" }),
   })
+  const confirmMutation = useMutation({
+    mutationFn: () => confirmSchoolYearCalendar(activeYear!.id),
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: SCHOOL_YEARS_KEY }); await queryClient.invalidateQueries({ queryKey: ["dashboard", "action-items"] }); toast({ title: "Calendrier de l’année confirmé" }) },
+    onError: (error) => toast({ title: "Confirmation impossible", description: apiErrorMessage(error, "Complétez les périodes de l’année puis réessayez."), variant: "destructive" }),
+  })
   const periodMutation = useMutation({
     mutationFn: ({ period, label, dates }: { period?: GradingPeriod; label?: string; dates: Pick<GradingPeriod, "startDate" | "reviewStartDate" | "endDate"> }) => period ? updateGradingPeriod(period.id, dates) : createGradingPeriod({ schoolYearId: selectedYear!.id, type: selectedYear!.gradingPeriodType, orderIndex: periods.length + 1, label: label!, ...dates }),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: GRADING_PERIODS_KEY }); toast({ title: "Calendrier de période enregistré" }) },
@@ -149,6 +155,7 @@ export default function SchoolYearsPage() {
     {yearsQuery.isLoading ? <div className="py-6"><Spinner /></div> : null}
     {yearsQuery.isError ? <QueryErrorState onRetry={() => void yearsQuery.refetch()} isRetrying={yearsQuery.isFetching} message="Impossible de charger les années scolaires." /> : null}
     {yearsQuery.isSuccess && years.length === 0 ? <EmptyState icon={CalendarIcon} title="Aucune année scolaire" message="La prochaine année scolaire doit être ouverte depuis l’espace super administrateur." /> : null}
+    {activeYear && activeYear.calendarConfirmedAt === null && canEdit && periodsQuery.isSuccess ? <CalendarCheck year={activeYear} periods={activePeriods} pending={confirmMutation.isPending} onConfirm={() => confirmMutation.mutate()} /> : null}
     {activeYear ? <div className="grid gap-4 md:grid-cols-3" data-tour="years-summary">
       <div className="rounded-lg border bg-card p-4"><p className="text-sm font-medium text-slate-700 dark:text-slate-200">Année scolaire active</p><p className="mt-2 text-xl font-semibold">{activeYear.label}</p><p className="mt-1 text-sm">Fin {countdown(activeYear.endDate, today)}</p></div>
       <div className="rounded-lg border bg-card p-4"><p className="text-sm font-medium text-slate-700 dark:text-slate-200">Période courante</p><p className="mt-2 text-xl font-semibold">{periodsQuery.isLoading ? "Chargement…" : activePeriod?.label ?? "Aucune période commencée"}</p><p className="mt-1 text-sm">{activePeriod ? activePeriod.isClosed ? "Clôturée" : activePeriod.conductReviewOpen ? "Revue de conduite" : activePeriod.notesEntryOpen ? "Saisie des notes" : "À venir" : ""}</p></div>

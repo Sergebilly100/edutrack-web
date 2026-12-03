@@ -4,6 +4,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useOnboardingContext } from "@/modules/onboarding/OnboardingReturn"
 import { configurationLink } from "@/modules/onboarding/onboarding.progress"
+import { useActionBadges } from "@/modules/dashboard/action-badges"
+import { ActionBadge, actionBadgeId } from "@/shared/components/ActionBadge"
 
 const ACADEMIC_ROUTES = {
   schoolYears: "/academic/school-years",
@@ -17,6 +19,7 @@ export function AcademicNavigation() {
   const navigate = useNavigate()
   const onboardingContext = useOnboardingContext()
   const { hasPermission } = usePermissions()
+  const { detailsByPageTab } = useActionBadges()
   const canViewSchoolYears = hasPermission("school_years.view")
   const canViewClasses = hasPermission("classes.view")
   const isOnboardingFocus = Boolean(onboardingContext.target)
@@ -35,27 +38,26 @@ export function AcademicNavigation() {
       ? ACADEMIC_ROUTES.schoolYears
       : ACADEMIC_ROUTES.classes
 
+  const tab = (route: string, label: string) => {
+    const details = detailsByPageTab[route]
+    const badgeId = actionBadgeId("academic-tab", label)
+    return (
+      <TabsTrigger value={route} className="min-h-12 gap-2 whitespace-normal" aria-describedby={details ? badgeId : undefined}>
+        {label}
+        <ActionBadge count={details?.length} details={details} describedById={badgeId} />
+      </TabsTrigger>
+    )
+  }
+
   return (
     <Tabs value={currentRoute} onValueChange={navigateToAcademicPage}>
-      <TabsList className={`h-auto w-full justify-start overflow-x-auto grid h-auto w-full rounded-xl border border-border ${visibleTabCount === 2 ? "grid-cols-2" : visibleTabCount === 3 ? "grid-cols-3" : "grid-cols-4"}`}>
-        {canViewSchoolYears ? (
-          <TabsTrigger value={ACADEMIC_ROUTES.schoolYears} className="min-h-12">
-            Années scolaires
-          </TabsTrigger>
-        ) : null}
+      <TabsList className={`h-auto w-full justify-start overflow-x-auto grid h-auto w-full rounded-xl border border-border grid-cols-2 ${visibleTabCount === 2 ? "" : visibleTabCount === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
+        {canViewSchoolYears ? tab(ACADEMIC_ROUTES.schoolYears, "Années scolaires") : null}
         {canViewClasses ? (
           <>
-            <TabsTrigger value={ACADEMIC_ROUTES.levels} className="min-h-12">
-              Niveaux
-            </TabsTrigger>
-            <TabsTrigger value={ACADEMIC_ROUTES.subjects} className="min-h-12">
-              Matières
-            </TabsTrigger>
-            {!isOnboardingFocus ? (
-              <TabsTrigger value={ACADEMIC_ROUTES.classes} className="min-h-12">
-                Classes
-              </TabsTrigger>
-            ) : null}
+            {tab(ACADEMIC_ROUTES.levels, "Niveaux")}
+            {tab(ACADEMIC_ROUTES.subjects, "Matières")}
+            {!isOnboardingFocus ? tab(ACADEMIC_ROUTES.classes, "Classes") : null}
           </>
         ) : null}
       </TabsList>

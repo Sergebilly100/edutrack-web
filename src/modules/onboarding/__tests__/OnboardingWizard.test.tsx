@@ -141,6 +141,7 @@ describe("assistant de configuration", () => {
   })
   it("actualise automatiquement les prérequis invalidés", async () => {
     api.status.mockResolvedValueOnce({ ...ready, rooms: false, canComplete: false }).mockResolvedValue(ready)
+    localStorage.setItem("onboarding_progress:v2:A", "5")
     const { client } = mount()
     await screen.findByRole("heading", { name: "Salles et frais" })
     await client.invalidateQueries({ queryKey: ["onboarding-status"] })
@@ -152,17 +153,23 @@ describe("assistant de configuration", () => {
     const list = await screen.findByRole("list", { name: "Suivi des prérequis" })
     expect(within(list).getAllByRole("listitem")[0]).toHaveTextContent("Année scolaire active")
   })
-  it("choisit l’étape 1 par défaut si les prérequis sont incomplets et l’étape 5 s’ils sont complets", async () => {
-    api.status.mockResolvedValueOnce({ ...ready, activeYear: false, canComplete: false })
+  it("« Terminer plus tard » sur l’étape 1 : l’assistant rouvre sur l’étape 1, même déjà complète", async () => {
+    const first = mount("/onboarding")
+    await screen.findByRole("heading", { name: "Informations de l'école" })
+    first.unmount()
     mount("/onboarding")
     await screen.findByRole("heading", { name: "Informations de l'école" })
-    expect(api.status).toHaveBeenCalledOnce()
-
-    cleanup()
-    api.school.mockResolvedValue({ id: "A", onboarding_completed: false })
-    api.status.mockResolvedValue(ready)
+  })
+  it("rouvre sur l’étape quittée, ou sur la première incomplète si elle n’est plus accessible", async () => {
+    const first = mount("/onboarding?step=3&school=A")
+    await screen.findByRole("heading", { name: "Salles et frais" })
+    first.unmount()
+    const second = mount("/onboarding")
+    await screen.findByRole("heading", { name: "Salles et frais" })
+    second.unmount()
+    api.status.mockResolvedValue({ ...ready, levels: false, canComplete: false })
     mount("/onboarding")
-    await screen.findByRole("heading", { name: "Terminer la configuration" })
+    await screen.findByRole("heading", { name: "Référentiel scolaire" })
   })
   it("bascule le thème avec un bouton accessible à icône", async () => {
     mount()

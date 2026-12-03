@@ -19,7 +19,7 @@ describe("summarizeActionBadges", () => {
 
   it("ignore les types qui ont déjà leur pastille (validations, conduite) ou sans page dédiée", () => {
     expect(summarizeActionBadges([item("validations_pending"), item("conduct_decision_pending"), item("student_at_risk")]))
-      .toEqual({ byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {} })
+      .toEqual({ byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {}, detailsByPageTab: {} })
   })
 
   it("un QR de salle à régénérer ajoute une pastille sur l'entrée Salles du menu", () => {
@@ -29,7 +29,7 @@ describe("summarizeActionBadges", () => {
   })
 
   it("liste vide : aucune pastille", () => {
-    expect(summarizeActionBadges([])).toEqual({ byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {} })
+    expect(summarizeActionBadges([])).toEqual({ byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {}, detailsByPageTab: {} })
   })
   it("décrit l'action derrière chaque pastille : titre et message, par page et par onglet", () => {
     const badges = summarizeActionBadges([

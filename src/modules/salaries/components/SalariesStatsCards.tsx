@@ -15,7 +15,7 @@ type SalariesStatsCardsProps = {
   month?: string
   toPayVacataire?: number
   toPayPermanent?: number
-  /** Types de professeurs présents ce mois. Inconnu (chargement, liste vide) : on affiche tout. */
+  /** Types de professeurs présents ce mois. Inconnu (chargement) : on affiche tout ; aucun : ni économie ni présence. */
   hasVacataire?: boolean
   hasPermanent?: boolean
 }
@@ -86,10 +86,12 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent, hasV
   const attendanceRate = stats.teacherAttendance.globalRate
   const paymentProgress = stats.totalPayroll > 0 ? Math.min(100, (stats.totalPaid / stats.totalPayroll) * 100) : 0
   const currentMonth = getCurrentMonth()
+  const hasTeacher = hasVacataire || hasPermanent
+  const columns = hasVacataire ? "lg:grid-cols-4" : hasTeacher ? "lg:grid-cols-3" : "lg:grid-cols-2"
 
   return (
     <div
-      className={cn("grid grid-cols-1 gap-4 transition-opacity duration-150", hasVacataire ? "lg:grid-cols-4" : "lg:grid-cols-3", isPlaceholderData && "opacity-60")}
+      className={cn("grid grid-cols-1 gap-4 transition-opacity duration-150", columns, isPlaceholderData && "opacity-60")}
       aria-busy={isPlaceholderData}
     >
       {/* CARD 1: Total à payer ce mois */}
@@ -169,7 +171,8 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent, hasV
       </Card>
       ) : null}
 
-      {/* CARD 4: Taux de présence professeurs (placée en première ligne sur mobile) */}
+      {/* CARD 4: Taux de présence professeurs, sans objet quand aucun professeur n’est concerné */}
+      {hasTeacher ? (
       <Card className="bg-white border border-gray-300/80 rounded-2xl p-5 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
@@ -197,6 +200,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent, hasV
           ) : null}
         </div>
       </Card>
+      ) : null}
     </div>
   )
 }

@@ -62,6 +62,7 @@ describe("accueil du directeur avant l’assistant", () => {
     await title("Bienvenue, Mariam Koné")
     click("Plus tard")
     expect(screen.getByText("Tableau de bord")).toBeInTheDocument()
+    expect(localStorage.getItem("onboarding_intro_seen:s")).toBe("1")
   })
 
   it("configuration déjà terminée : pas d’accueil", async () => {
@@ -140,6 +141,6 @@ describe("découverte de l’application", () => {
     expect(parentAlertsText(undefined)).toBe("Selon l’offre de votre école.")
     expect(parentAlertsText(null)).toBe("Selon l’offre de votre école.")
     expect(parentAlertsText("free")).toBe("SMS inclus dans votre plan.")
-    expect(parentAlertsText("subscription")).toBe("SMS par abonnement des parents.")
+    expect(parentAlertsText("subscription")).toBe("SMS/e-mails par abonnement des parents.")
   })
 })

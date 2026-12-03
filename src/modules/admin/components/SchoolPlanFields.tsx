@@ -71,7 +71,7 @@ export default function SchoolPlanFields({
           <div className="space-y-1.5">
             <Label htmlFor={`${id}-cycle`}>Périodicité du versement</Label>
             <Select value={value.billingCycle} onValueChange={(next) => set("billingCycle", next as SchoolBillingCycle)} disabled={disabled}>
-              <SelectTrigger id={`${id}-cycle`} className="min-h-12"><SelectValue /></SelectTrigger>
+              <SelectTrigger id={`${id}-cycle`} className="min-h-10"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {SCHOOL_BILLING_CYCLES.map((cycle) => (
                   <SelectItem key={cycle} value={cycle}>{BILLING_CYCLE_LABELS[cycle]}</SelectItem>

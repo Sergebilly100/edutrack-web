@@ -335,13 +335,13 @@ export const salariesTourSteps: AideStep[] = [
   {
     target: "[data-tour='salaries-export']",
     title: "Exporter le bilan PDF",
-    content: "Ce bouton génère un PDF récapitulatif de tous les salaires du mois : vacataires et permanents. Pratique pour conserver une trace ou partager le bilan avec la comptabilité.",
+    content: "Ce bouton génère un PDF récapitulatif de tous les salaires du mois. Pratique pour conserver une trace ou partager le bilan avec la comptabilité.",
     placement: "bottom",
   },
   {
     target: "[data-tour='salaries-stats']",
     title: "Cartes de synthèse",
-    content: "Ces cartes résument la situation financière du mois : montant total à payer aux professeurs, montant total payé ce mois, montant d'économie et taux de présence des profs. Elles se mettent à jour après chaque calcul.",
+    content: "Ces cartes résument la situation financière du mois : montant à payer et montant déjà payé, complétés, selon les professeurs en activité, par l'économie et le taux de présence. Elles se mettent à jour après chaque calcul.",
     placement: "bottom",
   },
   {

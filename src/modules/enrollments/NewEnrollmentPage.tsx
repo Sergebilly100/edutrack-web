@@ -590,8 +590,8 @@ function EnrollmentForm() {
                 !referencesLoading &&
                 !referencesError &&
                 availableClasses.length === 0 ? (
-                  <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-foreground">
+                  <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between border-destructive">
+                    <p className="text-sm text-destructive">
                       {levelId
                         ? "Aucune classe pour ce niveau."
                         : "Aucune classe pour l’année active."}{" "}

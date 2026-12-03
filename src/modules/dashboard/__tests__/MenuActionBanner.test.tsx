@@ -44,6 +44,17 @@ describe("MenuActionBanner", () => {
     expect(await screen.findByTestId("menu-action-banner")).toHaveTextContent("3 pointages de professeurs attendent votre décision")
   })
 
+  it.each(["/academic/school-years", "/academic/levels", "/academic/subjects", "/academic/classes"])("explique la pastille de « Structure scolaire » sur l’onglet %s", async (path) => {
+    mocks.getItems.mockResolvedValue([
+      { id: "a2", type: "config_calendar_dates", referenceId: null, priority: "medium", message: "Vérifiez les dates.", generatedAt: null },
+      { id: "a3", type: "config_levels", referenceId: null, priority: "high", message: "Aucun niveau n’est configuré.", generatedAt: null },
+    ])
+    renderAt(path)
+    const banner = await screen.findByTestId("menu-action-banner")
+    expect(banner).toHaveTextContent("2 actions attendues dans « Structure scolaire »")
+    expect(banner).toHaveTextContent("Vérifiez les dates.")
+  })
+
   it("n'affiche rien sur une page sans pastille", () => {
     renderAt("/students")
     expect(screen.queryByTestId("menu-action-banner")).not.toBeInTheDocument()
