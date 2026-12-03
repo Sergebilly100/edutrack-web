@@ -330,7 +330,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
                 ) : null}
               </div>
               {canEditTeacher ? (
-                <Button type="button" className="min-h-11 shrink-0" onClick={() => setEditing(true)}>Modifier</Button>
+                <Button type="button" className="min-h-10 shrink-0" onClick={() => setEditing(true)}>Modifier</Button>
               ) : null}
             </CardContent>
           </Card>

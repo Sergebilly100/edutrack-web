@@ -3,6 +3,7 @@ import {
   canNavigateToStep,
   configurationLink,
   continueMessage,
+  countRequirements,
   firstIncompleteStep,
   isStepComplete,
   onboardingFocusStep,
@@ -24,6 +25,7 @@ const status = (overrides: Partial<OnboardingStatus> = {}): OnboardingStatus => 
   teachers: false,
   missing: [],
   canComplete: false,
+  schoolInfoConfirmed: true,
   ...overrides,
 })
 
@@ -53,6 +55,12 @@ describe("progression école", () => {
     expect(canNavigateToStep(1, 4, empty)).toBe(true)
     expect(canNavigateToStep(3, 4, empty)).toBe(true)
     expect(canNavigateToStep(5, 2, empty)).toBe(false)
+  })
+  it("étape 1 non validée : rien au-delà, et « Infos école » ne compte pas", () => {
+    const prefilled = status({ schoolInfoComplete: true, activeYear: true, levels: true, subjects: true, rooms: true, fees: true, canComplete: true, schoolInfoConfirmed: false })
+    expect(firstIncompleteStep(prefilled)).toBe(1)
+    expect([2, 3, 4, 5].some((step) => isStepAccessible(step as 2 | 3 | 4 | 5, prefilled))).toBe(false)
+    expect(countRequirements(prefilled)).toBe(5)
   })
   it("calcule le libellé de progression et explique précisément les blocages", () => {
     expect(remainingStepLabel(1)).toBe("5 étapes restantes")

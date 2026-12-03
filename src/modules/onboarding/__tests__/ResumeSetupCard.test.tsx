@@ -18,6 +18,7 @@ const director: AuthUser = {
 const status = {
   schoolId: "s", schoolInfoComplete: true, activeYear: true, levels: true, subjects: false,
   rooms: false, fees: false, teachers: false, missing: ["subjects", "rooms", "fees"], canComplete: false,
+  schoolInfoConfirmed: true,
 }
 
 const mount = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => render(
@@ -39,6 +40,14 @@ describe("tableau de bord : configuration à terminer", () => {
     expect(await screen.findByText("3 prérequis sur 6. Reprise à l’étape 1 : Infos école.")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Reprendre la configuration" })).toHaveAttribute("href", "/onboarding")
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
+  })
+
+  it("étape 1 jamais validée : repasse par la présentation", async () => {
+    statusMock.mockResolvedValue({ ...status, schoolInfoConfirmed: false, currentStep: 2 })
+    mount()
+    // « Infos école » ne compte pas encore : 2 prérequis au lieu de 3.
+    expect(await screen.findByText("2 prérequis sur 6. Reprise à l’étape 1 : Infos école.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Reprendre la configuration" })).toHaveAttribute("href", "/bienvenue")
   })
 
   it.each([

@@ -19,12 +19,12 @@ export function SexField({ idPrefix, value, onChange, disabled = false, required
     <div className="space-y-2">
       <Label htmlFor={`${idPrefix}-sex`}>Sexe{required ? " *" : ""}</Label>
       <Select value={value.sex || (required ? "" : UNSET)} disabled={disabled} onValueChange={(next) => onChange({ ...value, sex: next === UNSET ? "" : (next as Sex) })}>
-        <SelectTrigger id={`${idPrefix}-sex`} className="min-h-12">
+        <SelectTrigger id={`${idPrefix}-sex`} className="min-h-10">
           <SelectValue placeholder={required ? "Choisir" : undefined} />
         </SelectTrigger>
         <SelectContent>
-          {required ? null : <SelectItem value={UNSET} className="min-h-12 text-muted-foreground">Non renseigné</SelectItem>}
-          {(Object.keys(SEX_LABELS) as Sex[]).map((sex) => <SelectItem key={sex} value={sex} className="min-h-12">{SEX_LABELS[sex]}</SelectItem>)}
+          {required ? null : <SelectItem value={UNSET} className="min-h-10 text-muted-foreground">Non renseigné</SelectItem>}
+          {(Object.keys(SEX_LABELS) as Sex[]).map((sex) => <SelectItem key={sex} value={sex} className="min-h-10">{SEX_LABELS[sex]}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>

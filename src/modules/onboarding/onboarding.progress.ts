@@ -13,8 +13,12 @@ export const onboardingRequirements = [
   { key: "fees", label: "Frais de l’année" },
 ] as const
 
+/** « Infos école » n’est acquise qu’une fois l’étape 1 validée, même si les champs sont préremplis. */
+export const isRequirementDone = (key: (typeof onboardingRequirements)[number]["key"], status: OnboardingStatus): boolean =>
+  key === "schoolInfoComplete" ? status.schoolInfoComplete && Boolean(status.schoolInfoConfirmed) : status[key]
+
 export const countRequirements = (status: OnboardingStatus): number =>
-  onboardingRequirements.filter(({ key }) => status[key]).length
+  onboardingRequirements.filter(({ key }) => isRequirementDone(key, status)).length
 
 export function parseStep(value: unknown): OnboardingStep | null {
   const step = typeof value === "string" && /^[1-5]$/.test(value) ? Number(value) : value
@@ -39,10 +43,13 @@ export function isStepComplete(step: OnboardingStep, status: OnboardingStatus): 
 const requiredSteps: readonly OnboardingStep[] = [1, 2, 3]
 
 export function firstIncompleteStep(status: OnboardingStatus): OnboardingStep {
+  if (!status.schoolInfoConfirmed) return 1
   return requiredSteps.find((step) => !isStepComplete(step, status)) ?? 5
 }
 
 export function isStepAccessible(step: OnboardingStep, status: OnboardingStatus): boolean {
+  // Rien au-delà de l’étape 1 tant que le directeur ne l’a pas validée.
+  if (step > 1 && !status.schoolInfoConfirmed) return false
   return requiredSteps
     .filter((requiredStep) => requiredStep < step)
     .every((requiredStep) => isStepComplete(requiredStep, status))
@@ -92,9 +99,11 @@ export function continueMessage(step: OnboardingStep, status: OnboardingStatus):
 
 /**
  * Étape à rouvrir : celle quittée par le directeur (gardée par le serveur, donc la même sur tous
- * ses appareils), jamais la suivante tant qu'il ne l'a pas validée lui-même.
+ * ses appareils), jamais la suivante tant qu'il ne l'a pas validée lui-même. Sans étape 1 validée,
+ * la configuration reprend au début.
  */
 export function resumeStep(status: OnboardingStatus): OnboardingStep {
+  if (!status.schoolInfoConfirmed) return 1
   const saved = parseStep(status.currentStep) ?? 1
   return isStepAccessible(saved, status) ? saved : firstIncompleteStep(status)
 }

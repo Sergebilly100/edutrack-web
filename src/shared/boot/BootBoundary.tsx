@@ -7,7 +7,7 @@ import { readAuthSnapshot, useAuthStore } from "@/shared/store/auth.store"
 import { BootScreen } from "./BootScreen"
 import { BootUnreachableScreen } from "./BootUnreachableScreen"
 import { isParentPortalPath, isPublicPage } from "./boot-destination"
-import { removeBootShell, whenBootAnimationDone } from "./boot-shell"
+import { removeBootShell, whenBootLogoSeen } from "./boot-shell"
 import { useBootStore } from "./boot.store"
 import { continueOffline } from "./offline-session"
 
@@ -47,8 +47,8 @@ type BootBoundaryProps = {
 
 /**
  * Ouverture de l'application : le logo reste affiché jusqu'au premier écran.
- * - Session active ou site public : aucune attente ajoutée.
- * - Vers une page de connexion : l'animation du logo se termine d'abord.
+ * - Application (connexion, actualisation avec session) : le logo a le temps d'être vu.
+ * - Site public : aucune attente ajoutée.
  * - Serveur lent : « Continuer hors ligne » si une session est mémorisée, sinon « Réessayer ».
  */
 export function BootBoundary({ ready, preloadLogin, fallback, children }: BootBoundaryProps) {
@@ -61,24 +61,25 @@ export function BootBoundary({ ready, preloadLogin, fallback, children }: BootBo
   const noResponse = useBootStore((state) => state.noResponse)
   const waited = useWaited(ready)
   const [isScreenMounted, setScreenMounted] = useState(false)
-  const [isLoginReady, setLoginReady] = useState(false)
+  const [isLogoDone, setLogoDone] = useState(false)
   const [isRevealed, setRevealed] = useState(false)
 
   const opensOnLogin = !isPublic && !hasStaffSession && !hasParentSession
   const isUnreachable = !isRevealed && opensOnLogin && (ready ? noResponse : waited === "long" && !canContinue)
-  const canReveal = ready && isScreenMounted && !isUnreachable && (!opensOnLogin || isLoginReady)
+  const canReveal = ready && isScreenMounted && !isUnreachable && (isPublic || isLogoDone)
   const markScreenMounted = useCallback(() => setScreenMounted(true), [])
 
   useEffect(() => {
-    if (!ready || !opensOnLogin || isRevealed) return
+    if (!ready || isPublic || isRevealed) return
     let cancelled = false
-    void Promise.allSettled([whenBootAnimationDone(), preloadLogin(getLoginPathForPathname(pathname))]).then(() => {
-      if (!cancelled) setLoginReady(true)
+    const loginCode = opensOnLogin ? preloadLogin(getLoginPathForPathname(pathname)) : undefined
+    void Promise.allSettled([whenBootLogoSeen(), loginCode]).then(() => {
+      if (!cancelled) setLogoDone(true)
     })
     return () => {
       cancelled = true
     }
-  }, [ready, opensOnLogin, isRevealed, pathname, preloadLogin])
+  }, [ready, isPublic, opensOnLogin, isRevealed, pathname, preloadLogin])
 
   useEffect(() => {
     if (!canReveal || isRevealed) return

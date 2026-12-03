@@ -270,7 +270,7 @@ export async function downloadTemplate(type: ImportType): Promise<void> {
 
   const filename =
     extractFilename(response.headers["content-disposition"]) ??
-    `edutrack-import-${type}-template.xlsx`
+    `ivoiredu-import-${type}-template.xlsx`
 
   triggerBlobDownload(response.data, filename)
 }

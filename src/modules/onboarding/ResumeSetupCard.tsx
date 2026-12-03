@@ -6,13 +6,14 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { schoolInfoQuery } from "@/shared/api/school-info.query"
 import { useAuthStore } from "@/shared/store/auth.store"
+import { WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { fetchOnboardingStatus, type OnboardingStatus } from "./onboarding.api"
 import { countRequirements, onboardingRequirements, onboardingStepLabels, resumeStep } from "./onboarding.progress"
 
 const describe = (status: OnboardingStatus): string => {
   const progress = `${countRequirements(status)} prérequis sur ${onboardingRequirements.length}.`
   if (!status.activeYear) return `${progress} L’année scolaire doit être ouverte par l’équipe IvoirEdu.`
-  if (status.canComplete) return `${progress} Il reste à finaliser la configuration.`
+  if (status.canComplete && status.schoolInfoConfirmed) return `${progress} Il reste à finaliser la configuration.`
   // La même étape que celle sur laquelle l’assistant va rouvrir.
   const step = resumeStep(status)
   return `${progress} Reprise à l’étape ${step} : ${onboardingStepLabels[step - 1]}.`
@@ -38,6 +39,9 @@ export function ResumeSetupCard() {
 
   if (!isUnfinished) return null
 
+  // Sans étape 1 validée, on repasse par la présentation.
+  const target = status.data && !status.data.schoolInfoConfirmed ? WELCOME_PATH : "/onboarding"
+
   return (
     <Card className="border-amber-500" data-testid="resume-setup">
       <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -47,8 +51,8 @@ export function ResumeSetupCard() {
             {status.data ? describe(status.data) : status.isError ? "Reprenez l’assistant pour voir ce qui reste à faire." : "Vérification des prérequis…"}
           </p>
         </div>
-        <Button asChild className="min-h-[48px] w-full shrink-0 sm:w-auto">
-          <Link to="/onboarding">Reprendre la configuration</Link>
+        <Button asChild className="min-h-[40px] w-full shrink-0 sm:w-auto">
+          <Link to={target}>Reprendre la configuration</Link>
         </Button>
       </CardContent>
     </Card>

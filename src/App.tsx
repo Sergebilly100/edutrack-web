@@ -238,14 +238,17 @@ function RoleRedirect() {
   return <Navigate to="/dashboard" replace />
 }
 
-function LoginRoute() {
+export function LoginRoute() {
   const user = useAuthStore((state) => state.user)
+  // Pendant la connexion, la page reste montée jusqu'à ce qu'elle ait choisi sa destination : sinon une
+  // redirection par rôle la devancerait (tableau de bord entrevu avant la présentation du directeur).
+  const [isSigningIn, setSigningIn] = useState(false)
 
-  if (user) {
+  if (user && !isSigningIn) {
     return <RoleRedirect />
   }
 
-  return <LoginPage />
+  return <LoginPage onSigningInChange={setSigningIn} />
 }
 
 function HomeRoute() {

@@ -21,7 +21,8 @@ vi.mock("@/shared/hooks/useTheme", () => ({
   useTheme: () => ({ theme: "system", resolvedTheme: "light", setTheme: theme.setTheme }),
 }))
 const ready: OnboardingStatus = { schoolId: "A", schoolInfoComplete: true, activeYear: true,
-  levels: true, subjects: true, rooms: true, fees: true, teachers: false, missing: [], canComplete: true }
+  levels: true, subjects: true, rooms: true, fees: true, teachers: false, missing: [], canComplete: true,
+  schoolInfoConfirmed: true }
 function mount(path = "/onboarding", role: "director" | "staff" = "director") {
   const user = useAuthStore.getState().user
   if (user) useAuthStore.setState({ user: { ...user, role } })
@@ -167,10 +168,58 @@ describe("assistant de configuration", () => {
     await screen.findByRole("heading", { name: "Informations de l'école" })
     await waitFor(() => expect(api.progress).toHaveBeenCalledWith({ currentStep: 1 }))
   })
+  it("étape 1 jamais validée : reprend au début, sans afficher d’étape comme franchie", async () => {
+    api.status.mockResolvedValue({ ...ready, schoolInfoConfirmed: false, currentStep: 3 })
+    mount("/onboarding")
+    await screen.findByRole("heading", { name: "Informations de l'école" })
+    const bar = screen.getByRole("progressbar", { name: "Progression de la configuration" })
+    expect(bar.querySelectorAll(".bg-primary")).toHaveLength(1)
+  })
+  it("étape 1 non validée : « Infos école » n’est pas cochée et la suite reste fermée", async () => {
+    api.status.mockResolvedValue({ ...ready, schoolInfoConfirmed: false })
+    mount("/onboarding?step=5&school=A")
+    await screen.findByRole("heading", { name: "Informations de l'école" })
+    expect(screen.getByRole("heading", { name: "Obligatoire · 5 sur 6" })).toBeInTheDocument()
+    const list = screen.getByRole("list", { name: "Suivi des prérequis" })
+    expect(within(list).getByText("Infos école").closest("li")).toHaveTextContent("À compléter")
+    const steps = screen.getByRole("navigation", { name: "Étapes de configuration" })
+    expect(within(steps).getByRole("button", { name: /Référentiel scolaire/ })).toBeDisabled()
+  })
+  it("validation non enregistrée : on reste à l’étape 1, avec une explication", async () => {
+    api.status.mockResolvedValue({ ...ready, schoolInfoConfirmed: false })
+    api.progress.mockImplementation(async (body: { schoolInfoConfirmed?: true }) => {
+      if (body.schoolInfoConfirmed) throw new Error("network")
+    })
+    mount("/onboarding")
+    fireEvent.click(await screen.findByRole("button", { name: "Enregistrer et continuer" }))
+    expect(await screen.findByText(/la vérification des prérequis a échoué/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Informations de l'école" })).toBeInTheDocument()
+  })
+  it("« Enregistrer et continuer » à l’étape 1 la marque comme validée", async () => {
+    api.status.mockResolvedValue({ ...ready, schoolInfoConfirmed: false })
+    mount("/onboarding")
+    await screen.findByRole("heading", { name: "Informations de l'école" })
+    expect(api.progress).not.toHaveBeenCalledWith({ schoolInfoConfirmed: true })
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer et continuer" }))
+    await screen.findByRole("heading", { name: "Référentiel scolaire" })
+    await waitFor(() => expect(api.progress).toHaveBeenCalledWith({ schoolInfoConfirmed: true }))
+  })
   it("rouvre sur l’étape quittée, venue du serveur", async () => {
     api.status.mockResolvedValue({ ...ready, currentStep: 3 })
     mount("/onboarding")
     await screen.findByRole("heading", { name: "Salles et frais" })
+  })
+  it("la reprise vient de la réponse du serveur, pas d’une copie plus ancienne sur l’appareil", async () => {
+    let answer: (status: OnboardingStatus) => void = () => undefined
+    api.status.mockReturnValue(new Promise<OnboardingStatus>((resolve) => { answer = resolve }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    client.setQueryData(["onboarding-status", "A"], { ...ready, currentStep: 1 })
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/onboarding"]}><OnboardingWizard /></MemoryRouter></QueryClientProvider>)
+    await waitFor(() => expect(api.status).toHaveBeenCalled())
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument()
+    answer({ ...ready, currentStep: 3 })
+    await screen.findByRole("heading", { name: "Salles et frais" })
+    expect(api.progress).not.toHaveBeenCalledWith({ currentStep: 1 })
   })
   it("étape quittée devenue inaccessible : la première incomplète", async () => {
     api.status.mockResolvedValue({ ...ready, levels: false, canComplete: false, currentStep: 3 })

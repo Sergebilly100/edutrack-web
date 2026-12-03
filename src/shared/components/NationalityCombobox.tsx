@@ -32,7 +32,7 @@ export function NationalityCombobox({ id, value, onChange, disabled = false, req
     <DropdownMenu modal={false} open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch("") }}>
       <DropdownMenuTrigger asChild>
         <Button id={id} type="button" variant="outline" disabled={disabled} aria-describedby={rest["aria-describedby"]}
-          className="min-h-12 w-full justify-between font-normal">
+          className="min-h-10 w-full justify-between font-normal">
           <span className={cn("truncate", !value && "text-muted-foreground")}>{value ? getCountryName(value) : required ? "Choisir un pays" : "Non renseignée"}</span>
           <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Button>

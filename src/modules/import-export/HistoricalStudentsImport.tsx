@@ -104,27 +104,27 @@ export function HistoricalStudentsImport() {
       {!analysis ? <>
         <div className="max-w-sm space-y-2">
           <Label htmlFor="historical-year">Année scolaire de l’historique *</Label>
-          <Input id="historical-year" className="min-h-12" placeholder="2024-2025" maxLength={15} value={year} disabled={busy}
+          <Input id="historical-year" className="min-h-10" placeholder="2024-2025" maxLength={15} value={year} disabled={busy}
             onChange={(event) => setYear(event.target.value)} aria-describedby="historical-year-help" aria-invalid={Boolean(year) && !isValidYear(schoolYearLabel)} />
           <p id="historical-year-help" className="text-xs text-muted-foreground">Année des élèves de ce fichier, même si elle n’a jamais été ouverte dans IvoirEdu. Exemple : 2024-2025.</p>
           {year && !isValidYear(schoolYearLabel) ? <p className="text-sm text-destructive">Renseignez deux années consécutives, par exemple 2024-2025.</p> : null}
         </div>
         <div className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1"><p className="text-sm font-medium">Le même modèle élèves que l’import habituel</p><p className="max-w-2xl text-sm text-muted-foreground">Identité, date de naissance, sexe, nationalité, lieu de naissance et contacts des deux parents (colonnes facultatives). Toutes les feuilles élèves sont lues. Supprimez les lignes d’exemple. La classe peut rester vide ; la colonne Classe ou le nom de feuille indique uniquement l’ancienne classe.</p></div>
-          <Button variant="outline" className="min-h-12 shrink-0" disabled={template.isPending} onClick={() => template.mutate()}>{template.isPending ? <Spinner size="sm" className="mr-2" /> : <Download className="mr-2 h-4 w-4" />}Télécharger le modèle élèves</Button>
+          <Button variant="outline" className="min-h-10 shrink-0" disabled={template.isPending} onClick={() => template.mutate()}>{template.isPending ? <Spinner size="sm" className="mr-2" /> : <Download className="mr-2 h-4 w-4" />}Télécharger le modèle élèves</Button>
         </div>
         <div data-tour="historical-students-file"><DropZone inputLabel="Fichier Excel des élèves" maxSizeMb={10} isLoading={busy} onFileSelected={setFile} onFileRejected={() => setFile(null)} /></div>
-        <div className="flex justify-end"><Button className="min-h-12 w-full sm:w-auto" disabled={!file || !isValidYear(schoolYearLabel) || busy} onClick={() => analyze.mutate()}>{analyze.isPending ? <Spinner size="sm" className="mr-2" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}{analyze.isPending ? "Analyse en cours…" : "Analyser les colonnes"}</Button></div>
+        <div className="flex justify-end"><Button className="min-h-10 w-full sm:w-auto" disabled={!file || !isValidYear(schoolYearLabel) || busy} onClick={() => analyze.mutate()}>{analyze.isPending ? <Spinner size="sm" className="mr-2" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}{analyze.isPending ? "Analyse en cours…" : "Analyser les colonnes"}</Button></div>
       </> : !result ? <>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
           <div><p className="text-sm font-medium">Historique {analysis.schoolYearLabel}</p><p className="break-all text-xs text-muted-foreground">{file?.name} · {analysis.rowCount} ligne(s)</p></div>
-          <Button variant="outline" className="min-h-12" disabled={busy} onClick={() => { setAnalysis(null); setReady(false) }}><ArrowLeft className="mr-2 h-4 w-4" />Changer le fichier ou l’année</Button>
+          <Button variant="outline" className="min-h-10 mt-4" disabled={busy} onClick={() => { setAnalysis(null); setReady(false) }}><ArrowLeft className="mr-2 h-4 w-4" />Changer le fichier ou l’année</Button>
         </div>
         <section className="space-y-4" aria-label="Correspondance des colonnes">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Correspondance des colonnes</h3><Button variant="ghost" className="min-h-12" disabled={busy} aria-expanded={mappingOpen} onClick={() => setMappingOpen(!mappingOpen)}>{mappingOpen ? "Masquer les correspondances" : "Vérifier les correspondances"}</Button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Correspondance des colonnes</h3><Button variant="ghost" className="min-h-10" disabled={busy} aria-expanded={mappingOpen} onClick={() => setMappingOpen(!mappingOpen)}>{mappingOpen ? "Masquer les correspondances" : "Vérifier les correspondances"}</Button></div>
           <p className="text-sm text-muted-foreground">Nom et prénom requis. Le matricule est recommandé pour éviter les doublons et retrouver les élèves lors de leurs réinscriptions. Les classes historiques n’ont pas besoin d’exister dans l’école.</p>
           {mappingOpen ? <ColumnMappingFields fields={fields} headers={analysis.headers} labels={labels} idPrefix="historical" disabled={busy} onChange={(target, source) => { setFields((current) => current.map((field) => field.targetField === target ? { ...field, sourceColumnLabel: source } : field)); setReady(false) }} /> : null}
-          {!ready || mappingOpen ? <Button variant="outline" className="min-h-12" disabled={!mappingComplete || busy} onClick={() => save.mutate()}>{save.isPending ? <Spinner size="sm" className="mr-2" /> : null}{save.isPending ? "Enregistrement…" : "Enregistrer les correspondances"}</Button> : null}
+          {!ready || mappingOpen ? <Button variant="outline" className="min-h-10" disabled={!mappingComplete || busy} onClick={() => save.mutate()}>{save.isPending ? <Spinner size="sm" className="mr-2" /> : null}{save.isPending ? "Enregistrement…" : "Enregistrer les correspondances"}</Button> : null}
         </section>
         {ready ? <section className="space-y-4" aria-label="Aperçu des élèves et parents">
           <div><h3 className="font-semibold">Aperçu des élèves et parents</h3><p className="mt-1 text-sm text-muted-foreground">{analysis.validCount} ligne(s) valide(s) sur {analysis.rowCount}. Seules les lignes valides seront importées.</p></div>
@@ -139,14 +139,14 @@ export function HistoricalStudentsImport() {
             </TableRow>)}</TableBody>
           </Table></div> : <EmptyState title="Aucun profil à prévisualiser" description="Vérifiez les lignes de données de votre fichier." />}
           <p className="text-xs text-muted-foreground">Les contacts sont enregistrés sur le profil élève. L’inscription et les accès parents seront préparés plus tard, depuis sa fiche.</p>
-          <div className="flex justify-end"><Button className="min-h-12 w-full sm:w-auto" disabled={busy || analysis.validCount === 0} onClick={() => confirm.mutate()}>{confirm.isPending ? <Spinner size="sm" className="mr-2" /> : null}{confirm.isPending ? "Import en cours…" : "Importer les profils valides"}</Button></div>
+          <div className="flex justify-end"><Button className="min-h-10 w-full sm:w-auto" disabled={busy || analysis.validCount === 0} onClick={() => confirm.mutate()}>{confirm.isPending ? <Spinner size="sm" className="mr-2" /> : null}{confirm.isPending ? "Import en cours…" : "Importer les profils valides"}</Button></div>
         </section> : null}
       </> : <section className="space-y-4" aria-label="Résultat de l’import">
         <Alert><AlertDescription><p className="font-medium">Historique {result.schoolYearLabel} enregistré</p><p className="mt-1">{result.createdCount} profil(s) créé(s), {result.reusedCount} profil(s) déjà présent(s). Les années et anciennes classes sont conservées sur leurs fiches. Vous pourrez préparer leurs inscriptions quand les classes seront ouvertes.</p></AlertDescription></Alert>
-        <Button className="min-h-12" variant="outline" onClick={reset}>Importer un autre lot</Button>
+        <Button className="min-h-10" variant="outline" onClick={reset}>Importer un autre lot</Button>
       </section>}
       {errors.length ? <section className="space-y-3" aria-label="Rapport d’erreurs">
-        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Lignes à corriger ({errors.length})</h3><Button variant="outline" className="min-h-12" onClick={() => downloadHistoricalErrors(errors)}><Download className="mr-2 h-4 w-4" />Télécharger le rapport d’erreurs</Button></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">Lignes à corriger ({errors.length})</h3><Button variant="outline" className="min-h-10" onClick={() => downloadHistoricalErrors(errors)}><Download className="mr-2 h-4 w-4" />Télécharger le rapport d’erreurs</Button></div>
         <div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Feuille · ligne</TableHead><TableHead>Champ</TableHead><TableHead>Erreur</TableHead></TableRow></TableHeader><TableBody>{errors.slice(0, 100).map((error, index) => <TableRow key={`${error.sheetName}-${error.rowNumber}-${error.field}-${index}`}><TableCell className="text-xs">{error.sheetName || "Élèves"} · {error.rowNumber}</TableCell><TableCell>{labels[error.field] ?? error.field}</TableCell><TableCell>{error.reason}</TableCell></TableRow>)}</TableBody></Table></div>
       </section> : null}
     </CardContent>

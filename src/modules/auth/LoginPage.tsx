@@ -14,7 +14,12 @@ import { login } from './auth.api';
 import { PasswordInput } from "@/shared/components/PasswordInput"
 import { userMessageOf } from "@/shared/api/api-error"
 
-export default function LoginPage() {
+type LoginPageProps = {
+  /** Signale à la route que la page choisit elle-même la destination : vrai dès l'envoi, faux en cas d'échec. */
+  onSigningInChange?: (isSigningIn: boolean) => void;
+};
+
+export default function LoginPage({ onSigningInChange }: LoginPageProps = {}) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const setUser = useAuthStore((state) => state.setUser);
@@ -31,6 +36,7 @@ export default function LoginPage() {
     event.preventDefault();
     setErrorMessage(null);
     setIsPending(true);
+    onSigningInChange?.(true);
     setAccessToken(null);
     setRefreshToken(null);
     setPermissions([]);
@@ -81,6 +87,7 @@ export default function LoginPage() {
         navigate('/dashboard');
       }
     } catch (error) {
+      onSigningInChange?.(false);
       setErrorMessage(userMessageOf(error, 'Échec de connexion'));
     } finally {
       setIsPending(false);

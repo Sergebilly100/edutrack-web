@@ -62,12 +62,12 @@ describe("accueil du directeur avant l’assistant", () => {
     expect(screen.getByText("Assistant")).toBeInTheDocument()
   })
 
-  it("« Plus tard » mène au tableau de bord", async () => {
+  it("« Plus tard » mène au tableau de bord sans rien valider", async () => {
     mount(<DirectorIntro />)
     await title("Bienvenue, Mariam Koné")
     click("Plus tard")
     expect(screen.getByText("Tableau de bord")).toBeInTheDocument()
-    await vi.waitFor(() => expect(progressMock).toHaveBeenCalledWith({ introSeen: true }))
+    expect(progressMock).not.toHaveBeenCalled()
   })
 
   it("configuration déjà terminée : pas d’accueil", async () => {

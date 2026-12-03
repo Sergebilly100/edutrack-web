@@ -1,9 +1,10 @@
-# Étape 1 : Build de l'application Angular
+# Étape 1 : Build de l'application React (Vite)
 # Sécurité (03/12/2026) : Node 24 (LTS maintenue) au lieu de 23.9 (sans correctifs).
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm install --legacy-peer-deps
+# npm ci : installe exactement les versions du package-lock (build reproductible, échoue si le lock est désynchronisé).
+RUN npm ci --legacy-peer-deps
 COPY . .
 RUN npm run build
 

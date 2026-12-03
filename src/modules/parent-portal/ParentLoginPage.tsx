@@ -127,7 +127,7 @@ export default function ParentLoginPage() {
                   toggleClassName="text-gray-400 hover:text-gray-600 dark:text-white/30 dark:hover:text-white/60"
                 />
                 <p className="text-[11px] text-gray-400 dark:text-white/25">
-                  Mot de passe oublié ? Contactez l'adminstration de l'école.
+                  Mot de passe oublié ? Contactez l'administration de l'école.
                 </p>
               </div>
 

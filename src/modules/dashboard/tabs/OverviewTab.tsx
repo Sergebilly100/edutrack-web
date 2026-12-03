@@ -233,7 +233,7 @@ function QuickAccess() {
               <li key={item.href}>
                 <Link
                   to={item.href}
-                  className="flex min-h-12 items-center gap-3 rounded-lg border px-4 text-sm font-medium transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="flex min-h-10 items-center gap-3 rounded-lg border px-4 text-sm font-medium transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
                   {item.label}
@@ -370,7 +370,7 @@ function WatchList({ items, isLoading, isError, onRetry }: { items: DashboardPri
           )
         }) : !isLoading && !isError ? <div className="rounded-lg bg-green-50 p-4 text-sm text-green-800">Aucun sujet prioritaire pour le moment.</div> : null}
         {orderedItems.length > WATCH_LIST_VISIBLE ? (
-          <Button type="button" variant="ghost" className="min-h-12 w-full text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
+          <Button type="button" variant="ghost" className="min-h-10 w-full text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
             {showAll ? "Voir moins" : `Voir tout (${hiddenCount} de plus)`}
           </Button>
         ) : null}
@@ -449,7 +449,7 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
 }
 
 function RiskGroup({ title, total, rows }: { title: string; total: number; rows: Array<{ label: string; value: number; href: string }> }) {
-  return <div><div className="flex items-center justify-between gap-3 pb-2"><div><p className="font-medium">{title}</p>{title === "Élèves" ? <p className="mt-1 text-xs text-muted-foreground">Un élève peut cumuler plusieurs signaux.</p> : null}</div><Badge variant="outline">{title === "Élèves" ? `${total} signaux de risque` : `${total} à risque`}</Badge></div>{rows.map((row) => <Link key={row.label} to={row.href} className="flex min-h-12 items-center gap-2 border-b px-1 text-sm last:border-b-0 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"><Badge variant="outline" className={row.value > 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-border bg-muted text-foreground"}>{row.value}</Badge><span className="flex-1">{row.label}</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>)}</div>
+  return <div><div className="flex items-center justify-between gap-3 pb-2"><div><p className="font-medium">{title}</p>{title === "Élèves" ? <p className="mt-1 text-xs text-muted-foreground">Un élève peut cumuler plusieurs signaux.</p> : null}</div><Badge variant="outline">{title === "Élèves" ? `${total} signaux de risque` : `${total} à risque`}</Badge></div>{rows.map((row) => <Link key={row.label} to={row.href} className="flex min-h-10 items-center gap-2 border-b px-1 text-sm last:border-b-0 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"><Badge variant="outline" className={row.value > 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-border bg-muted text-foreground"}>{row.value}</Badge><span className="flex-1">{row.label}</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>)}</div>
 }
 
 function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date: string }) {
@@ -484,7 +484,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-12 text-blue-700"
+              className="min-h-10 text-blue-700"
               aria-expanded={showAll}
               onClick={() => setShowAll((current) => !current)}
             >
@@ -567,7 +567,7 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
           <CardTitle className="text-lg">Suivi financier</CardTitle>
           <CardDescription>Les mêmes indicateurs que la vue financière.</CardDescription>
         </div>
-        <Button asChild type="button" variant="ghost" size="sm" className="min-h-12 text-primary">
+        <Button asChild type="button" variant="ghost" size="sm" className="min-h-10 text-primary">
           <Link to="/finance/dashboard">Voir tout</Link>
         </Button>
       </CardHeader>

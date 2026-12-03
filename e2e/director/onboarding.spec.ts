@@ -12,6 +12,8 @@ const returnToSetup = (page: Page) => page.getByRole("link", { name: "Retour à 
 type Identity = { id: string; completed?: boolean }
 async function mockSchool(page: Page, state: State = { ...ready }, identity: Identity = { id: "school-a" }) {
   const progress = new Map<string, number>()
+  // Étape 1 déjà validée par défaut : les scénarios portent sur la suite.
+  const confirmed = new Set<string>(["school-a", "school-b"])
   await mockDirectorAuth(page)
   await page.route("**/api/v1/auth/refresh*", async (route) => {
     const claims = Buffer.from(JSON.stringify({ schemaName: identity.id.replaceAll("-", "_") })).toString("base64url")
@@ -48,15 +50,16 @@ async function mockSchool(page: Page, state: State = { ...ready }, identity: Ide
     await route.fulfill({ json: { id: identity.id, name: "École C6", address: "Abidjan", phone: "2250700001111", onboarding_completed: identity.completed ?? false } })
   })
   await page.route("**/api/v1/school/onboarding-progress*", async (route) => {
-    const { currentStep } = route.request().postDataJSON() as { currentStep?: number }
+    const { currentStep, schoolInfoConfirmed } = route.request().postDataJSON() as { currentStep?: number; schoolInfoConfirmed?: true }
     if (currentStep) progress.set(identity.id, currentStep)
+    if (schoolInfoConfirmed) confirmed.add(identity.id)
     await route.fulfill({ status: 204 })
   })
   await page.route("**/api/v1/school/onboarding-status*", async (route) => {
     const missing = Object.entries(state).filter(([key, value]) => key !== "teachers" && !value).map(([key]) => key)
-    await route.fulfill({ json: { ...state, schoolId: identity.id, missing, canComplete: missing.length === 0, currentStep: progress.get(identity.id) ?? null } })
+    await route.fulfill({ json: { ...state, schoolId: identity.id, missing, canComplete: missing.length === 0, currentStep: progress.get(identity.id) ?? null, schoolInfoConfirmed: confirmed.has(identity.id) } })
   })
-  return { progress }
+  return { progress, confirmed }
 }
 
 test("sans année active, le directeur ne peut ni ouvrir l’année ni terminer", async ({ page }) => {
@@ -79,7 +82,8 @@ test("sans année active, le directeur ne peut ni ouvrir l’année ni terminer"
 test("parcours directeur : infos, création d’un niveau, retour et finalisation sans professeur", async ({ page }) => {
   const state = { ...ready, schoolInfoComplete: false, levels: false }
   const identity: Identity = { id: "school-a" }
-  await mockSchool(page, state, identity)
+  const { confirmed } = await mockSchool(page, state, identity)
+  confirmed.clear()
   await page.route("**/api/v1/school/onboarding-complete*", async (route) => {
     expect(route.request().method()).toBe("PATCH")
     identity.completed = true

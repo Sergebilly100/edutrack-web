@@ -55,7 +55,7 @@ export function QRCodeGenerator({
 
       const link = document.createElement("a")
       const safeRoomName = sanitizeFilename(roomName) || "salle"
-      const fileName = `edutrack-salle-${safeRoomName}.png`
+      const fileName = `ivoiredu-salle-${safeRoomName}.png`
       const objectUrl = URL.createObjectURL(blob)
 
       link.href = objectUrl

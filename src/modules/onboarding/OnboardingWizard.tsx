@@ -38,6 +38,7 @@ import {
   continueMessage,
   countRequirements,
   firstIncompleteStep,
+  isRequirementDone,
   isStepComplete,
   isStepAccessible,
   onboardingRequirements,
@@ -199,16 +200,16 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
   // Enregistrement silencieux de la position, sans notification : ce n’est pas un geste de
   // l’utilisateur. En cas d’échec, l’assistant rouvre simplement sur l’étape précédente.
   const { mutate: saveStep } = useMutation({
-    mutationFn: (currentStep: OnboardingStep) => saveOnboardingProgress({ currentStep }),
+    mutationFn: saveOnboardingProgress,
     // Une écriture à la fois : l’ordre des étapes visitées est respecté.
     scope: { id: "onboarding-progress" },
-    onMutate: (currentStep) => {
+    onMutate: (progress) => {
       queryClient.setQueryData<OnboardingStatus>(["onboarding-status", schoolId], (cached) =>
-        cached ? { ...cached, currentStep } : cached)
+        cached ? { ...cached, ...progress } : cached)
     },
   })
   useEffect(() => {
-    if (shownStep) saveStep(shownStep)
+    if (shownStep) saveStep({ currentStep: shownStep })
   }, [saveStep, shownStep])
 
   const goToStep = (next: OnboardingStep, navigationStatus = statusData) => {
@@ -239,8 +240,12 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
           return
         }
 
+        // Enregistrée avant d’avancer : les étapes suivantes ne s’ouvrent qu’ensuite.
+        await saveOnboardingProgress({ schoolInfoConfirmed: true })
+        const confirmed = { ...freshStatus, schoolInfoConfirmed: true }
+        queryClient.setQueryData<OnboardingStatus>(["onboarding-status", schoolId], confirmed)
         setSaveFeedback(null)
-        goToStep(2, freshStatus)
+        goToStep(2, confirmed)
         toast({ title: "Informations de l’école enregistrées", duration: 3000 })
       } catch (error) {
         setSaveFeedback(`Les informations ont été enregistrées, mais la vérification des prérequis a échoué. ${errorMessage(error)}`)
@@ -282,7 +287,11 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
     return <Navigate to={complete.isPending || complete.isSuccess ? SCHOOL_READY_PATH : "/dashboard"} replace />
   }
 
-  if (status.isPending) {
+  // Sans étape demandée, la reprise attend la réponse du serveur : une copie gardée sur l’appareil
+  // peut dater d’avant la dernière étape quittée. Hors ligne, la copie sert faute de mieux.
+  const awaitsFreshResume = !requestedStep && !status.isFetchedAfterMount && status.fetchStatus === "fetching"
+
+  if (status.isPending || awaitsFreshResume) {
     return <Skeleton className="mx-auto h-72 w-full max-w-6xl" aria-label="Vérification des prérequis" />
   }
   if (!statusData) {
@@ -334,7 +343,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
         </div>
         <div className="grid grid-cols-5 gap-2" role="progressbar" aria-label="Progression de la configuration" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step}>
           {onboardingStepLabels.map((label, index) => {
-            const filled = index + 1 <= step || progress[index]
+            const filled = index + 1 <= step
             return <span key={label} aria-hidden="true" className={`h-1.5 rounded-full ${filled ? "bg-primary" : "bg-muted"}`} />
           })}
         </div>
@@ -399,7 +408,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
               </div>
               <ul className="space-y-2" aria-label="Suivi des prérequis">
                 {onboardingRequirements.map(({ key, label }) => {
-                  const done = statusData[key]
+                  const done = isRequirementDone(key, statusData)
                   return (
                     <li key={key} className="flex min-h-8 items-center gap-2 text-sm">
                       <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${done ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300" : "bg-muted text-muted-foreground"}`}>

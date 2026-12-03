@@ -168,7 +168,7 @@ export default function OnboardingFeesPage() {
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
             Impossible de charger l’année, les niveaux ou les frais existants.
-            <Button type="button" variant="outline" className="min-h-12" onClick={retryQueries}>Réessayer</Button>
+            <Button type="button" variant="outline" className="min-h-10" onClick={retryQueries}>Réessayer</Button>
           </AlertDescription>
         </Alert>
       ) : !canEdit ? (
@@ -193,7 +193,7 @@ export default function OnboardingFeesPage() {
                   key={level.id}
                   type="button"
                   variant={level.id === levelId ? "default" : "outline"}
-                  className="min-h-12 rounded-full px-5"
+                  className="min-h-10 rounded-full px-5"
                   aria-pressed={level.id === levelId}
                   onClick={() => setLevelId(level.id)}
                 >
@@ -211,7 +211,7 @@ export default function OnboardingFeesPage() {
                   <Input
                     id="tuition-annual-amount"
                     inputMode="numeric"
-                    className="min-h-12 tabular-nums"
+                    className="min-h-10 tabular-nums"
                     value={totalAmount ? Number(totalAmount).toLocaleString("fr-FR") : ""}
                     onChange={(event) => setTotalAmount(event.target.value.replace(/\D/g, ""))}
                     disabled={!canEdit || savePlan.isPending}
@@ -222,7 +222,7 @@ export default function OnboardingFeesPage() {
                   <Input
                     id="tuition-registration-amount"
                     inputMode="numeric"
-                    className="min-h-12 tabular-nums"
+                    className="min-h-10 tabular-nums"
                     value={registrationAmount ? Number(registrationAmount).toLocaleString("fr-FR") : ""}
                     onChange={(event) => setRegistrationAmount(event.target.value.replace(/\D/g, ""))}
                     aria-describedby="tuition-registration-help"
@@ -249,7 +249,7 @@ export default function OnboardingFeesPage() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="min-h-12"
+                    className="min-h-10"
                     disabled={!canEdit || savePlan.isPending}
                     onClick={() => setSteps((current) => [...current, blankStep()])}
                   >
@@ -270,7 +270,7 @@ export default function OnboardingFeesPage() {
                           <Input
                             id={`tuition-step-date-${index}`}
                             type="date"
-                            className="min-h-12"
+                            className="min-h-10"
                             value={step.dueDate}
                             onChange={(event) => setSteps((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, dueDate: event.target.value } : item))}
                             disabled={!canEdit || savePlan.isPending}
@@ -281,7 +281,7 @@ export default function OnboardingFeesPage() {
                           <Input
                             id={`tuition-step-amount-${index}`}
                             inputMode="numeric"
-                            className="min-h-12 tabular-nums"
+                            className="min-h-10 tabular-nums"
                             value={step.cumulativeAmountExpected ? step.cumulativeAmountExpected.toLocaleString("fr-FR") : ""}
                             onChange={(event) => setSteps((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, cumulativeAmountExpected: Number(event.target.value.replace(/\D/g, "")) } : item))}
                             disabled={!canEdit || savePlan.isPending}
@@ -291,7 +291,7 @@ export default function OnboardingFeesPage() {
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="min-h-12 min-w-12"
+                          className="min-h-10 min-w-12"
                           aria-label={`Supprimer l’échéance ${index + 1}`}
                           disabled={!canEdit || savePlan.isPending}
                           onClick={() => setSteps((current) => current.filter((_, itemIndex) => itemIndex !== index))}
@@ -333,7 +333,7 @@ export default function OnboardingFeesPage() {
                 </div>
                 <Button
                   type="button"
-                  className="min-h-12 w-full"
+                  className="min-h-10 w-full"
                   disabled={!canSave || savePlan.isPending}
                   onClick={() => savePlan.mutate(levelId)}
                 >
@@ -345,7 +345,7 @@ export default function OnboardingFeesPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-h-12 w-full"
+                      className="min-h-10 w-full"
                       disabled={!canSave || !selectedPlan || !formMatchesSaved || savePlan.isPending}
                       title={formMatchesSaved ? undefined : "Enregistrez d’abord les frais de ce niveau : la copie reprend les frais enregistrés."}
                       onClick={() => setCopyOpen(true)}

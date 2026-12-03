@@ -41,7 +41,7 @@ export const directorDiscoverySlides = (smsMode: SchoolSmsMode | null | undefine
     features: [
       { icon: CalendarCheck, title: "Présences en un coup d’œil", text: "Professeurs pointés, appels faits, élèves absents, cours du jour et tendance sur 7 jours." },
       { icon: TrendingUp, title: "Progression pédagogique", text: "Par niveau : moyenne et évolution, notes ≥ 10/20, matières clôturées, cahier de textes." },
-      { icon: BadgeAlert, title: "Élèves et professeurs à risque", text: "Absentéisme, baisse de moyenne, paiements en retard ; absences et retards répétés des professeurs." },
+      { icon: BadgeAlert, title: "Élèves et professeurs à risque", text: "Absentéisme, baisse de moyenne, paiements en retard. Absences et retards répétés des professeurs." },
       { icon: Wallet, title: "Vue financière", text: "Recouvrement et impayé à date, solde annuel restant, détail par niveau." },
       { icon: ListChecks, title: "Actions prioritaires", text: "Elles disparaissent quand le travail est fait." },
     ],

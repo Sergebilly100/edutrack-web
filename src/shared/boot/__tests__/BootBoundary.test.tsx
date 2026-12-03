@@ -7,6 +7,7 @@ vi.mock("@/shared/lib/public-site", () => ({ isMainPublicDomain: isMainPublicDom
 
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { BootBoundary, SLOW_AFTER_MS, UNREACHABLE_AFTER_MS } from "@/shared/boot/BootBoundary"
+import { BOOT_ANIMATION_TIMEOUT_MS, BOOT_MIN_VISIBLE_MS } from "@/shared/boot/boot-shell"
 import { useBootStore } from "@/shared/boot/boot.store"
 import { useAuthStore, type AuthUser } from "@/shared/store/auth.store"
 
@@ -71,20 +72,31 @@ describe("ouverture de l’application", () => {
     expect(preloadLogin).toHaveBeenCalledWith("/login")
 
     shell.finishAnimation()
-    await wait(0)
+    await wait(BOOT_MIN_VISIBLE_MS)
     expect(document.getElementById("boot")).toBeNull()
     expect(screen.queryByRole("status")).not.toBeInTheDocument()
     expect(screen.getByText("Premier écran")).toBeInTheDocument()
   })
 
-  it("avec une session active : retire le logo sans attendre l’animation", async () => {
-    installShell()
+  it("actualisation avec une session active : le logo a le temps d’être vu", async () => {
+    const shell = installShell()
     window.history.replaceState(null, "", "/dashboard")
     useAuthStore.setState({ user: director })
     renderBoot(true)
+    shell.finishAnimation()
     await wait(0)
+    expect(document.getElementById("boot")).not.toBeNull()
+    await wait(BOOT_MIN_VISIBLE_MS)
     expect(document.getElementById("boot")).toBeNull()
     expect(preloadLogin).not.toHaveBeenCalled()
+  })
+
+  it("animation jamais terminée (onglet en arrière-plan) : le logo est retiré quand même", async () => {
+    installShell()
+    useAuthStore.setState({ user: director })
+    renderBoot(true)
+    await wait(BOOT_ANIMATION_TIMEOUT_MS)
+    expect(document.getElementById("boot")).toBeNull()
   })
 
   it("garde le logo tant que le premier écran charge son code", async () => {
@@ -145,7 +157,7 @@ describe("ouverture de l’application", () => {
     await wait(UNREACHABLE_AFTER_MS)
     act(() => useAuthStore.setState({ user: director }))
     boot.setReady()
-    await wait(0)
+    await wait(BOOT_ANIMATION_TIMEOUT_MS)
     expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument()
     expect(screen.getByText("Premier écran")).toBeInTheDocument()
     expect(document.getElementById("boot")).toBeNull()

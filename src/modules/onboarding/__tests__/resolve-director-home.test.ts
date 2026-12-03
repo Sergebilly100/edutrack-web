@@ -5,19 +5,19 @@ vi.mock("@/shared/api/client", () => ({ apiClient: { get: getMock } }))
 
 import { resolveDirectorHomeRoute } from "../onboarding.api"
 
-const server = (completed: boolean, introSeen: boolean) => getMock.mockImplementation(async (url: string) => ({
-  data: url === "/school/info" ? { id: "A", onboarding_completed: completed } : { schoolId: "A", introSeen },
+const server = (completed: boolean, schoolInfoConfirmed: boolean) => getMock.mockImplementation(async (url: string) => ({
+  data: url === "/school/info" ? { id: "A", onboarding_completed: completed } : { schoolId: "A", schoolInfoConfirmed },
 }))
 
 describe("accueil du directeur à la connexion", () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it("présente l’école neuve même sans mot de passe à changer", async () => {
+  it("étape 1 jamais validée : la présentation, même sans mot de passe à changer", async () => {
     server(false, false)
     await expect(resolveDirectorHomeRoute()).resolves.toBe("/bienvenue")
   })
 
-  it("présentation déjà quittée, sur cet appareil ou un autre : l’assistant", async () => {
+  it("étape 1 validée, sur cet appareil ou un autre : l’assistant", async () => {
     server(false, true)
     await expect(resolveDirectorHomeRoute()).resolves.toBe("/onboarding")
   })

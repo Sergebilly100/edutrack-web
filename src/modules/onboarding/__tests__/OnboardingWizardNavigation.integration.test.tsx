@@ -33,6 +33,7 @@ const completeStatus = {
   teachers: false,
   missing: [],
   canComplete: true,
+  schoolInfoConfirmed: true,
 }
 
 function renderWizard(path: string) {

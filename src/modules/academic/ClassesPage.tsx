@@ -40,7 +40,7 @@ import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { readEnrollmentClassDraft } from "@/shared/lib/enrollment-class-flow"
 import { userMessageOf } from "@/shared/api/api-error"
-import { Archive } from "lucide-react"
+import { Archive, ArrowLeft } from "lucide-react"
 
 const SCHOOL_YEARS_KEY = ["academic", "school-years"] as const
 const LEVELS_KEY = ["academic", "levels"] as const
@@ -184,7 +184,7 @@ function ClassesContent() {
         <Alert>
           <AlertDescription className="space-y-3">
             <p>{createdClassId ? "Classe créée. Vous pouvez reprendre le dossier d’inscription." : contextLoading ? "Vérification de l’année et du niveau…" : contextInvalid ? "L’année active ou le niveau a changé. Revenez au dossier pour vérifier la sélection." : !canCreate ? "La création de classes doit être effectuée par le directeur ou un responsable autorisé." : "Créez la classe puis revenez au dossier. Votre brouillon est conservé temporairement."}</p>
-            <Button type="button" variant="outline" className="min-h-12" disabled={saveMutation.isPending} onClick={() => navigate(enrollmentContext.returnTo, { state: { ...enrollmentContext, ...(createdClassId ? { createdClassId } : {}) } })}>Retour à l’inscription</Button>
+            <Button type="button" variant="default" className="min-h-10" disabled={saveMutation.isPending} onClick={() => navigate(enrollmentContext.returnTo, { state: { ...enrollmentContext, ...(createdClassId ? { createdClassId } : {}) } })}> <ArrowLeft className="mr-2 h-4 w-4" /> Retour à l’inscription</Button>
           </AlertDescription>
         </Alert>
       ) : location.state ? <Alert><AlertDescription>Le contexte d’inscription n’est plus disponible. Rouvrez le dossier depuis les inscriptions.</AlertDescription></Alert> : null}

@@ -47,7 +47,7 @@ export default function LevelsPage() {
 
   const openCreate = () => { setSelected(null); setDialogOpen(true) }
   const openEdit = (level: Level) => { setSelected(level); setDialogOpen(true) }
-  const suggestedLevels = ["4ème", "3ème", "2nde", "1ère", "Terminale"].filter((name) =>
+  const suggestedLevels = ["6ème", "5ème", "4ème", "3ème", "2nde", "1ère", "Terminale"].filter((name) =>
     !(query.data ?? []).some((level) => level.name.trim().toLocaleLowerCase("fr") === name.toLocaleLowerCase("fr")),
   )
   const addSuggestedLevel = (name: string) => {

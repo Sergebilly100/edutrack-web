@@ -28,8 +28,8 @@ export type OnboardingStatus = {
   teachers: boolean
   missing: string[]
   canComplete: boolean
-  /** Reprise de l’assistant : présentation déjà quittée, et dernière étape affichée. */
-  introSeen?: boolean
+  /** Reprise de l’assistant : étape 1 validée par le directeur, et dernière étape affichée. */
+  schoolInfoConfirmed?: boolean
   currentStep?: number | null
 }
 
@@ -37,15 +37,15 @@ export const fetchSchoolInfo = () =>
   api.get<SchoolInfoResponse>("/school/info").then((response) => response.data)
 
 /**
- * Accueil du directeur tant que la configuration n'est pas terminée : la présentation s'il ne l'a
- * pas encore quittée (avec ou sans premier mot de passe à changer), puis l'assistant.
+ * Accueil du directeur tant que la configuration n'est pas terminée : la présentation tant qu'il
+ * n'a pas validé l'étape 1 (avec ou sans premier mot de passe à changer), puis l'assistant.
  */
 export const resolveDirectorHomeRoute = async (): Promise<"/dashboard" | "/onboarding" | typeof WELCOME_PATH> => {
   try {
     const school = await fetchSchoolInfo()
     if (school.onboarding_completed === true) return "/dashboard"
     const status = await fetchOnboardingStatus()
-    return status.introSeen ? "/onboarding" : WELCOME_PATH
+    return status.schoolInfoConfirmed ? "/onboarding" : WELCOME_PATH
   } catch {
     return "/onboarding"
   }
@@ -57,7 +57,7 @@ export const patchSchoolInfo = (payload: SchoolInfoPayload) =>
 export const fetchOnboardingStatus = () =>
   api.get<OnboardingStatus>("/school/onboarding-status").then((response) => response.data)
 
-export const saveOnboardingProgress = (progress: { introSeen?: true; currentStep?: number }) =>
+export const saveOnboardingProgress = (progress: { schoolInfoConfirmed?: true; currentStep?: number }) =>
   api.patch("/school/onboarding-progress", progress).then(() => undefined)
 
 export const completeOnboarding = () =>

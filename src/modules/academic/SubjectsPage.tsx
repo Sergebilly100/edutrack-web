@@ -80,7 +80,7 @@ export default function SubjectsPage() {
       variant: "destructive",
     }),
   })
-  const commonSubjects = ["Mathématiques", "Français", "Anglais", "SVT", "Histoire-Géographie", "EPS", "Physique-Chimie"]
+  const commonSubjects = ["Mathématique", "Français", "Anglais", "SVT", "Histoire-Géographie", "EDHC", "EPS", "Physique-Chimie"]
   const existingSubjectNames = new Set((subjectsQuery.data ?? []).map((subject) => subject.name.trim().toLocaleLowerCase("fr")))
   const suggestedSubjects = commonSubjects.filter((name) => !existingSubjectNames.has(name.toLocaleLowerCase("fr")))
   const addCommonSubjectsMutation = useMutation({
