@@ -90,35 +90,21 @@ export function continueMessage(step: OnboardingStep, status: OnboardingStatus):
   return `${message} pour continuer.`
 }
 
-const progressKey = (schoolId: string) => `onboarding_progress:v2:${schoolId}`
-const introKey = (schoolId: string) => `onboarding_intro_seen:${schoolId}`
-
-const readStorage = (key: string): string | null => {
-  try { return localStorage.getItem(key) } catch { return null /* Storage is optional. */ }
-}
-const writeStorage = (key: string, value: string) => {
-  try { localStorage.setItem(key, value) } catch { /* Storage is optional. */ }
-}
-
-/** Étape affichée en dernier dans l'assistant, mémorisée sur cet appareil. */
-export const saveCurrentStep = (schoolId: string, step: OnboardingStep) => writeStorage(progressKey(schoolId), String(step))
-
 /**
- * Étape à rouvrir : celle quittée par le directeur, jamais la suivante tant qu'il ne l'a pas
- * validée lui-même — même si le serveur la juge déjà complète.
+ * Étape à rouvrir : celle quittée par le directeur (gardée par le serveur, donc la même sur tous
+ * ses appareils), jamais la suivante tant qu'il ne l'a pas validée lui-même.
  */
-export function resumeStep(schoolId: string, status: OnboardingStatus): OnboardingStep {
-  const saved = parseStep(readStorage(progressKey(schoolId))) ?? 1
+export function resumeStep(status: OnboardingStatus): OnboardingStep {
+  const saved = parseStep(status.currentStep) ?? 1
   return isStepAccessible(saved, status) ? saved : firstIncompleteStep(status)
 }
 
-export const hasSeenIntro = (schoolId: string): boolean => readStorage(introKey(schoolId)) !== null
-export const markIntroSeen = (schoolId: string) => writeStorage(introKey(schoolId), "1")
-
+/** Efface la progression que les versions précédentes gardaient sur l'appareil. */
 export function clearProgress(schoolId: string) {
   try {
     localStorage.removeItem("onboarding_progress")
-    localStorage.removeItem(progressKey(schoolId))
+    localStorage.removeItem(`onboarding_progress:v2:${schoolId}`)
+    localStorage.removeItem(`onboarding_intro_seen:${schoolId}`)
   } catch { /* Storage is optional. */ }
 }
 export function configurationLink(path: string, schoolId: string, step: OnboardingStep): string {

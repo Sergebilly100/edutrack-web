@@ -1,4 +1,4 @@
-/** Types de professeurs présents dans le mois affiché ; `null` tant qu'on ne les connaît pas. */
+/** Types de professeurs de l'école (ou ayant une fiche ce mois) ; `null` tant qu'on ne les connaît pas. */
 export type SalaryTypePresence = { vacataire: boolean; permanent: boolean } | null
 
 /** Un écran sans vacataire (ou sans permanent) ne parle jamais de ce type. */

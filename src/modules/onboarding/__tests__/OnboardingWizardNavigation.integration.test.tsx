@@ -76,6 +76,7 @@ beforeEach(() => {
     http.get("*/school/info", () => HttpResponse.json(school)),
     http.get("*/school/onboarding-status", () => HttpResponse.json(completeStatus)),
     http.patch("*/school/info", () => HttpResponse.json(school)),
+    http.patch("*/school/onboarding-progress", () => new HttpResponse(null, { status: 204 })),
   )
 })
 

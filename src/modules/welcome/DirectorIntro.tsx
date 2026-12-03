@@ -1,8 +1,10 @@
 import { useState } from "react"
+import { useMutation } from "@tanstack/react-query"
 import { Navigate, useNavigate } from "react-router-dom"
 
 import { Skeleton } from "@/components/ui/skeleton"
-import { markIntroSeen, onboardingStepLabels } from "@/modules/onboarding/onboarding.progress"
+import { saveOnboardingProgress } from "@/modules/onboarding/onboarding.api"
+import { onboardingStepLabels } from "@/modules/onboarding/onboarding.progress"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { StepTimeline } from "./components/StepTimeline"
 import { WelcomeSlide } from "./components/WelcomeSlide"
@@ -24,6 +26,8 @@ export default function DirectorIntro() {
   const userName = useAuthStore((state) => state.user?.name)
   const school = useDirectorSchool()
   const [index, setIndex] = useState(0)
+  // Silencieux : en cas d’échec, la présentation sera simplement proposée à nouveau.
+  const { mutate: markIntroSeen } = useMutation({ mutationFn: () => saveOnboardingProgress({ introSeen: true }) })
 
   if (school.isPending) {
     return <Skeleton className="m-6 h-72" aria-label="Chargement de votre école" />
@@ -31,7 +35,7 @@ export default function DirectorIntro() {
   if (school.data?.onboarding_completed) return <Navigate to="/dashboard" replace />
 
   const leave = (path: string, replace = false) => {
-    if (school.data?.id) markIntroSeen(school.data.id)
+    markIntroSeen()
     navigate(path, { replace })
   }
 

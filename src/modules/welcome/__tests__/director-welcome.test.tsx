@@ -3,9 +3,13 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { schoolMock, statusMock, sharedMock } = vi.hoisted(() => ({ schoolMock: vi.fn(), statusMock: vi.fn(), sharedMock: vi.fn() }))
+const { schoolMock, statusMock, sharedMock, progressMock } = vi.hoisted(() => ({
+  schoolMock: vi.fn(), statusMock: vi.fn(), sharedMock: vi.fn(), progressMock: vi.fn(),
+}))
 
-vi.mock("@/modules/onboarding/onboarding.api", () => ({ fetchSchoolInfo: schoolMock, fetchOnboardingStatus: statusMock }))
+vi.mock("@/modules/onboarding/onboarding.api", () => ({
+  fetchSchoolInfo: schoolMock, fetchOnboardingStatus: statusMock, saveOnboardingProgress: progressMock,
+}))
 vi.mock("@/shared/api/school-info.query", () => ({
   schoolInfoQuery: { queryKey: ["school", "info"], queryFn: sharedMock },
 }))
@@ -39,6 +43,7 @@ const title = (name: string) => screen.findByRole("heading", { level: 1, name })
 describe("accueil du directeur avant l’assistant", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    progressMock.mockResolvedValue(undefined)
     useAuthStore.setState({ user: director })
     schoolMock.mockResolvedValue({ id: "s", name: "Groupe Scolaire Les Palmiers", onboarding_completed: false })
   })
@@ -62,7 +67,7 @@ describe("accueil du directeur avant l’assistant", () => {
     await title("Bienvenue, Mariam Koné")
     click("Plus tard")
     expect(screen.getByText("Tableau de bord")).toBeInTheDocument()
-    expect(localStorage.getItem("onboarding_intro_seen:s")).toBe("1")
+    await vi.waitFor(() => expect(progressMock).toHaveBeenCalledWith({ introSeen: true }))
   })
 
   it("configuration déjà terminée : pas d’accueil", async () => {

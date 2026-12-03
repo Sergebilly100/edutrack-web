@@ -9,7 +9,7 @@ export const salariesAide: AidePage = {
   requires: ["salary.view"],
   visite: "salaries",
   resume:
-    "Cette page prépare la paie du mois : vous calculez les salaires à partir des présences validées, puis vous marquez chaque fiche comme payée. Les vacataires sont payés à l'heure, les permanents au salaire fixe.",
+    "Cette page prépare la paie du mois : vous calculez les salaires à partir des présences validées, puis vous marquez chaque fiche comme payée. Le montant suit le contrat de chaque professeur.",
   taches: [
     {
       id: "calculer-mois",
@@ -27,7 +27,7 @@ export const salariesAide: AidePage = {
       id: "marquer-paye",
       titre: "Comment marquer un salaire comme payé ?",
       etapes: [
-        "Repérez le professeur dans la liste des vacataires ou des permanents.",
+        "Repérez le professeur dans la liste.",
         "Cliquez sur « Marquer payé » sur sa ligne.",
         "Vérifiez le montant dans la fenêtre, puis confirmez.",
       ],
@@ -70,6 +70,6 @@ export const salariesAide: AidePage = {
     "Les mois à venir sont fermés : les présences n'y sont pas encore enregistrées.",
     "Relancez le calcul après toute présence modifiée ou validée, sinon les montants sont périmés.",
     "Une fiche grisée signifie qu'il n'y a rien à payer ce mois-ci. Une fois payé, un salaire apparaît dans l'historique du professeur.",
-    "HAV signifie « Heures à valider » : ce sont des présences qui n'ont pas encore été validées par le directeur ou le responsable de la paie. Elles ne sont pas comptabilisées dans les calculs des vacataires. Au moment de marquer payé, une alerte vous prévient : pour un vacataire, ces heures deviendront un complément à payer ; pour un permanent, le paiement ne change pas.",
+    "HAV signifie « Heures à valider » : ce sont des présences qui n'ont pas encore été validées par le directeur ou le responsable de la paie. Au moment de marquer payé, une alerte vous prévient : pour un professeur payé à l'heure, ces heures ne sont pas encore comptées et deviendront un complément à payer ; au salaire fixe, le montant ne change pas.",
   ],
 }

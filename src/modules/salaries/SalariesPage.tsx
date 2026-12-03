@@ -459,17 +459,24 @@ export default function SalariesPage() {
 
   const items = salarySummaryQuery.data?.items ?? []
 
-  // Les onglets n'existent que s'il y a les deux types de professeurs (liste complète, hors filtres de recherche).
   const vacataireSummary = useMemo(() => summarizeSalaryType(items, "vacataire"), [items])
   const permanentSummary = useMemo(() => summarizeSalaryType(items, "permanent"), [items])
-  const hasAnyTeacher = vacataireSummary.count + permanentSummary.count > 0
-  const showTypeTabs = vacataireSummary.count > 0 && permanentSummary.count > 0
-  // Types présents dans le mois : inconnus tant que le résumé n'est pas chargé.
+  // Types concernés : ceux de l'effectif actif de l'école, plus ceux qui ont une fiche ce mois
+  // (professeur parti depuis, ancien contrat). Inconnus tant que le résumé n'est pas chargé.
   const hasSummary = salarySummaryQuery.data !== undefined
-  const presence = hasSummary ? { vacataire: vacataireSummary.count > 0, permanent: permanentSummary.count > 0 } : null
+  const roster = salarySummaryQuery.data?.roster
+  const presence = hasSummary
+    ? {
+        vacataire: (roster?.vacataire ?? 0) > 0 || vacataireSummary.count > 0,
+        permanent: (roster?.permanent ?? 0) > 0 || permanentSummary.count > 0,
+      }
+    : null
+  const hasAnyTeacher = Boolean(presence?.vacataire || presence?.permanent)
+  // Les onglets n'existent que s'il y a les deux types de professeurs (liste complète, hors filtres de recherche).
+  const showTypeTabs = Boolean(presence?.vacataire && presence.permanent)
   const visibleType: "vacataire" | "permanent" = showTypeTabs
     ? activeType
-    : permanentSummary.count > 0
+    : presence?.permanent
       ? "permanent"
       : "vacataire"
   // Changer d'onglet annule la sélection groupée : jamais de paiement groupé sur des lignes devenues invisibles.

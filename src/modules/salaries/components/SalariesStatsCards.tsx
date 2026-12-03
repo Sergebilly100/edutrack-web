@@ -15,7 +15,7 @@ type SalariesStatsCardsProps = {
   month?: string
   toPayVacataire?: number
   toPayPermanent?: number
-  /** Types de professeurs présents ce mois. Inconnu (chargement) : on affiche tout ; aucun : ni économie ni présence. */
+  /** Types de professeurs concernés. Inconnu (chargement) : on affiche tout ; aucun : ni économie ni présence. */
   hasVacataire?: boolean
   hasPermanent?: boolean
 }

@@ -1,6 +1,5 @@
 import { WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { apiClient as api } from "@/shared/api/client"
-import { hasSeenIntro } from "./onboarding.progress"
 
 export type SchoolInfoPayload = {
   name: string
@@ -29,6 +28,9 @@ export type OnboardingStatus = {
   teachers: boolean
   missing: string[]
   canComplete: boolean
+  /** Reprise de l’assistant : présentation déjà quittée, et dernière étape affichée. */
+  introSeen?: boolean
+  currentStep?: number | null
 }
 
 export const fetchSchoolInfo = () =>
@@ -42,7 +44,8 @@ export const resolveDirectorHomeRoute = async (): Promise<"/dashboard" | "/onboa
   try {
     const school = await fetchSchoolInfo()
     if (school.onboarding_completed === true) return "/dashboard"
-    return school.id && !hasSeenIntro(school.id) ? WELCOME_PATH : "/onboarding"
+    const status = await fetchOnboardingStatus()
+    return status.introSeen ? "/onboarding" : WELCOME_PATH
   } catch {
     return "/onboarding"
   }
@@ -53,6 +56,9 @@ export const patchSchoolInfo = (payload: SchoolInfoPayload) =>
 
 export const fetchOnboardingStatus = () =>
   api.get<OnboardingStatus>("/school/onboarding-status").then((response) => response.data)
+
+export const saveOnboardingProgress = (progress: { introSeen?: true; currentStep?: number }) =>
+  api.patch("/school/onboarding-progress", progress).then(() => undefined)
 
 export const completeOnboarding = () =>
   api.patch<SchoolInfoResponse>("/school/onboarding-complete").then((response) => response.data)

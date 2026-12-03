@@ -25,8 +25,8 @@ const teacher = (id: string, teacherType: "vacataire" | "permanent") => ({
   totalFcfa: 28000, amountAlreadyPaid: 0, status: "pending", salaryRecordId: `rec-${id}`, isPartiallyPaid: false,
   paidAt: null, needsRecalculation: false,
 })
-const renderPage = (items: ReturnType<typeof teacher>[]) => {
-  api.summary.mockResolvedValue({ month: "2026-12", items })
+const renderPage = (items: ReturnType<typeof teacher>[], roster?: { vacataire: number; permanent: number }) => {
+  api.summary.mockResolvedValue({ month: "2026-12", items, roster })
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><SalariesPage /></MemoryRouter></QueryClientProvider>)
 }
 const text = () => screen.getByTestId("salaries-page").textContent ?? ""
@@ -55,6 +55,24 @@ describe("SalariesPage : interface adaptée aux professeurs présents", () => {
     expect(await screen.findByTestId("salaries-vacataire-table")).toBeInTheDocument()
     expect(await screen.findByText(/Économie du mois/)).toBeInTheDocument()
     expect(text()).not.toMatch(/permanent|salaire fixe/i)
+  })
+
+  it("vacataires dans l’effectif sans activité ce mois : leur écran reste là", async () => {
+    renderPage([], { vacataire: 2, permanent: 0 })
+    expect(await screen.findByTestId("salaries-vacataire-section")).toBeInTheDocument()
+    expect(await screen.findByText(/Économie du mois/)).toBeInTheDocument()
+    expect(screen.queryByTestId("salaries-no-teacher")).not.toBeInTheDocument()
+    expect(text()).not.toMatch(/permanent|salaire fixe/i)
+  })
+
+  it("effectif des deux types, activité d’un seul : les deux restent accessibles", async () => {
+    renderPage([teacher("p1", "permanent")], { vacataire: 1, permanent: 1 })
+    expect(await screen.findAllByRole("tab")).toHaveLength(2)
+  })
+
+  it("vacataire parti depuis mais payé ce mois : sa fiche reste visible", async () => {
+    renderPage([teacher("v1", "vacataire")], { vacataire: 0, permanent: 3 })
+    expect(await screen.findAllByRole("tab")).toHaveLength(2)
   })
 
   it("résumé en échec : message et nouvelle tentative, sans tableau supposé", async () => {

@@ -36,9 +36,19 @@ describe("tableau de bord : configuration à terminer", () => {
 
   it("indique l’avancement et ramène à l’assistant, sans moyen de la masquer", async () => {
     mount()
-    expect(await screen.findByText("3 prérequis sur 6. Prochaine étape : Référentiel scolaire.")).toBeInTheDocument()
+    expect(await screen.findByText("3 prérequis sur 6. Reprise à l’étape 1 : Infos école.")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Reprendre la configuration" })).toHaveAttribute("href", "/onboarding")
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [2, "Reprise à l’étape 2 : Référentiel scolaire."],
+    // Étape 4 plus accessible : la première incomplète, comme dans l’assistant.
+    [4, "Reprise à l’étape 2 : Référentiel scolaire."],
+  ])("annonce l’étape sur laquelle l’assistant rouvrira (quittée : %i)", async (currentStep, expected) => {
+    statusMock.mockResolvedValue({ ...status, currentStep })
+    mount()
+    expect(await screen.findByText(`3 prérequis sur 6. ${expected}`)).toBeInTheDocument()
   })
 
   it("transmet l’état à jour à l’assistant, pour qu’il rouvre sur la bonne étape", async () => {

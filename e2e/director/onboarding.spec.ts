@@ -42,9 +42,15 @@ async function mockSchool(page: Page, state: State = { ...ready }, identity = { 
     if (route.request().method() === "PATCH") state.schoolInfoComplete = true
     await route.fulfill({ json: { id: identity.id, name: "École C6", address: "Abidjan", phone: "2250700001111", onboarding_completed: false } })
   })
+  const progress = new Map<string, number>()
+  await page.route("**/api/v1/school/onboarding-progress*", async (route) => {
+    const { currentStep } = route.request().postDataJSON() as { currentStep?: number }
+    if (currentStep) progress.set(identity.id, currentStep)
+    await route.fulfill({ status: 204 })
+  })
   await page.route("**/api/v1/school/onboarding-status*", async (route) => {
     const missing = Object.entries(state).filter(([key, value]) => key !== "teachers" && !value).map(([key]) => key)
-    await route.fulfill({ json: { ...state, schoolId: identity.id, missing, canComplete: missing.length === 0 } })
+    await route.fulfill({ json: { ...state, schoolId: identity.id, missing, canComplete: missing.length === 0, currentStep: progress.get(identity.id) ?? null } })
   })
 }
 

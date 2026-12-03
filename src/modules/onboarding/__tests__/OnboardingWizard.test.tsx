@@ -6,11 +6,12 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import OnboardingWizard from "../OnboardingWizard"
 import type { OnboardingStatus } from "../onboarding.api"
 
-const api = vi.hoisted(() => ({ school: vi.fn(), status: vi.fn(), save: vi.fn(), complete: vi.fn(), history: vi.fn() }))
+const api = vi.hoisted(() => ({ school: vi.fn(), status: vi.fn(), save: vi.fn(), complete: vi.fn(), history: vi.fn(), progress: vi.fn() }))
 const theme = vi.hoisted(() => ({ setTheme: vi.fn() }))
 vi.mock("../onboarding.api", () => ({
   fetchSchoolInfo: () => api.school(), fetchOnboardingStatus: () => api.status(),
   patchSchoolInfo: (body: unknown) => api.save(body), completeOnboarding: () => api.complete(),
+  saveOnboardingProgress: (body: unknown) => api.progress(body),
 }))
 vi.mock("@/modules/academic/academic.api", () => ({ listClasses: vi.fn().mockResolvedValue([]) }))
 vi.mock("@/modules/import-export/import-export.api", () => ({
@@ -44,6 +45,7 @@ beforeEach(() => {
   api.status.mockResolvedValue(ready)
   api.save.mockResolvedValue({})
   api.complete.mockResolvedValue({})
+  api.progress.mockResolvedValue(undefined)
   api.history.mockResolvedValue({ items: [], total: 0, page: 1, totalPages: 1 })
 })
 describe("assistant de configuration", () => {
@@ -140,8 +142,7 @@ describe("assistant de configuration", () => {
     await screen.findByRole("heading", { name: "Informations de l'école" })
   })
   it("actualise automatiquement les prérequis invalidés", async () => {
-    api.status.mockResolvedValueOnce({ ...ready, rooms: false, canComplete: false }).mockResolvedValue(ready)
-    localStorage.setItem("onboarding_progress:v2:A", "5")
+    api.status.mockResolvedValueOnce({ ...ready, rooms: false, canComplete: false, currentStep: 5 }).mockResolvedValue(ready)
     const { client } = mount()
     await screen.findByRole("heading", { name: "Salles et frais" })
     await client.invalidateQueries({ queryKey: ["onboarding-status"] })
@@ -153,23 +154,35 @@ describe("assistant de configuration", () => {
     const list = await screen.findByRole("list", { name: "Suivi des prérequis" })
     expect(within(list).getAllByRole("listitem")[0]).toHaveTextContent("Année scolaire active")
   })
+  it("enregistre côté serveur chaque étape affichée", async () => {
+    mount("/onboarding?step=3&school=A")
+    await screen.findByRole("heading", { name: "Salles et frais" })
+    await waitFor(() => expect(api.progress).toHaveBeenCalledWith({ currentStep: 3 }))
+    fireEvent.click(screen.getByRole("button", { name: "Retour" }))
+    await waitFor(() => expect(api.progress).toHaveBeenLastCalledWith({ currentStep: 2 }))
+  })
   it("« Terminer plus tard » sur l’étape 1 : l’assistant rouvre sur l’étape 1, même déjà complète", async () => {
-    const first = mount("/onboarding")
-    await screen.findByRole("heading", { name: "Informations de l'école" })
-    first.unmount()
+    api.status.mockResolvedValue({ ...ready, currentStep: null })
     mount("/onboarding")
     await screen.findByRole("heading", { name: "Informations de l'école" })
+    await waitFor(() => expect(api.progress).toHaveBeenCalledWith({ currentStep: 1 }))
   })
-  it("rouvre sur l’étape quittée, ou sur la première incomplète si elle n’est plus accessible", async () => {
-    const first = mount("/onboarding?step=3&school=A")
+  it("rouvre sur l’étape quittée, venue du serveur", async () => {
+    api.status.mockResolvedValue({ ...ready, currentStep: 3 })
+    mount("/onboarding")
     await screen.findByRole("heading", { name: "Salles et frais" })
-    first.unmount()
-    const second = mount("/onboarding")
-    await screen.findByRole("heading", { name: "Salles et frais" })
-    second.unmount()
-    api.status.mockResolvedValue({ ...ready, levels: false, canComplete: false })
+  })
+  it("étape quittée devenue inaccessible : la première incomplète", async () => {
+    api.status.mockResolvedValue({ ...ready, levels: false, canComplete: false, currentStep: 3 })
     mount("/onboarding")
     await screen.findByRole("heading", { name: "Référentiel scolaire" })
+  })
+  it("l’échec de l’enregistrement de la position ne bloque pas l’assistant", async () => {
+    api.progress.mockRejectedValue(new Error("network"))
+    mount("/onboarding?step=2&school=A")
+    expect(await screen.findByRole("heading", { name: "Référentiel scolaire" })).toBeInTheDocument()
+    await waitFor(() => expect(api.progress).toHaveBeenCalled())
+    expect(screen.getByRole("button", { name: "Continuer" })).toBeEnabled()
   })
   it("bascule le thème avec un bouton accessible à icône", async () => {
     mount()

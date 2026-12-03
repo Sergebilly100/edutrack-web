@@ -50,6 +50,8 @@ export type SalarySummaryResponse = {
   month: string
   items: SalarySummaryItem[]
   lastComputedAt: string | null
+  /** Professeurs actifs de l’école par type de contrat ; absent d’un serveur plus ancien. */
+  roster?: { vacataire: number; permanent: number }
 }
 
 export type SalaryDetailAttendanceStatus = "present" | "absent" | "late" | "not_marked"
@@ -218,6 +220,9 @@ export const getSalarySummary = async (month: string): Promise<SalarySummaryResp
     month: asString(payload.month, month),
     items,
     lastComputedAt: asNullableString(payload.lastComputedAt),
+    roster: isRecord(payload.roster)
+      ? { vacataire: asNumber(payload.roster.vacataire, 0), permanent: asNumber(payload.roster.permanent, 0) }
+      : undefined,
   }
 }
 

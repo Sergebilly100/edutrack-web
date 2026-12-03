@@ -30,7 +30,7 @@ import { useTheme } from "@/shared/hooks/useTheme"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { listClasses } from "@/modules/academic/academic.api"
 import { fetchImportHistory } from "@/modules/import-export/import-export.api"
-import { completeOnboarding, fetchOnboardingStatus, fetchSchoolInfo, patchSchoolInfo, type OnboardingStatus, type SchoolInfoResponse } from "./onboarding.api"
+import { completeOnboarding, fetchOnboardingStatus, fetchSchoolInfo, patchSchoolInfo, saveOnboardingProgress, type OnboardingStatus, type SchoolInfoResponse } from "./onboarding.api"
 import {
   clearProgress,
   canNavigateToStep,
@@ -45,7 +45,6 @@ import {
   parseStep,
   remainingStepLabel,
   resumeStep,
-  saveCurrentStep,
   type OnboardingStep,
 } from "./onboarding.progress"
 import { userMessageOf } from "@/shared/api/api-error"
@@ -172,7 +171,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
   const step = !statusData
     ? 1
     : !requestedStep
-      ? resumeStep(schoolId, statusData)
+      ? resumeStep(statusData)
       : isStepAccessible(requestedStep, statusData) ? requestedStep : firstIncompleteStep(statusData)
   const shouldCorrectUrl = Boolean(statusData) &&
     (params.get("school") !== schoolId || parseStep(params.get("step")) !== step)
@@ -199,9 +198,20 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
   }, [school.onboarding_completed, schoolId])
 
   const shownStep = statusData && !shouldCorrectUrl && !school.onboarding_completed ? step : null
+  // Enregistrement silencieux de la position, sans notification : ce n’est pas un geste de
+  // l’utilisateur. En cas d’échec, l’assistant rouvre simplement sur l’étape précédente.
+  const { mutate: saveStep } = useMutation({
+    mutationFn: (currentStep: OnboardingStep) => saveOnboardingProgress({ currentStep }),
+    // Une écriture à la fois : l’ordre des étapes visitées est respecté.
+    scope: { id: "onboarding-progress" },
+    onMutate: (currentStep) => {
+      queryClient.setQueryData<OnboardingStatus>(["onboarding-status", schoolId], (cached) =>
+        cached ? { ...cached, currentStep } : cached)
+    },
+  })
   useEffect(() => {
-    if (shownStep) saveCurrentStep(schoolId, shownStep)
-  }, [schoolId, shownStep])
+    if (shownStep) saveStep(shownStep)
+  }, [saveStep, shownStep])
 
   const goToStep = (next: OnboardingStep, navigationStatus = statusData) => {
     if (!verified || !navigationStatus || !canNavigateToStep(next, step, navigationStatus)) return

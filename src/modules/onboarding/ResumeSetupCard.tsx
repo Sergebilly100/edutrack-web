@@ -7,13 +7,15 @@ import { Card, CardContent } from "@/components/ui/card"
 import { schoolInfoQuery } from "@/shared/api/school-info.query"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { fetchOnboardingStatus, type OnboardingStatus } from "./onboarding.api"
-import { countRequirements, firstIncompleteStep, onboardingRequirements, onboardingStepLabels } from "./onboarding.progress"
+import { countRequirements, onboardingRequirements, onboardingStepLabels, resumeStep } from "./onboarding.progress"
 
 const describe = (status: OnboardingStatus): string => {
   const progress = `${countRequirements(status)} prérequis sur ${onboardingRequirements.length}.`
   if (!status.activeYear) return `${progress} L’année scolaire doit être ouverte par l’équipe IvoirEdu.`
   if (status.canComplete) return `${progress} Il reste à finaliser la configuration.`
-  return `${progress} Prochaine étape : ${onboardingStepLabels[firstIncompleteStep(status) - 1]}.`
+  // La même étape que celle sur laquelle l’assistant va rouvrir.
+  const step = resumeStep(status)
+  return `${progress} Reprise à l’étape ${step} : ${onboardingStepLabels[step - 1]}.`
 }
 
 /**
