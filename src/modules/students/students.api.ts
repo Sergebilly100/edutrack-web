@@ -39,6 +39,8 @@ export type StudentsListQuery = {
   /** Profils financiers : ajoute les élèves dont l'inscription attend la caisse (remise / échéancier avant paiement). */
   includePendingEnrollments?: boolean
   classId?: string
+  /** Avec `classId` : seuls les élèves qui font partie de la période. */
+  gradingPeriodId?: string
   levelId?: string
   isActive?: boolean
   search?: string
@@ -374,6 +376,7 @@ const fetchStudentList = (path: string, query: StudentsListQuery) =>
         page: query.page ?? 1,
         limit: query.limit ?? 100,
         class_id: query.classId,
+        grading_period_id: query.gradingPeriodId,
         level_id: query.levelId,
         school_year_id: query.schoolYearId,
         include_blocked_reenrollments: query.includeBlockedReEnrollments ? "true" : undefined,

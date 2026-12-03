@@ -191,11 +191,9 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
     (item) => item.historicalSchoolYearLabel !== null,
   )
 
-  useEffect(() => {
-    if (school.onboarding_completed) {
-      clearProgress(schoolId)
-    }
-  }, [school.onboarding_completed, schoolId])
+  // La reprise vient du serveur : ce qu’une ancienne version a laissé sur l’appareil (dont les
+  // infos d’une école, sans identifiant fiable) n’est plus lu et s’efface dès l’ouverture.
+  useEffect(() => { clearProgress(schoolId) }, [schoolId])
 
   const shownStep = statusData && !shouldCorrectUrl && !school.onboarding_completed ? step : null
   // Enregistrement silencieux de la position, sans notification : ce n’est pas un geste de
@@ -264,7 +262,6 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
       // Le tableau de bord lit la requête partagée : sa carte « Configuration à terminer » doit disparaître.
       queryClient.setQueriesData<SharedSchoolInfo>({ queryKey: schoolInfoQuery.queryKey }, (cached) =>
         cached ? { ...cached, onboarding_completed: true } : cached)
-      clearProgress(schoolId)
       // Pas de notification en plus : l'écran « Votre école est prête » est la confirmation, et la
       // notification en masquait le titre.
       navigate(SCHOOL_READY_PATH, { replace: true })
@@ -409,6 +406,8 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                         {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <span className="h-2 w-2 rounded-full border border-current" aria-hidden="true" />}
                       </span>
                       <span className={done ? "text-muted-foreground" : "font-medium"}>{label}</span>
+                      {/* L’icône seule ne dit rien à un lecteur d’écran. */}
+                      <span className="sr-only">: {done ? "Prêt" : "À compléter"}</span>
                     </li>
                   )
                 })}

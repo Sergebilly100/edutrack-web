@@ -824,8 +824,8 @@ export const listReportCardClaims = (filters: { schoolYearId?: string; gradingPe
 export const getReportCardClaimDetail = (id: string) =>
   api.get<{ claim: ReportCardClaim; timeline: ReportCardClaimTimelineEntry[] }>(`/report-cards/claims/${id}`).then((response) => response.data)
 
-export const listReportCardClaimStudents = (classId: string) =>
-  api.get<{ students: Array<{ id: string; fullName: string }> }>('/report-cards/claims/students', { params: { classId } }).then((response) => response.data.students)
+export const listReportCardClaimStudents = (classId: string, gradingPeriodId?: string) =>
+  api.get<{ students: Array<{ id: string; fullName: string }> }>('/report-cards/claims/students', { params: { classId, gradingPeriodId } }).then((response) => response.data.students)
 
 export const createReportCardClaim = (input: { classId: string; studentId?: string; subjectId: string; gradingPeriodId: string; reason: string }) =>
   api.post<{ claim: { id: string; status: ReportCardClaimStatus; phase: ReportCardClaimPhase } }>('/report-cards/claims', input).then((response) => response.data.claim)

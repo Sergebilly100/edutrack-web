@@ -274,8 +274,8 @@ export default function ReportCardClaimsPage() {
   const formClass = classesQuery.data?.find((item) => item.id === formClassId)
   const formPeriods = visiblePeriods.filter((item) => item.schoolYearId === formClass?.schoolYearId)
   const formSubjects = subjectsQuery.data?.filter((item) => item.levelId === formClass?.level.id) ?? []
-  const studentsQuery = useQuery({ queryKey: ["report-card-claim-students", formClassId],
-    queryFn: () => listReportCardClaimStudents(formClassId), enabled: createOpen && Boolean(formClassId) })
+  const studentsQuery = useQuery({ queryKey: ["report-card-claim-students", formClassId, formPeriodId],
+    queryFn: () => listReportCardClaimStudents(formClassId, formPeriodId || undefined), enabled: createOpen && Boolean(formClassId) })
   const filters = { schoolYearId: optional(schoolYearId), gradingPeriodId: optional(gradingPeriodId), classId: optional(classId) }
   const claimsQuery = useQuery({ queryKey: ["report-card-claims", filters], queryFn: () => listReportCardClaims(filters),
     enabled: yearsQuery.isSuccess && periodsQuery.isSuccess,
@@ -488,7 +488,7 @@ export default function ReportCardClaimsPage() {
               <SelectContent>{(classesQuery.data ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
             </Select>{createAttempted && createErrors.classId ? <p id="claim-form-class-error" className="text-sm text-destructive">Sélectionnez une classe.</p> : null}</div>
           <div className="space-y-2"><Label htmlFor="claim-form-period">Période</Label>
-            <Select value={formPeriodId} onValueChange={setFormPeriodId} disabled={!formClassId}>
+            <Select value={formPeriodId} onValueChange={(value) => { setFormPeriodId(value); setFormStudentId("") }} disabled={!formClassId}>
               <SelectTrigger id="claim-form-period" className={cn("min-h-10", createAttempted && createErrors.periodId && "border-destructive")} aria-invalid={createAttempted && createErrors.periodId || undefined}
                 aria-describedby={createAttempted && createErrors.periodId ? "claim-form-period-error" : undefined}><SelectValue placeholder="Sélectionner une période" /></SelectTrigger>
               <SelectContent>{formPeriods.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent>

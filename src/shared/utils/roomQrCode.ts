@@ -5,6 +5,8 @@
  */
 const MANUAL_CODE_PATTERN = /^[2-9A-HJKMNP-Z]{8}$/
 const FULL_TOKEN_PATTERN = /^[0-9a-f]{64}$/
+/** Salles créées par une ancienne reprise en cours d’année : leur jeton est un UUID. */
+const UUID_TOKEN_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** `K7M29QXP` → `K7M2-9QXP` (affichage seulement). */
 export function formatRoomManualCode(code: string): string {
@@ -19,6 +21,9 @@ export function formatRoomManualCode(code: string): string {
  */
 export function normalizeRoomQrCodeInput(input: string): string | null {
   const fromLink = /[?&]token=([^&\s]+)/i.exec(input)?.[1]
+  // Un UUID se reconnaît avant de retirer les tirets : le serveur le compare tel quel.
+  const spaceless = (fromLink ?? input).replace(/[\s\u00a0]+/g, "").toLowerCase()
+  if (UUID_TOKEN_PATTERN.test(spaceless)) return spaceless
   const compact = (fromLink ?? input).replace(/[\s\u00a0-]+/g, "")
   if (FULL_TOKEN_PATTERN.test(compact.toLowerCase())) return compact.toLowerCase()
   const short = compact.toUpperCase()

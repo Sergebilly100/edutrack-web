@@ -6,7 +6,12 @@ type State = {
   rooms: boolean; fees: boolean; teachers: boolean
 }
 const ready: State = { schoolInfoComplete: true, activeYear: true, levels: true, subjects: true, rooms: true, fees: true, teachers: false }
-async function mockSchool(page: Page, state: State = { ...ready }, identity = { id: "school-a" }) {
+// Sur téléphone (projet Pixel 5), la liste des étapes et le suivi des prérequis sont repliés.
+const openStepList = (page: Page) => page.getByRole("button", { name: /^Étape \d sur 5 ·/ }).click()
+const returnToSetup = (page: Page) => page.getByRole("link", { name: "Retour à la configuration", exact: true }).click()
+type Identity = { id: string; completed?: boolean }
+async function mockSchool(page: Page, state: State = { ...ready }, identity: Identity = { id: "school-a" }) {
+  const progress = new Map<string, number>()
   await mockDirectorAuth(page)
   await page.route("**/api/v1/auth/refresh*", async (route) => {
     const claims = Buffer.from(JSON.stringify({ schemaName: identity.id.replaceAll("-", "_") })).toString("base64url")
@@ -40,9 +45,8 @@ async function mockSchool(page: Page, state: State = { ...ready }, identity = { 
   })
   await page.route("**/api/v1/school/info*", async (route) => {
     if (route.request().method() === "PATCH") state.schoolInfoComplete = true
-    await route.fulfill({ json: { id: identity.id, name: "École C6", address: "Abidjan", phone: "2250700001111", onboarding_completed: false } })
+    await route.fulfill({ json: { id: identity.id, name: "École C6", address: "Abidjan", phone: "2250700001111", onboarding_completed: identity.completed ?? false } })
   })
-  const progress = new Map<string, number>()
   await page.route("**/api/v1/school/onboarding-progress*", async (route) => {
     const { currentStep } = route.request().postDataJSON() as { currentStep?: number }
     if (currentStep) progress.set(identity.id, currentStep)
@@ -52,14 +56,21 @@ async function mockSchool(page: Page, state: State = { ...ready }, identity = { 
     const missing = Object.entries(state).filter(([key, value]) => key !== "teachers" && !value).map(([key]) => key)
     await route.fulfill({ json: { ...state, schoolId: identity.id, missing, canComplete: missing.length === 0, currentStep: progress.get(identity.id) ?? null } })
   })
+  return { progress }
 }
 
 test("sans année active, le directeur ne peut ni ouvrir l’année ni terminer", async ({ page }) => {
   await mockSchool(page, { ...ready, activeYear: false, fees: false })
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto("/onboarding?step=5&school=school-a")
-  await expect(page.getByText(/Le super administrateur doit d’abord ouvrir l’année scolaire/)).toBeVisible()
-  await expect(page.getByRole("button", { name: "Accéder au tableau de bord" })).toBeDisabled()
+  await expect(page.getByText(/Aucune année scolaire active : seule l’équipe IvoirEdu peut l’ouvrir/)).toBeVisible()
+  await expect(page.getByRole("link", { name: /@/ })).toHaveAttribute("href", /^mailto:/)
+  // Sans année, l'étape 5 n'est pas atteignable : retour à l'étape 1, aucune finalisation possible.
+  await expect(page).toHaveURL(/step=1&school=school-a/)
+  await expect(page.getByRole("button", { name: "Enregistrer les informations" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Accéder au tableau de bord" })).toHaveCount(0)
+  await openStepList(page)
+  await expect(page.getByRole("navigation", { name: "Étapes de configuration" }).getByRole("button", { name: /Terminer/ })).toBeDisabled()
   await expect(page.getByRole("button", { name: /Ouvrir.*année|Créer.*année/ })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.screenshot({ path: ".tmp/c6-sans-annee-mobile.png", fullPage: true })
@@ -67,11 +78,11 @@ test("sans année active, le directeur ne peut ni ouvrir l’année ni terminer"
 
 test("parcours directeur : infos, création d’un niveau, retour et finalisation sans professeur", async ({ page }) => {
   const state = { ...ready, schoolInfoComplete: false, levels: false }
-  await mockSchool(page, state)
-  let completed = false
+  const identity: Identity = { id: "school-a" }
+  await mockSchool(page, state, identity)
   await page.route("**/api/v1/school/onboarding-complete*", async (route) => {
     expect(route.request().method()).toBe("PATCH")
-    completed = true
+    identity.completed = true
     await route.fulfill({ json: { success: true } })
   })
   await page.goto("/onboarding")
@@ -83,21 +94,23 @@ test("parcours directeur : infos, création d’un niveau, retour et finalisatio
   await dialog.getByLabel("Nom du niveau").fill("6ème")
   await dialog.getByRole("button", { name: "Enregistrer", exact: true }).click()
   await expect(dialog).not.toBeVisible()
-  await page.getByRole("link", { name: "Retour à la configuration initiale" }).click()
+  await returnToSetup(page)
   await expect(page.getByRole("heading", { name: "Référentiel scolaire" })).toBeVisible()
-  await expect(page.getByRole("listitem").filter({ hasText: "Au moins un niveau" }).getByText("Prêt")).toBeVisible()
+  await openStepList(page)
+  await expect(page.getByRole("list", { name: "Suivi des prérequis" }).getByRole("listitem").filter({ hasText: "Au moins un niveau" })).toContainText("Prêt")
   await page.getByRole("button", { name: "Continuer", exact: true }).click()
   await expect(page.getByRole("heading", { name: "Salles et frais" })).toBeVisible()
   await page.getByRole("button", { name: "Continuer", exact: true }).click()
-  await expect(page.getByText(/Facultatif : vous pouvez continuer/)).toBeVisible()
+  await expect(page.getByText(/Facultatif : vous pourrez importer ces fichiers plus tard/)).toBeVisible()
   await expect(page.getByRole("button", { name: /Ajouter le professeur|Ajouter l’élève|Ajouter un créneau/ })).toHaveCount(0)
   await page.getByRole("button", { name: "Continuer sans import" }).click()
-  await expect(page.getByText(/Désignez le professeur principal/)).toBeVisible()
+  await expect(page.getByText(/Désigner le professeur principal de chaque classe/)).toBeVisible()
   await page.screenshot({ path: ".tmp/c6-finalisation-mobile.png", fullPage: true })
   await page.getByRole("button", { name: "Accéder au tableau de bord" }).click()
+  await expect(page.getByRole("heading", { name: "Votre école est prête" })).toBeVisible()
   await page.getByRole("button", { name: "Entrer directement" }).click()
   await expect(page).toHaveURL(/\/dashboard/)
-  expect(completed).toBe(true)
+  expect(identity.completed).toBe(true)
   expect(await page.evaluate(() => localStorage.getItem("onboarding_progress:v2:school-a"))).toBeNull()
 })
 
@@ -105,34 +118,40 @@ for (const [step, link, heading] of [
   [2, "Configurer les matières", "Référentiel scolaire"],
   [3, "Configurer les salles", "Salles et frais"],
   [3, "Configurer les frais", "Salles et frais"],
-  [4, "Importer les profils et contrats", "Profils à préparer"],
+  [4, "Importer les professeurs", "Profils à préparer (Facultatif)"],
 ] as const) {
   test(`aller-retour : ${link}`, async ({ page }) => {
     await mockSchool(page)
     await page.goto(`/onboarding?step=${step}&school=school-a`)
     await page.getByRole("link", { name: link }).click()
-    if (link === "Importer les profils et contrats") {
-      await expect(page.getByRole("tab", { name: /Professeurs/ })).toBeVisible()
-      await expect(page.getByRole("tab", { name: /Emploi du temps|Élèves/ })).toHaveCount(0)
+    if (link === "Importer les professeurs") {
+      // Un seul type autorisé : pas d'onglets, la carte porte directement le titre de l'import.
+      await expect(page.getByText("Import des professeurs", { exact: true })).toBeVisible()
+      await expect(page.getByRole("tab")).toHaveCount(0)
     }
-    if (link === "Configurer les frais") await expect(page.getByRole("tab", { name: "Finance", exact: true })).toHaveAttribute("data-state", "active")
-    await page.getByRole("link", { name: "Retour à la configuration initiale" }).click()
+    if (link === "Configurer les frais") await expect(page.getByRole("heading", { name: "Frais de scolarité", exact: true })).toBeVisible()
+    await returnToSetup(page)
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible()
-    await expect(page.getByRole("list", { name: "Prérequis de configuration" })).toBeVisible()
+    await openStepList(page)
+    await expect(page.getByRole("list", { name: "Suivi des prérequis" })).toBeVisible()
   })
 }
 
 test("deux écoles dans le même navigateur gardent des progressions distinctes", async ({ page }) => {
   const identity = { id: "school-a" }
-  await mockSchool(page, { ...ready }, identity)
+  const { progress } = await mockSchool(page, { ...ready }, identity)
   await page.addInitScript(() => localStorage.setItem("onboarding_progress", JSON.stringify({ step: 5, schoolInfo: { name: "Ancienne école" } })))
   await page.goto("/onboarding")
   await expect(page.getByRole("heading", { name: /Informations de l.école/ })).toBeVisible()
-  await page.getByRole("button", { name: "3. Salles et frais" }).click()
+  await openStepList(page)
+  await page.getByRole("button", { name: /^3\s*Salles et frais$/ }).click()
+  await expect.poll(() => progress.get("school-a")).toBe(3)
   identity.id = "school-b"
   await page.goto("/onboarding")
   await expect(page.getByRole("heading", { name: /Informations de l.école/ })).toBeVisible()
-  await page.getByRole("button", { name: "2. Référentiel scolaire" }).click()
+  await openStepList(page)
+  await page.getByRole("button", { name: /^2\s*Référentiel scolaire$/ }).click()
+  await expect.poll(() => progress.get("school-b")).toBe(2)
   identity.id = "school-a"
   await page.goto("/onboarding")
   await expect(page.getByRole("heading", { name: "Salles et frais" })).toBeVisible()
@@ -154,13 +173,16 @@ test("import professeur réussi : retour à l’étape 4 et relecture des profil
     await route.fulfill({ json: { imported: 1, updated: 0, errors: [], preview: [], deactivated: 0, importMode: "merge", parentAccountsCreated: 0, parentAccountsReused: 0, pendingParentAccess: [] } })
   })
   await page.goto("/onboarding?step=4&school=school-a")
-  await page.getByRole("link", { name: "Importer les profils et contrats" }).click()
+  await page.getByRole("link", { name: "Importer les professeurs" }).click()
   await page.locator('input[type="file"]').setInputFiles({ name: "profils.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from("mock workbook") })
   await page.getByRole("button", { name: "Suivant →" }).click()
+  await expect(page.getByText("Aperçu des 5 premières lignes")).toBeVisible()
+  // Le tableau d'aperçu défile dans son cadre : il n'élargit pas la page.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
   await page.getByRole("button", { name: "Importer →" }).click()
   await expect(page.getByText(/1 enregistrements importés/).first()).toBeVisible()
-  await page.getByRole("link", { name: "Retour à la configuration initiale" }).click()
-  await expect(page.getByRole("heading", { name: "Profils à préparer", exact: true })).toBeVisible()
+  await returnToSetup(page)
+  await expect(page.getByRole("heading", { name: "Profils à préparer (Facultatif)", exact: true })).toBeVisible()
   await expect(page.getByText("Profils disponibles", { exact: true })).toBeVisible()
 })
 
@@ -192,7 +214,7 @@ test("C7 : historique avec année, ancienne classe et parents à 360px, puis aut
     } })
   })
   await page.goto("/onboarding?step=4&school=school-a")
-  await page.getByRole("link", { name: "Importer les profils élèves historiques" }).click()
+  await page.getByRole("link", { name: "Importer les élèves" }).click()
   await expect(page.getByRole("heading", { name: "Profils élèves historiques" })).toBeVisible()
   await expect(page.getByRole("tab")).toHaveCount(0)
   await expect(page.getByText("Mode de mise à jour")).toHaveCount(0)
@@ -208,7 +230,11 @@ test("C7 : historique avec année, ancienne classe et parents à 360px, puis aut
   await page.screenshot({ path: ".tmp/c7-historical-file-mobile.png", fullPage: true })
   await page.getByRole("button", { name: "Analyser les colonnes" }).click()
   await page.getByRole("button", { name: "Vérifier les correspondances" }).click()
-  await expect(page.getByRole("combobox")).toHaveCount(10)
+  // 10 colonnes reconnues + Sexe, Nationalité et Lieu de naissance, facultatives et absentes du fichier.
+  await expect(page.getByRole("combobox")).toHaveCount(13)
+  for (const name of [/^Sexe/, /^Nationalité/, /^Lieu de naissance/]) {
+    await expect(page.getByRole("combobox", { name })).toContainText("Choisir une colonne")
+  }
   await expect(page.getByRole("combobox", { name: /Ancienne classe/ })).toHaveCount(1)
   await page.getByRole("button", { name: "Enregistrer les correspondances" }).click()
   await expect(page.getByRole("cell", { name: "Nom requis", exact: true })).toBeVisible()
@@ -220,8 +246,8 @@ test("C7 : historique avec année, ancienne classe et parents à 360px, puis aut
   await page.getByRole("button", { name: "Importer un autre lot" }).click()
   await expect(page.getByLabel("Année scolaire de l’historique *")).toHaveValue("2024-2025")
   await expect(page.getByRole("button", { name: "Analyser les colonnes" })).toBeDisabled()
-  await page.getByRole("link", { name: "Retour à la configuration initiale" }).click()
-  await expect(page.getByRole("heading", { name: "Profils à préparer", exact: true })).toBeVisible()
+  await returnToSetup(page)
+  await expect(page.getByRole("heading", { name: "Profils à préparer (Facultatif)", exact: true })).toBeVisible()
 })
 
 
@@ -229,8 +255,9 @@ test("C7 : les imports de profils restent fermés sur la page normale après fin
   await mockSchool(page)
   await page.route("**/api/v1/import/context*", (route) => route.fulfill({ json: { initialConfiguration: false, canImportProfiles: false } }))
   await page.goto("/import?type=students")
-  await expect(page.getByRole("tab", { name: /Emploi du temps/ })).toBeVisible()
-  await expect(page.getByRole("tab", { name: /Élèves|Professeurs/ })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Import de l’emploi du temps", level: 1 })).toBeVisible()
+  await expect(page.getByRole("tab")).toHaveCount(0)
+  await expect(page.getByText(/^Import des (élèves|professeurs)$/)).toHaveCount(0)
   await expect(page.getByRole("heading", { name: "Profils élèves historiques" })).toHaveCount(0)
   await expect(page.getByText(/Importez l’emploi du temps et consultez les opérations déjà effectuées/)).toBeVisible()
 })

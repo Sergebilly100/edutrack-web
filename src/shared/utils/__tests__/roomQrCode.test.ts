@@ -19,6 +19,12 @@ describe("code de secours d'une salle", () => {
     expect(normalizeRoomQrCodeInput(`https://app.example/scan?token=${TOKEN}`)).toBe(TOKEN)
   })
 
+  it("accepte le jeton UUID des salles issues d’une reprise, tirets conservés", () => {
+    const uuid = "3f2b8c1e-9a4d-4e6f-b1c2-7d8e9f0a1b2c"
+    expect(normalizeRoomQrCodeInput(` ${uuid.toUpperCase()} `)).toBe(uuid)
+    expect(normalizeRoomQrCodeInput(`https://app.example/scan?token=${uuid}`)).toBe(uuid)
+  })
+
   it("refuse un code trop court, trop long ou avec des caractères ambigus (0, O, 1, I, L)", () => {
     for (const typed of ["", "K7M2", "K7M29QXPA", "K7M2-9QX0", "K7M2-9QXI", "z".repeat(64)]) expect(normalizeRoomQrCodeInput(typed)).toBeNull()
   })

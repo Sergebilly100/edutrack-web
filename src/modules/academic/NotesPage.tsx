@@ -79,8 +79,8 @@ export default function NotesPage() {
   })
   const creationScope = creationScopeQuery.data
   const studentsQuery = useQuery({
-    queryKey: classRosterQueryKey(classId, true),
-    queryFn: () => listClassRoster(classId, true),
+    queryKey: classRosterQueryKey(classId, gradingPeriodId, true),
+    queryFn: () => listClassRoster(classId, gradingPeriodId, true),
     enabled: Boolean(classId),
   })
   const invalidateScope = (periodId = gradingPeriodId) => invalidateAcademicReportScope(queryClient, classId, periodId)

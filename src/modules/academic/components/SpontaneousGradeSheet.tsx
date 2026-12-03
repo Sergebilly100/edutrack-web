@@ -109,9 +109,10 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
   })
   const gradingPeriod = entryPeriodQuery.data?.period
   const studentsQuery = useQuery({
-    queryKey: classRosterQueryKey(classId, true),
-    queryFn: () => listClassRoster(classId, true),
-    enabled: Boolean(classId),
+    queryKey: classRosterQueryKey(classId, gradingPeriod?.id ?? "", true),
+    queryFn: () => listClassRoster(classId, gradingPeriod?.id ?? "", true),
+    // La liste dépend de la période : on attend de la connaître.
+    enabled: Boolean(classId) && !entryPeriodQuery.isLoading,
   })
   const scopeQuery = useQuery({
     queryKey: ["evaluations-scope", classId, gradingPeriod?.id ?? ""],

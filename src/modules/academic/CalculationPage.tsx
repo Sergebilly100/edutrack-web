@@ -84,8 +84,8 @@ export default function CalculationPage() {
     })),
   });
   const studentsQuery = useQuery({
-    queryKey: classRosterQueryKey(classId, true),
-    queryFn: () => listClassRoster(classId, true),
+    queryKey: classRosterQueryKey(classId, gradingPeriodId, true),
+    queryFn: () => listClassRoster(classId, gradingPeriodId, true),
     enabled: Boolean(classId),
   });
   const subject = scopeQuery.data?.subjects.find(

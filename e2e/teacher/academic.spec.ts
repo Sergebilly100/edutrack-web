@@ -32,6 +32,8 @@ test.describe("Espace académique professeur", () => {
         evaluations: [{ id: "evaluation-e2e", label: "Devoir 1", type: "scheduled", coefficient: 1, subjectId: "subject-e2e", subjectName: slot.subject_name, dayOfWeek: slot.day_of_week, startTime: slot.start_time, endTime: slot.end_time, roomName: slot.room_name, grades }],
         completion: [{ subjectId: "subject-e2e", subjectName: slot.subject_name, subjectCoefficient: 4, status: completionStatus, completedAt: completionStatus === "completed" ? "2026-10-01" : null, calculationStarted, teacher: null }],
         periodState: { isClosed: false, notesEntryOpen: true, reviewOpen: false, reason: null },
+        // Le serveur recalcule à chaque note : l’écran affiche ses moyennes sans les recalculer.
+        averages: calculationStarted ? grades.map((grade) => ({ studentId: grade.studentId, subjectId: "subject-e2e", average: grade.score })) : [],
         preparation: [{ subjectId: "subject-e2e", subjectName: slot.subject_name, status: completionStatus, calculationStarted, correctionStatus, evaluationCount: 1, expectedGrades: 2, enteredGrades: grades.length, missingGrades: 2 - grades.length, reasons: completionStatus === "completed" ? ["SUBJECT_COMPLETED"] : grades.length < 2 ? ["GRADES_INCOMPLETE"] : [], canStartCalculation: !calculationStarted && grades.length === 2, canRecalculate: calculationStarted && completionStatus !== "completed" && grades.length === 2, canFinalize: calculationStarted && completionStatus !== "completed" && grades.length === 2 }],
       }),
     }))
@@ -62,15 +64,24 @@ test.describe("Espace académique professeur", () => {
       }
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true }) })
     })
+    // La validation est définitive : elle passe par une relecture cochée dans la feuille de confirmation.
+    const validate = async () => {
+      await page.getByRole("button", { name: `Valider mes moyennes de ${slot.subject_name}` }).click()
+      const confirmation = page.getByRole("dialog", { name: `Valider définitivement les moyennes de ${slot.subject_name} ?` })
+      await expect(confirmation.getByRole("button", { name: "Valider définitivement" })).toBeDisabled()
+      await confirmation.getByRole("checkbox", { name: /J’ai relu les moyennes/ }).check()
+      await confirmation.getByRole("button", { name: "Valider définitivement" }).click()
+    }
     await loginAsTeacherUI(page)
     await page.goto(`/academic/notes?classId=${slot.class_id}&gradingPeriodId=${periodId}&lessonSlotId=${slot.id}`)
-    await expect(page.getByRole("heading", { name: "Évaluations & notes" })).toBeVisible()
-    await expect(page.getByText(`${slot.class_name} · 3ème`)).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible()
+    await expect(page.getByText(`${slot.class_name} · 1er trimestre · en cours`)).toBeVisible()
     await page.getByRole("button", { name: /Devoir 1/ }).click()
-    await expect(page.getByRole("dialog", { name: "Saisie des notes" })).toBeVisible()
+    const entry = page.getByRole("dialog", { name: "Devoir 1" })
+    await expect(entry).toBeVisible()
     await page.getByRole("spinbutton", { name: "Note de KOUAMÉ Aya" }).fill("17")
     const firstGradeSaved = page.waitForResponse((response) => response.url().endsWith("/evaluations/evaluation-e2e/grades") && response.request().method() === "PUT")
-    await page.getByRole("dialog", { name: "Saisie des notes" }).getByRole("button", { name: "Enregistrer" }).first().click()
+    await entry.getByRole("button", { name: "Enregistrer 1 note" }).click()
     expect((await firstGradeSaved).status()).toBe(200)
     await expect.poll(() => gradePayload).toMatchObject({
       studentId: "student-e2e-1",
@@ -78,48 +89,46 @@ test.describe("Espace académique professeur", () => {
       maxScore: 20,
     })
 
-    await page.getByRole("dialog", { name: "Saisie des notes" }).getByRole("button", { name: "Close" }).click()
-    await page.getByRole("link", { name: /Aller aux moyennes/ }).click()
-    await expect(page.getByRole("heading", { name: "Moyennes", exact: true })).toBeVisible()
+    await entry.getByRole("button", { name: "Close" }).click()
+    await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
+    await expect(page.getByRole("tab", { name: "Moyennes" })).toHaveAttribute("aria-selected", "true")
     await expect(page.getByText(/1 note manquante/)).toBeVisible()
     await expect(page.getByRole("button", { name: /Démarrer le calcul/ })).toHaveCount(0)
     await page.getByRole("link", { name: "Saisir les notes" }).click()
     await page.getByRole("button", { name: /Devoir 1/ }).click()
     await page.getByRole("spinbutton", { name: "Note de N'GUESSAN Koffi" }).fill("12")
-    await page.getByRole("dialog", { name: "Saisie des notes" }).getByRole("button", { name: "Enregistrer" }).last().click()
+    await entry.getByRole("button", { name: "Enregistrer 1 note" }).click()
     await expect.poll(() => grades.length).toBe(2)
-    await page.getByRole("dialog", { name: "Saisie des notes" }).getByRole("button", { name: "Close" }).click()
-    await page.getByRole("link", { name: /Aller aux moyennes/ }).click()
+    await entry.getByRole("button", { name: "Close" }).click()
+    await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
     const calculationSaved = page.waitForResponse((response) => response.url().endsWith("/class-subject-completion") && response.request().method() === "PUT" && (response.request().postDataJSON() as { status?: string }).status === "in_progress")
     await page.getByRole("button", { name: /Démarrer le calcul/ }).click()
     expect((await calculationSaved).status()).toBe(200)
     expect(calculationStarted).toBe(true)
-    await expect(page.getByText("1 note", { exact: true }).first()).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Calcul des moyennes" })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Consulter les notes de KOUAMÉ Aya" })).toContainText("17")
+    await expect(page.getByRole("button", { name: "Consulter les notes de N'GUESSAN Koffi" })).toContainText("12")
     await page.goto(`/academic/notes?classId=${slot.class_id}&gradingPeriodId=${periodId}&lessonSlotId=${slot.id}`)
     await page.getByRole("button", { name: /Devoir 1/ }).click()
     await expect(page.getByRole("spinbutton", { name: "Note de KOUAMÉ Aya" })).toBeEnabled()
     await page.getByRole("spinbutton", { name: "Note de KOUAMÉ Aya" }).fill("18")
     const secondGradeSaved = page.waitForResponse((response) => response.url().endsWith("/evaluations/evaluation-e2e/grades") && response.request().method() === "PUT")
-    await page.getByRole("dialog", { name: "Saisie des notes" }).getByRole("button", { name: "Enregistrer" }).first().click()
+    await entry.getByRole("button", { name: "Enregistrer 1 note" }).click()
     expect((await secondGradeSaved).status()).toBe(200)
     await expect.poll(() => gradePayload).toMatchObject({ studentId: "student-e2e-1", score: 18 })
-    await page.getByRole("dialog", { name: "Saisie des notes" }).getByRole("button", { name: "Close" }).click()
-    await page.getByRole("link", { name: /Aller aux moyennes/ }).click()
+    await entry.getByRole("button", { name: "Close" }).click()
+    await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
     await page.getByRole("link", { name: /Reprendre le calcul/ }).click()
     await expect(page.getByText("Conduite en masse")).toHaveCount(0)
     await page.getByRole("button", { name: "Consulter les notes de KOUAMÉ Aya" }).click()
     await expect(page.getByRole("dialog", { name: "Notes de KOUAMÉ Aya" })).toBeVisible()
     await page.getByRole("dialog", { name: "Notes de KOUAMÉ Aya" }).getByRole("button", { name: "Close" }).click()
     await page.getByRole("button", { name: "Voir les moyennes par élève" }).click()
-    await expect(page.getByText("Moyenne / 20")).toBeVisible()
-    await expect(page.getByRole("button", { name: `Valider mes moyennes de ${slot.subject_name}` })).toBeVisible()
-    await expect(page.getByText("18,00", { exact: true }).first()).toBeVisible()
-    const recalculationSaved = page.waitForResponse((response) => response.url().endsWith("/class-subject-completion") && response.request().method() === "PUT" && (response.request().postDataJSON() as { status?: string }).status === "in_progress")
-    await page.getByRole("button", { name: "Recalculer les moyennes" }).click()
-    expect((await recalculationSaved).status()).toBe(200)
-    await expect(page.getByRole("button", { name: "Recalculer les moyennes" })).toBeEnabled()
+    await expect(page.getByRole("button", { name: "Consulter les notes de KOUAMÉ Aya" })).toContainText("18,00")
+    // Le recalcul manuel a disparu : le serveur recalcule à chaque note enregistrée.
+    await expect(page.getByRole("button", { name: "Recalculer les moyennes" })).toHaveCount(0)
     const validationSaved = page.waitForResponse((response) => response.url().endsWith("/class-subject-completion") && response.request().method() === "PUT" && (response.request().postDataJSON() as { status?: string }).status === "completed")
-    await page.getByRole("button", { name: `Valider mes moyennes de ${slot.subject_name}` }).click()
+    await validate()
     expect((await validationSaved).status()).toBe(200)
     expect(completionStatus).toBe("completed")
     await expect(page.getByText("Moyennes validées", { exact: true })).toBeVisible()
@@ -130,8 +139,8 @@ test.describe("Espace académique professeur", () => {
     await page.getByRole("button", { name: /Devoir 1/ }).click()
     await expect(page.getByRole("spinbutton", { name: "Note de KOUAMÉ Aya" })).toBeDisabled()
 
-    await page.getByRole("dialog", { name: "Saisie des notes" }).getByRole("button", { name: "Close" }).click()
-    await page.getByRole("link", { name: /Aller aux moyennes/ }).click()
+    await entry.getByRole("button", { name: "Close" }).click()
+    await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
     for (const width of [320, 360, 393]) {
       await page.setViewportSize({ width, height: 760 })
       await expect(page.getByRole("link", { name: /Consulter/ })).toBeVisible()
@@ -146,13 +155,13 @@ test.describe("Espace académique professeur", () => {
     completionStatus = "in_progress"
     correctionStatus = "approved"
     await page.goto(`/academic/notes?tab=moyennes&classId=${slot.class_id}&gradingPeriodId=${periodId}`)
-    await expect(page.getByText("Réclamation : correction ouverte")).toBeVisible()
+    await expect(page.getByText("Réclamation : correction demandée par la direction (voir en haut de page)")).toBeVisible()
     await page.getByRole("link", { name: /Reprendre le calcul/ }).click()
     await page.getByRole("button", { name: "Voir les moyennes par élève" }).click()
-    await page.getByRole("button", { name: `Valider mes moyennes de ${slot.subject_name}` }).click()
+    await validate()
     await expect(page.getByText("Moyennes validées", { exact: true })).toBeVisible()
     await page.goto(`/academic/notes?tab=moyennes&classId=${slot.class_id}&gradingPeriodId=${periodId}`)
-    await expect(page.getByText("Réclamation : matière revalidée")).toBeVisible()
+    await expect(page.getByText("Réclamation : votre réponse est envoyée à la direction")).toBeVisible()
   })
 
 })

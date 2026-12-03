@@ -278,7 +278,8 @@ export function StudentSheet({ open, onOpenChange, row, position, total, classHe
   const isLast = position >= total - 1
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="flex max-h-[92dvh] flex-col gap-0 rounded-t-2xl p-0">
+      {/* La croix passe au-dessus de l’en-tête collant, qui la recouvrait entièrement. */}
+      <SheetContent side="bottom" className="flex max-h-[92dvh] flex-col gap-0 rounded-t-2xl p-0 [&>[data-sheet-close]]:z-20">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           <SheetHeader className="sticky top-0 z-10 pr-4 space-y-0 border-b border-border bg-background pb-3 text-left">
             <SheetTitle className="text-lg">Notes de {row?.fullName ?? "l’élève"}</SheetTitle>
