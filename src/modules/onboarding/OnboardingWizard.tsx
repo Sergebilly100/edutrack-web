@@ -5,6 +5,7 @@ import axios from "axios"
 import {
   ArrowLeft,
   BookOpen,
+  CalendarCheck2,
   Check,
   ChevronDown,
   DoorOpen,
@@ -14,6 +15,7 @@ import {
   Sun,
   Users,
   Wallet,
+  BellRing,
 } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -28,7 +30,6 @@ import { Spinner } from "@/shared/components/Spinner"
 import { useToast } from "@/components/ui/use-toast"
 import { useTheme } from "@/shared/hooks/useTheme"
 import { useAuthStore } from "@/shared/store/auth.store"
-import { listClasses } from "@/modules/academic/academic.api"
 import { fetchImportHistory } from "@/modules/import-export/import-export.api"
 import { completeOnboarding, fetchOnboardingStatus, fetchSchoolInfo, patchSchoolInfo, saveOnboardingProgress, type OnboardingStatus, type SchoolInfoResponse } from "./onboarding.api"
 import {
@@ -116,19 +117,26 @@ function UpcomingAction({
   title,
   href,
   disabledReason,
+  done = false,
 }: {
   index: number
   title: string
   href: string
   disabledReason?: string
+  done?: boolean
 }) {
   return (
     <li className="flex items-start gap-3 rounded-lg border p-4">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold tabular-nums">
-        {index}
+      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${done ? "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300" : "bg-muted"}`}>
+        {done ? <Check className="h-4 w-4" aria-hidden="true" /> : index}
       </span>
       <div className="min-w-0 flex-1">
-        {disabledReason ? (
+        {done ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to={href} className="inline-flex min-h-10 items-center text-muted-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{title}</Link>
+            <Badge variant="success">Fait</Badge>
+          </div>
+        ) : disabledReason ? (
           <>
             <p className="font-medium text-muted-foreground" aria-disabled="true">{title}</p>
             <p className="mt-1 text-sm text-muted-foreground">{disabledReason}</p>
@@ -141,6 +149,26 @@ function UpcomingAction({
       </div>
     </li>
   )
+}
+
+/** Suite de la mise en route, dans l’ordre des dépendances ; ce qui est déjà fait est signalé comme tel. */
+function buildNextActions(status: OnboardingStatus): Array<Omit<Parameters<typeof UpcomingAction>[0], "index">> {
+  const { classes, teachers } = status
+  const needsClass = !classes ? "Ouvrez d’abord au moins une classe." : undefined
+  const needsTeachers = !teachers ? "Importez ou ajoutez d’abord les professeurs." : undefined
+  return [
+    { title: "Confirmer les dates des périodes et des décisions de fin d’année", href: "/academic/school-years", done: status.calendarConfirmed },
+    ...(status.parentAlertsActive ? [{ title: "Fixer le tarif du Service Alertes Parents", href: "/settings?tab=finance", done: status.parentAlertsConfigured }] : []),
+    { title: "Renseigner les documents requis par niveau", href: "/settings?tab=scolarite", done: status.requiredDocuments },
+    ...(status.staffAllowed === false ? [] : [{ title: "Créer les postes et les comptes du personnel (facultatif si vous travaillez seul)", href: "/settings?tab=personnel", done: status.staffAccounts }]),
+    { title: "Ouvrir au moins une classe", href: "/academic/classes", done: classes },
+    { title: "Ajouter les professeurs", href: "/import?type=teachers", done: teachers },
+    { title: "Effectuer les premières inscriptions", href: "/enrollments/new", disabledReason: needsClass },
+    { title: "Affecter les professeurs aux matières et aux classes", href: "/teachers", done: status.teachingAssignments, disabledReason: needsClass ?? needsTeachers },
+    { title: "Désigner le professeur principal de chaque classe", href: "/academic/classes", disabledReason: needsClass ?? needsTeachers },
+    { title: "Envoyer leurs identifiants aux professeurs", href: "/teachers", done: teachers && status.teachersAwaitingCredentials === 0, disabledReason: needsTeachers },
+    { title: "Importer l’emploi du temps", href: "/import?type=schedule", done: status.scheduleConfigured, disabledReason: !status.teachingAssignments ? "Ouvrez les classes puis affectez les professeurs avant l’emploi du temps." : undefined },
+  ]
 }
 
 function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; schoolId: string }) {
@@ -176,12 +204,6 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
       : isStepAccessible(requestedStep, statusData) ? requestedStep : firstIncompleteStep(statusData)
   const shouldCorrectUrl = Boolean(statusData) &&
     (params.get("school") !== schoolId || parseStep(params.get("step")) !== step)
-  const classesQuery = useQuery({
-    queryKey: ["onboarding", "next-actions", "classes", schoolId],
-    queryFn: () => listClasses(),
-    enabled: step === 5 && verified && statusData?.canComplete === true,
-    retry: false,
-  })
   const historicalStudentsImportQuery = useQuery({
     queryKey: ["import-history", user?.schemaName, user?.tenantId, { page: 1, type: "students" }],
     queryFn: () => fetchImportHistory({ limit: 100, page: 1, type: "students" }),
@@ -321,7 +343,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
   const canSaveSchool = schoolInfo.name.trim().length >= 2 &&
     schoolInfo.address.trim().length >= 3 &&
     schoolInfo.phone.trim().length >= 6
-  const classes = classesQuery.data?.classes ?? []
+  const nextActions = buildNextActions(statusData)
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5">
@@ -507,11 +529,13 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                   <div className="space-y-2">
                     <p className="text-sm font-medium text-primary">Étape 3 sur 5</p>
                     <h1 id="rooms-fees-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">Salles et frais</h1>
-                    <p className="max-w-2xl text-muted-foreground">Ajoutez une salle active et définissez les frais de scolarité pour l’année active.</p>
+                    <p className="max-w-2xl text-muted-foreground">Ajoutez une salle active, définissez les frais de scolarité et confirmez les dates des périodes de l’année.</p>
                   </div>
                   <div className="space-y-3">
                     <StepAction icon={DoorOpen} title="Salles" description="Créez au moins une salle active pour organiser les cours." ready={statusData.rooms} statusLabel={statusData.rooms ? "Configuré" : "À faire"} href={configurationLink("/rooms", schoolId, 3)} actionLabel="Configurer les salles" />
                     <StepAction icon={Wallet} title="Frais de l’année" description="Définissez le montant annuel et la part à régler à l’inscription par niveau." ready={statusData.fees} statusLabel={statusData.fees ? "Configuré" : "À faire"} href={configurationLink("/onboarding/fees", schoolId, 3)} actionLabel="Configurer les frais" />
+                    {statusData.parentAlertsActive ? <StepAction icon={BellRing} title="Service Alertes Parents" description="IvoirEdu a activé ce service payant : fixez son tarif mensuel. Vous pouvez continuer et le faire plus tard." ready={Boolean(statusData.parentAlertsConfigured)} statusLabel={statusData.parentAlertsConfigured ? "Configuré" : "À configurer"} href={configurationLink("/settings?tab=finance", schoolId, 3)} actionLabel="Configurer les alertes" /> : null}
+                    <StepAction icon={CalendarCheck2} title="Confirmation des périodes scolaires" description="Les dates des périodes et des décisions de fin d’année sont proposées automatiquement : vérifiez-les. Vous pouvez continuer et le faire plus tard." ready={Boolean(statusData.calendarConfirmed)} statusLabel={statusData.calendarConfirmed ? "Confirmées" : "À confirmer"} href={configurationLink("/academic/school-years", schoolId, 3)} actionLabel={statusData.calendarConfirmed ? "Revoir les dates" : "Vérifier les dates"} />
                   </div>
                 </section>
               ) : null}
@@ -562,24 +586,10 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                   <div className="space-y-2">
                     <p className="text-sm font-medium text-primary">Étape 5 sur 5</p>
                     <h1 id="finish-setup-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">Terminer la configuration</h1>
-                    <p className="max-w-2xl text-muted-foreground">Votre école est prête. Voici les prochaines actions pour démarrer l’année.</p>
+                    <p className="max-w-2xl text-muted-foreground">Voici la suite de la mise en route, dans l’ordre : chaque action prépare les suivantes. Vous la retrouverez dans les actions prioritaires du tableau de bord.</p>
                   </div>
-                  {classesQuery.isError ? (
-                    <Alert variant="destructive">
-                      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                        Impossible de vérifier les classes disponibles pour la suite.
-                        <Button type="button" variant="outline" className="min-h-12" onClick={() => void classesQuery.refetch()}>Réessayer</Button>
-                      </AlertDescription>
-                    </Alert>
-                  ) : null}
-                  {classesQuery.isPending ? <Skeleton className="h-24 w-full" aria-label="Vérification des classes" /> : null}
                   <ol className="space-y-3">
-                    <UpcomingAction index={1} title="Vérifier puis confirmer les dates des périodes et des décisions de fin d’année" href="/academic/school-years" />
-                    <UpcomingAction index={2} title="Renseigner les documents requis par niveau" href="/settings?tab=scolarite" />
-                    <UpcomingAction index={3} title="Effectuer les premières inscriptions" href="/enrollments/new" />
-                    <UpcomingAction index={4} title="Affecter les professeurs aux matières et aux classes" href="/teachers" disabledReason={!statusData.teachers ? "Importez d’abord les profils des professeurs." : undefined} />
-                    <UpcomingAction index={5} title="Désigner le professeur principal de chaque classe" href="/academic/classes" disabledReason={!classes.length ? "Disponible après les premières inscriptions, lorsque les classes seront créées." : undefined} />
-                    <UpcomingAction index={6} title="Importer l’emploi du temps" href="/import?type=schedule" disabledReason={!classes.length ? "Créez d’abord des classes lors des premières inscriptions." : undefined} />
+                    {nextActions.map((action, index) => <UpcomingAction key={action.title} index={index + 1} {...action} />)}
                   </ol>
                 </section>
               ) : null}

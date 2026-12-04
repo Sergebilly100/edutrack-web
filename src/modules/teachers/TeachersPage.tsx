@@ -884,7 +884,7 @@ export default function TeachersPage() {
                   <EmptyState
                     icon={<AppIcon icon={TeachersIcon} size="md" className="text-muted-foreground" />}
                     title="Aucun professeur"
-                    message="Ajoutez un professeur ou ajustez les filtres pour afficher des résultats."
+                    message="Ajoutez un professeur ou ajustez les filtres. Une fois ajouté, affectez-le à ses classes puis envoyez ses identifiants."
                     action={canCreateTeacher ? { label: "Ajouter un professeur", onClick: () => setCreateOpen(true), icon: AddIcon } : undefined}
                   />
                 }

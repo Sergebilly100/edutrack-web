@@ -45,8 +45,8 @@ export const settingsAide: AidePage = {
       titre: "Comment créer un poste et donner des droits ?",
       etapes: [
         "Ouvrez l'onglet « Personnel ».",
-        "Cliquez sur « Nouveau poste » et saisissez le nom, par exemple « Censeur ».",
-        "Cochez les droits dans la matrice de permissions, groupe par groupe.",
+        "Cliquez sur un poste suggéré (par exemple « Censeur »), ou sur « Nouveau poste » pour partir de zéro.",
+        "Lisez « Droits accordés à ce poste », puis cochez ou décochez dans la matrice.",
         "Cliquez sur « Créer le poste » : les droits s'appliquent après l'enregistrement.",
       ],
       requires: ["settings.positions"],
@@ -83,7 +83,7 @@ export const settingsAide: AidePage = {
       titre: "Comment définir les documents demandés à l'inscription ?",
       etapes: [
         "Ouvrez l'onglet « Académique ».",
-        "Dans « Documents requis par niveau », saisissez le nom de la pièce.",
+        "Choisissez une des « Suggestions de documents », ou saisissez le nom de la pièce.",
         "Choisissez les niveaux concernés et décochez « Obligatoire » si elle est facultative.",
         "Enregistrez : la pièce apparaît dans le récapitulatif.",
       ],
@@ -124,6 +124,18 @@ export const settingsAide: AidePage = {
       ],
       requires: ["tuition.edit"],
       reserve: "Réservé aux personnes qui peuvent modifier les frais",
+    },
+    {
+      id: "alertes-parents",
+      titre: "Comment configurer le Service Alertes Parents ?",
+      etapes: [
+        "Ouvrez l'onglet « Scolarité & finances » : le bloc apparaît quand IvoirEdu a activé le service payant.",
+        "Dans « Service Alertes Parents », saisissez le tarif mensuel par élève.",
+        "Cochez au besoin « Obligatoire à l’inscription » et choisissez la « Période imposée ».",
+        "Cliquez sur « Enregistrer les paramètres ».",
+      ],
+      requires: ["settings.school"],
+      reserve: "Réservé aux personnes qui gèrent les paramètres de l'école",
     },
     {
       id: "regles-relance",

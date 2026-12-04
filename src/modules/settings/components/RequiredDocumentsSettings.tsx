@@ -28,6 +28,8 @@ import {
   listRequiredDocumentTypes, syncRequiredDocumentTypes, type RequiredDocumentType,
 } from "@/modules/enrollments/enrollments.api"
 import { userMessageOf } from "@/shared/api/api-error"
+import { DOCUMENT_SUGGESTIONS, isAlreadyNamed } from "../setup-suggestions"
+import { SuggestionChips } from "./SuggestionChips"
 
 const documentSchema = z.object({
   name: z.string().trim().min(2, "Saisissez au moins 2 caractères.").max(150),
@@ -152,6 +154,11 @@ export function RequiredDocumentsSettings({ canEdit }: { canEdit: boolean }) {
                 </div>
                 {editing ? <Badge variant="secondary">Modification en cours</Badge> : null}
               </div>
+              {!editing && documentsQuery.isSuccess ? <SuggestionChips
+                label="Suggestions de documents"
+                suggestions={DOCUMENT_SUGGESTIONS.filter((name) => !isAlreadyNamed(name, groups.map((group) => group.name)))}
+                onPick={(name) => form.setValue("name", name, { shouldDirty: true, shouldValidate: true })}
+              /> : null}
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,15rem)] lg:items-start">
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem className="space-y-2"><Label htmlFor="document-name">Nom du document</Label><FormControl><Input className="min-h-12 w-full justify-between font-normal" id="document-name" placeholder="Ex. Extrait de naissance" {...field} /></FormControl><FormMessage /></FormItem>

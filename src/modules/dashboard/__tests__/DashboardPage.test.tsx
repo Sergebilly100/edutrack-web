@@ -700,4 +700,16 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("link", { name: /QR de salle à régénérer/ })).toHaveAttribute("href", "/rooms")
   })
 
+  it("mise en route : les étapes sont numérotées dans l'ordre reçu, même si une suivante est plus urgente", async () => {
+    getDashboardActionItemsMock.mockResolvedValue([
+      { id: "documents", type: "config_required_documents", referenceId: null, priority: "medium", message: "Documents d'inscription à définir", generatedAt: "2026-12-03", dismissible: true, setupOrder: 8 },
+      { id: "classes", type: "config_classes", referenceId: null, priority: "high", message: "Aucune classe ouverte", generatedAt: "2026-12-03", dismissible: false, setupOrder: 10 },
+    ])
+    renderWithQueryClient(<DashboardPage />)
+
+    const first = await screen.findByRole("link", { name: /Étape 1 :/ })
+    expect(first).toHaveTextContent("Documents d'inscription à définir")
+    expect(screen.getByRole("link", { name: /Étape 2 :/ })).toHaveTextContent("Aucune classe ouverte")
+  })
+
 })

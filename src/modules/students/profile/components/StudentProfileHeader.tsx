@@ -122,7 +122,7 @@ export function StudentProfileHeader({ student, className, yearLabel, isRepeatin
             <p className="text-xs text-muted-foreground">Parent principal</p>
             <p className="mt-0.5 truncate text-sm font-semibold">{student.parentName?.trim() || "—"}</p>
             {phone ? (
-              <a href={`tel:${phone}`} className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline-offset-2 hover:underline">{phone}</a>
+              <a href={`tel:${phone}`} className="inline-flex min-h-10 items-center text-base font-semibold text-primary underline-offset-2 hover:underline">{phone}</a>
             ) : <p className="text-base font-semibold">—</p>}
             {email ? <p className="truncate text-sm text-muted-foreground">{email}</p> : null}
           </div>

@@ -1,3 +1,4 @@
+import { MenuActionBanner } from "@/modules/dashboard/MenuActionBanner"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "react-router-dom"
@@ -909,6 +910,7 @@ export default function SalariesPage() {
               </>
             }
           />
+          <MenuActionBanner />
 
           {isSelectedMonthFuture ? (
             <p className="text-sm text-amber-900">Le calcul est désactivé pour un mois futur.</p>

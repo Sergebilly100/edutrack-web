@@ -118,3 +118,15 @@ describe("RequiredDocumentsSettings", () => {
     expect(await screen.findByText(/votre poste ne permet pas de la modifier/i)).toBeInTheDocument()
   })
 })
+
+describe("suggestions de documents", () => {
+  it("préremplit le nom et ne repropose pas un document déjà configuré", async () => {
+    listLevelsMock.mockResolvedValue([])
+    listDocumentsMock.mockResolvedValue([{ id: "d1", name: "extrait de naissance", levelId: "l1", levelName: "6ème", isMandatory: true }])
+    renderPanel()
+    fireEvent.click(await screen.findByRole("button", { name: "Photos d’identité" }))
+    expect(screen.getByLabelText("Nom du document")).toHaveValue("Photos d’identité")
+    expect(screen.queryByRole("button", { name: "Extrait de naissance" })).not.toBeInTheDocument()
+    expect(createMock).not.toHaveBeenCalled()
+  })
+})

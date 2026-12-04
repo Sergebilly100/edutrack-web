@@ -31,6 +31,17 @@ export type OnboardingStatus = {
   /** Reprise de l’assistant : étape 1 validée par le directeur, et dernière étape affichée. */
   schoolInfoConfirmed?: boolean
   currentStep?: number | null
+  /** Suite de la mise en route : suivie à l’écran, jamais exigée pour terminer. */
+  calendarConfirmed?: boolean
+  requiredDocuments?: boolean
+  staffAllowed?: boolean
+  staffAccounts?: boolean
+  classes?: boolean
+  teachingAssignments?: boolean
+  teachersAwaitingCredentials?: number
+  scheduleConfigured?: boolean
+  parentAlertsActive?: boolean
+  parentAlertsConfigured?: boolean
 }
 
 export const fetchSchoolInfo = () =>

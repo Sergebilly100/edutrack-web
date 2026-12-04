@@ -1382,7 +1382,7 @@ export const schoolYearsTourSteps: AideStep[] = [
   {
     target: "[data-tour='years-periods']",
     title: "Les périodes d'évaluation",
-    content: "Chaque période a trois dates : début, début de revue (date d'arrêt des notes) et fin. Cliquez sur une période pour l'ouvrir, puis sur « Modifier » pour changer ses dates. Une pastille indique son état : à venir, saisie des notes, revue de conduite ou clôturée.",
+    content: "Chaque période a trois dates : début, début de revue (date d'arrêt des notes) et fin. Cliquez sur une période pour la consulter ; « Modifier les dates » les corrige toutes ensemble, de la première à la dernière. Une pastille indique son état : à venir, saisie des notes, revue de conduite ou clôturée.",
     placement: "top",
     requires: ["school_years.view"],
   },

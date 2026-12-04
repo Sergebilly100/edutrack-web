@@ -188,6 +188,13 @@ export async function confirmSchoolYearCalendar(id: string): Promise<SchoolYear>
   return parseSchoolYear(asRecord(response.data).schoolYear)
 }
 
+export async function updateGradingCalendar(
+  schoolYearId: string,
+  periods: Array<{ id: string; startDate: string; reviewStartDate: string; endDate: string }>,
+): Promise<void> {
+  await api.put(`/school-years/${schoolYearId}/grading-calendar`, { periods })
+}
+
 export async function listLevels(): Promise<Level[]> {
   const response = await api.get("/levels")
   const payload = asRecord(response.data)

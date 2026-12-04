@@ -6,7 +6,7 @@ import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useAuthStore } from "@/shared/store/auth.store"
 import type { AidePage, AideViewer } from "./aide.types"
 import { canView, findAideByPath } from "./aide-registry"
-import { markAideOpened, readHideBadges, wasAideOpened, writeHideBadges, type AideScope } from "./aide-storage"
+import { markAideNudged, markAideOpened, readHideBadges, wasAideNudged, wasAideOpened, writeHideBadges, type AideScope } from "./aide-storage"
 import { useAideStore } from "./aide.store"
 import { useAidePages } from "./useAidePages"
 
@@ -68,7 +68,12 @@ export function useAide() {
     [scope, bumpRevision]
   )
 
+  const wasNudged = useCallback((id: string) => (scope ? wasAideNudged(scope, id) : true), [scope])
+  const markNudged = useCallback((id: string) => { if (scope) markAideNudged(scope, id) }, [scope])
+
   return {
+    wasNudged,
+    markNudged,
     entry,
     pageId,
     tourId,

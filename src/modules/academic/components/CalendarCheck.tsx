@@ -32,7 +32,7 @@ export function CalendarCheck({ year, periods, pending, onConfirm }: CalendarChe
             ))}
             <li>Ouverture des décisions de fin d’année : {formatAcademicDate(year.endOfYearReviewStartDate)}</li>
           </ul>
-          <p>{complete ? "Corrigez-les ci-dessous si nécessaire, puis confirmez." : `Ajoutez d’abord les ${expected} périodes de l’année ci-dessous.`}</p>
+          <p>{complete ? "Si besoin, corrigez-les avec « Modifier les dates » ci-dessous, puis confirmez." : `Ajoutez d’abord les ${expected} périodes de l’année ci-dessous.`}</p>
         </AlertDescription>
         <AlertDialog>
           <AlertDialogTrigger asChild>

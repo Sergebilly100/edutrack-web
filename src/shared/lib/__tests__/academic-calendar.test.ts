@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { daysUntil, nextAcademicDeadline, periodDateErrors, periodOverlap, timelineMonthTicks, timelinePosition } from "../academic-calendar"
+import { daysUntil, nextAcademicDeadline, periodDateErrors, periodOverlap, resolveCalendarDraft, timelineMonthTicks, timelinePosition } from "../academic-calendar"
 import type { GradingPeriod, SchoolYear } from "@/modules/academic/academic.api"
 
 const year = { id: "y", startDate: "2026-03-12", endDate: "2026-12-17", endOfYearReviewStartDate: "2026-11-17" } as SchoolYear
@@ -43,5 +43,31 @@ describe("academic calendar", () => {
     expect(periodDateErrors({ ...periods[1], startDate: "2026-07-04" }, year, periods[0]).startDate).toMatch(/au plus tard/)
     expect(periodDateErrors({ ...periods[2], endDate: "2026-12-18" }, year).endDate).toMatch(/au plus tard/)
     expect(periodDateErrors({ ...periods[2], reviewStartDate: "2026-12-18" }, year).reviewStartDate).toMatch(/entre le début et la fin/)
+  })
+})
+
+describe("calendrier saisi de haut en bas", () => {
+  const list = periods.map((period) => ({ ...period, id: `p${period.orderIndex}` }))
+  const starts = (edits: Parameters<typeof resolveCalendarDraft>[1], locked?: Set<string>) =>
+    resolveCalendarDraft(list, edits, locked).map((period) => period.startDate)
+
+  it("le début suivant accompagne l’arrêt des notes, avancé ou reculé", () => {
+    expect(starts({ p1: { reviewStartDate: "2026-06-01" } })[1]).toBe("2026-06-01")
+    expect(starts({ p1: { reviewStartDate: "2026-06-30" } })[1]).toBe("2026-06-30")
+  })
+
+  it("repart des dates enregistrées : une date à moitié tapée ne laisse pas de trace", () => {
+    const early = list.map((period) => period.id === "p2" ? { ...period, startDate: "2026-05-01" } : period)
+    expect(resolveCalendarDraft(early, { p1: { reviewStartDate: "0002-06-10" } })[1]!.startDate).toBe("0002-06-10")
+    expect(resolveCalendarDraft(early, { p1: { reviewStartDate: "2026-06-10" } })[1]!.startDate).toBe("2026-05-01")
+  })
+
+  it("respecte un début choisi à la main et une période figée", () => {
+    expect(starts({ p1: { reviewStartDate: "2026-06-01" }, p2: { startDate: "2026-05-20" } })[1]).toBe("2026-05-20")
+    expect(starts({ p1: { reviewStartDate: "2026-06-01" } }, new Set(["p2"]))[1]).toBe("2026-06-18")
+  })
+
+  it("ne touche à rien sans modification", () => {
+    expect(resolveCalendarDraft(list, {})).toEqual(list)
   })
 })

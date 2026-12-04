@@ -15,13 +15,24 @@ export const schoolYearsAide: AidePage = {
   prerequis: ["L'année scolaire est ouverte par IvoirEdu. Sans année, la page affiche « Aucune année scolaire »."],
   taches: [
     {
+      id: "confirmer-dates",
+      titre: "Comment confirmer les dates proposées ?",
+      etapes: [
+        "Relisez les dates affichées : elles ont été proposées automatiquement.",
+        "Au besoin, corrigez-les avec « Modifier les dates ».",
+        "Cliquez sur « Confirmer ces dates », puis sur « Oui, les dates sont bonnes ».",
+      ],
+      requires: ["school_years.edit"],
+      reserve: "Réservé aux personnes qui peuvent modifier les années scolaires",
+    },
+    {
       id: "modifier-periode",
       titre: "Comment modifier les dates d'une période ?",
       etapes: [
-        "Rendez vous dans la section \"Périodes d’évaluation\" et cliquez sur la période pour l'ouvrir.",
-        "Cliquez sur « Modifier » suivi du nom de la période.",
-        "Changez le début, le début de revue ou la fin.",
-        "Lisez le message « Impact », puis cliquez sur « Enregistrer ».",
+        "Dans la section \"Périodes d’évaluation\", cliquez sur « Modifier les dates ».",
+        "Corrigez les dates de haut en bas : le début de la période suivante se recale tout seul.",
+        "Corrigez les messages affichés sous les champs, s'il y en a.",
+        "Cliquez sur « Enregistrer le calendrier ».",
       ],
       requires: ["school_years.edit"],
       reserve: "Réservé aux personnes qui peuvent modifier les années scolaires",
@@ -160,6 +171,7 @@ export const classesAide: AidePage = {
     "Une nouvelle classe est rattachée à l'année scolaire active.",
     "Les classes d'une année non active ne se modifient pas.",
     "Le professeur principal est facultatif.",
+    "Ouvrez au moins une classe avant les inscriptions, les affectations des professeurs et l'emploi du temps.",
   ],
 }
 

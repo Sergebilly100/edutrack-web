@@ -138,18 +138,17 @@ export function onboardingFocusStep(pathname: string, search: string, schoolId: 
   if (!returnTo) return null
 
   const parameters = new URLSearchParams(search)
-  const expectedOrigin = pathname === "/academic/levels" ||
-    pathname === "/academic/subjects" ||
-    pathname === "/academic/school-years" ||
-    pathname === "/academic/classes"
-    ? 2
-    : pathname === "/rooms" || pathname === "/onboarding/fees" || (pathname === "/settings" && parameters.get("tab") === "finance")
-      ? 3
-      : pathname === "/import" && (parameters.get("type") === "teachers" || parameters.get("type") === "students")
-        ? 4
-        : null
-  if (expectedOrigin === null) return null
+  const expectedOrigins: readonly OnboardingStep[] = pathname === "/academic/school-years"
+    // Consultable depuis le référentiel (étape 2) ; les dates des périodes se confirment à l’étape 3.
+    ? [2, 3]
+    : pathname === "/academic/levels" || pathname === "/academic/subjects" || pathname === "/academic/classes"
+      ? [2]
+      : pathname === "/rooms" || pathname === "/onboarding/fees" || (pathname === "/settings" && parameters.get("tab") === "finance")
+        ? [3]
+        : pathname === "/import" && (parameters.get("type") === "teachers" || parameters.get("type") === "students")
+          ? [4]
+          : []
 
   const originStep = parseStep(new URLSearchParams(returnTo.split("?")[1]).get("step"))
-  return originStep === expectedOrigin ? originStep : null
+  return originStep && expectedOrigins.includes(originStep) ? originStep : null
 }

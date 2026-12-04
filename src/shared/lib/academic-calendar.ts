@@ -71,3 +71,30 @@ export function periodOverlap(current: Dates, previous?: Dates) {
   const end = current.endDate < previous.endDate ? current.endDate : previous.endDate
   return start <= end ? { start, end, days: Math.round((dateMs(end) - dateMs(start)) / 86_400_000) } : null
 }
+
+type CalendarPeriod = Dates & { id: string }
+export type PeriodDateValues = Pick<GradingPeriod, "startDate" | "reviewStartDate" | "endDate">
+export type CalendarEdits = Record<string, Partial<PeriodDateValues>>
+
+/**
+ * Calendrier saisi de haut en bas : le début d'une période suit l'arrêt des notes de la précédente
+ * (il lui était égal, ou le dépasserait). Le calcul repart toujours des dates enregistrées, pour qu'une
+ * date à moitié tapée ne laisse pas de trace. Un début choisi à la main ou une période figée ne bouge pas.
+ * `periods` doit être trié par ordre.
+ */
+export function resolveCalendarDraft<T extends CalendarPeriod>(periods: T[], edits: CalendarEdits, locked: ReadonlySet<string> = new Set()): T[] {
+  const draft: T[] = []
+  for (const [index, period] of periods.entries()) {
+    const edit = locked.has(period.id) ? undefined : edits[period.id]
+    const next = { ...period, ...edit }
+    const previous = draft[index - 1]
+    const saved = periods[index - 1]
+    if (previous && saved && !locked.has(period.id) && edit?.startDate === undefined && isCivilDate(previous.reviewStartDate)
+      && previous.reviewStartDate !== saved.reviewStartDate
+      && (period.startDate === saved.reviewStartDate || period.startDate > previous.reviewStartDate)) {
+      next.startDate = previous.reviewStartDate
+    }
+    draft.push(next)
+  }
+  return draft
+}

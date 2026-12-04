@@ -512,7 +512,8 @@ export default function DashboardPage() {
   // Actions prioritaires = les alertes qui appellent une action (le serveur les marque non écartables) ;
   // les alertes de consultation (absences, élèves à suivre…) restent dans la cloche. Un staff ne voit que les validations.
   const priorityActions = (actionItemsQuery.data ?? [])
-    .filter((item) => item.dismissible === false && (isDirector || (item.type === "validations_pending" && canViewValidations)))
+    // Le rappel de mise en route écartable (personnel) garde sa place dans la liste.
+    .filter((item) => (item.dismissible === false || item.setupOrder != null) && (isDirector || (item.type === "validations_pending" && canViewValidations)))
     .map((item) => {
       const notification = actionItemToNotification(item)
       return {
@@ -522,6 +523,7 @@ export default function DashboardPage() {
         message: notification.message,
         href: notification.targetHref ?? "/dashboard",
         priority: item.priority,
+        isSetup: item.setupOrder != null,
       }
     })
 

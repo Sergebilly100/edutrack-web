@@ -1,4 +1,4 @@
-import { useInRouterContext, useLocation } from "react-router-dom"
+import { Link, useInRouterContext, useLocation } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { BellRing } from "lucide-react"
 
@@ -26,6 +26,13 @@ const BANNER_PATHS: ReadonlySet<string> = new Set([
 
 /** Les onglets de « Structure scolaire » partagent la pastille, donc le bandeau, de leur menu. */
 const menuHrefOf = (pathname: string): string => STRUCTURE_PAGES.has(pathname) ? STRUCTURE_HREF : pathname
+
+const SETTINGS_HREF = "/settings"
+/** Libellés des onglets des paramètres (même texte qu'à l'écran), dans leur ordre d'affichage. */
+const SETTINGS_TAB_LABELS: ReadonlyArray<readonly [string, string]> = [
+  ["general", "Général"], ["personnel", "Personnel"], ["scolarite", "Académique"],
+  ["finance", "Scolarité & finances"], ["relances", "Relances"], ["risques", "Risques"],
+]
 
 const plural = (count: number, singular: string, pluralForm = `${singular}s`) => `${count} ${count > 1 ? pluralForm : singular}`
 
@@ -65,6 +72,29 @@ export function useMenuActionLines(pathname: string): string[] {
   return actionBadges.detailsByHref[menuHrefOf(pathname)] ?? []
 }
 
+/** Paramètres : chaque action nomme son onglet et y mène directement. */
+function SettingsActionList() {
+  const { detailsBySettingsTab } = useActionBadges()
+  const { search } = useLocation()
+  const tabUrl = (tab: string) => {
+    const params = new URLSearchParams(search)
+    params.set("tab", tab)
+    return `${SETTINGS_HREF}?${params.toString()}`
+  }
+  return (
+    <ul className="mt-2 space-y-1">
+      {SETTINGS_TAB_LABELS.flatMap(([tab, label]) => (detailsBySettingsTab[tab] ?? []).map((line) => (
+        <li key={`${tab}:${line}`}>
+          <Link to={tabUrl(tab)} className="flex min-h-12 flex-col justify-center rounded-md underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="font-semibold">Onglet « {label} »</span>
+            <span>{line}</span>
+          </Link>
+        </li>
+      )))}
+    </ul>
+  )
+}
+
 function MenuActionBannerContent({ pathname }: { pathname: string }) {
   const lines = useMenuActionLines(pathname)
   if (lines.length === 0) return null
@@ -76,7 +106,9 @@ function MenuActionBannerContent({ pathname }: { pathname: string }) {
         <AlertTitle>{plural(lines.length, "action attendue", "actions attendues")} dans « {label} »</AlertTitle>
         <AlertDescription>
           <p>La pastille orange du menu indique ce qui attend votre intervention. Elle disparaît dès que c’est fait.</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+          {pathname === SETTINGS_HREF
+            ? <SettingsActionList />
+            : <ul className="mt-2 list-disc space-y-1 pl-5">{lines.map((line) => <li key={line}>{line}</li>)}</ul>}
         </AlertDescription>
       </div>
     </Alert>

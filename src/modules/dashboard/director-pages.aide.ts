@@ -11,6 +11,17 @@ export const directorDashboardAide: AidePage = {
     "Le tableau de bord donne l'état de l'école en un coup d'œil : présence des professeurs et des élèves, actions à traiter, progression pédagogique, risques et finances. Il suit toujours l'année scolaire active et la période que vous choisissez.",
   taches: [
     {
+      id: "mise-en-route",
+      titre: "Par où commencer dans une nouvelle école ?",
+      etapes: [
+        "Repérez le bloc « Actions prioritaires » du tableau de bord.",
+        "Suivez les numéros : chaque étape prépare les suivantes.",
+        "Cliquez sur une étape : la page concernée s'ouvre, avec un bandeau qui dit quoi faire.",
+        "Les étapes qui dépendent d'une autre, comme l'emploi du temps, apparaissent le moment venu.",
+      ],
+      roles: ["director"],
+    },
+    {
       id: "changer-periode",
       titre: "Comment regarder une autre période ?",
       etapes: [

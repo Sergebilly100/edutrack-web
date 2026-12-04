@@ -216,7 +216,7 @@ function ClassesContent() {
           isLoading={classesQuery.isLoading || levelsQuery.isLoading || (canViewSchoolYears && schoolYearsQuery.isLoading)}
           searchKey="name"
           searchPlaceholder="Rechercher une classe…"
-          emptyState={<EmptyState icon={ClassIcon} title="Aucune classe" message={activeSchoolYear ? "Aucune classe n’est enregistrée pour cette année scolaire." : "Activez une année scolaire avant d’ajouter des classes."} action={canCreate && activeSchoolYear ? { label: "Ajouter une classe", onClick: openCreate, icon: AddIcon } : undefined} />}
+          emptyState={<EmptyState icon={ClassIcon} title="Aucune classe" message={activeSchoolYear ? "Ouvrez au moins une classe : elle est nécessaire pour les inscriptions, les affectations des professeurs et l’emploi du temps." : "Activez une année scolaire avant d’ajouter des classes."} action={canCreate && activeSchoolYear ? { label: "Ajouter une classe", onClick: openCreate, icon: AddIcon } : undefined} />}
           mobileCard={(schoolClass) => (
             <div className="space-y-3 rounded-lg border bg-card p-4">
               <div><p className="font-medium">{schoolClass.name}</p><p className="text-sm text-muted-foreground">{schoolClass.level.name} · {schoolClass.studentCount} {schoolClass.studentCount > 1 ? "élèves confirmés" : "élève confirmé"}</p></div>

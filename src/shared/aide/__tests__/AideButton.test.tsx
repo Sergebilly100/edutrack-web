@@ -132,4 +132,52 @@ describe("bouton Aide", () => {
     renderAt("/students")
     expect(within(screen.getByRole("button", { name: "Ouvrir l'aide de la page" })).queryByText("nouveau")).toBeNull()
   })
+
+  describe("rappel après inactivité", () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+    const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
+
+    it("apparaît après 30 s sans geste sur une page de mise en route, disparaît au premier geste et ne revient pas", () => {
+      renderAt("/schedule", <AideButton />)
+      wait(20_000)
+      fireEvent.pointerMove(window)
+      wait(20_000)
+      expect(screen.queryByTestId("aide-nudge")).toBeNull()
+      wait(10_000)
+      expect(screen.getByTestId("aide-nudge")).toHaveTextContent("Besoin d’un coup de main ?")
+      fireEvent.keyDown(window, { key: "Tab" })
+      expect(screen.queryByTestId("aide-nudge")).toBeNull()
+      cleanup()
+      renderAt("/schedule", <AideButton />)
+      wait(60_000)
+      expect(screen.queryByTestId("aide-nudge")).toBeNull()
+    })
+
+    it("se retire seul au bout de 12 s", () => {
+      renderAt("/schedule", <AideButton />)
+      wait(30_000)
+      expect(screen.getByTestId("aide-nudge")).toBeInTheDocument()
+      wait(12_000)
+      expect(screen.queryByTestId("aide-nudge")).toBeNull()
+    })
+
+    it.each([
+      ["une page hors mise en route", "/students", "director"],
+      ["un professeur", "/schedule", "teacher"],
+    ])("n'apparaît pas sur %s", (_label, path, role) => {
+      useAuthStore.setState({ user: { ...user, role } as AuthUser })
+      renderAt(path, <AideButton />)
+      wait(60_000)
+      expect(screen.queryByTestId("aide-nudge")).toBeNull()
+    })
+
+    it("n'apparaît pas quand l'aide a déjà été ouverte", () => {
+      localStorage.setItem(aideKey({ tenantId: "t1", userId: "u1" }, "schedule"), "1")
+      useAideStore.setState({ tours: ["schedule"] })
+      renderAt("/schedule", <AideButton />)
+      wait(60_000)
+      expect(screen.queryByTestId("aide-nudge")).toBeNull()
+    })
+  })
 })

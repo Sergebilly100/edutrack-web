@@ -152,7 +152,7 @@ export function AidePanel({ open, onOpenChange, entry, viewer, tourId, hideBadge
 
         <div className="space-y-3 border-t border-border p-4">
           <div className="flex min-h-12 items-center justify-between gap-3">
-            <Label htmlFor="aide-masquer-pastille" className="text-sm">Ne plus afficher la pastille « nouveau »</Label>
+            <Label htmlFor="aide-masquer-pastille" className="text-sm">Ne plus afficher la pastille « nouveau » ni le rappel d’aide</Label>
             <Switch id="aide-masquer-pastille" checked={hideBadges} onCheckedChange={onHideBadgesChange} />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">

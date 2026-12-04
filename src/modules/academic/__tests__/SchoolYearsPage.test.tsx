@@ -3,11 +3,11 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const mocks = vi.hoisted(() => ({ years: vi.fn(), periods: vi.fn(), updateDate: vi.fn(), updatePeriod: vi.fn(), createPeriod: vi.fn(), confirm: vi.fn() }))
+const mocks = vi.hoisted(() => ({ years: vi.fn(), periods: vi.fn(), updateDate: vi.fn(), updateCalendar: vi.fn(), createPeriod: vi.fn(), confirm: vi.fn() }))
 vi.mock("@/modules/academic/academic.api", () => ({
   listSchoolYears: () => mocks.years(), listGradingPeriods: () => mocks.periods(),
   updateSchoolYearReviewDate: (id: string, payload: unknown) => mocks.updateDate(id, payload),
-  updateGradingPeriod: (id: string, payload: unknown) => mocks.updatePeriod(id, payload),
+  updateGradingCalendar: (id: string, periods: unknown) => mocks.updateCalendar(id, periods),
   createGradingPeriod: (payload: unknown) => mocks.createPeriod(payload),
   confirmSchoolYearCalendar: (id: string) => mocks.confirm(id),
 }))
@@ -30,7 +30,7 @@ beforeEach(() => {
   mocks.years.mockResolvedValue([year, past])
   mocks.periods.mockResolvedValue([p1, p2, p3])
   mocks.updateDate.mockResolvedValue(year)
-  mocks.updatePeriod.mockResolvedValue(p2)
+  mocks.updateCalendar.mockResolvedValue(undefined)
   mocks.createPeriod.mockResolvedValue({})
 })
 
@@ -69,29 +69,45 @@ describe("SchoolYearsPage", () => {
     renderPage()
     expect(await screen.findByText(/Recouvre Trimestre 1 du/)).toBeVisible()
     expect(screen.getByRole("button", { name: /Trimestre 1 Clôturée/ })).toHaveAttribute("aria-expanded", "false")
-    fireEvent.click(screen.getByRole("button", { name: "Modifier Trimestre 2" }))
-    const save = screen.getByRole("button", { name: "Enregistrer Trimestre 2" })
+    fireEvent.click(screen.getByRole("button", { name: "Modifier les dates" }))
+    const save = screen.getByRole("button", { name: "Enregistrer le calendrier" })
     expect(save).toBeDisabled()
-    const review = screen.getByLabelText(/Début de revue/)
+    const review = screen.getByLabelText("Début de revue (arrêt des notes) · Trimestre 2")
     fireEvent.change(review, { target: { value: "2026-10-01" } })
     expect(screen.getByText(/Doit commencer après la revue de la période précédente/)).toBeVisible()
     expect(save).toBeDisabled()
     fireEvent.change(review, { target: { value: "2027-02-02" } })
     expect(save).toBeEnabled()
-    expect(screen.getByText("Modifications non enregistrées")).toBeVisible()
     fireEvent.click(save)
     expect(screen.getByRole("alertdialog")).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "Confirmer l’enregistrement" }))
-    await waitFor(() => expect(mocks.updatePeriod).toHaveBeenCalledWith("p2", expect.objectContaining({ reviewStartDate: "2027-02-02" })))
+    await waitFor(() => expect(mocks.updateCalendar).toHaveBeenCalledWith("y1", [{ id: "p2", startDate: p2.startDate, reviewStartDate: "2027-02-02", endDate: p2.endDate }]))
+  })
+
+  it("avancer un arrêt des notes recale la période suivante : un seul enregistrement, dans l’ordre", async () => {
+    mocks.periods.mockResolvedValue([{ ...p1, isClosed: false }, { ...p2, startDate: p1.reviewStartDate }, p3])
+    mocks.years.mockResolvedValue([{ ...year, status: "active" }])
+    renderPage()
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier les dates" }))
+    fireEvent.change(screen.getByLabelText("Début de revue (arrêt des notes) · Trimestre 1"), { target: { value: "2026-10-05" } })
+    expect(screen.getByLabelText("Début de période · Trimestre 2")).toHaveValue("2026-10-05")
+    expect(screen.getByText(/Recalé automatiquement \(avant : 10\/10\/2026\)/)).toBeVisible()
+    expect(screen.queryByRole("alert", { name: /Doit commencer/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer le calendrier" }))
+    if (screen.queryByRole("alertdialog")) fireEvent.click(screen.getByRole("button", { name: "Confirmer l’enregistrement" }))
+    await waitFor(() => expect(mocks.updateCalendar).toHaveBeenCalledWith("y1", [
+      { id: "p1", startDate: p1.startDate, reviewStartDate: "2026-10-05", endDate: p1.endDate },
+      { id: "p2", startDate: "2026-10-05", reviewStartDate: p2.reviewStartDate, endDate: p2.endDate },
+    ]))
   })
 
   it("annule les modifications sans appel API", async () => {
     renderPage()
-    fireEvent.click(await screen.findByRole("button", { name: "Modifier Trimestre 2" }))
-    fireEvent.change(screen.getByLabelText(/Début de revue/), { target: { value: "2027-02-02" } })
+    fireEvent.click(await screen.findByRole("button", { name: "Modifier les dates" }))
+    fireEvent.change(screen.getByLabelText("Début de revue (arrêt des notes) · Trimestre 2"), { target: { value: "2027-02-02" } })
     fireEvent.click(screen.getByRole("button", { name: "Annuler" }))
-    expect(screen.queryByText("Modifications non enregistrées")).not.toBeInTheDocument()
-    expect(mocks.updatePeriod).not.toHaveBeenCalled()
+    expect(screen.queryByTestId("calendar-editor")).not.toBeInTheDocument()
+    expect(mocks.updateCalendar).not.toHaveBeenCalled()
   })
 
   it("bloque l’accès à Fin d’année avant la date puis l’ouvre après", async () => {

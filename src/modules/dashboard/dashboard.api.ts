@@ -208,6 +208,8 @@ export type DashboardActionItem = {
   href?: string | null
   /** Faux pour le travail à faire (validations) : l'alerte disparaît seule, elle ne s'écarte pas à la main. */
   dismissible?: boolean
+  /** Rang dans la mise en route de l’école (1 = à faire en premier) ; `null` pour une alerte courante. */
+  setupOrder?: number | null
 }
 
 export type DashboardQRAlertType =
@@ -829,6 +831,7 @@ export const getDashboardActionItems = async (options: { fresh?: boolean } = {})
       generatedAt: asNullableString(row.generatedAt ?? row.generated_at),
       href: asNullableString(row.href),
       dismissible: row.dismissible !== false,
+      setupOrder: typeof row.setupOrder === "number" ? row.setupOrder : null,
     }
   }).filter((item) => item.id.length > 0 && item.type.length > 0)
 }

@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useCallback, useEffect, useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ShieldCheck } from "lucide-react"
@@ -26,7 +26,10 @@ import { Input } from "@/components/ui/input"
 import { useToast } from "@/components/ui/use-toast"
 import RoleMatrix from "@/modules/settings/components/RoleMatrix"
 import { createPosition, updatePosition } from "@/modules/settings/settings.api"
-import { usePermissionCatalogue } from "@/modules/settings/permission-catalogue"
+import { changePermissions, usePermissionCatalogue } from "@/modules/settings/permission-catalogue"
+import { GrantedPermissions } from "@/modules/settings/components/GrantedPermissions"
+import { SuggestionChips } from "@/modules/settings/components/SuggestionChips"
+import { isAlreadyNamed, POSITION_SUGGESTIONS } from "@/modules/settings/setup-suggestions"
 import { userMessageOf } from "@/shared/api/api-error"
 
 const positionSchema = z.object({
@@ -47,12 +50,17 @@ type PositionFormModalProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialPosition?: PositionPayload | null
+  /** Création à partir d’un poste proposé : nom et droits préremplis, modifiables avant enregistrement. */
+  suggestionName?: string | null
+  existingNames?: ReadonlyArray<string>
 }
 
 export default function PositionFormModal({
   open,
   onOpenChange,
   initialPosition,
+  suggestionName,
+  existingNames = [],
 }: PositionFormModalProps) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
@@ -75,6 +83,24 @@ export default function PositionFormModal({
       permissions: initialPosition?.permissions ?? [],
     })
   }, [form, initialPosition, open])
+
+  const catalogue = catalogueQuery.data?.permissions
+  const applySuggestion = useCallback((name: string) => {
+    const suggestion = POSITION_SUGGESTIONS.find((candidate) => candidate.name === name)
+    if (!suggestion || !catalogue) return
+    const entries = catalogue.filter((entry) => suggestion.permissions.includes(entry.key))
+    form.setValue("name", suggestion.name, { shouldDirty: true, shouldValidate: true })
+    form.setValue("permissions", changePermissions([], entries, true, catalogue), { shouldDirty: true })
+  }, [catalogue, form])
+
+  // Appliqué une seule fois par ouverture : un rechargement du catalogue n’écrase pas les retouches.
+  const applied = useRef(false)
+  useEffect(() => {
+    if (!open) { applied.current = false; return }
+    if (applied.current || !suggestionName || !catalogueReady) return
+    applied.current = true
+    applySuggestion(suggestionName)
+  }, [applySuggestion, catalogueReady, open, suggestionName])
 
   const mutation = useMutation({
     mutationFn: async (values: PositionFormValues) => {
@@ -126,7 +152,7 @@ export default function PositionFormModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92dvh] w-[95vw] max-w-2lg flex-col gap-0 p-0">
+      <DialogContent className="flex max-h-[92dvh] w-[95vw] max-w-3xl flex-col gap-0 p-0">
         <DialogHeader className="shrink-0 border-b px-6 py-5">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
@@ -147,6 +173,11 @@ export default function PositionFormModal({
           <form onSubmit={form.handleSubmit(handleSubmit)} className="flex min-h-0 max-h-[78dvh] flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto">
               <fieldset disabled={mutation.isPending} className="min-w-0 space-y-5 px-6 py-5">
+                {!isEditMode && catalogueReady ? <SuggestionChips
+                  label="Partir d’un poste courant"
+                  suggestions={POSITION_SUGGESTIONS.map((suggestion) => suggestion.name).filter((name) => !isAlreadyNamed(name, existingNames))}
+                  onPick={applySuggestion}
+                /> : null}
                 <FormField
                   control={form.control}
                   name="name"
@@ -173,6 +204,7 @@ export default function PositionFormModal({
                   )}
                 />
   
+                {catalogue && catalogueReady ? <GrantedPermissions selected={permissions} catalogue={catalogue} /> : null}
                 <RoleMatrix
                   position={{ permissions }}
                   onChange={(permissions) => {
@@ -186,10 +218,10 @@ export default function PositionFormModal({
             </div>
 
             <DialogFooter className="shrink-0 border-t bg-muted/30 px-6 py-4">
-              <Button type="button" variant="outline" className="min-h-12" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" className="min-h-10" onClick={() => onOpenChange(false)}>
                 Annuler
               </Button>
-              <Button type="submit" disabled={mutation.isPending || !catalogueReady} className="min-h-12 min-w-[120px]">
+              <Button type="submit" disabled={mutation.isPending || !catalogueReady} className="min-h-10 min-w-[120px]">
                 {mutation.isPending ? (
                   <span className="flex items-center gap-2">
                     <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground" />

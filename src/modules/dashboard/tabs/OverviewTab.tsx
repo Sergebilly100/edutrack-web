@@ -48,6 +48,8 @@ type DashboardPriorityAction = {
   message: string
   href: string
   priority: "low" | "medium" | "high"
+  /** Action de mise en route : numérotée dans son ordre d’exécution. */
+  isSetup?: boolean
 }
 
 type OverviewTabProps = {
@@ -332,6 +334,11 @@ function AttendanceHistoryChart({ history }: { history: DashboardHistoryPoint[] 
 }
 
 const priorityWeight: Record<DashboardPriorityAction["priority"], number> = { high: 0, medium: 1, low: 2 }
+
+/** Urgences courantes, puis la mise en route dans l’ordre reçu du serveur, puis les autres sujets. */
+const watchRank = (item: DashboardPriorityAction): number => item.isSetup ? 1 : item.priority === "high" ? 0 : 2
+const compareWatchItems = (a: DashboardPriorityAction, b: DashboardPriorityAction): number =>
+  watchRank(a) - watchRank(b) || (a.isSetup ? 0 : priorityWeight[a.priority] - priorityWeight[b.priority])
 const priorityCounterClass: Record<DashboardPriorityAction["priority"], string> = {
   high: "bg-red-50 text-red-700",
   medium: "bg-amber-50 text-amber-800",
@@ -347,24 +354,26 @@ const WATCH_LIST_VISIBLE = 4
 
 function WatchList({ items, isLoading, isError, onRetry }: { items: DashboardPriorityAction[]; isLoading: boolean; isError: boolean; onRetry?: () => void }) {
   const [showAll, setShowAll] = useState(false)
-  const orderedItems = [...items].sort((a, b) => priorityWeight[a.priority] - priorityWeight[b.priority])
+  const orderedItems = [...items].sort(compareWatchItems)
+  const setupItems = orderedItems.filter((item) => item.isSetup)
   const visibleItems = showAll ? orderedItems : orderedItems.slice(0, WATCH_LIST_VISIBLE)
   const hiddenCount = orderedItems.length - visibleItems.length
   return (
     <Card data-tour="dashboard-priorities" className="rounded-lg shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 border-none p-5 pb-3">
-        <div><CardTitle className="text-lg">Actions prioritaires</CardTitle><CardDescription>Situations qui nécessitent votre décision</CardDescription></div>
+      <CardHeader className="flex flex-row items-center justify-between gap-1 border-none p-5 pb-3">
+        <div><CardTitle className="text-lg">Actions prioritaires</CardTitle><CardDescription>{setupItems.length > 0 ? "Mise en route : suivez les numéros, chaque action prépare les suivantes" : "Situations qui nécessitent votre décision"}</CardDescription></div>
         <Badge variant="default">{orderedItems.length} sujet{orderedItems.length > 1 ? "s" : ""}</Badge>
       </CardHeader>
       <CardContent className="space-y-2 px-5 pb-5">
         {visibleItems.length === 0 && isLoading ? <Skeleton className="h-16 w-full" /> : null}
         {visibleItems.length === 0 && !isLoading && isError ? <QueryErrorState title="Actions prioritaires indisponibles" message="Impossible de vérifier les sujets à traiter. Réessayez." onRetry={onRetry} /> : null}
         {visibleItems.length > 0 ? visibleItems.map((item) => {
-          const count = priorityCount(item.message) || null
+          const step = item.isSetup ? setupItems.indexOf(item) + 1 : null
+          const count = step ?? (priorityCount(item.message) || null)
           return (
             <Link key={item.id} to={item.href} className="flex min-h-16 items-center gap-3 rounded-lg border px-3 py-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
               <span className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-2 text-lg font-bold tabular-nums ${priorityCounterClass[item.priority]}`} aria-hidden="true">{count ?? "!"}</span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.message}</span></span>
+              <span className="min-w-0 flex-1">{step ? <span className="sr-only">Étape {step} : </span> : null}<span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.message}</span></span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>
           )

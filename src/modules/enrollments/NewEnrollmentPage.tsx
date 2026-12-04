@@ -360,9 +360,9 @@ function EnrollmentForm() {
         !historicalForbidden &&
         step === 1 ? (
           <Card className="rounded-lg shadow-sm">
-            <CardContent className="space-y-8 sm:px-6 pb-0 [&_input]:min-h-12">
+            <CardContent className="space-y-8 sm:px-6 pb-0 [&_input]:min-h-10">
               <section
-                className="space-y-4"
+                className="space-y-4 mt-4"
                 aria-labelledby="student-identity-title"
                 data-tour="enrollment-new-identity"
               >
@@ -374,19 +374,6 @@ function EnrollmentForm() {
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="first-name">Prénom *</Label>
-                    <Input
-                      id="first-name"
-                      value={form.firstName}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          firstName: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
                     <Label htmlFor="last-name">Nom *</Label>
                     <Input
                       id="last-name"
@@ -395,6 +382,19 @@ function EnrollmentForm() {
                         setForm((current) => ({
                           ...current,
                           lastName: event.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="first-name">Prénom *</Label>
+                    <Input
+                      id="first-name"
+                      value={form.firstName}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          firstName: event.target.value,
                         }))
                       }
                     />
@@ -498,7 +498,7 @@ function EnrollmentForm() {
                         <Label
                           key={value}
                           htmlFor={`enrollment-repeating-${value}`}
-                          className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border px-4 font-normal has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-4 font-normal has-[:checked]:border-primary has-[:checked]:bg-primary/5"
                         >
                           <RadioGroupItem
                             id={`enrollment-repeating-${value}`}
@@ -535,7 +535,7 @@ function EnrollmentForm() {
                       }}
                       disabled={levelsQuery.isLoading || returnPending}
                     >
-                      <SelectTrigger id="enrollment-level" className="min-h-12">
+                      <SelectTrigger id="enrollment-level" className="min-h-10">
                         <SelectValue
                           placeholder={
                             levelsQuery.isLoading
@@ -569,7 +569,7 @@ function EnrollmentForm() {
                         !schoolYearId || classesQuery.isLoading || returnPending
                       }
                     >
-                      <SelectTrigger id="enrollment-class" className="min-h-12">
+                      <SelectTrigger id="enrollment-class" className="min-h-10">
                         <SelectValue placeholder="Choisir une classe" />
                       </SelectTrigger>
                       <SelectContent>
@@ -605,7 +605,7 @@ function EnrollmentForm() {
                       <Button
                         type="button"
                         variant="outline"
-                        className="min-h-12 shrink-0"
+                        className="min-h-10 shrink-0"
                         disabled={returnPending || creationMutation.isPending}
                         onClick={openClassCreation}
                       >
@@ -621,7 +621,7 @@ function EnrollmentForm() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="min-h-12"
+                    className="min-h-10"
                     disabled={
                       referencesLoading ||
                       referencesError ||
@@ -784,7 +784,7 @@ function EnrollmentForm() {
                     "Les informations sont prêtes pour la suite du dossier."}
                 </p>
                 <Button
-                  className="min-h-12 w-full sm:w-auto"
+                  className="min-h-10 w-full sm:w-auto"
                   disabled={
                     !formValid ||
                     creationMutation.isPending ||
@@ -828,7 +828,7 @@ function EnrollmentForm() {
                 {canEditDraft ? (
                   <Button
                     variant="outline"
-                    className="min-h-12"
+                    className="min-h-10"
                     disabled={finishMutation.isPending}
                     onClick={() => setStep(1)}
                   >
@@ -839,7 +839,7 @@ function EnrollmentForm() {
                   <span />
                 )}
                 <Button
-                  className="min-h-12"
+                  className="min-h-10"
                   disabled={finishMutation.isPending}
                   onClick={() => finishMutation.mutate()}
                 >

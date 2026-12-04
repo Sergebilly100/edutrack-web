@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useToast } from "@/components/ui/use-toast"
-import { confirmSchoolYearCalendar, createGradingPeriod, listGradingPeriods, listSchoolYears, updateGradingPeriod, updateSchoolYearReviewDate, type GradingPeriod, type SchoolYear } from "@/modules/academic/academic.api"
+import { confirmSchoolYearCalendar, createGradingPeriod, listGradingPeriods, listSchoolYears, updateGradingCalendar, updateSchoolYearReviewDate, type GradingPeriod, type SchoolYear } from "@/modules/academic/academic.api"
 import { AcademicNavigation } from "@/modules/academic/components/AcademicNavigation"
 import { AcademicTimeline } from "@/shared/components/AcademicTimeline"
 import { EmptyState, PageLayout, QueryErrorState, Spinner } from "@/shared/components"
@@ -19,52 +19,29 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { schoolYearsTourSteps } from "@/shared/lib/tour-steps"
 import { CalendarIcon } from "@/shared/components/icons"
 import { CalendarCheck } from "@/modules/academic/components/CalendarCheck"
+import { CalendarEditor } from "@/modules/academic/components/CalendarEditor"
+import { dateKeys, dateLabels } from "@/modules/academic/components/period-date-fields"
 import { usePermissions } from "@/shared/hooks/usePermissions"
-import { businessToday, daysUntil, formatAcademicDate, nextAcademicDeadline, periodDateErrors, periodOverlap } from "@/shared/lib/academic-calendar"
+import { businessToday, daysUntil, formatAcademicDate, nextAcademicDeadline, periodDateErrors, periodOverlap, type PeriodDateValues } from "@/shared/lib/academic-calendar"
 import { currentAcademicPeriodId } from "@/shared/lib/academic-context"
 import { isCivilDate } from "@/shared/lib/date-validation"
 import { userMessageOf } from "@/shared/api/api-error"
 
 const SCHOOL_YEARS_KEY = ["academic", "school-years"] as const
 const GRADING_PERIODS_KEY = ["academic", "grading-periods"] as const
-const dateKeys = ["startDate", "reviewStartDate", "endDate"] as const
-const dateLabels = { startDate: "Début de période", reviewStartDate: "Début de revue (arrêt des notes)", endDate: "Fin de période" }
-const dateHelp = {
-  startDate: "Premier jour couvert par la période.",
-  reviewStartDate: "Ouvre la conduite et la préparation des bulletins. Les notes restent modifiables jusqu’à la validation de chaque matière.",
-  endDate: "Borne finale, égale ou postérieure au début de revue (date d'arrêt des notes).",
-}
 const apiErrorMessage = (error: unknown, fallback: string) => userMessageOf(error, fallback)
 const countdown = (date: string, today: string) => {
   const days = daysUntil(date, today)
   return days === null ? "Date indisponible" : days > 0 ? `dans ${days} jour${days > 1 ? "s" : ""}` : days === 0 ? "aujourd’hui" : "passée"
 }
 
-function PeriodEditor({ period, previous, next, year, isCurrent, canEdit, onSave, pending, today }: {
-  period: GradingPeriod; previous?: GradingPeriod; next?: GradingPeriod; year: SchoolYear; isCurrent: boolean
-  canEdit: boolean; onSave: (period: GradingPeriod, dates: Pick<GradingPeriod, "startDate" | "reviewStartDate" | "endDate">) => void
-  pending: boolean; today: string
+function PeriodSummary({ period, previous, year, isCurrent, today }: {
+  period: GradingPeriod; previous?: GradingPeriod; year: SchoolYear; isCurrent: boolean; today: string
 }) {
   const [open, setOpen] = useState(isCurrent && !period.isClosed)
-  const [editing, setEditing] = useState(false)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [dates, setDates] = useState({ startDate: period.startDate, reviewStartDate: period.reviewStartDate, endDate: period.endDate })
-  const draft = { ...dates, orderIndex: period.orderIndex }
-  const errors = periodDateErrors(draft, year, previous, next)
-  const dirty = dateKeys.some((key) => dates[key] !== period[key])
-  const valid = Object.keys(errors).length === 0
-  const overlap = periodOverlap(draft, previous)
-  const transitionErrors = previous ? periodDateErrors(draft, year, previous) : null
+  const overlap = periodOverlap(period, previous)
+  const transitionErrors = previous ? periodDateErrors(period, year, previous) : null
   const transitionError = transitionErrors?.startDate ?? transitionErrors?.reviewStartDate
-  const save = () => {
-    if (!dirty || !valid) return
-    if (isCurrent) setConfirmOpen(true)
-    else onSave(period, dates)
-  }
-  const cancel = () => {
-    setDates({ startDate: period.startDate, reviewStartDate: period.reviewStartDate, endDate: period.endDate })
-    setEditing(false)
-  }
   return <div className={`rounded-lg border ${isCurrent ? "border-blue-600" : "border-border"}`}>
     <Button type="button" variant="ghost" className="flex h-auto min-h-10 w-full flex-wrap justify-start gap-2 whitespace-normal px-4 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800" aria-expanded={open} onClick={() => setOpen(!open)}>
       {period.isClosed ? <LockKeyhole className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
@@ -78,21 +55,9 @@ function PeriodEditor({ period, previous, next, year, isCurrent, canEdit, onSave
     </Button>
     {open ? <div className="space-y-4 border-t px-4 py-4">
       <p className="text-sm text-slate-700 dark:text-slate-200 sm:hidden">{formatAcademicDate(period.startDate)} → {formatAcademicDate(period.endDate)}</p>
-      {editing ? <>
-        {dirty ? <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100">Modifications non enregistrées</Badge> : null}
-        <div className="grid gap-4 lg:grid-cols-3">{dateKeys.map((key) => <label key={key} className="space-y-2 text-sm font-medium">
-          <span>{dateLabels[key]}</span><Input type="date" value={dates[key]} aria-invalid={Boolean(errors[key])} aria-describedby={`${period.id}-${key}-help`} onChange={(event) => setDates((current) => ({ ...current, [key]: event.target.value }))} />
-          <span id={`${period.id}-${key}-help`} className="block text-sm font-normal text-slate-700 dark:text-slate-200">{dateHelp[key]}</span>
-          {errors[key] ? <span role="alert" className="block text-sm font-normal text-destructive">{errors[key]}</span> : null}
-        </label>)}</div>
-        <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-950 dark:text-blue-100"><strong>Impact :</strong> la revue s’ouvre le {formatAcademicDate(dates.reviewStartDate)}, {countdown(dates.reviewStartDate, today)}.</div>
-        <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" className="min-h-10" onClick={cancel} disabled={pending}>Annuler</Button><Button type="button" className="min-h-10" disabled={!dirty || !valid || pending} onClick={save}>{pending ? <Spinner size="sm" className="mr-2" /> : null}Enregistrer {period.label}</Button></div>
-      </> : <>
-        <dl className="grid gap-3 text-sm sm:grid-cols-3">{dateKeys.map((key) => <div key={key}><dt className="font-medium">{dateLabels[key]}</dt><dd>{formatAcademicDate(period[key])}</dd></div>)}</dl>
-        {period.hasGeneratedCards ? <p className="text-sm text-slate-700 dark:text-slate-200">Une fois les bulletins générés, le calendrier scolaire ne peut plus être modifié.</p> : canEdit ? <div className="flex justify-end"><Button type="button" variant="outline" className="min-h-10" onClick={() => setEditing(true)}>Modifier {period.label}</Button></div> : null}
-      </>}
+      <dl className="grid gap-3 text-sm sm:grid-cols-3">{dateKeys.map((key) => <div key={key}><dt className="font-medium">{dateLabels[key]}</dt><dd>{formatAcademicDate(period[key])}</dd></div>)}</dl>
+      {period.hasGeneratedCards ? <p className="text-sm text-slate-700 dark:text-slate-200">Une fois les bulletins générés, le calendrier scolaire ne peut plus être modifié.</p> : null}
     </div> : null}
-    <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Modifier la période courante ?</AlertDialogTitle><AlertDialogDescription>Les dates du calendrier de {period.label} vont changer. Vérifiez leurs effets sur la revue et les bulletins avant de continuer.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel className="min-h-10">Annuler</AlertDialogCancel><AlertDialogAction className="min-h-10" onClick={() => onSave(period, dates)}>Confirmer l’enregistrement</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </div>
 }
 
@@ -118,6 +83,7 @@ export default function SchoolYearsPage() {
   const today = businessToday()
   const [selectedYearId, setSelectedYearId] = useState("")
   const [reviewDateDraft, setReviewDateDraft] = useState<string | null>(null)
+  const [editingCalendar, setEditingCalendar] = useState(false)
   const yearsQuery = useQuery({ queryKey: SCHOOL_YEARS_KEY, queryFn: listSchoolYears })
   const years = yearsQuery.data ?? []
   const activeYear = years.find((year) => year.status === "active") ?? null
@@ -140,14 +106,22 @@ export default function SchoolYearsPage() {
   })
   const confirmMutation = useMutation({
     mutationFn: () => confirmSchoolYearCalendar(activeYear!.id),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: SCHOOL_YEARS_KEY }); await queryClient.invalidateQueries({ queryKey: ["dashboard", "action-items"] }); toast({ title: "Calendrier de l’année confirmé" }) },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: SCHOOL_YEARS_KEY }); await queryClient.invalidateQueries({ queryKey: ["dashboard", "action-items"] }); await queryClient.invalidateQueries({ queryKey: ["onboarding-status"] }); toast({ title: "Calendrier de l’année confirmé" }) },
     onError: (error) => toast({ title: "Confirmation impossible", description: apiErrorMessage(error, "Complétez les périodes de l’année puis réessayez."), variant: "destructive" }),
   })
+  const periodSaved = async () => { await queryClient.invalidateQueries({ queryKey: GRADING_PERIODS_KEY }); toast({ title: "Calendrier de période enregistré" }) }
+  const periodFailed = (error: unknown) => toast({ title: "Calendrier impossible à enregistrer", description: apiErrorMessage(error, "Vérifiez les dates et la transition entre périodes."), variant: "destructive" })
   const periodMutation = useMutation({
-    mutationFn: ({ period, label, dates }: { period?: GradingPeriod; label?: string; dates: Pick<GradingPeriod, "startDate" | "reviewStartDate" | "endDate"> }) => period ? updateGradingPeriod(period.id, dates) : createGradingPeriod({ schoolYearId: selectedYear!.id, type: selectedYear!.gradingPeriodType, orderIndex: periods.length + 1, label: label!, ...dates }),
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: GRADING_PERIODS_KEY }); toast({ title: "Calendrier de période enregistré" }) },
-    onError: (error) => toast({ title: "Calendrier impossible à enregistrer", description: apiErrorMessage(error, "Vérifiez les dates et la transition entre périodes."), variant: "destructive" }),
+    mutationFn: ({ label, dates }: { label: string; dates: PeriodDateValues }) => createGradingPeriod({ schoolYearId: selectedYear!.id, type: selectedYear!.gradingPeriodType, orderIndex: periods.length + 1, label, ...dates }),
+    onSuccess: periodSaved,
+    onError: periodFailed,
   })
+  const calendarMutation = useMutation({
+    mutationFn: (changes: Array<PeriodDateValues & { id: string }>) => updateGradingCalendar(selectedYear!.id, changes),
+    onSuccess: async () => { await periodSaved(); setEditingCalendar(false) },
+    onError: periodFailed,
+  })
+  const canEditCalendar = Boolean(selectedEditable) && periods.some((period) => !period.hasGeneratedCards)
   return <>
   <TourGuide steps={schoolYearsTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
   <PageLayout title="Structure scolaire" subtitle="Configurez les périodes d’évaluation et l’ouverture des décisions de fin d’année.">
@@ -161,15 +135,18 @@ export default function SchoolYearsPage() {
       <div className="rounded-lg border bg-card p-4"><p className="text-sm font-medium text-slate-700 dark:text-slate-200">Période courante</p><p className="mt-2 text-xl font-semibold">{periodsQuery.isLoading ? "Chargement…" : activePeriod?.label ?? "Aucune période commencée"}</p><p className="mt-1 text-sm">{activePeriod ? activePeriod.isClosed ? "Clôturée" : activePeriod.conductReviewOpen ? "Revue de conduite" : activePeriod.notesEntryOpen ? "Saisie des notes" : "À venir" : ""}</p></div>
       <div className="rounded-lg border bg-card p-4"><p className="text-sm font-medium text-slate-700 dark:text-slate-200">Prochaine échéance du calendrier</p><p className="mt-2 text-xl font-semibold">{periodsQuery.isLoading ? "Chargement…" : deadline ? formatAcademicDate(deadline.date) : "Aucune échéance"}</p><p className="mt-1 text-sm">{deadline ? `${deadline.label} · ${countdown(deadline.date, today)}` : ""}</p></div>
     </div> : null}
-    {years.length > 0 ? <div className="overflow-x-auto rounded-lg border bg-card" data-tour="years-table"><Table><TableHeader><TableRow><TableHead>Année</TableHead><TableHead>Période</TableHead><TableHead>Cycle</TableHead><TableHead>Ouverture des décisions</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader><TableBody>{years.map((year) => <TableRow key={year.id} className={`cursor-pointer ${selectedYear?.id === year.id ? "bg-blue-50 dark:bg-blue-950" : ""}`} onClick={() => { setSelectedYearId(year.id); setReviewDateDraft(null) }}><TableCell><Button type="button" variant="ghost" className="min-h-10 justify-start gap-2 font-semibold" aria-current={selectedYear?.id === year.id ? "true" : undefined}>{selectedYear?.id === year.id ? <Check className="h-4 w-4 text-blue-700" aria-hidden="true" /> : <span className="w-4" />}{year.label}</Button></TableCell><TableCell className="whitespace-nowrap">{formatAcademicDate(year.startDate)} au {formatAcademicDate(year.endDate)}</TableCell><TableCell className="whitespace-nowrap">{year.gradingPeriodType === "semester" ? "2 semestres" : "3 trimestres"}</TableCell><TableCell className="whitespace-nowrap">{formatAcademicDate(year.endOfYearReviewStartDate)} · {countdown(year.endOfYearReviewStartDate, today)}</TableCell><TableCell><Badge variant="outline" className={year.status === "active" ? "border-green-200 bg-green-50 text-green-800" : year.status === "closed" ? "bg-slate-100 text-slate-700" : "border-amber-200 bg-amber-50 text-amber-800"}>{year.status === "active" ? "Active" : year.status === "closed" ? "Clôturée" : "À venir"}</Badge></TableCell></TableRow>)}</TableBody></Table></div> : null}
+    {years.length > 0 ? <div className="overflow-x-auto rounded-lg border bg-card" data-tour="years-table"><Table><TableHeader><TableRow><TableHead>Année</TableHead><TableHead>Période</TableHead><TableHead>Cycle</TableHead><TableHead>Ouverture des décisions</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader><TableBody>{years.map((year) => <TableRow key={year.id} className={`cursor-pointer ${selectedYear?.id === year.id ? "bg-blue-50 dark:bg-blue-950" : ""}`} onClick={() => { setSelectedYearId(year.id); setReviewDateDraft(null); setEditingCalendar(false) }}><TableCell><Button type="button" variant="ghost" className="min-h-10 justify-start gap-2 font-semibold" aria-current={selectedYear?.id === year.id ? "true" : undefined}>{selectedYear?.id === year.id ? <Check className="h-4 w-4 text-blue-700" aria-hidden="true" /> : <span className="w-4" />}{year.label}</Button></TableCell><TableCell className="whitespace-nowrap">{formatAcademicDate(year.startDate)} au {formatAcademicDate(year.endDate)}</TableCell><TableCell className="whitespace-nowrap">{year.gradingPeriodType === "semester" ? "2 semestres" : "3 trimestres"}</TableCell><TableCell className="whitespace-nowrap">{formatAcademicDate(year.endOfYearReviewStartDate)} · {countdown(year.endOfYearReviewStartDate, today)}</TableCell><TableCell><Badge variant="outline" className={year.status === "active" ? "border-green-200 bg-green-50 text-green-800" : year.status === "closed" ? "bg-slate-100 text-slate-700" : "border-amber-200 bg-amber-50 text-amber-800"}>{year.status === "active" ? "Active" : year.status === "closed" ? "Clôturée" : "À venir"}</Badge></TableCell></TableRow>)}</TableBody></Table></div> : null}
     {selectedYear && periodsQuery.isSuccess ? <AcademicTimeline year={selectedYear} periods={periods} currentPeriodId={currentPeriodId} today={today} /> : null}
     {selectedYear ? <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,0.42fr)]">
-      <section className="space-y-4 rounded-lg border bg-card p-4 md:p-6" aria-labelledby="periods-heading" data-tour="years-periods"><h2 id="periods-heading" className="text-xl font-semibold">Périodes d’évaluation · {selectedYear.label}</h2>
+      <section className="space-y-4 rounded-lg border bg-card p-4 md:p-6" aria-labelledby="periods-heading" data-tour="years-periods"><div className="flex flex-wrap items-center justify-between gap-3"><h2 id="periods-heading" className="text-xl font-semibold">Périodes d’évaluation · {selectedYear.label}</h2>
+          {canEditCalendar && !editingCalendar ? <Button type="button" variant="outline" className="min-h-12" onClick={() => setEditingCalendar(true)}>Modifier les dates</Button> : null}
+        </div>
         {periodsQuery.isLoading ? <Spinner /> : null}
         {periodsQuery.isError ? <QueryErrorState onRetry={() => void periodsQuery.refetch()} isRetrying={periodsQuery.isFetching} message="Le calendrier des périodes n’a pas pu être chargé. Réessayez avant de le modifier." /> : null}
         {periodsQuery.isSuccess && periods.length === 0 ? <EmptyState icon={CalendarIcon} title="Aucune période" message="Ajoutez la première période de l’année scolaire." /> : null}
-        {periodsQuery.isSuccess ? periods.map((period, index) => <PeriodEditor key={`${period.id}-${period.startDate}-${period.reviewStartDate}-${period.endDate}`} period={period} previous={periods[index - 1]} next={periods[index + 1]} year={selectedYear} isCurrent={period.id === currentPeriodId} canEdit={Boolean(selectedEditable && !period.hasGeneratedCards)} pending={periodMutation.isPending} today={today} onSave={(item, dates) => periodMutation.mutate({ period: item, dates })} />) : null}
-        {periodsQuery.isSuccess && selectedEditable && periods.length < (selectedYear.gradingPeriodType === "semester" ? 2 : 3) ? <NewPeriod year={selectedYear} previous={periods[periods.length - 1]} pending={periodMutation.isPending} onSave={(label, dates) => periodMutation.mutate({ label, dates })} /> : null}
+        {periodsQuery.isSuccess && editingCalendar && canEditCalendar ? <CalendarEditor key={selectedYear.id} year={selectedYear} periods={periods} currentPeriodId={currentPeriodId} pending={calendarMutation.isPending} onCancel={() => setEditingCalendar(false)} onSave={(changes) => calendarMutation.mutate(changes)} /> : null}
+        {periodsQuery.isSuccess && !(editingCalendar && canEditCalendar) ? periods.map((period, index) => <PeriodSummary key={`${period.id}-${period.startDate}-${period.reviewStartDate}-${period.endDate}`} period={period} previous={periods[index - 1]} year={selectedYear} isCurrent={period.id === currentPeriodId} today={today} />) : null}
+        {periodsQuery.isSuccess && selectedEditable && !editingCalendar && periods.length < (selectedYear.gradingPeriodType === "semester" ? 2 : 3) ? <NewPeriod year={selectedYear} previous={periods[periods.length - 1]} pending={periodMutation.isPending} onSave={(label, dates) => periodMutation.mutate({ label, dates })} /> : null}
       </section>
       <section className="space-y-5 rounded-lg border bg-card p-4 md:p-6" aria-labelledby="decisions-heading" data-tour="years-decisions"><h2 id="decisions-heading" className="text-xl font-semibold">Décisions de fin d’année · {selectedYear.label}</h2>
         <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100">{daysUntil(selectedYear.endOfYearReviewStartDate, today) !== null && daysUntil(selectedYear.endOfYearReviewStartDate, today)! > 0 ? `S’ouvre ${countdown(selectedYear.endOfYearReviewStartDate, today)}` : `Ouvert depuis le ${formatAcademicDate(selectedYear.endOfYearReviewStartDate)}`}</Badge>

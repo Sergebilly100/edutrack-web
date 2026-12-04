@@ -10,6 +10,7 @@ export const scheduleAide: AidePage = {
   resume:
     "Cette page montre les cours de la semaine, classe par classe et professeur par professeur. Vous y ajoutez, déplacez ou supprimez un créneau, ou vous importez tout l'emploi du temps d'un coup.",
   prerequis: [
+    "Ouvrez d'abord les classes et affectez les professeurs à leurs matières.",
     "Une période active est nécessaire : importez d'abord l'emploi du temps avec ses dates d'application.",
   ],
   taches: [

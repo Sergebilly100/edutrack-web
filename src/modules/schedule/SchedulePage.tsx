@@ -1,3 +1,4 @@
+import { MenuActionBanner } from "@/modules/dashboard/MenuActionBanner"
 import { useEffect, useMemo, useState } from "react"
 import { isCivilDate } from "@/shared/lib/date-validation"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -803,6 +804,7 @@ export default function SchedulePage() {
             </>
           }
         />
+        <MenuActionBanner />
         {schoolYearFinished ? (
           <Alert><AlertDescription>{schoolYearEndMessage}</AlertDescription></Alert>
         ) : null}
@@ -813,6 +815,7 @@ export default function SchedulePage() {
           nextWeekHasCoverage={nextWeekCoverageQuery.data ?? true}
           btnText="Procéder à l'importation"
           onNavigateToSchedule={() => navigate("/import?type=schedule")}
+          canImport={importAvailable}
         /> : null}
 
         {/* ── Barre de contrôles ─────────────────────────────────────────── */}
@@ -974,7 +977,7 @@ export default function SchedulePage() {
       ) : null}
       {!scheduleQuery.isLoading && data && !data.period && viewMode !== "grid" ? (
         <Alert>
-          <AlertDescription>Aucune période active. Importez l'emploi du temps avec ses dates d&apos;application avant d&apos;ajouter ou modifier des créneaux.</AlertDescription>
+          <AlertDescription>Aucune période active. Importez l'emploi du temps avec ses dates d&apos;application avant d&apos;ajouter ou modifier des créneaux. Vérifiez d&apos;abord que les classes sont ouvertes et les professeurs affectés.</AlertDescription>
         </Alert>
       ) : null}
       {!scheduleQuery.isLoading && data?.period && filteredSchedules.length === 0 &&

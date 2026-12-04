@@ -1,4 +1,5 @@
 import { useActionBadges } from "@/modules/dashboard/action-badges"
+import { MenuActionBanner } from "@/modules/dashboard/MenuActionBanner"
 import { OnboardingReturn, useOnboardingContext } from "@/modules/onboarding/OnboardingReturn"
 import { ActionBadge } from "@/shared/components/ActionBadge"
 import { useEffect, useRef, useState } from "react"
@@ -239,6 +240,7 @@ export default function SettingsPage() {
         subtitle="Configuration de l'école, du personnel, du suivi académique, des frais de scolarité et des communications."
         hideAide={!(user?.role === "director" && !simplifiedForOnboarding)}
       />
+      {!simplifiedForOnboarding ? <MenuActionBanner /> : null}
 
       <div className={cn("grid gap-px overflow-hidden rounded-lg border border-border bg-border", parentSmsMonetized ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         <div className="bg-card px-4 py-3">
@@ -288,7 +290,7 @@ export default function SettingsPage() {
         className="space-y-4">
       <TabsList className= {canAccessSmsTemplate ? "grid h-auto w-full grid-cols-2 rounded-xl border border-border sm:grid-cols-4 lg:grid-cols-7" : "grid h-auto w-full grid-cols-2 rounded-xl border border-border sm:grid-cols-4 lg:grid-cols-6"} data-tour="settings-tabs">
         {canManageGeneralSettings ? <TabsTrigger value="general" data-tour={tourTab("general")} className="min-h-12 gap-2">Général<ActionBadge count={tabBadges.general} details={tabDetails.general} /></TabsTrigger> : null}
-        {canViewConductSettings ? <TabsTrigger value="personnel" data-tour={tourTab("personnel")} className="min-h-12">Personnel</TabsTrigger> : null}
+        {canViewConductSettings ? <TabsTrigger value="personnel" data-tour={tourTab("personnel")} className="min-h-12 gap-2">Personnel<ActionBadge count={tabBadges.personnel} details={tabDetails.personnel} /></TabsTrigger> : null}
         {canViewRequiredDocuments ? <TabsTrigger value="scolarite" data-tour={tourTab("scolarite")} className="min-h-12 gap-2">Académique<ActionBadge count={tabBadges.scolarite} details={tabDetails.scolarite} /></TabsTrigger> : null}
         {canManageFinance ? <TabsTrigger value="finance" data-tour={tourTab("finance")} className="min-h-12 gap-2 whitespace-normal text-center">Scolarité &amp; finances<ActionBadge count={tabBadges.finance} details={tabDetails.finance} /></TabsTrigger> : null}
         {canViewFinancialAlerts ? <TabsTrigger value="relances" data-tour={tourTab("relances")} className="min-h-12 gap-2">Relances<ActionBadge count={tabBadges.relances} details={tabDetails.relances} /></TabsTrigger> : null}
@@ -361,6 +363,7 @@ export default function SettingsPage() {
               </div>
               <ChangeHistory subject={{ subject: "parent_alerts" }} label="Service Alertes Parents" />
 
+              {!(smsFeatureQuery.data?.sms_unit_price_fcfa) ? <ContextualHelp title="À configurer : fixez le tarif" tone="warning">1. Saisissez le tarif mensuel par élève. 2. Choisissez si les alertes sont obligatoires à l’inscription. 3. Cliquez sur « Enregistrer les paramètres ». Sans tarif, aucun parent ne peut être abonné.</ContextualHelp> : null}
               {smsFeatureQuery.data?.is_enabled ? (
                 <Form {...smsPriceForm}>
                   <form onSubmit={smsPriceForm.handleSubmit((values) => saveSmsPriceMutation.mutate(values))} className="space-y-4">

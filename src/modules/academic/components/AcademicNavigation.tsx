@@ -49,6 +49,9 @@ export function AcademicNavigation() {
     )
   }
 
+  // Étape 3 de l’assistant : seules les dates des périodes sont attendues, sans autres onglets.
+  if (isOnboardingFocus && onboardingContext.focusStep === 3) return null
+
   return (
     <Tabs value={currentRoute} onValueChange={navigateToAcademicPage}>
       <TabsList className={`h-auto w-full justify-start overflow-x-auto grid h-auto w-full rounded-xl border border-border grid-cols-2 ${visibleTabCount === 2 ? "" : visibleTabCount === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>

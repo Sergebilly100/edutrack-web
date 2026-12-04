@@ -85,7 +85,7 @@ export default function LevelsPage() {
           isLoading={query.isLoading}
           searchKey="name"
           searchPlaceholder="Rechercher un niveau…"
-          emptyState={<EmptyState icon={ClassIcon} title="Aucun niveau" message="Ajoutez les niveaux avant de créer les classes." action={canCreate ? { label: "Ajouter un niveau", onClick: openCreate, icon: AddIcon } : undefined} />}
+          emptyState={<EmptyState icon={ClassIcon} title="Aucun niveau" message="Commencez par les niveaux : les matières, les classes et les frais en dépendent." action={canCreate ? { label: "Ajouter un niveau", onClick: openCreate, icon: AddIcon } : undefined} />}
           mobileCard={(level) => <div className="space-y-3 rounded-lg border bg-card p-4"><div className="flex items-center justify-between gap-3"><div><p className="font-medium">{level.name}</p><p className="text-sm text-muted-foreground">Ordre {level.orderIndex}</p></div>{level.isExamClass ? <Badge variant="outline">Examen</Badge> : null}</div>{canEdit ? <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => openEdit(level)}><EditIcon className="mr-2 h-4 w-4" />Modifier</Button> : null}</div>}
         />
       )}

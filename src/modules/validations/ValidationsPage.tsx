@@ -1,3 +1,4 @@
+import { MenuActionBanner } from "@/modules/dashboard/MenuActionBanner"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { useDebounce } from "@/shared/hooks/useDebounce"
@@ -1518,6 +1519,7 @@ export default function ValidationsPage() {
       />
       <div className="space-y-6 animate-in fade-in duration-200">
         <PageHeader title="Validation des horaires" subtitle="Présences en attente de décision." />
+        <MenuActionBanner />
 
         <Tabs defaultValue="hours" className="space-y-4">
           <TabsList data-tour="validations-tabs" className="grid h-auto w-full grid-cols-1 gap-1 rounded-xl border border-border bg-muted/50 p-1 sm:grid-cols-3">

@@ -58,7 +58,7 @@ export function NotificationsPanel({
           <div>
             <p id="notifications-panel-title" className="text-sm font-semibold">Notifications</p>
             <p className="text-xs text-muted-foreground">
-              {notifications.length === 0 ? "" : `${notifications.length} point(s) à suivre`}
+              {notifications.length === 0 ? "" : `${notifications.length} point${notifications.length > 1 ? "s" : ""} à suivre`}
             </p>
           </div>
           <div className="flex items-center gap-1">

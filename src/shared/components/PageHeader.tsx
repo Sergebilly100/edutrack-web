@@ -37,6 +37,8 @@ export function PageHeader({ title, subtitle, breadcrumb, actions, context, stic
         "-mx-4 px-4 backdrop-blur md:-mx-6 md:px-6",
         hideAide ? null : "border-b bg-[var(--surface-chrome)]",
         sticky && "md:sticky md:top-0 md:z-30",
+        // Le flou crée un plan d'empilement : le temps du rappel d'aide, l'en-tête passe devant la page.
+        sticky ? "has-[[data-aide-nudging]]:z-40" : "has-[[data-aide-nudging]]:relative has-[[data-aide-nudging]]:z-40",
         className
       )}
     >

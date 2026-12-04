@@ -24,6 +24,18 @@ export const teachersAide: AidePage = {
       reserve: "Réservé à la direction et aux personnes qui gèrent les professeurs",
     },
     {
+      id: "affecter-prof",
+      titre: "Comment affecter un professeur à ses classes ?",
+      etapes: [
+        "Ouvrez d'abord les classes de l'année dans « Structure scolaire ».",
+        "Cliquez sur la ligne du professeur, puis ouvrez l'onglet « Infos » en modification.",
+        "Dans « Affectations pédagogiques », cliquez sur « Ajouter un bloc ».",
+        "Choisissez la matière et ses classes, puis cliquez sur « Enregistrer ».",
+      ],
+      requires: ["teachers.edit"],
+      reserve: "Réservé aux personnes qui peuvent modifier les professeurs",
+    },
+    {
       id: "retrouver-prof",
       titre: "Comment retrouver un professeur ?",
       etapes: [

@@ -76,6 +76,34 @@ describe("assistant de configuration", () => {
     fireEvent.click(button)
     await waitFor(() => expect(api.complete).toHaveBeenCalledOnce())
   })
+  it("étape 3 : la confirmation des périodes est proposée sans bloquer la suite", async () => {
+    api.status.mockResolvedValue({ ...ready, calendarConfirmed: false })
+    mount("/onboarding?step=3&school=A")
+    const link = await screen.findByRole("link", { name: "Vérifier les dates" })
+    expect(link).toHaveAttribute("href", `/academic/school-years?returnTo=${encodeURIComponent("/onboarding?step=3&school=A")}`)
+    expect(screen.getByText("À confirmer")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Continuer" })).toBeEnabled()
+  })
+  it("étape 3 : le Service Alertes Parents activé sans tarif est à configurer, sinon il n’apparaît pas", async () => {
+    api.status.mockResolvedValue({ ...ready, parentAlertsActive: true, parentAlertsConfigured: false })
+    mount("/onboarding?step=3&school=A")
+    const link = await screen.findByRole("link", { name: "Configurer les alertes" })
+    expect(link).toHaveAttribute("href", `/settings?tab=finance&returnTo=${encodeURIComponent("/onboarding?step=3&school=A")}`)
+    expect(screen.getByRole("button", { name: "Continuer" })).toBeEnabled()
+    cleanup()
+    api.status.mockResolvedValue(ready)
+    mount("/onboarding?step=3&school=A")
+    await screen.findByRole("link", { name: "Configurer les frais" })
+    expect(screen.queryByRole("link", { name: "Configurer les alertes" })).not.toBeInTheDocument()
+  })
+  it("étape 5 : un calendrier déjà confirmé est marqué comme fait, et l’emploi du temps attend les affectations", async () => {
+    api.status.mockResolvedValue({ ...ready, calendarConfirmed: true, classes: true, teachingAssignments: false })
+    mount("/onboarding?step=5&school=A")
+    const calendar = await screen.findByRole("link", { name: /Confirmer les dates des périodes/ })
+    expect(calendar.closest("li")).toHaveTextContent("Fait")
+    expect(screen.getByText("Importer l’emploi du temps").closest("li")).toHaveTextContent("affectez les professeurs avant l’emploi du temps")
+    expect(screen.queryByRole("link", { name: "Importer l’emploi du temps" })).not.toBeInTheDocument()
+  })
   it("affiche l’import des profils historiques comme effectué d’après l’historique serveur", async () => {
     api.history.mockResolvedValue({
       items: [{

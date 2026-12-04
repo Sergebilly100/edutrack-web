@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { apiClient } from "@/shared/api/client"
 import PositionFormModal from "../components/PositionFormModal"
+import { POSITION_SUGGESTIONS } from "../setup-suggestions"
 import { buildPermissionCatalogue } from "../../../../../edutrack-api/src/modules/permissions/permissions.catalogue"
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
@@ -74,3 +75,29 @@ describe("sauvegarde du poste avec catalogue", () => {
     expect(apiClient.post).not.toHaveBeenCalled()
   })
 });
+
+describe("postes suggérés", () => {
+  it("préremplit nom et droits, les affiche et les laisse modifier avant création", async () => {
+    renderForm()
+    fireEvent.click(await screen.findByRole("button", { name: "Comptable" }))
+    expect(screen.getByLabelText("Nom du poste")).toHaveValue("Comptable")
+    const summary = screen.getByRole("region", { name: "Droits accordés à ce poste" })
+    expect(summary).toHaveTextContent("Enregistrer un paiement")
+    fireEvent.click(screen.getByRole("button", { name: "Permissions : Salaires" }))
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Voir les salaires" }))
+    expect(summary).not.toHaveTextContent("Voir les salaires")
+    fireEvent.click(screen.getByRole("button", { name: "Créer le poste" }))
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalled())
+    const payload = vi.mocked(apiClient.post).mock.calls[0]![1] as { permissions: string[] }
+    expect(payload.permissions).toContain("payments.record")
+    expect(payload.permissions).not.toContain("salary.view")
+  })
+
+  it("chaque droit proposé existe au catalogue, sans la permission à titulaire unique", () => {
+    const keys = new Set<string>(buildPermissionCatalogue({ canEditSmsTemplate: true, smsEnabled: true, monetizeParentAlerts: true }).permissions.map((entry) => entry.key))
+    for (const suggestion of POSITION_SUGGESTIONS) {
+      for (const key of suggestion.permissions) expect(keys, `${suggestion.name} : ${key}`).toContain(key)
+      expect(suggestion.permissions).not.toContain("conduct.finalize")
+    }
+  })
+})

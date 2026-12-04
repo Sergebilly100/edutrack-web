@@ -68,6 +68,8 @@ import { useForm, type Control } from "react-hook-form"
 import { z } from "zod"
 
 import { SchoolIdentitySection } from "../identity/SchoolIdentitySection"
+import { isAlreadyNamed, POSITION_SUGGESTIONS } from "../setup-suggestions"
+import { SuggestionChips } from "./SuggestionChips"
 import { apiErrorStatus, userMessageOf } from "@/shared/api/api-error"
 
 const SETTINGS_QUERY_KEY = ["settings", "school-config"] as const
@@ -133,6 +135,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
 
   const [positionModalOpen, setPositionModalOpen] = useState(false)
   const [positionToEdit, setPositionToEdit] = useState<PositionPayload | null>(null)
+  const [positionSuggestion, setPositionSuggestion] = useState<string | null>(null)
 
   const [assignDialogOpen, setAssignDialogOpen] = useState(false)
   const [positionToAssign, setPositionToAssign] = useState<PositionItem | null>(null)
@@ -896,6 +899,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                 <Button
                   onClick={() => {
                     setPositionToEdit(null)
+                    setPositionSuggestion(null)
                     setPositionModalOpen(true)
                   }}
                   className="min-h-10 gap-2"
@@ -905,9 +909,22 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                 </Button>
               ) : null}
             </div>
+            {POSITION_SUGGESTIONS.some((suggestion) => !isAlreadyNamed(suggestion.name, positions.map((position) => position.name))) ? (
+              <div className="border-b border-border px-5 py-4">
+                <SuggestionChips
+                  label="Postes suggérés (droits modifiables avant création)"
+                  suggestions={POSITION_SUGGESTIONS.map((suggestion) => suggestion.name).filter((name) => !isAlreadyNamed(name, positions.map((position) => position.name)))}
+                  onPick={(name) => {
+                    setPositionToEdit(null)
+                    setPositionSuggestion(name)
+                    setPositionModalOpen(true)
+                  }}
+                />
+              </div>
+            ) : null}
             <div>
               {positions.length === 0 ? (
-                <EmptyState title="Aucun poste créé" description="Créez un poste pour définir les accès du personnel administratif." />
+                <EmptyState title="Aucun poste créé" description="Étape 1 : créez un poste (choisissez une suggestion ci-dessus). Étape 2 : créez le compte de la personne. Étape 3 : attribuez-lui le poste." />
               ) : (
                 positions.map((position, index) => (
                   <div
@@ -1117,7 +1134,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
               </div>
               <div className="overflow-hidden rounded-lg border border-border">
                 {assignableUsers.length === 0 ? (
-                  <EmptyState title="Aucun utilisateur administratif" description="Ajoutez un utilisateur pour lui attribuer un poste." />
+                  <EmptyState title="Aucun utilisateur administratif" description="Saisissez son nom, un mot de passe provisoire et un e-mail ou un téléphone, puis attribuez-lui un poste." />
                 ) : (
                   assignableUsers.map((schoolUser) => (
                     <div key={schoolUser.id} className="flex flex-col gap-3 border-b border-border px-4 py-3 text-sm last:border-0 sm:flex-row sm:items-start sm:justify-between">
@@ -1219,6 +1236,8 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
             open={positionModalOpen}
             onOpenChange={setPositionModalOpen}
             initialPosition={positionToEdit}
+            suggestionName={positionSuggestion}
+            existingNames={positions.map((position) => position.name)}
           />
         ) : null}
         </> : null}

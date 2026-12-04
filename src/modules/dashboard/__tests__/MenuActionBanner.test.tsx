@@ -61,6 +61,17 @@ describe("MenuActionBanner", () => {
     expect(mocks.pendingCount).not.toHaveBeenCalled()
   })
 
+  it("dans les paramètres, nomme l'onglet de chaque action et y mène", async () => {
+    mocks.getItems.mockResolvedValue([
+      { id: "a4", type: "config_staff_accounts", referenceId: null, priority: "medium", message: "Aucun compte du personnel.", generatedAt: null },
+    ])
+    renderAt("/settings?tab=general")
+    const link = await screen.findByRole("link", { name: /Onglet « Personnel »/ })
+    expect(link).toHaveTextContent("Aucun compte du personnel.")
+    expect(link).toHaveAttribute("href", "/settings?tab=personnel")
+    expect(screen.getByTestId("menu-action-banner")).toHaveTextContent("1 action attendue dans « Paramètres")
+  })
+
   it("n'affiche rien pour un professeur", () => {
     useAuthStore.setState({ user: { role: "teacher" } as never })
     renderAt("/academic/report-cards")

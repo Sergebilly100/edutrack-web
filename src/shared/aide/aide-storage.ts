@@ -52,6 +52,17 @@ export function markAideOpened(scope: AideScope, pageId: string) {
   write(aideKey(scope, pageId), "1")
 }
 
+const nudgeKey = (scope: AideScope, pageId: string) => aideKey(scope, `${pageId}__rappel`)
+
+/** Le rappel d'inactivité de cette page a-t-il déjà été montré ? */
+export function wasAideNudged(scope: AideScope, pageId: string): boolean {
+  return read(nudgeKey(scope, pageId)) === "1"
+}
+
+export function markAideNudged(scope: AideScope, pageId: string) {
+  write(nudgeKey(scope, pageId), "1")
+}
+
 export function readHideBadges(scope: AideScope): boolean {
   return read(aidePrefsKey(scope)) === "hide-badge"
 }
