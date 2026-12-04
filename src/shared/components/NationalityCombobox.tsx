@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState, type FocusEvent } from "react"
 import { Check, ChevronDown, Search } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -14,6 +14,9 @@ type NationalityComboboxProps = {
   disabled?: boolean
   required?: boolean
   "aria-describedby"?: string
+  "aria-invalid"?: boolean
+  className?: string
+  onBlur?: (event: FocusEvent<HTMLButtonElement>) => void
 }
 
 /** Liste de pays en français, Côte d’Ivoire en tête, filtrée par saisie (accents et casse ignorés). */
@@ -31,8 +34,8 @@ export function NationalityCombobox({ id, value, onChange, disabled = false, req
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={(next) => { setOpen(next); if (!next) setSearch("") }}>
       <DropdownMenuTrigger asChild>
-        <Button id={id} type="button" variant="outline" disabled={disabled} aria-describedby={rest["aria-describedby"]}
-          className="min-h-10 w-full justify-between font-normal">
+        <Button id={id} type="button" variant="outline" disabled={disabled} aria-describedby={rest["aria-describedby"]} aria-invalid={rest["aria-invalid"]} onBlur={rest.onBlur}
+          className={cn("min-h-10 w-full justify-between font-normal", rest.className)}>
           <span className={cn("truncate", !value && "text-muted-foreground")}>{value ? getCountryName(value) : required ? "Choisir un pays" : "Non renseignée"}</span>
           <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Button>

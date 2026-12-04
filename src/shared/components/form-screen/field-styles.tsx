@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { CircleAlert } from "lucide-react"
 
-export const fieldClass = "rounded-field px-4"
+export const fieldClass = "rounded-md px-4"
 
 export const invalidFieldClass = "border-danger-strong ring-4 ring-danger-soft focus-visible:ring-4 focus-visible:ring-danger-soft"
 

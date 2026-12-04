@@ -38,6 +38,16 @@ export type StudentDocument = {
   notes: string | null
 }
 
+/** Élève dont on consulte les pièces, avec sa dernière inscription. */
+export type StudentDocumentsOwner = {
+  firstName: string
+  lastName: string
+  matricule: string | null
+  className: string | null
+  schoolYearLabel: string | null
+  enrollmentStatus: EnrollmentStatus | null
+}
+
 export type RequiredDocumentType = {
   id: string
   levelId: string
@@ -463,6 +473,11 @@ export async function archiveRequiredDocumentType(id: string): Promise<void> {
 export async function listStudentDocuments(studentId: string): Promise<StudentDocument[]> {
   const response = await apiClient.get<{ documents: StudentDocument[] }>(`/students/${studentId}/enrollment-documents`)
   return response.data.documents
+}
+
+export async function getStudentDocumentsOverview(studentId: string): Promise<{ documents: StudentDocument[]; student: StudentDocumentsOwner | null }> {
+  const response = await apiClient.get<{ documents: StudentDocument[]; student?: StudentDocumentsOwner | null }>(`/students/${studentId}/enrollment-documents`)
+  return { documents: response.data.documents, student: response.data.student ?? null }
 }
 
 export async function updateStudentDocument(

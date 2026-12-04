@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   listYears: vi.fn(),
   listClasses: vi.fn(),
   listLevels: vi.fn(),
+  listDocuments: vi.fn(),
   toast: vi.fn(),
 }))
 
@@ -23,6 +24,7 @@ vi.mock("../enrollments.api", async (importOriginal) => ({
   createEnrollment: mocks.createEnrollment,
   updateEnrollment: mocks.updateEnrollment,
   verifyStudentDocuments: mocks.verifyDocuments,
+  listStudentDocuments: mocks.listDocuments,
 }))
 vi.mock("@/modules/students/students.api", () => ({
   createStudent: mocks.createStudent,
@@ -38,14 +40,12 @@ vi.mock("@/shared/hooks/usePermissions", () => ({
   usePermissions: () => ({ hasPermission: () => true }),
 }))
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }))
-vi.mock("../components/DocumentChecklist", () => ({ DocumentChecklist: () => <p>Liste des documents</p> }))
 
 import NewEnrollmentPage from "../NewEnrollmentPage"
 
 export async function fillRequiredIdentity() {
-  fireEvent.keyDown(screen.getByLabelText("Sexe *"), { key: "ArrowDown" })
-  fireEvent.click(await screen.findByRole("option", { name: "Féminin" }))
-  // Radix Select rend le focus au déclencheur de façon asynchrone ; on laisse passer ce tick avant d’ouvrir la liste suivante.
+  fireEvent.click(screen.getByRole("radio", { name: "Féminin" }))
+  // Une liste Radix ouverte juste avant rend le focus de façon asynchrone ; on laisse passer ce tick.
   await new Promise((resolve) => setTimeout(resolve, 50))
   fireEvent.keyDown(screen.getByLabelText("Nationalité *"), { key: "ArrowDown" })
   fireEvent.click(await screen.findByRole("option", { name: "Côte d'Ivoire" }))
@@ -55,6 +55,7 @@ export async function fillRequiredIdentity() {
 describe("NewEnrollmentPage historical edit", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.listDocuments.mockResolvedValue([])
     Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() })
     mocks.getEnrollment.mockResolvedValue({
       id: "enrollment-1",
@@ -125,7 +126,7 @@ describe("NewEnrollmentPage historical edit", () => {
     // Inscription existante : la valeur enregistrée est reprise telle quelle.
     expect(mocks.updateEnrollment).toHaveBeenCalledWith("enrollment-1", { classId: "class-1", isRepeating: false })
     expect(mocks.updateStudent.mock.calls[0][1]).not.toHaveProperty("classId")
-    expect(await screen.findByText("Liste des documents")).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Documents requis" })).toBeInTheDocument()
     expect(screen.queryByText("Caisse", { selector: "li span" })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: /Terminer le dossier/ }))
     await waitFor(() => expect(mocks.verifyDocuments).toHaveBeenCalledWith("student-1"))
@@ -162,8 +163,10 @@ describe("NewEnrollmentPage historical edit", () => {
     expect(await screen.findByText("Année scolaire active")).toBeInTheDocument()
     expect(await screen.findByText("2026-2027")).toBeInTheDocument()
     expect(screen.queryByText("Année scolaire", { selector: "p" })).not.toBeInTheDocument()
-    expect(screen.getByText("Renseignez le prénom et le nom de l’élève.")).toBeInTheDocument()
+    expect(screen.getByText("6 champs obligatoires restants : nom, prénom, lieu de naissance, sexe, nationalité, classe visée")).toBeInTheDocument()
     expect(screen.getByLabelText("E-mail du parent")).toBeInTheDocument()
+    expect(screen.queryByLabelText("Nom du second parent")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un second parent" }))
     expect(screen.getByLabelText("Nom du second parent")).toBeInTheDocument()
     expect(screen.getByLabelText("Second téléphone")).toBeInTheDocument()
     expect(screen.queryByLabelText("Nom, prénom ou matricule")).not.toBeInTheDocument()
@@ -191,7 +194,8 @@ describe("NewEnrollmentPage historical edit", () => {
     fireEvent.keyDown(screen.getByRole("combobox", { name: "Classe visée *" }), { key: "ArrowDown" })
     fireEvent.click(await screen.findByRole("option", { name: /CP1 A/ }))
     fireEvent.change(screen.getByLabelText("Nom du parent"), { target: { value: "M. Kone" } })
-    expect(screen.getByText("Complétez le nom et le téléphone du parent, ou laissez les deux champs vides.")).toBeInTheDocument()
+    fireEvent.blur(screen.getByLabelText("Téléphone"))
+    expect(screen.getByLabelText("Téléphone")).toHaveAccessibleDescription("Complétez le nom et le téléphone du parent, ou laissez les deux champs vides.")
     expect(screen.getByRole("button", { name: "Créer et continuer" })).toBeDisabled()
     fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "2250700000000" } })
     // Sexe, nationalité et lieu de naissance sont obligatoires.
@@ -207,6 +211,6 @@ describe("NewEnrollmentPage historical edit", () => {
     expect(mocks.createStudent).toHaveBeenCalledWith(expect.objectContaining({ firstName: "Aya", lastName: "Kone", matricule: null }))
     expect(mocks.getStudent).not.toHaveBeenCalled()
     expect(mocks.updateStudent).not.toHaveBeenCalled()
-    expect(await screen.findByText("Liste des documents")).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Documents requis" })).toBeInTheDocument()
   })
 })

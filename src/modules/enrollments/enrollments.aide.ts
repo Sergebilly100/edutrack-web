@@ -22,7 +22,7 @@ export const enrollmentsAide: AidePage = {
         "Cliquez sur « Nouvelle inscription » en haut de la page.",
         "Remplissez l'identité de l'élève, sa classe et les contacts du parent.",
         "Cliquez sur « Créer et continuer ».",
-        "Cochez les pièces reçues, puis cliquez sur « Terminer le dossier ».",
+        "Ajoutez les pièces reçues avec « Photo ou fichier », puis cliquez sur « Terminer le dossier ».",
         "Revenez ici et ouvrez « Caisse » pour enregistrer le paiement.",
       ],
       requires: ["enrollments.create"],
@@ -114,7 +114,7 @@ export const enrollmentNewAide: AidePage = {
         "Renseignez le prénom, le nom, la date et le lieu de naissance.",
         "Choisissez le sexe et la nationalité, puis indiquez si l'élève est redoublant.",
         "Choisissez le niveau, puis la classe visée.",
-        "Ajoutez le nom et le téléphone du parent.",
+        "Ajoutez le nom et le téléphone du parent. « Ajouter un second parent » ouvre les champs du second.",
         "Cliquez sur « Créer et continuer ».",
       ],
     },
@@ -132,7 +132,7 @@ export const enrollmentNewAide: AidePage = {
       id: "bouton-bloque",
       titre: "Pourquoi le bouton « Créer et continuer » est grisé ?",
       etapes: [
-        "Lisez le message à gauche du bouton : il indique ce qui manque.",
+        "Lisez le message à gauche du bouton : il liste les champs obligatoires restants ou la correction attendue.",
         "Complétez le champ signalé, par exemple la classe ou le lieu de naissance.",
         "Le bouton s'active quand tout est complet.",
       ],
@@ -198,7 +198,7 @@ export const enrollmentDocumentsAide: AidePage = {
   roles: ["director", "staff"],
   requires: ["enrollments.view"],
   resume:
-    "Cette page liste les pièces demandées pour le niveau de l'élève. Vous y ajoutez les pièces reçues ou vous demandez leur renouvellement.",
+    "Cette page rappelle l'élève (nom, matricule, classe) et liste les pièces demandées pour son niveau. Vous y ajoutez les pièces reçues ou vous demandez leur renouvellement.",
   taches: [
     {
       id: "ajouter-piece",
@@ -207,7 +207,7 @@ export const enrollmentDocumentsAide: AidePage = {
         "Repérez la pièce dans la liste.",
         "Cliquez sur « Photo ou fichier » sur la ligne de cette pièce.",
         "Choisissez le fichier sur l'appareil.",
-        "Cliquez sur « Consulter » pour vérifier qu'il s'ouvre bien.",
+        "Cliquez sur l'icône en forme d'œil pour vérifier qu'il s'ouvre bien.",
       ],
       requires: ["enrollments.edit"],
       reserve: "Réservé aux personnes qui peuvent modifier les inscriptions",
@@ -217,7 +217,7 @@ export const enrollmentDocumentsAide: AidePage = {
       titre: "Comment demander le renouvellement d'une pièce ?",
       etapes: [
         "Repérez la pièce périmée ou illisible.",
-        "Cliquez sur « À renouveler » (visible quand la pièce est fournie).",
+        "Cliquez sur « À renouveler » (visible quand la pièce est reçue).",
         "La pièce repasse en attente jusqu'à l'ajout d'un nouveau fichier.",
       ],
       requires: ["enrollments.edit"],

@@ -856,7 +856,7 @@ export default function EnrollmentsPage() {
                           <Label className="sr-only" htmlFor={`target-class-${candidate.studentId}`}>Classe d’accueil de {name}</Label>
                           <Select value={classSelections[candidate.studentId] ?? ""}
                             onValueChange={(value) => setClassSelections((current) => ({ ...current, [candidate.studentId]: value }))}>
-                            <SelectTrigger id={`target-class-${candidate.studentId}`} className="min-h-12">
+                            <SelectTrigger id={`target-class-${candidate.studentId}`} className="min-h-10">
                               <SelectValue placeholder={classesQuery.isLoading ? "Chargement…" : eligibleClasses.length ? "Choisir la classe" : "Aucune classe disponible"} />
                             </SelectTrigger>
                             <SelectContent>{eligibleClasses.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
@@ -865,7 +865,7 @@ export default function EnrollmentsPage() {
                           <Label className="sr-only" htmlFor={`repeating-${candidate.studentId}`}>Redoublant : {name}</Label>
                           <Select value={repeatingSelections[candidate.studentId] ?? "false"}
                             onValueChange={(value) => setRepeatingSelections((current) => ({ ...current, [candidate.studentId]: value as "true" | "false" }))}>
-                            <SelectTrigger id={`repeating-${candidate.studentId}`} className="min-h-12" aria-label={`Redoublant : ${name}`}>
+                            <SelectTrigger id={`repeating-${candidate.studentId}`} className="min-h-10" aria-label={`Redoublant : ${name}`}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -878,7 +878,7 @@ export default function EnrollmentsPage() {
                       </TableCell>
                       <TableCell><Badge variant="outline" className={campaignStatusClassName[candidate.status]}>{campaignStatusLabels[candidate.status]}</Badge></TableCell>
                       <TableCell onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-                        {candidate.status === "ready" && targetYear ? <Button className="min-h-12"
+                        {candidate.status === "ready" && targetYear ? <Button className="min-h-10"
                           disabled={!classSelections[candidate.studentId] || reEnrollmentMutation.isPending || isCandidatesSwitching}
                           onClick={() => !isCandidatesSwitching && reEnrollmentMutation.mutate({
                             studentId: candidate.studentId,

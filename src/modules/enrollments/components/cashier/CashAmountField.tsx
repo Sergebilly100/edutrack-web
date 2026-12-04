@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { caretAfterDigits, formatAmount, groupThousands, toAmountDigits, toPastedAmountDigits } from "../../cash-payment.helpers"
-import { fieldClass, FieldError, invalidFieldClass } from "./field-styles"
+import { fieldClass, FieldError, invalidFieldClass } from "@/shared/components/form-screen/field-styles"
 
 type Props = {
   /** Chiffres seuls, sans séparateur : la valeur envoyée au serveur. */

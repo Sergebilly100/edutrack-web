@@ -15,6 +15,7 @@ import { readPaymentDuplicate } from "@/modules/finance/payment-duplicate"
 import { getMissingTuition, tuitionSettingsUrl } from "@/modules/finance/tuition-recovery"
 import { apiErrorCode, apiErrorStatus, userMessageOf } from "@/shared/api/api-error"
 import { ConfirmActionDialog } from "@/shared/components/ConfirmActionDialog"
+import { FormScreen } from "@/shared/components/form-screen/FormScreen"
 import { PageLayout } from "@/shared/components/PageLayout"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { useLeaveGuard } from "@/shared/hooks/useLeaveGuard"
@@ -25,7 +26,7 @@ import { CashAmountField } from "./components/cashier/CashAmountField"
 import { CashMethodField, type CashMethod } from "./components/cashier/CashMethodField"
 import { CashierRecap } from "./components/cashier/CashierRecap"
 import { CashierStudentCard } from "./components/cashier/CashierStudentCard"
-import { FieldError, fieldClass, invalidFieldClass } from "./components/cashier/field-styles"
+import { FieldError, fieldClass, invalidFieldClass } from "@/shared/components/form-screen/field-styles"
 import { refreshConfirmedPopulation } from "./confirmed-population-cache"
 import { confirmEnrollmentPayment, confirmEnrollmentWithoutPayment, getEnrollmentPaymentSummary } from "./enrollments.api"
 
@@ -174,16 +175,16 @@ export default function EnrollmentPaymentPage() {
   const busy = mutation.isPending || saved
 
   return (
-    <div className="cashier-screen -mx-4 -mb-4 min-h-full bg-background px-4 pb-4 md:-mx-6 md:-mb-6 md:px-6 md:pb-6">
+    <>
       <PageLayout
         title="Confirmation caisse"
         subtitle="Enregistrez le paiement déjà effectué par le parent à partir du reçu présenté."
-        actions={<Button variant="outline" asChild className="min-h-10 rounded-field font-bold"><Link to={returnTo}><ArrowLeft className="h-4 w-4" />Retour</Link></Button>}
+        actions={<Button variant="outline" asChild className="min-h-10"><Link to={returnTo}><ArrowLeft className="h-4 w-4" />Retour</Link></Button>}
       >
         {summaryQuery.isLoading ? (
           <div role="status" aria-label="Chargement du paiement" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
-            <div className="space-y-4"><Skeleton className="h-32 rounded-card" /><Skeleton className="h-96 rounded-card" /></div>
-            <div className="space-y-4"><Skeleton className="h-36 rounded-card" /><Skeleton className="h-52 rounded-card" /></div>
+            <div className="space-y-4"><Skeleton className="h-32 rounded-md" /><Skeleton className="h-96 rounded-md" /></div>
+            <div className="space-y-4"><Skeleton className="h-36 rounded-md" /><Skeleton className="h-52 rounded-md" /></div>
             <span className="sr-only">Chargement du paiement…</span>
           </div>
         ) : null}
@@ -194,7 +195,7 @@ export default function EnrollmentPaymentPage() {
             : !hasPermission("tuition.edit") ? <p>Contactez le responsable habilité de l’école pour configurer ces frais, puis reprenez ce paiement.</p>
             : <p>Le contexte des frais est indisponible. Rechargez le paiement ou contactez le responsable habilité de l’école.</p>}
         </AlertDescription></Alert>
-          : notFound ? <Notice returnTo={returnTo}><h2 className="text-[1.0625rem] font-extrabold">Dossier introuvable</h2><p className="text-sm text-muted-foreground">Cette inscription n’existe pas ou n’est plus accessible.</p></Notice>
+          : notFound ? <Notice returnTo={returnTo}><h2 className="text-[1.0625rem] font-semibold">Dossier introuvable</h2><p className="text-sm text-muted-foreground">Cette inscription n’existe pas ou n’est plus accessible.</p></Notice>
           : summaryQuery.isError && !summary ? <QueryErrorState message="Impossible de charger le paiement. Réessayez dans quelques instants." onRetry={() => void summaryQuery.refetch()} isRetrying={summaryQuery.isFetching} /> : null}
 
         {summary && !notFound ? (
@@ -211,26 +212,26 @@ export default function EnrollmentPaymentPage() {
               ) : enrollment!.status === "confirmed" ? (
                 <Notice returnTo={returnTo}><Alert variant="info"><CheckCircle2 className="h-4 w-4" /><AlertDescription>Le paiement de cette inscription est déjà confirmé.</AlertDescription></Alert></Notice>
               ) : withoutPayment ? (
-                <Card className="space-y-4 rounded-card p-6 shadow-card">
+                <Card className="space-y-4 rounded-md p-6 shadow-card">
                   <Alert variant="info"><CheckCircle2 className="h-4 w-4" /><AlertDescription>Il n’y a plus rien à payer pour cet élève (bourse intégrale ou scolarité déjà soldée). L’inscription se confirme sans encaissement ; aucun reçu n’est édité.</AlertDescription></Alert>
-                  <Button className="min-h-12 w-full rounded-field font-bold" disabled={Boolean(missingTuition) || withoutPaymentMutation.isPending} onClick={() => withoutPaymentMutation.mutate()}>
+                  <Button className="min-h-12 w-full rounded-md font-bold" disabled={Boolean(missingTuition) || withoutPaymentMutation.isPending} onClick={() => withoutPaymentMutation.mutate()}>
                     {withoutPaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                     {withoutPaymentMutation.isPending ? "Confirmation…" : "Confirmer l’inscription sans paiement"}
                   </Button>
                 </Card>
               ) : (
-                <Card className="overflow-hidden rounded-card shadow-card">
+                <Card className="overflow-hidden rounded-md shadow-card">
                   <div className="flex items-center gap-3 border-b px-5 py-5 sm:px-6">
                     <ReceiptText aria-hidden="true" className="h-5 w-5 text-primary" />
-                    <h2 id="cashier-form-title" className="text-[1.0625rem] font-extrabold">Paiement d’inscription</h2>
+                    <h2 id="cashier-form-title" className="text-[1.0625rem] font-semibold">Paiement d’inscription</h2>
                   </div>
                   <form noValidate onSubmit={handleSubmit} aria-labelledby="cashier-form-title">
                     <div className="space-y-6 p-5 sm:p-6">
                       {serverError && !serverField ? (
-                        <div role="alert" className="space-y-3 rounded-field border border-danger-border bg-danger-soft p-4 text-sm font-medium text-danger-strong">
+                        <div role="alert" className="space-y-3 rounded-md border border-danger-border bg-danger-soft p-4 text-sm font-medium text-danger-strong">
                           <p className="flex items-start gap-2"><CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>{serverMessage}</span></p>
                           {duplicate?.kind === "probable" ? (
-                            <Button type="button" variant="outline" className="min-h-12 rounded-field font-bold text-foreground" disabled={!canSubmit || busy} onClick={() => submit({ confirmDuplicate: true })}>
+                            <Button type="button" variant="outline" className="min-h-12 rounded-md font-bold text-foreground" disabled={!canSubmit || busy} onClick={() => submit({ confirmDuplicate: true })}>
                               C’est un second versement : confirmer
                             </Button>
                           ) : null}
@@ -270,8 +271,8 @@ export default function EnrollmentPaymentPage() {
                       </div>
                     </div>
                     <div className="flex flex-col-reverse gap-3 border-t bg-muted/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                      <Button asChild variant="outline" className="min-h-12 rounded-field px-6 font-bold"><Link to={returnTo}>Annuler</Link></Button>
-                      <Button type="submit" aria-describedby="cashier-checks" aria-busy={busy} disabled={!canSubmit || busy || Boolean(duplicate)} className="min-h-14 rounded-field px-8 text-base font-bold">
+                      <Button asChild variant="outline" className="min-h-12 rounded-md px-6 font-bold"><Link to={returnTo}>Annuler</Link></Button>
+                      <Button type="submit" aria-describedby="cashier-checks" aria-busy={busy} disabled={!canSubmit || busy || Boolean(duplicate)} className="min-h-14 rounded-md px-8 text-base font-bold">
                         {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
                         {busy ? "Enregistrement…" : canSubmit ? `Confirmer ${formatFcfa(paymentAmount)}` : "Confirmer le paiement"}
                       </Button>
@@ -293,6 +294,6 @@ export default function EnrollmentPaymentPage() {
         cancelLabel="Rester sur la page"
         onConfirm={leaveGuard.leave}
       />
-    </div>
+    </>
   )
 }
