@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import { ApiError } from "@/shared/api/client"
 
 const { recordMock, statusMock, toastMock } = vi.hoisted(() => ({ recordMock: vi.fn(), statusMock: vi.fn(), toastMock: vi.fn() }))
 vi.mock("../finance.api", async (importOriginal) => ({ ...(await importOriginal<typeof import("../finance.api")>()), recordPayment: recordMock, getFinancialStatus: statusMock }))
@@ -108,3 +110,32 @@ describe("QuickPaymentEntry", () => {
   })
 })
 
+
+describe("QuickPaymentEntry - doublons de paiement", () => {
+  beforeEach(() => { cleanup(); vi.clearAllMocks() })
+
+  it("signale un paiement similaire déjà enregistré et ne l’enregistre que sur confirmation explicite", async () => {
+    recordMock
+      .mockRejectedValueOnce(new ApiError("Un paiement similaire est déjà dans le système pour cet élève.", { status: 409, code: "PAYMENT_POSSIBLE_DUPLICATE" }))
+      .mockResolvedValue({ payment: { id: "payment-2" }, financialStatus: { remainingDue: 0 } })
+    render(<QueryClientProvider client={new QueryClient()}><QuickPaymentEntry schoolYearId="year-1" schoolYearLabel="2026-2027" /></QueryClientProvider>)
+    fireEvent.click(screen.getAllByRole("button", { name: "Choisir Awa Koné" })[0]!)
+    fireEvent.change(screen.getAllByLabelText("Montant ligne 1")[0]!, { target: { value: "25000" } })
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }))
+    const confirm = (await screen.findAllByRole("button", { name: "C’est un second versement : enregistrer" }))[0]!
+    expect(screen.getAllByText("Un paiement similaire est déjà dans le système pour cet élève.").length).toBeGreaterThan(0)
+    expect(recordMock).toHaveBeenLastCalledWith(expect.not.objectContaining({ confirmDuplicate: true }))
+    fireEvent.click(confirm)
+    await waitFor(() => expect(recordMock).toHaveBeenLastCalledWith(expect.objectContaining({ amount: 25000, confirmDuplicate: true })))
+  })
+
+  it("une référence déjà utilisée ne propose aucun passage en force", async () => {
+    recordMock.mockRejectedValue(new ApiError("Ce paiement est déjà dans le système.", { status: 409, code: "PAYMENT_REFERENCE_ALREADY_USED" }))
+    render(<QueryClientProvider client={new QueryClient()}><QuickPaymentEntry schoolYearId="year-1" schoolYearLabel="2026-2027" /></QueryClientProvider>)
+    fireEvent.click(screen.getAllByRole("button", { name: "Choisir Awa Koné" })[0]!)
+    fireEvent.change(screen.getAllByLabelText("Montant ligne 1")[0]!, { target: { value: "25000" } })
+    fireEvent.click(screen.getByRole("button", { name: "Valider" }))
+    expect((await screen.findAllByText("Ce paiement est déjà dans le système.")).length).toBeGreaterThan(0)
+    expect(screen.queryByRole("button", { name: /second versement/ })).not.toBeInTheDocument()
+  })
+})

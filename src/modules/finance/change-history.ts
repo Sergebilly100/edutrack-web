@@ -114,6 +114,14 @@ export const summarizeChange = (event: ChangeHistoryEvent): ChangeSummary => {
           `Reçu : ${text(after.receiptNumber)}`,
         ],
       }
+    case "payment.duplicate_confirmed":
+      return {
+        title: "Paiement maintenu malgré un doublon probable",
+        lines: [
+          `${amount(after.amount)} · reçu ${text(after.receiptNumber)}`,
+          ...(after.existingReceiptNumber ? [`Paiement ressemblant : reçu ${text(after.existingReceiptNumber)}`] : []),
+        ],
+      }
     default:
       return { title: "Modification financière", lines: [] }
   }
