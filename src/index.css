@@ -407,6 +407,25 @@
   }
 }
 
+/* Écran « Confirmation caisse » (maquettes validées du 04/12) : police, rayons et fond clair propres à cette page. */
+@layer base {
+  .cashier-screen {
+    font-family: "Plus Jakarta Sans Variable", "Inter Variable", Inter, system-ui, -apple-system, sans-serif;
+    --radius-card: 20px;
+    --radius-field: 14px;
+  }
+
+  html:not(.dark) .cashier-screen {
+    --background: 220 23% 96%;
+    --card: 0 0% 100%;
+  }
+
+  .cashier-screen [data-page-header] h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+  }
+}
+
 /* Espaces professeur et parent : habillage de la refonte mobile (maquettes validées). Posé sur <html> par TeacherShell
    et ParentPortalLayout pour que les panneaux en portail (menu profil, feuilles) héritent des mêmes valeurs.
    Les autres rôles ne sont pas touchés. */

@@ -162,11 +162,11 @@ export const enrollmentPaymentAide: AidePage = {
       id: "confirmer-paiement",
       titre: "Comment confirmer un paiement ?",
       etapes: [
-        "Vérifiez la classe et le reste de scolarité affichés en haut.",
-        "Saisissez le montant reçu, au moins égal au minimum indiqué.",
+        "Vérifiez l’élève, sa classe et le reste de scolarité.",
+        "Saisissez le montant reçu, au moins égal au minimum indiqué, ou touchez un raccourci.",
         "Choisissez le mode de paiement.",
         "Recopiez la référence du reçu de caisse.",
-        "Cliquez sur « Enregistrer ».",
+        "Cliquez sur « Confirmer ».",
       ],
     },
     {
@@ -184,6 +184,7 @@ export const enrollmentPaymentAide: AidePage = {
   ],
   bonASavoir: [
     "Cette page enregistre un paiement déjà reçu : elle n'encaisse pas d'argent.",
+    "Un paiement déjà dans le système est signalé : vérifiez avant de confirmer un second versement.",
     "Le montant ne peut pas dépasser le reste de scolarité.",
     "Le numéro du parent est nécessaire pour valider : ajoutez-le dans le dossier s'il manque.",
   ],

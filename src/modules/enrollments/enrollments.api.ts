@@ -358,6 +358,7 @@ export async function createEnrollment(payload: {
 
 export type EnrollmentPaymentSummary = {
   enrollment: Enrollment
+  studentMatricule?: string | null
   amountDue: number
   currency: string
   totalDue: number
@@ -391,6 +392,8 @@ export async function confirmEnrollmentPayment(id: string, payload: {
   method: "mobile_money" | "cash" | "bank_transfer"
   providerReference?: string
   schoolReceiptReference: string
+  /** Maintient la saisie malgré un doublon probable signalé par le serveur. */
+  confirmDuplicate?: boolean
 }): Promise<CreateEnrollmentResult> {
   const response = await apiClient.post<CreateEnrollmentResult>(`/enrollments/${id}/confirm-payment`, payload)
   return response.data

@@ -460,7 +460,7 @@ export default function EnrollmentsPage() {
       <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
         {isActiveYear ? <DropdownMenuItem asChild><Link to={`/enrollments/students/${enrollment.studentId}/documents`}>Documents du dossier</Link></DropdownMenuItem> : null}
         {canEdit ? <DropdownMenuItem asChild><Link to={`/enrollments/${enrollment.id}/edit`}>Modifier</Link></DropdownMenuItem> : null}
-        {canPay ? <DropdownMenuItem asChild><Link to={`/enrollments/${enrollment.id}/payment`}>Caisse</Link></DropdownMenuItem> : null}
+        {canPay ? <DropdownMenuItem asChild><Link to={`/enrollments/${enrollment.id}/payment`} state={{ returnTo: `/enrollments${searchParams.toString() ? `?${searchParams.toString()}` : ""}` }}>Caisse</Link></DropdownMenuItem> : null}
         {canGrantDiscount ? <DropdownMenuItem className="min-h-12" onSelect={() => setAgreementTarget({ kind: "override", enrollment })}>Accorder une remise</DropdownMenuItem> : null}
         {canNegotiateSchedule ? <DropdownMenuItem className="min-h-12" onSelect={() => setAgreementTarget({ kind: "schedule", enrollment })}>Négocier un échéancier</DropdownMenuItem> : null}
         {canViewHistory ? <DropdownMenuItem asChild><Link to={`/students/${enrollment.studentId}/history?year=${enrollment.schoolYearId}`}>Historique scolaire</Link></DropdownMenuItem> : null}
