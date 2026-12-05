@@ -1,7 +1,7 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowRight, CalendarClock, CalendarPlus, ChevronLeft, Loader2, Lock, Plus } from "lucide-react"
-import { Link, useNavigate } from "react-router-dom"
+import { ArrowRight, CalendarClock, CalendarPlus, Loader2, Lock, Plus } from "lucide-react"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -25,6 +25,7 @@ import {
 import { invalidateAcademicReportScope } from "./academic-report-cache"
 import { EvaluationGradesDialog, evaluationContextLabel } from "./components/EvaluationGradesDialog"
 import { ClassesHome } from "./components/NotesChrome"
+import { PeriodStartState } from "./components/PeriodStartState"
 import { SpontaneousNotesPanel } from "./components/SpontaneousNotesPanel"
 import { evaluationClassAverage, formatDaysUntil, groupEvaluations, type EvaluationBucket } from "./evaluation-overview.logic"
 import { teacherClaimStatusLabel } from "./report-card-claims"
@@ -54,7 +55,17 @@ export default function NotesPage() {
   const isPeriodClosedFromContext = isClassClosedInPeriod(activePeriod, classId)
   const showClassesHome = !classId && teacherClasses.length > 1
   const classProgress = useTeacherClassProgress(contextQuery.data, { periodId: gradingPeriodId, enabled: showClassesHome })
-  const [createOpen, setCreateOpen] = useState(false)
+  const [searchParams, setSearchParams] = useSearchParams()
+  // « Programmer une évaluation » depuis Moyennes arrive ici avec ?nouvelle=1 : la saisie s'ouvre une fois.
+  const [createOpen, setCreateOpen] = useState(() => searchParams.get("nouvelle") === "1")
+  useEffect(() => {
+    if (!searchParams.has("nouvelle")) return
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete("nouvelle")
+      return next
+    }, { replace: true })
+  }, [searchParams, setSearchParams])
   // Un lien « À faire » peut ouvrir directement la saisie d'un devoir (?evaluationId=…).
   const [selectedEvaluationId, setSelectedEvaluationId] = useState<string | null>(() => new URLSearchParams(window.location.search).get("evaluationId"))
   const [draft, setDraft] = useState({ label: "", lessonSlotId: "", subjectId: "", coefficient: "1", evaluationDate: "" })
@@ -140,6 +151,11 @@ export default function NotesPage() {
   const today = businessToday()
   const studentIds = (studentsQuery.data?.data ?? []).map((student) => student.id)
   const groups = groupEvaluations(scheduledEvaluations, { studentIds, isClosed: (evaluation) => isSubjectClosed(evaluation.subjectId), today })
+  const hasNothingRecorded = (scopeQuery.data?.evaluations.length ?? 0) === 0 && adjustments.length === 0
+  const allSubjectsCompleted = completionBySubject.size > 0 && [...completionBySubject.values()].every((item) => item.status === "completed")
+  const canCreateEvaluation = !newEvaluationsClosed && !isPeriodReadOnly
+  // Début de période : rien à compter ni à calculer, l'écran ne montre que la première action.
+  const isPeriodStart = scopeEnabled && Boolean(scopeQuery.data) && studentsQuery.isSuccess && hasNothingRecorded && canCreateEvaluation && !allSubjectsCompleted
   const openClass = (nextClassId: string, tab: "evaluations" | "moyennes", periodId: string) =>
     navigate(`/academic/notes?tab=${tab}&classId=${encodeURIComponent(nextClassId)}${periodId ? `&gradingPeriodId=${encodeURIComponent(periodId)}` : ""}`)
 
@@ -150,21 +166,7 @@ export default function NotesPage() {
   return (
     <>
       <div className="space-y-2">
-        {teacherClasses.length > 1 && classId ? (
-          <Button type="button" variant="ghost" className="-ml-2 !min-h-8 gap-1 px-2 text-sm font-semibold" onClick={() => selection.setClassId("")}>
-            <ChevronLeft className="h-4 w-4" aria-hidden="true" />Mes classes
-          </Button>
-        ) : null}
         {contextQuery.isError ? <p className="text-sm text-destructive">Impossible de charger vos classes.</p> : null}
-        {selectedClass && gradingPeriodId ? (
-          <div data-tour="notes-context" className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone={isPeriodReadOnly ? "neutral" : "info"} icon={isPeriodReadOnly ? Lock : undefined}>
-              {selectedClass.name} · {activePeriod?.label}
-              {isPeriodReadOnly ? " · lecture seule" : isClassUnderCorrection(activePeriod, classId) ? " · en correction" : " · en cours"}
-            </StatusBadge>
-          </div>
-        ) : null}
-
         {!scopeEnabled ? (
           <EmptyState
             title="Choisissez une classe et une période"
@@ -188,6 +190,12 @@ export default function NotesPage() {
               onRetry={() => void studentsQuery.refetch()}
             /> : null}
           </div>
+        ) : isPeriodStart ? (
+          <PeriodStartState
+            className={selectedClass?.name}
+            periodLabel={activePeriod?.label}
+            onCreate={() => setCreateOpen(true)}
+          />
         ) : (
           <>
             {isPeriodReadOnly ? (
@@ -195,16 +203,18 @@ export default function NotesPage() {
                 Cette classe et cette période sont clôturées. Les notes restent consultables.
               </div>
             ) : null}
-            <div className="grid grid-cols-3 gap-2" aria-label="Résumé des évaluations">
+            {hasNothingRecorded ? null : <div className="grid grid-cols-3 gap-2" aria-label="Résumé des évaluations">
               <Counter label="À saisir" value={groups.counts.toEnter} tone="text-amber-800 dark:text-amber-200" />
               <Counter label="À venir" value={groups.counts.upcoming} tone="text-foreground" />
               <Counter label="Terminées" value={groups.counts.finished} tone="text-foreground" />
-            </div>
+            </div>}
             {(scopeQuery.data?.completion ?? []).filter((item) => item.status === "completed" || correctionBySubject.has(item.subjectId)).map((item) => <p key={item.subjectId} className="text-xs text-muted-foreground">{item.subjectName} : {item.status === "completed" ? "Validée, saisie clôturée" : "Correction ouverte, saisie autorisée"}{correctionBySubject.has(item.subjectId) ? ` · ${teacherClaimStatusLabel(correctionBySubject.get(item.subjectId)!)}` : ""}</p>)}
 
             <div data-tour="notes-evaluations" className="space-y-5">
               {scheduledEvaluations.length === 0 ? (
-                <EmptyState title="Aucune évaluation programmée" description="Programmez votre première évaluation avec le bouton Évaluation." classNameRendu="py-6" icon="none" />
+                <EmptyState title="Aucune évaluation programmée"
+                  description={canCreateEvaluation && !allSubjectsCompleted ? "Programmez votre première évaluation avec le bouton Évaluation." : "Aucune évaluation n’a été programmée sur cette période."}
+                  classNameRendu="py-6" icon="none" />
               ) : null}
               {groups.pending.length > 0 ? (
                 <section aria-labelledby="evaluations-pending" className="space-y-3">
@@ -228,7 +238,7 @@ export default function NotesPage() {
               ) : null}
             </div>
 
-            <SpontaneousNotesPanel
+            {hasNothingRecorded && !canCreateEvaluation ? null : <><SpontaneousNotesPanel
               classId={classId}
               gradingPeriodId={gradingPeriodId}
               evaluations={scopeQuery.data?.evaluations ?? []}
@@ -242,7 +252,7 @@ export default function NotesPage() {
               <Link to={`/academic/notes?tab=moyennes&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(gradingPeriodId)}`}>
                 Calculer et valider les moyennes <ArrowRight className="h-4 w-4" />
               </Link>
-            </Button>
+            </Button></>}
           </>
         )}
 
@@ -252,7 +262,7 @@ export default function NotesPage() {
             Le calcul des moyennes de la dernière période a commencé : plus aucune nouvelle évaluation cette année.
           </StatusBadge>
         ) : null}
-        {scopeEnabled && !newEvaluationsClosed ? (
+        {scopeEnabled && !newEvaluationsClosed && !isPeriodStart && !(hasNothingRecorded && isPeriodReadOnly) ? (
           // Bouton d'action flottant : collé au bas de la zone de défilement, au-dessus de la barre de navigation.
           <div className="pointer-events-none sticky bottom-2 z-20 flex justify-end">
             <Button
@@ -268,7 +278,7 @@ export default function NotesPage() {
           </div>
         ) : null}
 
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <Dialog open={createOpen && Boolean(classId) && canCreateEvaluation} onOpenChange={setCreateOpen}>
           <DialogContent className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-xl overflow-y-auto rounded-lg sm:w-full">
             <DialogHeader>
               <DialogTitle>Programmer une évaluation</DialogTitle>

@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-const { navigateMock, scheduleMock, contextMock, claimsMock, scopeMock } = vi.hoisted(() => ({
+const { navigateMock, scheduleMock, contextMock, claimsMock, scopeMock, lessonLogMock } = vi.hoisted(() => ({
+  lessonLogMock: vi.fn(),
   navigateMock: vi.fn(),
   scheduleMock: vi.fn(),
   contextMock: vi.fn(),
@@ -29,6 +30,13 @@ vi.mock("@/modules/academic/academic.api", () => ({
   listTeacherReportCardClaims: () => claimsMock(),
   fetchEvaluationsScope: () => scopeMock(),
 }))
+
+vi.mock("@/modules/lesson-log/lesson-log.api", async () => ({
+  ...await vi.importActual<typeof import("@/modules/lesson-log/lesson-log.api")>("@/modules/lesson-log/lesson-log.api"),
+  fetchTeacherLessonLogSummary: () => lessonLogMock(),
+}))
+
+vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true }) }))
 
 vi.mock("@/shared/api/client", () => ({
   apiClient: { get: vi.fn().mockResolvedValue({ data: [] }) },
@@ -55,6 +63,7 @@ describe("TeacherDashboardPage", () => {
       permissions: [], accessToken: null,
     })
     claimsMock.mockResolvedValue([])
+    lessonLogMock.mockResolvedValue({ held: 0, toWrite: 0, late: 0, pendingSessions: [] })
     scopeMock.mockResolvedValue({
       preparation: [{
         subjectId: "subject-1", subjectName: "Mathématiques", status: "in_progress", calculationStarted: false, noEvaluation: false,
@@ -115,6 +124,31 @@ describe("TeacherDashboardPage", () => {
     expect(screen.getByRole("progressbar", { name: "Notes saisies en 6ème A" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: /2 notes manquantes · 6ème A/ }))
     expect(navigateMock).toHaveBeenCalledWith("/academic/notes?tab=evaluations&classId=class-1&gradingPeriodId=period-1")
+  })
+
+  it("début d’année : ni cahier de textes sans séance tenue, ni barre de notes vide", async () => {
+    scopeMock.mockResolvedValue({
+      preparation: [{
+        subjectId: "subject-1", subjectName: "Mathématiques", status: "in_progress", calculationStarted: false, noEvaluation: false,
+        correctionStatus: null, evaluationCount: 0, expectedGrades: 0, enteredGrades: 0, missingGrades: 0, reasons: ["NO_EVALUATIONS"],
+        canStartCalculation: false, canRecalculate: false, canFinalize: false,
+      }],
+      periodState: { isClosed: false },
+    })
+    renderWithClient(<TeacherDashboardPage />)
+
+    expect(await screen.findByText(/Aucune évaluation pour le moment/)).toBeInTheDocument()
+    expect(screen.queryByRole("progressbar", { name: "Notes saisies en 6ème A" })).not.toBeInTheDocument()
+    expect(screen.queryByText("Sans évaluation")).not.toBeInTheDocument()
+    await waitFor(() => expect(lessonLogMock).toHaveBeenCalled())
+    expect(screen.queryByRole("link", { name: /Cahier de textes/ })).not.toBeInTheDocument()
+  })
+
+  it("montre le cahier de textes dès qu’une séance a été tenue", async () => {
+    lessonLogMock.mockResolvedValue({ held: 3, toWrite: 0, late: 0, pendingSessions: [] })
+    renderWithClient(<TeacherDashboardPage />)
+
+    expect(await screen.findByRole("link", { name: /Cahier de textes/ })).toHaveTextContent("À jour")
   })
 
   it("ouvre T2 pour la saisie pendant la revue de T1", async () => {

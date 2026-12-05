@@ -161,6 +161,15 @@ describe("C10 formulaire par blocs", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
     expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("teachingAssignments")
   })
+  it("laisse retirer un bloc à un professeur désactivé, pour libérer la matière", async () => {
+    const onSubmit = vi.fn()
+    renderTeacherForm(<TeacherForm initialValues={{ ...teacherValues, isActive: false }} onSubmit={onSubmit} />)
+    await screen.findByRole("combobox", { name: "Matière du bloc 2" })
+    fireEvent.click(screen.getByRole("button", { name: "Retirer le bloc 2" }))
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0].teachingAssignments.length).toBeLessThan(teacherValues.teachingAssignments.length)
+  })
   it("création en 2 étapes : l’étape 1 est validée avant d’afficher les affectations", async () => {
     const onSubmit = vi.fn()
     renderTeacherForm(<TeacherForm onSubmit={onSubmit} />)

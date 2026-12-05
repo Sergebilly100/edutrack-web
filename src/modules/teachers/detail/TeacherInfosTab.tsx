@@ -29,6 +29,9 @@ const SERVER_ERROR_FIELDS: Record<string, TeacherFormServerError["field"]> = {
   MONTHLY_SALARY_REQUIRED: "monthlySalary",
   TEACHER_TYPE_CHANGE_BLOCKED: "type",
   DUPLICATE_TEACHING_ASSIGNMENT: "assignmentBlocks",
+  INVALID_TEACHING_ASSIGNMENT: "assignmentBlocks",
+  TEACHING_ASSIGNMENT_TAKEN: "assignmentBlocks",
+  ASSIGNMENT_USED_IN_SCHEDULE: "assignmentBlocks",
 }
 
 const readPayload = (error: unknown): { code: string | null; message: string | null } => {

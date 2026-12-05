@@ -233,15 +233,17 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
 /** Lecture d'une classe : pastille, matière, progression des notes, étape suivante. Partagée avec l'accueil de Notes. */
 export function ClassProgressRow({ row, onOpen, className }: { row: TeacherClassProgressRow; onOpen: () => void; className?: string }) {
   const progress = row.progress
+  // Début de période : une barre « 0/0 » et un badge n'apprennent rien, une phrase dit quoi faire.
+  const notStarted = progress?.state === "to-schedule" && progress.expected === 0
   return (
     <Button type="button" variant="ghost" className={cn(LIST_ROW, CARD, "items-start gap-3 py-4 hover:bg-card", className)} onClick={onOpen}>
       <span className="min-w-0 flex-1 space-y-2">
         <span className="flex items-center justify-between gap-2">
           <span className="min-w-0 truncate text-section font-extrabold">{row.className}</span>
-          {progress ? <StatusBadge tone={classStateTone[progress.state]} icon={null} className="shrink-0 rounded-full border-transparent">{classStateLabel[progress.state]}</StatusBadge> : null}
+          {progress && !notStarted ? <StatusBadge tone={classStateTone[progress.state]} icon={null} className="shrink-0 rounded-full border-transparent">{classStateLabel[progress.state]}</StatusBadge> : null}
         </span>
         {progress && progress.subjectNames.length > 0 ? <span className="-mt-1.5 block truncate text-sm text-muted-foreground">{progress.subjectNames.join(", ")}</span> : null}
-        {progress ? (
+        {notStarted ? <span className="block text-xs text-muted-foreground">Aucune évaluation pour le moment · touchez pour en programmer une</span> : progress ? (
           <>
             <Progress value={progress.percent} aria-label={`Notes saisies en ${row.className}`} className="h-2 bg-border" />
             <span className="block text-xs text-muted-foreground">Notes {progress.entered}/{progress.expected} · {classStateSummary[progress.state]}</span>

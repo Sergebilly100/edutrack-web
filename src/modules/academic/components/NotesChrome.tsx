@@ -1,6 +1,7 @@
 import { ChevronRight, Zap } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -13,14 +14,56 @@ import type { TeacherClassProgressRow } from "../useTeacherClassProgress"
 
 type PeriodOption = { id: string; label: string; notesEntryOpen: boolean; conductReviewOpen: boolean; isClosed: boolean; isCompleted: boolean; closedClassIds?: string[]; correctionClassIds?: string[] }
 
-/** Choix de la période, partagé par Évaluations et Moyennes. */
+const FILTER_TRIGGER = "min-h-12 w-full min-w-0 rounded-button border-input bg-card px-4 text-item font-semibold shadow-none"
+const ALL_CLASSES = "all"
+
+/** La période en cours est le cas normal : seul un autre état mérite d'être écrit dans le champ fermé. */
+const selectedPeriodSuffix = (period: PeriodOption, classId: string) => {
+  const state = periodStateLabel(period, classId)
+  return state === " · en cours" ? "" : state
+}
+
+/** Période et classe côte à côte, communes aux onglets Évaluations et Moyennes. */
+export function NotesFilters({ periods, periodId, classes, classId, onPeriodChange, onClassChange, tourTarget }: {
+  periods: PeriodOption[]
+  periodId: string
+  classes: Array<{ id: string; name: string }>
+  classId: string
+  onPeriodChange: (periodId: string) => void
+  onClassChange: (classId: string) => void
+  tourTarget: string
+}) {
+  const selectedClass = classes.find((item) => item.id === classId)
+  return (
+    <div data-tour={tourTarget} className="grid grid-cols-2 gap-3 py-1">
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor="notes-period" className="text-xs font-medium text-muted-foreground">Période</Label>
+        <PeriodPicker periods={periods} periodId={periodId} classId={classId} onChange={onPeriodChange} />
+      </div>
+      <div className="min-w-0 space-y-1">
+        <Label htmlFor="notes-class" className="text-xs font-medium text-muted-foreground">Classe</Label>
+        <Select value={classId || ALL_CLASSES} onValueChange={(value) => onClassChange(value === ALL_CLASSES ? "" : value)}>
+          <SelectTrigger id="notes-class" className={FILTER_TRIGGER} aria-label="Classe">
+            <SelectValue>{selectedClass?.name ?? "Toutes mes classes"}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {classes.length > 1 ? <SelectItem value={ALL_CLASSES}>Toutes mes classes</SelectItem> : null}
+            {classes.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  )
+}
+
+/** Choix de la période. */
 export function PeriodPicker({ periods, periodId, classId, onChange }: { periods: PeriodOption[]; periodId: string; classId: string; onChange: (periodId: string) => void }) {
   const active = periods.find((period) => period.id === periodId)
   return (
     <Select value={periodId || "none"} onValueChange={(value) => onChange(value === "none" ? "" : value)}>
-      <SelectTrigger className="min-h-10 w-full rounded-button border-input bg-card px-4 text-item font-semibold shadow-none sm:w-auto sm:min-w-[16rem]" aria-label="Période">
+      <SelectTrigger id="notes-period" className={FILTER_TRIGGER} aria-label="Période">
         <SelectValue placeholder="Choisir une période">
-          {active ? `${active.label}${periodStateLabel(active, classId)}` : "Choisir une période"}
+          {active ? `${active.label}${selectedPeriodSuffix(active, classId)}` : "Choisir"}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -72,7 +115,7 @@ export function ClassesHome({ rows, isLoading, onOpen }: {
     ? describePriorityContext(priority.row, countOtherPendingClasses(rows, rows.indexOf(priority.row)), businessToday())
     : null
   return (
-    <div className="space-y-4" data-tour="notes-context">
+    <div className="space-y-4">
       {priority ? (
         <Button
           type="button"

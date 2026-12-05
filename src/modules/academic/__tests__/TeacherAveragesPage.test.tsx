@@ -58,6 +58,16 @@ describe("TeacherAveragesPage", () => {
     expect(screen.getByRole("link", { name: /Consulter/ })).toHaveAttribute("href", "/academic/calculation?classId=c1&gradingPeriodId=p1&subjectId=s1")
   })
 
+  it("début de période : propose de programmer une évaluation, pas de saisir des notes", async () => {
+    fetchScope.mockResolvedValue(scope([state({ evaluationCount: 0, expectedGrades: 0, enteredGrades: 0, reasons: ["NO_EVALUATIONS"], canStartCalculation: false })]))
+    renderPage()
+    expect(await screen.findByRole("link", { name: "Programmer une évaluation" })).toHaveAttribute("href", "/academic/notes?tab=evaluations&classId=c1&gradingPeriodId=p1&nouvelle=1")
+    expect(screen.getByText("Programmez au moins une évaluation pour pouvoir calculer les moyennes.")).toBeInTheDocument()
+    expect(screen.getByText("0 / 0")).toBeInTheDocument()
+    expect(screen.getByText("À calculer")).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Saisir les notes" })).not.toBeInTheDocument()
+  })
+
   it("permet de déclarer une matière sans évaluation après confirmation", async () => {
     fetchScope.mockResolvedValue(scope([state({ evaluationCount: 0, expectedGrades: 0, enteredGrades: 0, reasons: ["NO_EVALUATIONS"], canStartCalculation: false })]))
     renderPage()

@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/components/ui/use-toast"
 import { OfflineGuard } from "@/shared/components"
+import { PasswordChecklist } from "@/shared/components/PasswordChecklist"
 import { PasswordInput } from "@/shared/components/PasswordInput"
+import { passwordRuleError } from "@/shared/lib/password-rules"
 import { cn } from "@/lib/utils"
 import {
   changeParentPassword,
@@ -171,10 +173,11 @@ export default function ParentAccountPage() {
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault()
-            if (newPassword.length < 6) {
+            const ruleError = passwordRuleError(newPassword)
+            if (ruleError) {
               toast({
                 title: "Mot de passe invalide",
-                description: "Le nouveau mot de passe doit contenir au moins 6 caractères.",
+                description: ruleError,
                 variant: "destructive",
               })
               return
@@ -205,6 +208,7 @@ export default function ParentAccountPage() {
             <Label className="text-base font-bold" htmlFor="confirm-password">Confirmer le mot de passe</Label>
             <PasswordInput id="confirm-password" className={FIELD_CLASS} toggleClassName={FIELD_TOGGLE_CLASS} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
           </div>
+          <PasswordChecklist className="rounded-field" password={newPassword} confirmation={confirmPassword} />
           <OfflineGuard>
             <Button type="submit" className={PARENT_PRIMARY_BUTTON} disabled={changePasswordMutation.isPending}>
               {changePasswordMutation.isPending ? "Enregistrement..." : "Changer le mot de passe"}
@@ -221,7 +225,7 @@ export default function ParentAccountPage() {
 
         {changePasswordMutation.isError ? (
           <Alert variant="destructive" className="mt-4 rounded-field">
-            <AlertDescription className="text-base">Impossible de modifier le mot de passe.</AlertDescription>
+            <AlertDescription className="text-base">{userMessageOf(changePasswordMutation.error, "Impossible de modifier le mot de passe.")}</AlertDescription>
           </Alert>
         ) : null}
       </ParentCard>

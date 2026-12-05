@@ -164,6 +164,7 @@ export default function EnrollmentsPage() {
   const selectedTab = searchParams.get("tab") === "re-enrollment" ? "re-enrollment" : "dossiers";
   const { hasPermission } = usePermissions();
   const tour = useTourGuide("enrollments", hasPermission("enrollments.view"));
+  const canReEnroll = hasPermission("enrollments.create");
   const canEditDraft =
     hasPermission("enrollments.edit") && hasPermission("students.edit");
   const { toast } = useToast();
@@ -832,7 +833,7 @@ export default function EnrollmentsPage() {
                       : `/students/${candidate.studentId}/history?year=${candidate.currentSchoolYearId}&returnTo=${encodeURIComponent("/enrollments?tab=re-enrollment")}`;
                     const name = formatPersonName({ lastName: candidate.studentLastName, firstName: candidate.studentFirstName });
                     const isCreating = reEnrollmentMutation.isPending && reEnrollmentMutation.variables?.studentId === candidate.studentId;
-                    const canChooseClass = Boolean(targetYear && candidate.status === "ready"
+                    const canChooseClass = Boolean(canReEnroll && targetYear && candidate.status === "ready"
                       && (candidate.isHistoricalSource || (candidate.finalDecision && candidate.finalDecision !== "expelled")));
                     return <TableRow key={candidate.studentId} tabIndex={canOpenDossier ? 0 : undefined}
                       aria-label={canOpenDossier ? `Ouvrir le dossier de ${name}` : undefined}
@@ -847,7 +848,7 @@ export default function EnrollmentsPage() {
                       </div></TableCell>
                       <TableCell>{candidate.currentClassName}<span className="block text-xs text-muted-foreground">{candidate.currentSchoolYearLabel}</span></TableCell>
                       <TableCell>{candidate.finalDecision ? decisionLabel[candidate.finalDecision] : candidate.isHistoricalSource
-                        ? <span className="text-muted-foreground" title="La classe de l’année active est choisie par le directeur">Classe à choisir</span>
+                        ? <span className="text-muted-foreground" title="Élève repris d’un import : aucune décision de fin d’année n’existe dans IvoirEdu">Sans objet (import)</span>
                         : candidate.status === "re_enrolled"
                         ? <span className="text-muted-foreground" title="Aucune décision enregistrée pour l’année d’origine">Non renseignée</span>
                         : "Non disponible"}</TableCell>
@@ -861,7 +862,7 @@ export default function EnrollmentsPage() {
                             </SelectTrigger>
                             <SelectContent>{eligibleClasses.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
                           </Select>
-                          <span className="text-xs text-muted-foreground">{candidate.isHistoricalSource ? "Choix manuel par le directeur" : candidate.nextLevelName ?? "Niveau à définir"}</span>
+                          <span className="text-xs text-muted-foreground">{candidate.isHistoricalSource ? "Import historique : toutes les classes sont proposées" : candidate.nextLevelName ?? "Niveau à définir"}</span>
                           <Label className="sr-only" htmlFor={`repeating-${candidate.studentId}`}>Redoublant : {name}</Label>
                           <Select value={repeatingSelections[candidate.studentId] ?? "false"}
                             onValueChange={(value) => setRepeatingSelections((current) => ({ ...current, [candidate.studentId]: value as "true" | "false" }))}>
@@ -874,11 +875,11 @@ export default function EnrollmentsPage() {
                             </SelectContent>
                           </Select>
                           {candidate.finalDecision === "repeat" ? <span className="text-xs text-muted-foreground">Décision de fin d’année : redoublement. À confirmer ci-dessus.</span> : null}
-                        </div> : candidate.isHistoricalSource ? "Classe à choisir après ouverture" : !candidate.finalDecision ? "À déterminer" : candidate.finalDecision === "expelled" ? "Sans classe d’accueil" : <span>{candidate.nextLevelName ?? "Niveau à définir"}<span className="block text-xs text-muted-foreground">{candidate.status === "blocked_unpaid" ? "Classe à choisir après régularisation" : candidate.status === "financial_unavailable" ? "Classe à choisir après vérification du solde" : candidate.status === "decision_pending" ? "Classe à définir dans Fin d’année" : "Classe à choisir après ouverture"}</span></span>}
+                        </div> : candidate.isHistoricalSource ? (targetYear ? "Classe à choisir à la réinscription" : "Classe à choisir après ouverture") : !candidate.finalDecision ? "À déterminer" : candidate.finalDecision === "expelled" ? "Sans classe d’accueil" : <span>{candidate.nextLevelName ?? "Niveau à définir"}<span className="block text-xs text-muted-foreground">{candidate.status === "blocked_unpaid" ? "Classe à choisir après régularisation" : candidate.status === "financial_unavailable" ? "Classe à choisir après vérification du solde" : candidate.status === "decision_pending" ? "Classe à définir dans Fin d’année" : targetYear ? "Classe à choisir à la réinscription" : "Classe à choisir après ouverture"}</span></span>}
                       </TableCell>
                       <TableCell><Badge variant="outline" className={campaignStatusClassName[candidate.status]}>{campaignStatusLabels[candidate.status]}</Badge></TableCell>
                       <TableCell onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-                        {candidate.status === "ready" && targetYear ? <Button className="min-h-12"
+                        {candidate.status === "ready" && targetYear && canReEnroll ? <Button className="min-h-12"
                           disabled={!classSelections[candidate.studentId] || reEnrollmentMutation.isPending || isCandidatesSwitching}
                           onClick={() => !isCandidatesSwitching && reEnrollmentMutation.mutate({
                             studentId: candidate.studentId,
@@ -892,7 +893,7 @@ export default function EnrollmentsPage() {
                           {candidate.status === "decision_pending" ? <>{candidate.finalDecision
                             ? candidate.sourceSchoolYearStatus === "active" ? "La classe d’accueil doit être définie dans le menu Fin d’année." : "Classe d’accueil manquante pour cette décision; contactez IvoirEdu."
                             : candidate.sourceSchoolYearStatus === "active" ? "La décision de fin d’année doit être validée dans le menu Fin d’année." : "Décision de fin d’année absente pour cette année clôturée ; contactez IvoirEdu."}{candidate.sourceSchoolYearStatus === "active" && reviewStatusQuery.data?.visible && hasPermission("class_decisions.view") ? <> <Link className="font-medium text-primary underline" to="/end-of-year">Ouvrir Fin d’année</Link></> : null}</>
-                            : candidate.status === "ready" ? "La réinscription sera possible après l’ouverture de l’année suivante par IvoirEdu."
+                            : candidate.status === "ready" ? (targetYear ? "Votre poste permet de consulter. La réinscription revient à la personne chargée des inscriptions." : "La réinscription sera possible après l’ouverture de l’année suivante par IvoirEdu.")
                             : candidate.status === "blocked_unpaid" ? "Impayé de l’année d’origine à régulariser à la caisse."
                             : candidate.status === "re_enrolled" ? "Réinscription confirmée."
                             : candidate.status === "awaiting_cashier" ? "Dossier créé, passage en caisse attendu."

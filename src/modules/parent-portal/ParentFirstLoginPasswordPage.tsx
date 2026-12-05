@@ -5,26 +5,15 @@ import { KeyRound } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { changeParentPassword } from "@/modules/parent-portal/parent.api"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { PARENT_WELCOME_PATH } from "@/modules/welcome/welcome.paths"
+import { PasswordChecklist } from "@/shared/components/PasswordChecklist"
 import { PasswordInput } from "@/shared/components/PasswordInput"
+import { passwordRuleError } from "@/shared/lib/password-rules"
 import { PARENT_PRIMARY_BUTTON, ParentCard } from "./ParentUi"
 import { userMessageOf } from "@/shared/api/api-error"
-
-const PASSWORD_MIN_LENGTH = 8
-
-const validateNewPassword = (value: string): string | null => {
-  if (value.length < PASSWORD_MIN_LENGTH)
-    return `Le nouveau mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères.`
-  if (!/[A-Z]/.test(value))
-    return "Le mot de passe doit contenir au moins une lettre majuscule."
-  if (!/[0-9]/.test(value))
-    return "Le mot de passe doit contenir au moins un chiffre."
-  return null
-}
 
 export default function ParentFirstLoginPasswordPage() {
   const navigate = useNavigate()
@@ -55,9 +44,13 @@ export default function ParentFirstLoginPasswordPage() {
     event.preventDefault()
     setErrorMessage(null)
 
-    const validationError = validateNewPassword(newPassword)
+    const validationError = passwordRuleError(newPassword)
     if (validationError) {
       setErrorMessage(validationError)
+      return
+    }
+    if (newPassword === currentPassword) {
+      setErrorMessage("Le nouveau mot de passe doit être différent du temporaire.")
       return
     }
     if (newPassword !== confirmPassword) {
@@ -84,16 +77,6 @@ export default function ParentFirstLoginPasswordPage() {
               Choisissez un mot de passe personnel pour continuer.
             </p>
           </div>
-        </div>
-
-        {/* Règles visibles */}
-        <div className="mb-5 rounded-field border border-info-border bg-info-tint px-4 py-3 text-xs text-brand-strong">
-          <p className="mb-1 font-medium">Exigences du mot de passe :</p>
-          <ul className="space-y-0.5 list-disc list-inside">
-            <li>Au moins {PASSWORD_MIN_LENGTH} caractères</li>
-            <li>Au moins une lettre majuscule (A–Z)</li>
-            <li>Au moins un chiffre (0–9)</li>
-          </ul>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit}>
@@ -139,8 +122,17 @@ export default function ParentFirstLoginPasswordPage() {
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 autoComplete="new-password"
                 required
+                aria-describedby="parent-first-login-password-rules"
             />
           </div>
+
+          <PasswordChecklist
+            id="parent-first-login-password-rules"
+            className="rounded-field"
+            password={newPassword}
+            temporary={currentPassword}
+            confirmation={confirmPassword}
+          />
 
           {errorMessage ? (
             <Alert variant="destructive">

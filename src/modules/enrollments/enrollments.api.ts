@@ -65,6 +65,15 @@ export type CreateEnrollmentResult = {
   allocation?: { totalAmount: number; tuitionAmount: number; parentAlertsAmount: number; showParentAlertsOnSchoolReceipt: boolean } | null
   subscription?: { id: string; parentId: string; parentPhone: string | null; startsAt: string; endsAt: string; amountFcfa: number; durationMonths: number; status: "active" } | null
   subscriptionNotificationQueued?: boolean | null
+  /** Abonnement imposé encaissé : le compte du parent titulaire, à qui les identifiants restent à remettre. */
+  parentAccess?: {
+    parentId: string
+    fullName: string
+    phone: string
+    email: string | null
+    hasAccess: boolean
+    managers: Array<{ name: string; position: string | null }>
+  } | null
   receiptJobId?: string
   missingMandatoryDocuments: StudentDocument[]
   documentWarning: string | null

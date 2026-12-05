@@ -233,7 +233,7 @@ export type SaveEntryResult = {
   skipped: Array<{ scheduleId: string; sessionDate: string; reason: string }>
 }
 
-export const fetchTeacherLessonLogSummary = async (): Promise<{ toWrite: number; late: number; pendingSessions: SessionKey[] }> =>
+export const fetchTeacherLessonLogSummary = async (): Promise<{ held?: number; toWrite: number; late: number; pendingSessions: SessionKey[] }> =>
   (await apiClient.get("/cahier-textes/teacher/summary")).data
 
 export const fetchTeacherLessonLog = async (query: { gradingPeriodId?: string; classId?: string; month?: string }): Promise<TeacherLessonLogList> =>

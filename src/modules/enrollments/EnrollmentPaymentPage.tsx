@@ -15,9 +15,11 @@ import { useToast } from "@/components/ui/use-toast"
 import { PageLayout } from "@/shared/components/PageLayout"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { formatFcfa } from "@/shared/utils/formatting"
+import { formatPersonName } from "@/shared/utils/person-name"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { getMissingTuition, tuitionSettingsUrl } from "@/modules/finance/tuition-recovery"
-import { confirmEnrollmentPayment, confirmEnrollmentWithoutPayment, getEnrollmentPaymentSummary } from "./enrollments.api"
+import { confirmEnrollmentPayment, confirmEnrollmentWithoutPayment, getEnrollmentPaymentSummary, type CreateEnrollmentResult } from "./enrollments.api"
+import { ParentAccessHandover } from "./components/ParentAccessHandover"
 import { enrollmentStatusLabel } from "./enrollments.helpers"
 import { refreshConfirmedPopulation } from "./confirmed-population-cache"
 import { userMessageOf } from "@/shared/api/api-error"
@@ -34,6 +36,7 @@ export default function EnrollmentPaymentPage() {
   const [amount, setAmount] = useState("")
   const [providerReference, setProviderReference] = useState("")
   const [schoolReceiptReference, setSchoolReceiptReference] = useState("")
+  const [confirmed, setConfirmed] = useState<CreateEnrollmentResult | null>(null)
   const summaryQuery = useQuery({
     queryKey: ["enrollments", "payment-summary", enrollmentId],
     queryFn: () => getEnrollmentPaymentSummary(enrollmentId!),
@@ -50,7 +53,9 @@ export default function EnrollmentPaymentPage() {
     onSuccess: async (result) => {
       await refreshConfirmedPopulation(queryClient)
       toast({ title: "Paiement confirmé", description: result.documentWarning ?? "Le paiement et l’inscription sont confirmés." })
-      navigate("/enrollments")
+      // Abonnement imposé : on ne quitte pas la caisse sans avoir réglé la remise des identifiants parent.
+      if (result.parentAccess) setConfirmed(result)
+      else navigate("/enrollments")
     },
     onError: (error) => {
       if (getMissingTuition(error)) {
@@ -84,6 +89,19 @@ export default function EnrollmentPaymentPage() {
     && Boolean(summary)
     && paymentAmount <= maximumConfirmationAmount
   const receiptReferenceIsValid = schoolReceiptReference.trim().length > 0
+
+  if (confirmed?.parentAccess) {
+    return (
+      <PageLayout title="Inscription confirmée" subtitle="Paiement enregistré. Il reste à donner au parent son accès.">
+        <ParentAccessHandover
+          studentName={formatPersonName({ lastName: confirmed.enrollment.studentLastName, firstName: confirmed.enrollment.studentFirstName })}
+          access={confirmed.parentAccess}
+          documentWarning={confirmed.documentWarning}
+          onDone={() => navigate("/enrollments")}
+        />
+      </PageLayout>
+    )
+  }
 
   return (
     <PageLayout

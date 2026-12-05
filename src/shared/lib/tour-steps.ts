@@ -1502,7 +1502,7 @@ export const teacherNotesTourSteps: AideStep[] = [
   {
     target: "[data-tour='notes-context']",
     title: "La sélection en cours",
-    content: "Cette zone rappelle la classe et la période dont vous consultez les notes.",
+    content: "Choisissez ici la période et la classe dont vous consultez les notes.",
     placement: "bottom",
   },
   {

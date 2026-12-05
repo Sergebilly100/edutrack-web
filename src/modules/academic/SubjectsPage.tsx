@@ -6,9 +6,11 @@ import axios from "axios"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { useToast } from "@/components/ui/use-toast"
 import {
   createSubjectsBulk,
+  type SubjectBulkPayload,
   listClasses,
   listLevels,
   listSubjects,
@@ -30,6 +32,21 @@ type SubjectGroup = {
   name: string
   subjects: Subject[]
 }
+
+const COMMON_SUBJECTS = [
+  { name: "Mathématiques", abbreviation: "Maths" },
+  { name: "Français", abbreviation: "Franç." },
+  { name: "Anglais", abbreviation: "Angl." },
+  { name: "SVT", abbreviation: "" },
+  { name: "Histoire-Géographie", abbreviation: "Hist-Géo" },
+  { name: "EDHC", abbreviation: "" },
+  { name: "EPS", abbreviation: "" },
+  { name: "Physique-Chimie", abbreviation: "PC" },
+]
+type CommonSubject = (typeof COMMON_SUBJECTS)[number]
+
+// « Mathématique » saisi auparavant ne doit pas faire reproposer « Mathématiques ».
+const subjectSuggestionKey = (name: string) => name.trim().toLocaleLowerCase("fr").replace(/^mathématique$/, "mathématiques")
 
 const apiErrorMessage = (error: unknown, fallback: string) =>
   userMessageOf(error, fallback)
@@ -80,17 +97,20 @@ export default function SubjectsPage() {
       variant: "destructive",
     }),
   })
-  const commonSubjects = ["Mathématique", "Français", "Anglais", "SVT", "Histoire-Géographie", "EDHC", "EPS", "Physique-Chimie"]
-  const existingSubjectNames = new Set((subjectsQuery.data ?? []).map((subject) => subject.name.trim().toLocaleLowerCase("fr")))
-  const suggestedSubjects = commonSubjects.filter((name) => !existingSubjectNames.has(name.toLocaleLowerCase("fr")))
+  const [abbreviations, setAbbreviations] = useState<Record<string, string>>({})
+  const existingSubjectKeys = new Set((subjectsQuery.data ?? []).map((subject) => subjectSuggestionKey(subject.name)))
+  const suggestedSubjects = COMMON_SUBJECTS.filter((subject) => !existingSubjectKeys.has(subjectSuggestionKey(subject.name)))
+  const abbreviationOf = (subject: CommonSubject) => abbreviations[subject.name] ?? subject.abbreviation
+  const suggestionPayload = (subject: CommonSubject) => ({
+    name: subject.name,
+    abbreviation: abbreviationOf(subject).trim() || null,
+    assignments: (levelsQuery.data ?? []).map((level) => ({ levelId: level.id, coefficient: 1 })),
+  })
   const addCommonSubjectsMutation = useMutation({
-    mutationFn: async (names: string[]) => {
+    mutationFn: async (payloads: SubjectBulkPayload[]) => {
       const created: Subject[] = []
-      for (const name of names) {
-        created.push(...await createSubjectsBulk({
-          name,
-          assignments: (levelsQuery.data ?? []).map((level) => ({ levelId: level.id, coefficient: 1 })),
-        }))
+      for (const payload of payloads) {
+        created.push(...await createSubjectsBulk(payload))
       }
       return created
     },
@@ -147,7 +167,7 @@ export default function SubjectsPage() {
       id: "actions",
       header: "Actions",
       cell: ({ row }) => canEdit ? (
-        <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => openEdit(row.original)}>
+        <Button type="button" variant="outline" size="sm" className="min-h-10" onClick={() => { setSelectedGroup(row.original); setDialogOpen(true) }}>
           <EditIcon className="mr-2 h-4 w-4" />Modifier
         </Button>
       ) : null,
@@ -179,18 +199,29 @@ export default function SubjectsPage() {
         <section aria-label="Suggestions de matières" className="space-y-3 rounded-lg border bg-card p-4">
           <div>
             <h2 className="text-sm font-semibold">Matières courantes</h2>
-            <p className="text-sm text-muted-foreground">Chaque matière est ajoutée aux niveaux disponibles avec un coefficient initial de 1.</p>
+            <p className="text-sm text-muted-foreground">Chaque matière est ajoutée aux niveaux disponibles avec un coefficient initial de 1. L’abréviation s’affiche sur les emplois du temps ; ajustez-la avant d’ajouter.</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {suggestedSubjects.map((name) => (
-              <Button key={name} type="button" variant="outline" disabled={bulkSaveMutation.isPending || addCommonSubjectsMutation.isPending || (levelsQuery.data?.length ?? 0) === 0} onClick={() => bulkSaveMutation.mutate({ name, assignments: (levelsQuery.data ?? []).map((level) => ({ levelId: level.id, coefficient: 1 })) })}>
-                + {name}
-              </Button>
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {suggestedSubjects.map((subject) => (
+              <li key={subject.name} className="flex flex-wrap items-center gap-2 rounded-lg border p-2">
+                <span className="min-w-0 flex-1 text-sm font-medium">{subject.name}</span>
+                <Input
+                  aria-label={`Abréviation de ${subject.name}`}
+                  placeholder="Abrév."
+                  maxLength={30}
+                  className="h-12 w-24"
+                  value={abbreviationOf(subject)}
+                  onChange={(event) => setAbbreviations((current) => ({ ...current, [subject.name]: event.target.value }))}
+                />
+                <Button type="button" variant="outline" className="min-h-12" aria-label={`Ajouter ${subject.name}`} disabled={bulkSaveMutation.isPending || addCommonSubjectsMutation.isPending || (levelsQuery.data?.length ?? 0) === 0} onClick={() => bulkSaveMutation.mutate(suggestionPayload(subject))}>
+                  <AddIcon className="mr-1 h-4 w-4" />Ajouter
+                </Button>
+              </li>
             ))}
-            {suggestedSubjects.length === 0 ? <p className="text-sm text-muted-foreground">Toutes les matières proposées sont déjà présentes.</p> : null}
-          </div>
+          </ul>
+          {suggestedSubjects.length === 0 ? <p className="text-sm text-muted-foreground">Toutes les matières proposées sont déjà présentes.</p> : null}
           {suggestedSubjects.length > 1 ? (
-            <Button type="button" disabled={addCommonSubjectsMutation.isPending || (levelsQuery.data?.length ?? 0) === 0} onClick={() => addCommonSubjectsMutation.mutate(suggestedSubjects)}>
+            <Button type="button" disabled={addCommonSubjectsMutation.isPending || (levelsQuery.data?.length ?? 0) === 0} onClick={() => addCommonSubjectsMutation.mutate(suggestedSubjects.map(suggestionPayload))}>
               {addCommonSubjectsMutation.isPending ? "Ajout en cours…" : "Ajouter les matières courantes"}
             </Button>
           ) : null}

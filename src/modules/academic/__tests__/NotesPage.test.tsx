@@ -286,6 +286,34 @@ describe("NotesPage", () => {
     await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("classId=c2"))
   })
 
+  it("début de période : une seule action et les étapes, sans compteurs ni calcul", async () => {
+    fetchScope.mockResolvedValue({ lessonSlots: [], subjects: [{ id: "s1", name: "Mathématiques", coefficient: 4 }], evaluations: [], completion: [] })
+    renderAcademicPage("/academic/notes?classId=c1&gradingPeriodId=p1")
+
+    expect(await screen.findByRole("heading", { name: "Les étapes du trimestre" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Aucune évaluation programmée" })).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Programmer une évaluation" })).toHaveLength(1)
+    expect(screen.queryByRole("heading", { name: "Terminées" })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Résumé des évaluations")).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /Calculer et valider les moyennes/ })).not.toBeInTheDocument()
+  })
+
+  it("ouvre directement la programmation depuis Moyennes puis retire le repère de l’URL", async () => {
+    fetchScope.mockResolvedValue({ lessonSlots: [], subjects: [], evaluations: [], completion: [] })
+    function Probe() {
+      return <span data-testid="search">{useLocation().search}</span>
+    }
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <MemoryRouter initialEntries={["/academic/notes?tab=evaluations&classId=c1&gradingPeriodId=p1&nouvelle=1"]}>
+        <QueryClientProvider client={queryClient}><NotesPage /><Probe /></QueryClientProvider>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole("dialog", { name: "Programmer une évaluation" })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId("search")).not.toHaveTextContent("nouvelle"))
+  })
+
   it("présélectionne la classe d’un professeur qui n’en a qu’une", async () => {
     fetchScope.mockResolvedValue({ lessonSlots: [], subjects: [], evaluations: [], completion: [] })
     renderAcademicPage("/academic/notes?gradingPeriodId=p1")

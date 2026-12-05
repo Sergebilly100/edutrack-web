@@ -365,6 +365,7 @@ export default function TeacherForm({
   const subjectsQuery = useQuery({ queryKey: ["academic", "subjects", "teacher-form"], queryFn: () => listSubjects() })
   const classesQuery = useQuery({ queryKey: ["academic", "classes", "teacher-form"], queryFn: () => listClasses() })
   const assignmentsLocked = lockSubjects || initialValues?.isBlocked === true || initialValues?.isActive === false
+  const [blockRemoved, setBlockRemoved] = useState(false)
   const initialized = useRef(false)
   useEffect(() => {
     if (!initialized.current && subjectsQuery.data) {
@@ -387,6 +388,8 @@ export default function TeacherForm({
     form.setValue("monthlySalary", "", { shouldDirty: true, shouldValidate: true })
   }, [form, type])
 
+  const assignmentsError = form.formState.errors.assignmentBlocks
+  const assignmentsServerError = assignmentsError?.message ?? assignmentsError?.root?.message
   const isDirty = form.formState.isDirty
   useEffect(() => {
     onDirtyChange?.(isDirty)
@@ -397,7 +400,9 @@ export default function TeacherForm({
   const isFicheMode = Boolean(onCancel)
 
   const handleSubmit = async (values: TeacherFormValues) => {
-    const resolved = assignmentsLocked ? { pairs: [], errors: [] } : resolveAssignmentBlocks(values.assignmentBlocks, subjectsQuery.data ?? [], classesQuery.data?.classes ?? [], activeYearId)
+    // Professeur bloqué ou inactif : rien ne s'ajoute, mais un bloc peut être retiré pour libérer la matière.
+    const sendAssignments = !assignmentsLocked || (!lockSubjects && blockRemoved)
+    const resolved = !sendAssignments ? { pairs: [], errors: [] } : resolveAssignmentBlocks(values.assignmentBlocks, subjectsQuery.data ?? [], classesQuery.data?.classes ?? [], activeYearId)
     if (resolved.errors.length) {
       for (const error of resolved.errors) form.setError(`assignmentBlocks.${error.blockIndex}.classIds`, { type: "validate", message: error.message })
       return
@@ -415,8 +420,8 @@ export default function TeacherForm({
       phone: values.phone || null,
       email: values.email ? values.email.trim() : null,
       type: values.type,
-      subjects: assignmentsLocked ? initialValues?.subjects ?? [] : [...new Set(values.assignmentBlocks.map((block) => block.subjectName))],
-      ...(assignmentsLocked ? {} : { teachingAssignments }),
+      subjects: sendAssignments ? [...new Set(values.assignmentBlocks.map((block) => block.subjectName))] : initialValues?.subjects ?? [],
+      ...(sendAssignments ? { teachingAssignments } : {}),
       hourlyRate: values.type === "vacataire" ? Number(values.hourlyRate) : null,
       monthlySalary: values.type === "permanent" ? Number(values.monthlySalary) : null,
       })
@@ -637,9 +642,9 @@ export default function TeacherForm({
             </div>
             <Button type="button" variant="outline" className="min-h-10 shrink-0" disabled={assignmentsLocked || isPending || subjectsQuery.isLoading || classesQuery.isLoading || subjectsQuery.isError || classesQuery.isError || !activeClasses.length || !subjectOptions.length} onClick={() => append({ subjectName: "", classIds: [] })}><Plus className="mr-2 h-4 w-4" />Ajouter un bloc</Button>
           </div>
-          {assignmentsLocked ? <Alert><AlertDescription>Les affectations sont verrouillées pour ce professeur. Un professeur bloqué ou inactif ne peut recevoir d’affectation.</AlertDescription></Alert> : null}
+          {assignmentsLocked ? <Alert><AlertDescription>Les affectations sont verrouillées pour ce professeur. Un professeur bloqué ou inactif ne peut recevoir d’affectation. Vous pouvez seulement retirer un bloc pour libérer la matière.</AlertDescription></Alert> : null}
           {subjectsQuery.isLoading || classesQuery.isLoading ? <Skeleton className="h-10 w-full" /> : subjectsQuery.isError || classesQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les matières et classes.<Button type="button" variant="outline" className="ml-2 min-h-10" onClick={() => { void subjectsQuery.refetch(); void classesQuery.refetch() }}>Réessayer</Button></AlertDescription></Alert> : <>
-            {blocks.map((block, index) => <fieldset key={block.id} className="min-w-0" disabled={assignmentsLocked || isPending}>
+            {blocks.map((block, index) => <fieldset key={block.id} className="min-w-0" disabled={lockSubjects || isPending}>
               <legend className="sr-only">Bloc {index + 1}</legend>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
                 <FormField control={form.control} name={`assignmentBlocks.${index}.subjectName`} render={({ field }) => <FormItem className="col-span-2 min-w-0 sm:col-span-1">
@@ -652,9 +657,10 @@ export default function TeacherForm({
                   <MultiSelectCombobox title={`Classes du bloc ${index + 1}`} description="Classes de l’année active. La matière doit être configurée pour leur niveau." selectedValues={field.value} options={activeClasses.map((schoolClass) => ({ value: schoolClass.id, label: schoolClass.name, description: `${schoolClass.level.name} · ${schoolClass.studentCount} élèves` }))} disabled={assignmentsLocked || isPending} onChange={field.onChange} />
                   <FormMessage />
                 </FormItem>} />
-                <Button type="button" variant="outline" className="mt-[calc(1rem+1rem)] min-h-10 self-start border-destructive/40 text-destructive hover:text-destructive" disabled={assignmentsLocked || isPending} onClick={() => remove(index)} aria-label={`Retirer le bloc ${index + 1}`}><Trash2 className="mr-2 h-4 w-4 sm:hidden" aria-hidden="true" /><span className="hidden sm:inline">Retirer</span><span className="sm:hidden">Retirer</span></Button>
+                <Button type="button" variant="outline" className="mt-[calc(1rem+1rem)] min-h-10 self-start border-destructive/40 text-destructive hover:text-destructive" disabled={lockSubjects || isPending} onClick={() => { setBlockRemoved(true); remove(index) }} aria-label={`Retirer le bloc ${index + 1}`}><Trash2 className="mr-2 h-4 w-4 sm:hidden" aria-hidden="true" /><span className="hidden sm:inline">Retirer</span><span className="sm:hidden">Retirer</span></Button>
               </div>
             </fieldset>)}
+            {assignmentsServerError ? <Alert variant="destructive"><AlertDescription>{assignmentsServerError}</AlertDescription></Alert> : null}
             {!activeYearId ? <p className="text-sm text-muted-foreground">Ouvrez une année scolaire active avant de définir les affectations.</p> : null}
           </>}
         </section>

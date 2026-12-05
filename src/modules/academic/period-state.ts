@@ -28,3 +28,9 @@ export const periodStateLabel = (period: PeriodStateInput, classId = ""): string
   if (period.isClosed || period.isCompleted) return " · finalisée"
   return " · à venir"
 }
+
+/** Mot à employer dans une phrase (« ce trimestre ») d'après le libellé choisi par l'école. */
+export const periodNoun = (label = ""): "trimestre" | "semestre" | "période" => {
+  if (/semestre/i.test(label)) return "semestre"
+  return /trimestre/i.test(label) ? "trimestre" : "période"
+}

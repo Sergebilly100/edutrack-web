@@ -127,4 +127,25 @@ describe("EnrollmentPaymentPage", () => {
     await waitFor(() => expect(apiMocks.confirmWithout).toHaveBeenCalledWith("enrollment-1"))
     expect(apiMocks.confirm).not.toHaveBeenCalled()
   })
+
+  it.each([true, false])("abonnement imposé : remet les identifiants ou oriente vers la personne habilitée (%s)", async (canDeliver) => {
+    useAuthStore.setState({ permissions: canDeliver ? ["subscriptions.password.reset"] : [] })
+    apiMocks.confirm.mockResolvedValue({
+      enrollment: { id: "enrollment-1", status: "confirmed", studentFirstName: "Awa", studentLastName: "Koné" },
+      documentWarning: null,
+      parentAccess: { parentId: "parent-1", fullName: "Mariam Koné", phone: "2250700000000", email: null, hasAccess: false, managers: [{ name: "Aya Nadège", position: "Secrétaire" }] },
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/enrollments/enrollment-1/payment"]}><Routes><Route path="/enrollments/:enrollmentId/payment" element={<EnrollmentPaymentPage />} /></Routes></MemoryRouter></QueryClientProvider>)
+    fireEvent.change(await screen.findByLabelText("Montant reçu *"), { target: { value: "30000" } })
+    fireEvent.change(screen.getByLabelText("Référence du reçu de caisse *"), { target: { value: "RC-TEST" } })
+    fireEvent.click(screen.getByRole("button", { name: /Enregistrer 30\s*000 FCFA/ }))
+    expect(await screen.findByText("Accès du parent")).toBeInTheDocument()
+    if (canDeliver) {
+      expect(screen.getByRole("button", { name: "Transmettre les identifiants" })).toBeInTheDocument()
+    } else {
+      expect(screen.queryByRole("button", { name: "Transmettre les identifiants" })).not.toBeInTheDocument()
+      expect(screen.getByText("Aya Nadège")).toBeInTheDocument()
+    }
+  })
 })

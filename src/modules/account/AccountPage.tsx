@@ -27,6 +27,8 @@ import { changePassword } from "@/modules/settings/settings.api"
 import { OfflineGuard, OfflineIndicator } from "@/shared/components"
 import { AideButton } from "@/shared/aide/AideButton"
 import { TEACHER_BAND_OVERLAP, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
+import { PasswordChecklist } from "@/shared/components/PasswordChecklist"
+import { passwordRuleError } from "@/shared/lib/password-rules"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { normalizeIvorianPhone, PHONE_CI_REGEX } from "@/shared/utils/phone"
 import { cn } from "@/lib/utils"
@@ -44,11 +46,10 @@ const profileSchema = z.object({
 const passwordSchema = z
   .object({
     currentPassword: z.string().min(1, "Mot de passe actuel requis"),
-    newPassword: z
-      .string()
-      .min(8, "Minimum 8 caractères")
-      .regex(/[A-Z]/, "Ajoutez au moins une majuscule")
-      .regex(/[0-9]/, "Ajoutez au moins un chiffre"),
+    newPassword: z.string().superRefine((value, ctx) => {
+      const message = passwordRuleError(value)
+      if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message })
+    }),
     confirmPassword: z.string().min(1, "Confirmation requise"),
   })
   .refine((value) => value.newPassword === value.confirmPassword, {
@@ -112,6 +113,11 @@ export default function AccountPage() {
       newPassword: "",
       confirmPassword: "",
     },
+  })
+
+  const [newPasswordValue, confirmPasswordValue] = useWatch({
+    control: passwordForm.control,
+    name: ["newPassword", "confirmPassword"],
   })
 
   const profileMutation = useMutation({
@@ -395,6 +401,8 @@ export default function AccountPage() {
                     </FormItem>
                   )}
                 />
+
+                <PasswordChecklist password={newPasswordValue} confirmation={confirmPasswordValue} />
 
                 <div className="flex justify-end border-t pt-4">
                   <OfflineGuard>

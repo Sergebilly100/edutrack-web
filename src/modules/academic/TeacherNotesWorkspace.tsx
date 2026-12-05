@@ -16,7 +16,7 @@ import ConductPage from "./ConductPage"
 import NotesPage from "./NotesPage"
 import TeacherAveragesPage from "./TeacherAveragesPage"
 import { TeacherClaimsPanel } from "./components/TeacherClaimsPanel"
-import { PeriodPicker } from "./components/NotesChrome"
+import { NotesFilters } from "./components/NotesChrome"
 import { useNotesSelection } from "./useNotesSelection"
 import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
@@ -132,7 +132,8 @@ export default function TeacherNotesWorkspace() {
     </Tabs>
     <TeacherClaimsPanel />
     {tab !== "conduite" && selection.periods.length > 0 ? (
-      <PeriodPicker periods={selection.periods} periodId={selection.periodId} classId={selection.classId} onChange={selection.setPeriodId} />
+      <NotesFilters periods={selection.periods} periodId={selection.periodId} classes={selection.classes} classId={selection.classId}
+        onPeriodChange={selection.setPeriodId} onClassChange={selection.setClassId} tourTarget={tab === "moyennes" ? "averages-filters" : "notes-context"} />
     ) : null}
     {verifyingReview && !teacherActionsQuery.isError ? <p role="status">Vérification de la fenêtre de revue…</p> : null}
     {requestedTab === "conduite" && teacherActionsQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de vérifier la fenêtre de revue. <Button type="button" variant="outline" className="min-h-10" onClick={() => void teacherActionsQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}

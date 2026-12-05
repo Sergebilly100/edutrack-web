@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   listEnrollments: vi.fn(), listCandidates: vi.fn(), createEnrollment: vi.fn(), toast: vi.fn(),
   listHistoricalYears: vi.fn(),
   reviewVisible: true,
+  denied: [] as string[],
 }))
 vi.mock('@/modules/academic/academic.api', () => ({
   listSchoolYears: mocks.listYears, listLevels: mocks.listLevels, listClasses: mocks.listClasses,
@@ -22,7 +23,7 @@ vi.mock('../enrollments.api', async (original) => ({
 vi.mock('@/modules/class-decisions/useEndOfYearReviewStatus', () => ({
   useEndOfYearReviewStatus: () => ({ data: { visible: mocks.reviewVisible } }),
 }))
-vi.mock('@/shared/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermission: () => true }) }))
+vi.mock('@/shared/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermission: (key: string) => !mocks.denied.includes(key) }) }))
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 
 import EnrollmentsPage from '../EnrollmentsPage'
@@ -59,6 +60,7 @@ describe('Réinscriptions', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.reviewVisible = true
+    mocks.denied = []
     Object.defineProperty(Element.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
     mocks.listYears.mockResolvedValue([
       { id: 'year-1', label: '2025-2026', status: 'closed', startDate: '2025-09-01', endDate: '2026-06-30' },
@@ -75,6 +77,14 @@ describe('Réinscriptions', () => {
       counts, pagination: { page: 1, limit: 20, total: 8, totalPages: 1 },
     })
     mocks.createEnrollment.mockResolvedValue({ enrollment: { status: 'pending_cashier' } })
+  })
+
+  it('sans droit d’inscrire, montre le tableau sans choix de classe ni bouton', async () => {
+    mocks.denied = ['enrollments.create']
+    renderPage()
+    expect(await screen.findByText(/Votre poste permet de consulter/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Réinscrire' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /Redoublant/ })).not.toBeInTheDocument()
   })
 
   it('affiche les statuts réels, la progression et ne propose l’action qu’à un candidat prêt', async () => {

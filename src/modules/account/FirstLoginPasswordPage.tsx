@@ -5,27 +5,16 @@ import { KeyRound } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { resolveDirectorHomeRoute } from "@/modules/onboarding/onboarding.api"
 import { changePassword } from "@/modules/settings/settings.api"
 import { STAFF_WELCOME_PATH, TEACHER_WELCOME_PATH, WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { usePermissions } from "@/shared/hooks/usePermissions"
+import { PasswordChecklist } from "@/shared/components/PasswordChecklist"
 import { PasswordInput } from "@/shared/components/PasswordInput"
+import { passwordRuleError } from "@/shared/lib/password-rules"
 import { userMessageOf } from "@/shared/api/api-error"
-
-const PASSWORD_MIN_LENGTH = 8
-
-const validateNewPassword = (value: string): string | null => {
-  if (value.length < PASSWORD_MIN_LENGTH)
-    return `Le nouveau mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères.`
-  if (!/[A-Z]/.test(value))
-    return "Le mot de passe doit contenir au moins une lettre majuscule."
-  if (!/[0-9]/.test(value))
-    return "Le mot de passe doit contenir au moins un chiffre."
-  return null
-}
 
 const resolveHomeForRole = (role: string | undefined): string => {
   // Personnel et professeurs sont d'abord accueillis.
@@ -73,7 +62,7 @@ export default function FirstLoginPasswordPage() {
     event.preventDefault()
     setErrorMessage(null)
 
-    const validationError = validateNewPassword(newPassword)
+    const validationError = passwordRuleError(newPassword)
     if (validationError) {
       setErrorMessage(validationError)
       return
@@ -103,16 +92,6 @@ export default function FirstLoginPasswordPage() {
             Choisissez un mot de passe personnel pour continuer.
           </p>
         </div>
-      </div>
-
-      {/* Règles visibles */}
-      <div className="mb-5 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-xs text-blue-700 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300">
-        <p className="mb-1 font-medium">Exigences du mot de passe :</p>
-        <ul className="space-y-0.5 list-disc list-inside">
-          <li>Au moins {PASSWORD_MIN_LENGTH} caractères</li>
-          <li>Au moins une lettre majuscule (A–Z)</li>
-          <li>Au moins un chiffre (0–9)</li>
-        </ul>
       </div>
 
       <form className="space-y-4" onSubmit={handleSubmit}>
@@ -155,8 +134,16 @@ export default function FirstLoginPasswordPage() {
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               required
+              aria-describedby="first-login-password-rules"
           />
         </div>
+
+        <PasswordChecklist
+          id="first-login-password-rules"
+          password={newPassword}
+          temporary={currentPassword}
+          confirmation={confirmPassword}
+        />
 
         {errorMessage ? (
           <Alert variant="destructive">
