@@ -6,7 +6,13 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { readTuitionRecovery } from "@/modules/finance/tuition-recovery"
 import { ApiError } from "@/shared/api/client"
 
-const apiMocks = vi.hoisted(() => ({ summary: vi.fn(), confirm: vi.fn(), confirmWithout: vi.fn() }))
+const apiMocks = vi.hoisted(() => ({ summary: vi.fn(), confirm: vi.fn(), confirmWithout: vi.fn(), resetAccess: vi.fn(), statuses: vi.fn() }))
+
+vi.mock("@/modules/subscriptions/subscriptions.api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/subscriptions/subscriptions.api")>()),
+  resetParentSubscriptionPassword: apiMocks.resetAccess,
+  getParentAccessStatuses: apiMocks.statuses,
+}))
 
 vi.mock("../enrollments.api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../enrollments.api")>()),
@@ -130,12 +136,12 @@ describe("EnrollmentPaymentPage", () => {
     expect(apiMocks.confirm).not.toHaveBeenCalled()
   })
 
-  it.each([true, false])("abonnement imposé : remet les identifiants ou oriente vers la personne habilitée (%s)", async (canDeliver) => {
-    useAuthStore.setState({ permissions: canDeliver ? ["subscriptions.password.reset"] : [] })
+  const parentAccess = { parentId: "parent-1", fullName: "Mariam Koné", phone: "2250700000000", email: null, hasAccess: false, managers: [{ name: "Aya Nadège", position: "Secrétaire" }] }
+  const reachHandover = async (access: typeof parentAccess = parentAccess) => {
     apiMocks.confirm.mockResolvedValue({
       enrollment: { id: "enrollment-1", status: "confirmed", studentFirstName: "Awa", studentLastName: "Koné" },
       documentWarning: null,
-      parentAccess: { parentId: "parent-1", fullName: "Mariam Koné", phone: "2250700000000", email: null, hasAccess: false, managers: [{ name: "Aya Nadège", position: "Secrétaire" }] },
+      parentAccess: access,
     })
     const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/enrollments/enrollment-1/payment"]}><Routes><Route path="/enrollments/:enrollmentId/payment" element={<EnrollmentPaymentPage />} /></Routes></MemoryRouter></QueryClientProvider>)
@@ -143,16 +149,53 @@ describe("EnrollmentPaymentPage", () => {
     fireEvent.change(screen.getByLabelText("Référence du reçu de caisse *"), { target: { value: "RC-TEST" } })
     fireEvent.click(screen.getByRole("button", { name: /Confirmer 30\s*000 FCFA/ }))
     expect((await screen.findAllByText("Accès du parent")).length).toBeGreaterThan(0)
-    if (canDeliver) {
-      expect(screen.getByRole("button", { name: "Transmettre les identifiants par SMS" })).toBeInTheDocument()
-      // E-mail absent : la voie reste visible mais grisée ; la main propre change l'action proposée.
-      expect(screen.getByRole("radio", { name: "E-mail" })).toBeDisabled()
-      fireEvent.click(screen.getByRole("radio", { name: "En main propre" }))
-      fireEvent.click(screen.getByRole("button", { name: "Remettre les identifiants en main propre" }))
-      expect(await screen.findByRole("button", { name: "Préparer pour remise en main propre" })).toBeEnabled()
-    } else {
-      expect(screen.queryByRole("button", { name: /identifiants/ })).not.toBeInTheDocument()
-      expect(screen.getByText("Aya Nadège")).toBeInTheDocument()
-    }
+  }
+
+  it("abonnement imposé sans droit de remise : oriente vers la personne habilitée", async () => {
+    await reachHandover()
+    expect(screen.queryByRole("button", { name: /identifiants/ })).not.toBeInTheDocument()
+    expect(screen.getByText("Aya Nadège")).toBeInTheDocument()
+  })
+
+  it("remise en main propre : prépare l’accès directement depuis la page, sans fenêtre, et affiche les identifiants", async () => {
+    useAuthStore.setState({ permissions: ["subscriptions.password.reset"] })
+    apiMocks.resetAccess.mockResolvedValue({ parent_id: "parent-1", login: "2250700000000", new_temp_password: "SAFE234567", rotation_id: "r1", channels: [] })
+    await reachHandover()
+    expect(screen.getByRole("button", { name: "Transmettre les identifiants par SMS" })).toBeInTheDocument()
+    // E-mail absent : la voie reste visible mais grisée ; la main propre change l'action proposée.
+    expect(screen.getByRole("radio", { name: "E-mail" })).toBeDisabled()
+    fireEvent.click(screen.getByRole("radio", { name: "En main propre" }))
+    fireEvent.click(screen.getByRole("button", { name: "Remettre les identifiants en main propre" }))
+    expect(await screen.findByText("SAFE234567")).toBeInTheDocument()
+    expect(apiMocks.resetAccess).toHaveBeenCalledWith("parent-1", [], true, expect.any(AbortSignal))
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.getByText(/remettez-les au parent en main propre/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Copier l’accès" })).toBeInTheDocument()
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument()
+  })
+
+  it("envoi par SMS : envoie directement et affiche aussi les identifiants avec l’état de l’envoi", async () => {
+    useAuthStore.setState({ permissions: ["subscriptions.password.reset"] })
+    apiMocks.resetAccess.mockResolvedValue({ parent_id: "parent-1", login: "2250700000000", new_temp_password: "SAFE234567", rotation_id: "r1", channels: [{ channel: "sms", status: "queued" }] })
+    apiMocks.statuses.mockResolvedValue([{ channel: "sms", status: "sent" }])
+    await reachHandover()
+    fireEvent.click(screen.getByRole("button", { name: "Transmettre les identifiants par SMS" }))
+    expect(await screen.findByText("SAFE234567")).toBeInTheDocument()
+    expect(apiMocks.resetAccess).toHaveBeenCalledWith("parent-1", ["sms"], false, expect.any(AbortSignal))
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(await screen.findByText(/SMS : envoyé/)).toBeInTheDocument()
+  })
+
+  it("parent déjà doté d’un accès : la réinitialisation se choisit sur la page", async () => {
+    useAuthStore.setState({ permissions: ["subscriptions.password.reset"] })
+    apiMocks.resetAccess.mockResolvedValue({ parent_id: "parent-1", login: "2250700000000", new_temp_password: "NEW2345678", rotation_id: "r2", channels: [] })
+    await reachHandover({ ...parentAccess, hasAccess: true })
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser l’accès" }))
+    expect(screen.getByText(/L’ancien mot de passe cessera de fonctionner/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("radio", { name: "En main propre" }))
+    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser pour remise en main propre" }))
+    expect(await screen.findByText("NEW2345678")).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 })

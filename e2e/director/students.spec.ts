@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { returningUser } from "../ui-helpers"
+import { returningUser, showsLoginForm } from "../ui-helpers"
 
 const STUDENT_ID = "student-e2e-1"
 
@@ -170,9 +170,8 @@ async function setupStudentsPage(page: import("@playwright/test").Page, students
   })
 
   await page.goto("/login")
-  await page.waitForURL(/\/(login|dashboard)/, { timeout: 15000 })
-  if (page.url().includes("/login")) {
-    await expect(page.getByLabel("Identifiant")).toBeVisible()
+  // Depuis le 02/12 l'écran d'ouverture précède /login puis la session simulée renvoie au tableau de bord.
+  if (await showsLoginForm(page)) {
     await page.getByLabel("Identifiant").fill("directeur@sainte-marie.ci")
     await page.getByLabel("Mot de passe").fill("Test1234!")
     await page.getByRole("button", { name: "Se connecter" }).click()

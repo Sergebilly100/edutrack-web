@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from "react"
-import { ArrowRight, Check, CheckCircle2, CircleAlert, KeyRound, Phone } from "lucide-react"
+import { ArrowRight, Check, CheckCircle2, CircleAlert, Copy, KeyRound, Loader2, Phone } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { ParentAccessResetDialog } from "@/modules/subscriptions/components/ParentAccessResetDialog"
+import { ParentAccessCredentials } from "@/modules/subscriptions/components/ParentAccessCredentials"
 import { isUsableEmail, isUsablePhone, type ParentAccessDelivery } from "@/modules/subscriptions/parent-access-channels"
+import { useParentAccessReset } from "@/modules/subscriptions/useParentAccessReset"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import { getInitials } from "@/shared/utils/avatar"
@@ -21,6 +22,16 @@ const SEND_LABELS: Record<ParentAccessDelivery, string> = {
   sms: "Transmettre les identifiants par SMS",
   email: "Transmettre les identifiants par e-mail",
   manual: "Remettre les identifiants en main propre",
+}
+const RESET_LABELS: Record<ParentAccessDelivery, string> = {
+  sms: "Réinitialiser et transmettre par SMS",
+  email: "Réinitialiser et transmettre par e-mail",
+  manual: "Réinitialiser pour remise en main propre",
+}
+const DONE_LABELS: Record<ParentAccessDelivery, string> = {
+  sms: "Identifiants créés et envoyés par SMS.",
+  email: "Identifiants créés et envoyés par e-mail.",
+  manual: "Identifiants créés : remettez-les au parent en main propre.",
 }
 
 const DoneBadge = ({ children }: { children: ReactNode }) => (
@@ -59,13 +70,24 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
   const canDeliver = hasPermission("subscriptions.password.reset")
   const smsAvailable = smsEnabled && isUsablePhone(access.phone)
   const emailAvailable = isUsableEmail(access.email)
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [delivered, setDelivered] = useState(false)
   const [choice, setChoice] = useState<ParentAccessDelivery | null>(null)
+  // Voie de la dernière transmission (l'affichage du résultat ne suit pas un changement de choix ultérieur).
+  const [sentWith, setSentWith] = useState<ParentAccessDelivery | null>(null)
+  // Parent déjà doté d'un accès : la réinitialisation se choisit aussi sur la page.
+  const [resetting, setResetting] = useState(false)
   // Tant que rien n'est choisi, on propose la première voie réellement disponible.
   const delivery: ParentAccessDelivery = choice ?? (smsAvailable ? "sms" : emailAvailable ? "email" : "manual")
-  const toDeliver = canDeliver && !access.hasAccess && !delivered
-  const canReset = canDeliver && access.hasAccess && !delivered
+  const reset = useParentAccessReset({ parentId: access.parentId, statusScopeKey: "enrollment-handover" })
+  const credentials = reset.result
+  const delivered = credentials !== null
+  const choosing = canDeliver && !delivered && (!access.hasAccess || resetting)
+  const canReset = canDeliver && access.hasAccess && !delivered && !resetting
+  const transmit = () => {
+    setSentWith(delivery)
+    void reset.submit(delivery === "manual" ? [] : [delivery], delivery === "manual")
+  }
+  // Après un échec d'envoi : nouveau mot de passe, en repartant du choix de la voie.
+  const startOver = () => { reset.clear(); setResetting(true) }
 
   const options: DeliveryOption[] = [
     { value: "sms", disabled: !smsAvailable, description: smsAvailable ? `Envoi au ${access.phone}` : smsEnabled ? "Numéro absent ou invalide" : "Non inclus dans le plan de l’école" },
@@ -73,7 +95,7 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
     { value: "manual", disabled: false, description: "Remettre les identifiants au parent" },
   ]
 
-  const accessStep: HandoverStep = delivered ? { label: "Accès du parent", detail: "Préparé", state: "done", stateLabel: "fait" }
+  const accessStep: HandoverStep = delivered ? { label: "Accès du parent", detail: sentWith === "manual" ? "Identifiants à remettre en main propre" : `Identifiants envoyés par ${sentWith === "email" ? "e-mail" : "SMS"}`, state: "done", stateLabel: "fait" }
     : access.hasAccess ? { label: "Accès du parent", detail: "Déjà actif", state: "done", stateLabel: "fait" }
     : canDeliver ? { label: "Accès du parent", detail: "À transmettre : SMS, e-mail ou en main propre", state: "current", stateLabel: "à faire maintenant" }
     : { label: "Accès du parent", detail: "À remettre par une personne habilitée", state: "idle", stateLabel: "en attente" }
@@ -128,12 +150,35 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
               </div>
             </div>
 
-            {delivered ? <Banner tone="success"><p className="font-semibold">L’accès a été préparé pour ce parent.</p></Banner>
-              : access.hasAccess ? <Banner tone="success"><p className="font-semibold">Ce parent dispose déjà d’un accès : ses identifiants ne changent pas, l’élève apparaît dans son espace.</p></Banner>
+            {credentials ? (
+              <>
+                <Banner tone="success"><p className="font-semibold">{DONE_LABELS[sentWith ?? "manual"]}</p></Banner>
+                <ParentAccessCredentials
+                  result={credentials}
+                  states={reset.states}
+                  statusError={reset.statusError}
+                  actions={
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Button type="button" variant="outline" className="min-h-12 rounded-md" onClick={() => void reset.copy()}>
+                        <Copy aria-hidden="true" className="h-4 w-4" />{reset.copied ? "Copié" : "Copier l’accès"}
+                      </Button>
+                      {reset.states.some((item) => item.status === "failed") ? (
+                        <Button type="button" variant="outline" className="min-h-12 rounded-md" onClick={startOver}>Générer un nouvel accès</Button>
+                      ) : null}
+                    </div>
+                  }
+                />
+              </>
+            ) : choosing && access.hasAccess ? (
+              <>
+                <Banner tone="warning"><p><strong>L’ancien mot de passe cessera de fonctionner.</strong> Choisissez comment transmettre les nouveaux identifiants.</p></Banner>
+                <AccessDeliveryChoice options={options} value={delivery} onChange={setChoice} disabled={reset.pending} />
+              </>
+            ) : access.hasAccess ? <Banner tone="success"><p className="font-semibold">Ce parent dispose déjà d’un accès : ses identifiants ne changent pas, l’élève apparaît dans son espace.</p></Banner>
               : canDeliver ? (
                 <>
                   <Banner tone="warning"><p><strong>Ce parent n’a pas encore ses identifiants.</strong> Choisissez comment les lui transmettre.</p></Banner>
-                  <AccessDeliveryChoice options={options} value={delivery} onChange={setChoice} />
+                  <AccessDeliveryChoice options={options} value={delivery} onChange={setChoice} disabled={reset.pending} />
                 </>
               ) : (
                 <>
@@ -163,15 +208,20 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
           </div>
 
           <div className="flex flex-col-reverse gap-3 border-t bg-muted/40 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-            <Button type="button" variant={toDeliver ? "outline" : "default"} className="min-h-12 rounded-md px-6 font-bold" onClick={onDone}>
+            <Button type="button" variant={choosing ? "outline" : "default"} className="min-h-12 rounded-md px-6 font-bold" disabled={reset.pending} onClick={onDone}>
               Retour aux inscriptions
             </Button>
             {canReset ? (
-              <Button type="button" variant="outline" className="min-h-12 rounded-md px-6 font-bold sm:order-first" onClick={() => setDialogOpen(true)}>Réinitialiser l’accès</Button>
+              <Button type="button" variant="outline" className="min-h-12 rounded-md px-6 font-bold sm:order-first" onClick={() => setResetting(true)}>Réinitialiser l’accès</Button>
             ) : null}
-            {toDeliver ? (
-              <Button type="button" className="h-auto min-h-12 whitespace-normal rounded-md px-6 font-bold" onClick={() => setDialogOpen(true)}>
-                {SEND_LABELS[delivery]}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {choosing && access.hasAccess ? (
+              <Button type="button" variant="outline" className="min-h-12 rounded-md px-6 font-bold sm:order-first" disabled={reset.pending} onClick={() => setResetting(false)}>Annuler</Button>
+            ) : null}
+            {choosing ? (
+              <Button type="button" className="h-auto min-h-12 whitespace-normal rounded-md px-6 font-bold" disabled={reset.pending} onClick={transmit}>
+                {reset.pending
+                  ? <><Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" />Préparation en cours…</>
+                  : <>{(access.hasAccess ? RESET_LABELS : SEND_LABELS)[delivery]}<ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" /></>}
               </Button>
             ) : null}
           </div>
@@ -180,15 +230,6 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
 
       <HandoverTimeline steps={steps} />
 
-      {dialogOpen ? (
-        <ParentAccessResetDialog
-          parent={{ parent_id: access.parentId, full_name: access.fullName, phone: access.phone, email: access.email }}
-          initialAccess={!access.hasAccess}
-          initialDelivery={access.hasAccess ? undefined : delivery}
-          onSuccess={() => setDelivered(true)}
-          onClose={() => setDialogOpen(false)}
-        />
-      ) : null}
     </div>
   )
 }

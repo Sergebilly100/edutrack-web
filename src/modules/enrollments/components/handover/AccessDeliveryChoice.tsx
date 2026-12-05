@@ -13,13 +13,15 @@ const LABELS: Record<ParentAccessDelivery, { title: string; icon: LucideIcon }> 
   manual: { title: "En main propre", icon: Hand },
 }
 
-export function AccessDeliveryChoice({ options, value, onChange }: {
+export function AccessDeliveryChoice({ options, value, onChange, disabled = false }: {
   options: DeliveryOption[]
   value: ParentAccessDelivery
   onChange: (value: ParentAccessDelivery) => void
+  /** Pendant la préparation de l'accès : le choix est figé. */
+  disabled?: boolean
 }) {
   return (
-    <RadioGroup aria-label="Mode de transmission des identifiants" value={value} onValueChange={(next) => onChange(next as ParentAccessDelivery)} className="grid gap-3 sm:grid-cols-3">
+    <RadioGroup aria-label="Mode de transmission des identifiants" value={value} onValueChange={(next) => onChange(next as ParentAccessDelivery)} disabled={disabled} className="grid gap-3 sm:grid-cols-3">
       {options.map((option) => {
         const { title, icon: Icon } = LABELS[option.value]
         const selected = option.value === value
