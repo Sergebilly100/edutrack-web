@@ -64,7 +64,7 @@ export function TeacherWeekScheduleCard({ teacherId, canViewAttendance }: { teac
 
   return (
     <Card className="h-full" aria-busy={query.isLoading}>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0  p-4">
         <CardTitle className="flex flex-wrap items-center gap-2 text-lg">
           <span>Emploi du temps de la semaine</span>
           {subjects.length === 1 ? <span className="font-semibold text-muted-foreground">· {subjects[0]}</span> : null}
@@ -76,7 +76,7 @@ export function TeacherWeekScheduleCard({ teacherId, canViewAttendance }: { teac
           Voir l'EDT complet
         </Button>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4 p-4">
         {query.isLoading ? (
           <div className="space-y-2" role="status">
             <p className="text-sm text-muted-foreground">Chargement…</p>
@@ -89,7 +89,7 @@ export function TeacherWeekScheduleCard({ teacherId, canViewAttendance }: { teac
         ) : query.isError ? (
           <QueryErrorState message="Impossible de charger l'emploi du temps." onRetry={() => void query.refetch()} isRetrying={query.isFetching} />
         ) : slots.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground shadow">
             Aucun créneau cette semaine pour ce professeur.
           </p>
         ) : (

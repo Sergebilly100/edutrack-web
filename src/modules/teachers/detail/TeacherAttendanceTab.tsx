@@ -167,8 +167,8 @@ export function TeacherAttendanceTab({ teacherId, teacherType, canViewAttendance
         ))}
       </div>
 
-      <Card data-tour="teacher-detail-presence-table">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+      <Card data-tour="teacher-detail-presence-table" className="">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 p-4">
           <CardTitle className="text-lg">Détail des présences</CardTitle>
 
           {sortedRows.length > 0 ? (
@@ -217,7 +217,7 @@ export function TeacherAttendanceTab({ teacherId, teacherType, canViewAttendance
             </div>
           ) : null}
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-3 p-4">
           {sortedRows.length === 0 ? (
             <EmptyState title="Aucun créneau sur ce mois" message="Aucun cours n'est prévu ou passé pour ce professeur sur ce mois." />
           ) : (

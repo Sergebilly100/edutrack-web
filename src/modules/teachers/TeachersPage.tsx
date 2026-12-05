@@ -184,27 +184,25 @@ function TeacherRowActions({
 const RANKING_PAGE_SIZE = 10
 const CARD = "rounded-lg border bg-card shadow-soft"
 
-type RateTone = "success" | "warning" | "danger" | "neutral"
-/** Pastilles du classement : vert = 100 %, ambre = 50 à 99 %, rouge = moins de 50 % ; gris sans cours programmé. */
-const rateTone = (rate: number, scheduled: boolean): RateTone => !scheduled ? "neutral" : rate >= 100 ? "success" : rate >= 50 ? "warning" : "danger"
+type RateTone = "success" | "warning" | "danger"
+/** Pastilles du classement : vert = 100 %, ambre = 50 à 99 %, rouge = moins de 50 %. */
+const rateTone = (rate: number): RateTone => rate >= 100 ? "success" : rate >= 50 ? "warning" : "danger"
 const RATE_TEXT: Record<RateTone, string> = {
   success: "text-success-soft-foreground",
   warning: "text-warning-strong",
   danger: "text-danger-strong",
-  neutral: "text-muted-foreground",
 }
 const RATE_DOT: Record<RateTone, string> = {
   success: "bg-status-present",
   warning: "bg-warning-strong",
   danger: "bg-status-absent",
-  neutral: "bg-status-neutral",
 }
 
 const NotRanked = ({ label }: { label: string }) => <span className="font-semibold text-muted-foreground" aria-label={`${label} : non classé`}>-</span>
 
-function RateCell({ label, rate, scheduled, ranked = true }: { label: string; rate: number; scheduled: boolean; ranked?: boolean }) {
+function RateCell({ label, rate, ranked }: { label: string; rate: number; ranked: boolean }) {
   if (!ranked) return <NotRanked label={label} />
-  const tone = rateTone(rate, scheduled)
+  const tone = rateTone(rate)
   return (
     <span className={cn("inline-flex items-center gap-2 whitespace-nowrap font-semibold tabular-nums", RATE_TEXT[tone])} aria-label={`${label} : ${Math.round(rate)} %`}>
       <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", RATE_DOT[tone])} />
@@ -254,11 +252,11 @@ export function TeacherRankingPanel({
   }, [rankingTeachers])
   const rows = useMemo<RankingTeacherRow[]>(() => {
     const withSubjects = (complianceQuery.data ?? []).map((row) => ({ ...row, subjects: teachersById.get(row.teacherId)?.subjects ?? [] }))
-    // Les professeurs non classés (ni matière, ni classe, ni cours) restent visibles, en fin de liste.
-    return [...withSubjects.filter((row) => row.isRankable !== false), ...withSubjects.filter((row) => row.isRankable === false)]
+    // Les professeurs sans cours sur le mois ne sont pas classés : ils restent visibles, en fin de liste.
+    return [...withSubjects.filter((row) => row.hasScheduledLessons), ...withSubjects.filter((row) => !row.hasScheduledLessons)]
       .map((row, index) => ({ ...row, rank: index + 1 }))
   }, [complianceQuery.data, teachersById])
-  const rankedRows = rows.filter((row) => row.isRankable !== false)
+  const rankedRows = rows.filter((row) => row.hasScheduledLessons)
 
   const top = rankedRows[0]
   const averageRate =
@@ -364,7 +362,7 @@ export function TeacherRankingPanel({
               </TableHeader>
               <TableBody>
                 {pageRows.map((teacher) => {
-                  const ranked = teacher.isRankable !== false
+                  const ranked = teacher.hasScheduledLessons
                   const profilePath = `/teachers/${teacher.teacherId}`
                   const name = withMatricule(teacher.teacherName, teacher.teacherMatricule)
                   return (
@@ -380,14 +378,13 @@ export function TeacherRankingPanel({
                         {canOpenProfile
                           ? <Link to={profilePath} onClick={(event) => event.stopPropagation()} className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline">{name}</Link>
                           : <p className="font-semibold">{name}</p>}
-                        <p className="text-sm text-muted-foreground">{!ranked ? "-" : teacher.subjects.length > 0 ? teacher.subjects.join(", ") : "Matière non renseignée"}</p>
-                        {!ranked ? <p className="text-xs text-muted-foreground">Non classé : aucune matière ni classe assignée</p>
-                          : !teacher.hasScheduledLessons ? <p className="text-xs text-muted-foreground">Aucun cours programmé ce mois</p> : null}
+                        <p className="text-sm text-muted-foreground">{teacher.subjects.length > 0 ? teacher.subjects.join(", ") : ranked ? "Matière non renseignée" : "-"}</p>
+                        {!ranked ? <p className="text-xs text-muted-foreground">Non classé : aucun cours programmé ce mois</p> : null}
                       </TableCell>
-                      <TableCell><RateCell label="Présence" rate={teacher.attendanceRate} scheduled={teacher.hasScheduledLessons} ranked={ranked} /></TableCell>
-                      <TableCell><RateCell label="Scan fin de cours" rate={teacher.scanEndRate} scheduled={teacher.hasScheduledLessons} ranked={ranked} /></TableCell>
-                      <TableCell><RateCell label="Salle correcte" rate={teacher.roomCorrectRate} scheduled={teacher.hasScheduledLessons} ranked={ranked} /></TableCell>
-                      <TableCell><RateCell label={`Pointage ${studentLabels.pluralLower}`} rate={teacher.rollcallRate} scheduled={teacher.hasScheduledLessons} ranked={ranked} /></TableCell>
+                      <TableCell><RateCell label="Présence" rate={teacher.attendanceRate} ranked={ranked} /></TableCell>
+                      <TableCell><RateCell label="Scan fin de cours" rate={teacher.scanEndRate} ranked={ranked} /></TableCell>
+                      <TableCell><RateCell label="Salle correcte" rate={teacher.roomCorrectRate} ranked={ranked} /></TableCell>
+                      <TableCell><RateCell label={`Pointage ${studentLabels.pluralLower}`} rate={teacher.rollcallRate} ranked={ranked} /></TableCell>
                       <TableCell className="pr-5">
                         {ranked ? (
                           <div className="flex min-w-[10rem] items-center gap-3">

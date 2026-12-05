@@ -79,7 +79,7 @@ export function TeacherDocumentsTab({ teacherId }: { teacherId: string }) {
 
   return (
     <Card data-tour="teacher-detail-docs-upload" aria-busy={query.isLoading}>
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 p-4">
         <div className="space-y-1">
           <CardTitle className="text-lg">{hasDocuments ? `Documents (${documents.length})` : "Documents"}</CardTitle>
           <p className="text-sm text-muted-foreground">PDF, JPG, JPEG ou PNG · 10 Mo max</p>
@@ -88,7 +88,7 @@ export function TeacherDocumentsTab({ teacherId }: { teacherId: string }) {
           + Ajouter un document
         </Button>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 p-4">
         {query.isLoading ? (
           <div className="space-y-2" role="status">
             <p className="text-sm text-muted-foreground">Chargement…</p>

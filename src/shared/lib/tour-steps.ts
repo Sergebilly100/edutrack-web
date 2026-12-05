@@ -162,7 +162,7 @@ export const teachersTourSteps: AideStep[] = [
   {
     target: "[data-tour='teachers-ranking-header']",
     title: "Le classement du mois",
-    content: "Changez de mois avec les flèches et choisissez une matière : les professeurs sont classés selon leur conformité. En dessous, le nombre de professeurs classés, le meilleur taux et la moyenne, puis le tableau : une pastille verte à 100 %, orange de 50 à 99 %, rouge sous 50 %.",
+    content: "Changez de mois avec les flèches et choisissez une matière : les professeurs sont classés selon leur conformité ; sans cours sur le mois, un professeur n'est pas classé. En dessous, le nombre de professeurs classés, le meilleur taux et la moyenne, puis le tableau : une pastille verte à 100 %, orange de 50 à 99 %, rouge sous 50 %.",
     placement: "bottom",
     requires: ["teachers.ranking.view"],
   },

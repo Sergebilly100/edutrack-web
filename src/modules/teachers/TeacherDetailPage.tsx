@@ -177,7 +177,7 @@ export default function TeacherDetailPage() {
               </Alert>
             ) : null}
 
-            <div className="grid gap-4 xl:grid-cols-[450px_minmax(0,1fr)]">
+            <div className="grid gap-4 xl:grid-cols-[450px_minmax(0,1fr)] xl:items-start">
               <TeacherMonthSummaryCard teacherId={teacher.id} teacherType={teacher.type} canViewAttendance={canViewAttendance} canViewSalary={canViewSalary} />
               <div data-tour="teacher-detail-weekly-schedule" className="min-w-0">
                 <TeacherWeekScheduleCard teacherId={teacher.id} canViewAttendance={canViewAttendance} />

@@ -82,8 +82,8 @@ export function AttendanceTab({
     enabled: canViewTeachers,
   })
 
-  // Les professeurs sans matière, classe ni cours ne sont pas classés.
-  const rankedTeachers = (teacherComplianceQuery.data ?? []).filter((teacher) => teacher.isRankable !== false)
+  // Les professeurs sans cours sur le mois ne sont pas classés.
+  const rankedTeachers = (teacherComplianceQuery.data ?? []).filter((teacher) => teacher.hasScheduledLessons)
 
   const currentMonthRange = useMemo(() => {
     const now = new Date()
@@ -281,8 +281,8 @@ export function AttendanceTab({
               ) : rankedTeachers.length === 0 ? (
                 <EmptyState
                   icon={emptyStateIcons.noTeachers}
-                  title="Aucun scan de fin"
-                  message="Les taux apparaîtront dès que les cours seront terminés."
+                  title="Aucun professeur classé"
+                  message="Le classement apparaît dès qu’un professeur a un cours programmé ce mois."
                 />
               ) : (
                 <div className="space-y-2">
@@ -296,17 +296,13 @@ export function AttendanceTab({
                           {teacher.rank}. {withMatricule(teacher.teacherName, teacher.teacherMatricule)}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {teacher.hasScheduledLessons
-                            ? `${teacher.totalCheckouts}/${teacher.totalCheckins} cours`
-                            : "Aucun cours programmé ce mois"}
+                          {`${teacher.totalCheckouts}/${teacher.totalCheckins} cours`}
                         </p>
                       </div>
                       <Badge
                         variant="outline"
                         className={
-                          !teacher.hasScheduledLessons
-                            ? statusToneBadge.neutral
-                            : teacher.complianceRate >= 80
+                          teacher.complianceRate >= 80
                             ? statusToneBadge.success
                             : teacher.complianceRate < 30
                               ? statusToneBadge.warning

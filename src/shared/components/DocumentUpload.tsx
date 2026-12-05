@@ -111,7 +111,7 @@ export function DocumentUpload({ entityType, entityId, onUploadSuccess, compact 
         type="button"
         variant="outline"
         className={cn(
-          "h-auto min-h-12 w-full rounded-lg border-dashed border-border/80 bg-background text-left transition",
+          "h-auto min-h-12 w-full rounded-lg border-dashed border-border/80 bg-background text-left transition  shadow",
           compact ? "px-4 py-2" : "p-5",
           "hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           dragActive ? "border-primary bg-primary/5" : ""

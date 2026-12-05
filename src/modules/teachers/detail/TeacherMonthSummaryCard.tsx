@@ -72,7 +72,7 @@ export function TeacherMonthSummaryCard({ teacherId, teacherType, canViewAttenda
   const salaryLabel = salaryQuery.data ? toDisplayedStatus(salaryQuery.data.summary.status, salaryQuery.data.summary.isPartiallyPaid) : null
 
   return (
-    <Card className="h-full" data-tour="teacher-detail-salary" aria-busy={attendanceQuery.isLoading}>
+    <Card className="h-full p-4" data-tour="teacher-detail-salary" aria-busy={attendanceQuery.isLoading}>
       <CardHeader className="space-y-1 border-none">
         <CardTitle className="text-lg">Synthèse du mois en cours</CardTitle>
         <p className="text-sm text-muted-foreground">
@@ -110,15 +110,15 @@ export function TeacherMonthSummaryCard({ teacherId, teacherType, canViewAttenda
               </div>
               <p className="mt-2 text-sm text-muted-foreground" data-testid="teacher-hours-impact">
                 {isPermanent
-                  ? "Salaire fixe : ces heures mesurent l'assiduité et l'heure réelle présentée, elles ne changent pas le montant payé."
-                  : "Payé à l'heure : seules les heures faites (et validées) entrent dans le salaire du mois."}
+                  ? <span><span className="font-semibold">Salaire fixe : </span> Ces heures mesurent l'assiduité et l'heure réelle présentée, elles ne changent pas le montant payé.</span>
+                  : <span><span className="font-semibold">Payé à l'heure : </span> seules les heures faites (et validées) entrent dans le salaire du mois.</span>}
               </p>
             </div>
           )
         ) : null}
 
         {canViewSalary ? (
-          <div className="flex items-center justify-between gap-3 text-sm">
+          <div className="flex items-center justify-between gap-3 text-sm !mt-8">
             <span className="text-muted-foreground">{isPermanent ? "Statut du salaire fixe" : "Statut salaire"}</span>
             {salaryQuery.isLoading ? (
               <Skeleton className="h-6 w-24" />

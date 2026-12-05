@@ -239,7 +239,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
   const accountTone = !teacher.isActive ? "neutral" : teacher.isBlocked ? "danger" : "success"
 
   const accountCard = (
-        <Card data-tour="teacher-detail-account">
+        <Card className="p-4" data-tour="teacher-detail-account">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <SectionTitle icon={ShieldCheck}>Compte</SectionTitle>
             <StatusPill tone={accountTone} icon={accountTone === "success" ? CircleCheck : undefined}>{accountLabel}</StatusPill>
@@ -313,7 +313,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
             <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-base font-semibold">
+                  <p className="text-lg font-extrabold">
                     {missingCount === 0 ? "Fiche complète" : `Fiche complétée à ${completion}\u00a0%`}
                   </p>
                   <span className="text-sm text-muted-foreground">{`${filledCount} / ${tracked.length} informations facultatives renseignées`}</span>
@@ -340,7 +340,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
             <div className="space-y-4">
-              <Card>
+              <Card className="p-4">
                 <CardHeader className="pb-3 border-none"><SectionTitle icon={User}>Identité</SectionTitle></CardHeader>
                 <CardContent>
                   <dl className="grid gap-3 sm:grid-cols-2">
@@ -354,7 +354,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card  className="p-4">
                 <CardHeader className="space-y-1 pb-3  border-none">
                   <SectionTitle icon={BookOpen}>Affectations pédagogiques</SectionTitle>
                   <p className="text-sm text-muted-foreground">Une matière par bloc, plusieurs classes possibles</p>
@@ -378,7 +378,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
             </div>
 
             <div className="space-y-4">
-              <Card>
+              <Card className="p-4">
                 <CardHeader className="pb-3  border-none"><SectionTitle icon={Briefcase}>Contrat</SectionTitle></CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex items-center gap-4 rounded-lg bg-band p-4 text-white">
@@ -404,7 +404,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="p-4">
                 <CardHeader className="pb-3  border-none"><SectionTitle icon={Phone}>Contact</SectionTitle></CardHeader>
                 <CardContent>
                   <dl className="grid gap-3">

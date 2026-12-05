@@ -161,8 +161,6 @@ export type DashboardTeacherComplianceItem = {
   roomCorrectRate: number
   rollcallRate: number
   attendanceRate: number
-  /** Faux : ni cours, ni matière, ni classe ; le professeur n'entre ni dans le classement ni dans la moyenne. */
-  isRankable?: boolean
   rank: number
 }
 
@@ -677,7 +675,6 @@ export const getTeacherCompliance = async (
       roomCorrectRate: asNumber(row.roomCorrectRate ?? row.room_correct_rate),
       rollcallRate: asNumber(row.rollcallRate ?? row.rollcall_rate),
       attendanceRate: asNumber(row.attendanceRate ?? row.attendance_rate),
-      ...((row.isRankable ?? row.is_rankable) === false ? { isRankable: false } : {}),
       rank: asNumber(row.rank),
     }
   })
