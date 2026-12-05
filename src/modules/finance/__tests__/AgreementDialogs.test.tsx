@@ -21,7 +21,11 @@ const confirmedStudent = { ...pendingStudent, pendingEnrollment: false }
 const mount = (node: React.ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{node}</QueryClientProvider>)
 
 describe("NewOverrideModal – montant personnalisé à l’inscription", () => {
-  beforeEach(() => { vi.clearAllMocks(); mocks.grantTuitionOverride.mockResolvedValue(undefined) })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.grantTuitionOverride.mockResolvedValue(undefined)
+    mocks.getStudentTuitionSchedule.mockResolvedValue({ agreement: null, totalTuitionAmount: 300000, confirmedPaid: 0, remainingToPlan: 300000, currency: "FCFA" })
+  })
 
   it("propose l’option pour un élève en attente de caisse et envoie le montant choisi avec la remise", async () => {
     mount(<NewOverrideModal schoolYearId="year-1" editing={null} open onChange={vi.fn()} lockedStudent={pendingStudent} />)
@@ -75,5 +79,38 @@ describe("NewScheduleModal – montant personnalisé à l’inscription", () => 
       studentId: "student-1", schoolYearId: "year-1", reason: "Paiement en une fois",
       installments: [{ dueDate: "2026-10-15", amount: 300000 }], enrollmentMinimumAmount: 50000,
     }))
+  })
+})
+
+describe("montant personnalisé déjà accordé à l’inscription", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.saveStudentTuitionSchedule.mockResolvedValue({})
+    mocks.grantTuitionOverride.mockResolvedValue(undefined)
+    mocks.getStudentTuitionSchedule.mockResolvedValue({ agreement: null, totalTuitionAmount: 200000, confirmedPaid: 0, remainingToPlan: 200000, currency: "FCFA", enrollmentMinimumAmount: 20000 })
+  })
+
+  it("annonce le montant en place dans l’échéancier et ne le modifie pas sans demande", async () => {
+    const { container } = mount(<NewScheduleModal schoolYearId="year-1" editing={null} open onChange={vi.fn()} lockedStudent={pendingStudent} />)
+    expect(await screen.findByRole("status")).toHaveTextContent(/déjà accordé à cet élève : 20\s000 FCFA/)
+    expect(screen.queryByRole("checkbox", { name: "Montant personnalisé à l’inscription" })).not.toBeInTheDocument()
+    fireEvent.change(container.ownerDocument.querySelector('input[type="date"]')!, { target: { value: "2026-10-15" } })
+    fireEvent.change(screen.getByPlaceholderText("Montant FCFA"), { target: { value: "200000" } })
+    fireEvent.change(screen.getByLabelText("Motif obligatoire"), { target: { value: "Paiement en une fois" } })
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+    await waitFor(() => expect(mocks.saveStudentTuitionSchedule).toHaveBeenCalledTimes(1))
+    expect(mocks.saveStudentTuitionSchedule.mock.calls[0]![0]).not.toHaveProperty("enrollmentMinimumAmount")
+  })
+
+  it("propose la mise à jour en partant du montant en place", async () => {
+    mount(<NewOverrideModal schoolYearId="year-1" editing={null} open onChange={vi.fn()} lockedStudent={pendingStudent} />)
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Mettre à jour ce montant" }))
+    const field = screen.getByLabelText("Nouveau montant à verser pour confirmer (FCFA)")
+    expect(field).toHaveValue("20000")
+    fireEvent.change(field, { target: { value: "35000" } })
+    fireEvent.change(screen.getByLabelText("Montant FCFA"), { target: { value: "50000" } })
+    fireEvent.change(screen.getByLabelText("Motif obligatoire"), { target: { value: "Nouvel accord" } })
+    fireEvent.click(screen.getByRole("button", { name: "Accorder" }))
+    await waitFor(() => expect(mocks.grantTuitionOverride).toHaveBeenCalledWith(expect.objectContaining({ enrollmentMinimumAmount: 35000 })))
   })
 })

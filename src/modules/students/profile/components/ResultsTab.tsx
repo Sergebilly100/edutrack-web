@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Info } from "lucide-react"
+import { ClipboardList, Info } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { PeriodStatusList, ProfileEmptyState } from "@/modules/students/profile/components/ProfileEmptyState"
 import { GradeChip, SectionCard, Sparkline, TabSkeleton, ToneBadge, YEAR_END_DECISION_TONE } from "@/modules/students/profile/components/profile-shared"
 import { formatAverage, formatScore, formatShortDate } from "@/modules/students/profile/profile.helpers"
 import {
@@ -57,7 +58,22 @@ export function ResultsTab({ studentId, schoolYearId, schoolYearLabel, headcount
   if (query.isLoading) return <TabSkeleton rows={5} />
   if (query.isError) return <QueryErrorState title="Résultats indisponibles" message={`Impossible de charger les résultats de ${schoolYearLabel}.`} onRetry={() => void query.refetch()} isRetrying={query.isFetching} />
   if (!results || results.periods.length === 0) {
-    return <EmptyState title="Aucun résultat saisi" description={`Aucune période d’évaluation n’est disponible pour ${schoolYearLabel}.`} />
+    return <ProfileEmptyState icon={ClipboardList} title="Aucun résultat saisi" message={`Aucune période d’évaluation n’est disponible pour ${schoolYearLabel}.`} />
+  }
+  const hasAnnualAverage = typeof results.annualAverage === "number"
+  if (results.evaluations.length === 0 && results.averages.length === 0 && results.conduct.length === 0 && !results.decision && !hasAnnualAverage) {
+    return (
+      <ProfileEmptyState
+        icon={ClipboardList}
+        title="Aucun résultat pour le moment"
+        message={`Aucune note n’a encore été publiée pour ${schoolYearLabel}. Les notes, moyennes et rangs apparaîtront ici dès que les professeurs les auront saisis.`}
+      >
+        <PeriodStatusList
+          label="Périodes de l’année"
+          rows={results.periods.map((period) => ({ key: period.id, period: period.label, status: period.isFuture ? "À venir" : period.isCurrent ? "En cours" : "Aucune note publiée" }))}
+        />
+      </ProfileEmptyState>
+    )
   }
 
   const hasAverages = results.averages.length > 0
@@ -65,62 +81,77 @@ export function ResultsTab({ studentId, schoolYearId, schoolYearLabel, headcount
   const conductByPeriod = new Map(results.conduct.map((row) => [row.gradingPeriodId, row.note]))
   const conductPeriods = summaries.filter((summary) => conductByPeriod.has(summary.period.id))
   const latestConduct = conductPeriods[conductPeriods.length - 1]
+  const averagedSummaries = summaries.filter((summary) => summary.average !== null)
+  const hasSynthesis = averagedSummaries.length > 0 || hasAnnualAverage || Boolean(results.decision) || latestConduct !== undefined
+  // Ce qui manque est expliqué en une phrase, jamais par une case « — ».
+  const pending = [
+    ...summaries.filter((summary) => summary.average === null).map((summary) => `moyenne ${summary.period.label} (${summary.unavailableReason})`),
+    ...(hasAnnualAverage ? [] : ["moyenne annuelle (après la dernière période)"]),
+    ...(results.decision ? [] : ["décision de fin d’année (pas encore prise)"]),
+    ...(latestConduct ? [] : ["conduite (non saisie)"]),
+  ]
   const totalPages = Math.max(1, Math.ceil(detailed.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
   const pageRows = detailed.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   return (
     <div className="space-y-4">
-      <section className="flex flex-col gap-4 rounded-lg border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Synthèse des moyennes">
-        <dl className="flex flex-wrap gap-x-8 gap-y-3">
-          {summaries.map((summary) => {
-            const headcount = headcountByPeriodLabel?.get(summary.period.label)
-            const rank = summary.rank !== null ? formatStudentRank(summary.rank, summary.rankTied) : null
-            return (
-              <div key={summary.period.id}>
-                <dt className="text-sm text-muted-foreground">{summary.period.label}</dt>
-                <dd className="text-2xl font-semibold tabular-nums">{summary.average !== null ? formatAverage(summary.average) : "—"}</dd>
-                {summary.average === null ? <p className="text-xs text-muted-foreground">{summary.unavailableReason}</p> : null}
-                {rank ? <p className="text-sm text-muted-foreground">rang {rank}{headcount ? ` / ${headcount}` : ""}</p> : null}
-                {summary.provisional ? <ToneBadge tone="warning" className="mt-1">Provisoire · {summary.evaluationCount} note{summary.evaluationCount > 1 ? "s" : ""}</ToneBadge> : null}
+      {hasSynthesis ? (
+        <section className="flex flex-col gap-4 rounded-md border bg-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Synthèse des moyennes">
+          <dl className="flex flex-wrap gap-x-8 gap-y-3">
+            {averagedSummaries.map((summary) => {
+              const headcount = headcountByPeriodLabel?.get(summary.period.label)
+              const rank = summary.rank !== null ? formatStudentRank(summary.rank, summary.rankTied) : null
+              return (
+                <div key={summary.period.id}>
+                  <dt className="text-sm text-muted-foreground">{summary.period.label}</dt>
+                  <dd className="text-2xl font-semibold tabular-nums">{formatAverage(summary.average as number)}</dd>
+                  {rank ? <p className="text-sm text-muted-foreground">rang {rank}{headcount ? ` / ${headcount}` : ""}</p> : null}
+                  {summary.provisional ? <ToneBadge tone="warning" className="mt-1">Provisoire · {summary.evaluationCount} note{summary.evaluationCount > 1 ? "s" : ""}</ToneBadge> : null}
+                </div>
+              )
+            })}
+            {typeof results.annualAverage === "number" ? (
+              <div>
+                <dt className="text-sm text-muted-foreground">Moyenne annuelle</dt>
+                <dd className="text-2xl font-semibold tabular-nums">{formatAverage(results.annualAverage)}</dd>
               </div>
-            )
-          })}
-          <div>
-            <dt className="text-sm text-muted-foreground">Moyenne annuelle</dt>
-            <dd className="text-2xl font-semibold tabular-nums">{typeof results.annualAverage === "number" ? formatAverage(results.annualAverage) : "—"}</dd>
-            {typeof results.annualAverage === "number" ? null : <p className="text-xs text-muted-foreground">après la dernière période</p>}
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Décision de fin d’année</dt>
-            <dd className="mt-1">
-              {results.decision && results.decisionLabel
-                ? <ToneBadge tone={YEAR_END_DECISION_TONE[results.decision]} className="px-3 py-1 text-base">{results.decisionLabel}</ToneBadge>
-                : <span className="text-2xl font-semibold">—</span>}
-            </dd>
-            {results.decision ? null : <p className="text-xs text-muted-foreground">pas encore prise</p>}
-          </div>
-          <div>
-            <dt className="text-sm text-muted-foreground">Conduite</dt>
-            <dd className="text-2xl font-semibold tabular-nums">{latestConduct ? formatScore(conductByPeriod.get(latestConduct.period.id) ?? 0) : "—"}</dd>
-            {latestConduct === undefined ? <p className="text-xs text-muted-foreground">non saisie</p> : conductPeriods.length > 1 ? (
-              <p className="text-xs text-muted-foreground">{conductPeriods.slice(0, -1).map((summary) => `${shortPeriodLabel(summary.period.label)} ${formatScore(conductByPeriod.get(summary.period.id) ?? 0)}`).join(" · ")}</p>
             ) : null}
-          </div>
-        </dl>
-        {sparkPoints.length >= 2 ? (
-          <div className="shrink-0">
-            <p className="text-xs text-muted-foreground">Évolution des moyennes</p>
-            <Sparkline points={sparkPoints} label={`Évolution des moyennes : ${sparkPoints.map((point) => formatAverage(point.value)).join(", puis ")}`} />
-          </div>
-        ) : null}
-      </section>
+            {results.decision && results.decisionLabel ? (
+              <div>
+                <dt className="text-sm text-muted-foreground">Décision de fin d’année</dt>
+                <dd className="mt-1"><ToneBadge tone={YEAR_END_DECISION_TONE[results.decision]} className="px-3 py-1 text-base">{results.decisionLabel}</ToneBadge></dd>
+              </div>
+            ) : null}
+            {latestConduct ? (
+              <div>
+                <dt className="text-sm text-muted-foreground">Conduite</dt>
+                <dd className="text-2xl font-semibold tabular-nums">{formatScore(conductByPeriod.get(latestConduct.period.id) ?? 0)}</dd>
+                {conductPeriods.length > 1 ? (
+                  <p className="text-xs text-muted-foreground">{conductPeriods.slice(0, -1).map((summary) => `${shortPeriodLabel(summary.period.label)} ${formatScore(conductByPeriod.get(summary.period.id) ?? 0)}`).join(" · ")}</p>
+                ) : null}
+              </div>
+            ) : null}
+          </dl>
+          {sparkPoints.length >= 2 ? (
+            <div className="shrink-0">
+              <p className="text-xs text-muted-foreground">Évolution des moyennes</p>
+              <Sparkline points={sparkPoints} label={`Évolution des moyennes : ${sparkPoints.map((point) => formatAverage(point.value)).join(", puis ")}`} />
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {!hasAverages ? (
-        <Alert>
+        <Alert className="rounded-md">
           <Info className="h-4 w-4" aria-hidden="true" />
           <AlertDescription>Aucune moyenne n’est encore disponible pour {schoolYearLabel}. Elles apparaissent dès que les notes sont saisies par les professeurs.</AlertDescription>
         </Alert>
+      ) : pending.length > 0 ? (
+        <p className="flex gap-2 rounded-md border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Pas encore disponible : {pending.join(" · ")}.</span>
+        </p>
       ) : null}
 
       <SectionCard

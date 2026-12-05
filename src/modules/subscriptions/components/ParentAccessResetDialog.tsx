@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckCircle2, Copy, Hand, Mail, MessageSquare } from "lucide-react"
-import { z } from "zod"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -19,11 +18,9 @@ import type {
   StudentParentAccessResetResult,
 } from "@/modules/students/students.api"
 import { userMessageOf } from "@/shared/api/api-error"
+import { isUsableEmail, isUsablePhone, type ParentAccessChannel, type ParentAccessDelivery } from "../parent-access-channels"
 
-type Channel = "sms" | "email"
-
-const usablePhone = (phone: string) => /^225\d{10}$/.test(phone)
-const usableEmail = (email: string | null) => z.email().safeParse(email).success
+type Channel = ParentAccessChannel
 
 export type ParentAccessDialogTarget = {
   parent_id: string
@@ -40,6 +37,7 @@ export function ParentAccessResetDialog({
   onSuccess,
   initialAccess = false,
   statusScopeKey = "subscription",
+  initialDelivery,
 }: {
   parent: ParentAccessDialogTarget
   onClose: () => void
@@ -56,15 +54,17 @@ export function ParentAccessResetDialog({
   onSuccess?: () => Promise<unknown> | void
   initialAccess?: boolean
   statusScopeKey?: string
+  /** Voie déjà choisie sur l'écran appelant ; absente, le SMS est proposé s'il est possible. */
+  initialDelivery?: ParentAccessDelivery
 }) {
   // Plan 1 de l'école : pas d'envoi SMS (le canal reste affiché, grisé, avec la raison).
   const { smsEnabled } = useSchoolPlan()
-  const phoneAvailable = usablePhone(parent.phone) && smsEnabled
-  const phoneNumberValid = usablePhone(parent.phone)
-  const emailAvailable = usableEmail(parent.email)
-  const [sms, setSms] = useState(phoneAvailable)
-  const [email, setEmail] = useState(false)
-  const [physicalDelivery, setPhysicalDelivery] = useState(!phoneAvailable && !emailAvailable)
+  const phoneAvailable = isUsablePhone(parent.phone) && smsEnabled
+  const phoneNumberValid = isUsablePhone(parent.phone)
+  const emailAvailable = isUsableEmail(parent.email)
+  const [sms, setSms] = useState(initialDelivery ? initialDelivery === "sms" && phoneAvailable : phoneAvailable)
+  const [email, setEmail] = useState(initialDelivery === "email" && emailAvailable)
+  const [physicalDelivery, setPhysicalDelivery] = useState(initialDelivery ? initialDelivery === "manual" : !phoneAvailable && !emailAvailable)
   const [result, setResult] = useState<ParentAccessResetResult | null>(null)
   const [pending, setPending] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -162,7 +162,7 @@ export function ParentAccessResetDialog({
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-sm">Choisissez les canaux ou la remise en main propre avant de créer le mot de passe temporaire.</p>
+            <p className="text-sm">Choisissez les canaux ou la remise en main propre avant de créer le mot de passe temporaire (les identifiants apparaîtront ici une seule fois après transmission).</p>
             <label className="flex min-h-10 items-center gap-3 rounded-lg border p-3">
               <Checkbox checked={sms && phoneAvailable} onCheckedChange={(checked) => { setSms(checked === true); if (checked === true) setPhysicalDelivery(false) }} disabled={!phoneAvailable || pending} aria-label="Envoyer par SMS" />
               <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />

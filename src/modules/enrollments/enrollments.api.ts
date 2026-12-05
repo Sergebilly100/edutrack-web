@@ -385,6 +385,13 @@ export type EnrollmentPaymentSummary = {
   firstTuitionInstallment: number
   /** Minimum fixé avec la remise / l'échéancier de l'élève (null = première échéance du plan). */
   customMinimumAmount?: number | null
+  /** Accords en cours sur la scolarité : ils expliquent un montant différent du tarif du niveau. */
+  tuitionAgreement?: {
+    planTuitionAmount: number
+    discountAmount: number | null
+    overrideTotalAmount: number | null
+    scheduleInstallmentCount: number | null
+  } | null
   parentAlerts: {
     required: boolean
     monthlyPriceFcfa: number

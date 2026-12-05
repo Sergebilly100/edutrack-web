@@ -142,11 +142,16 @@ describe("EnrollmentPaymentPage", () => {
     fireEvent.change(await screen.findByLabelText("Montant reçu *"), { target: { value: "30000" } })
     fireEvent.change(screen.getByLabelText("Référence du reçu de caisse *"), { target: { value: "RC-TEST" } })
     fireEvent.click(screen.getByRole("button", { name: /Confirmer 30\s*000 FCFA/ }))
-    expect(await screen.findByText("Accès du parent")).toBeInTheDocument()
+    expect((await screen.findAllByText("Accès du parent")).length).toBeGreaterThan(0)
     if (canDeliver) {
-      expect(screen.getByRole("button", { name: "Transmettre les identifiants" })).toBeInTheDocument()
+      expect(screen.getByRole("button", { name: "Transmettre les identifiants par SMS" })).toBeInTheDocument()
+      // E-mail absent : la voie reste visible mais grisée ; la main propre change l'action proposée.
+      expect(screen.getByRole("radio", { name: "E-mail" })).toBeDisabled()
+      fireEvent.click(screen.getByRole("radio", { name: "En main propre" }))
+      fireEvent.click(screen.getByRole("button", { name: "Remettre les identifiants en main propre" }))
+      expect(await screen.findByRole("button", { name: "Préparer pour remise en main propre" })).toBeEnabled()
     } else {
-      expect(screen.queryByRole("button", { name: "Transmettre les identifiants" })).not.toBeInTheDocument()
+      expect(screen.queryByRole("button", { name: /identifiants/ })).not.toBeInTheDocument()
       expect(screen.getByText("Aya Nadège")).toBeInTheDocument()
     }
   })

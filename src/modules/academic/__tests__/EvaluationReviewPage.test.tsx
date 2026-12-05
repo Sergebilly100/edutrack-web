@@ -330,4 +330,15 @@ describe("EvaluationReviewPage", () => {
     fireEvent.click(screen.getByRole("option", { name: "50" }))
     await waitFor(() => expect(fetchSpontaneous).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, pageSize: 50 })))
   })
+
+  it("n’affiche ni recherche, ni compteur, ni pagination sans note spontanée", async () => {
+    mount()
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Notes spontanées" }), { button: 0, ctrlKey: false })
+    const section = await screen.findByRole("region", { name: "Notes spontanées" })
+    expect(await within(section).findByText("Aucune note spontanée")).toBeInTheDocument()
+    expect(within(section).queryByRole("search")).not.toBeInTheDocument()
+    expect(within(section).queryByText(/pour \d+ élève/)).not.toBeInTheDocument()
+    expect(within(section).queryByRole("heading", { name: "Notes spontanées" })).not.toBeInTheDocument()
+    expect(within(section).queryByRole("navigation")).not.toBeInTheDocument()
+  })
 })

@@ -2,7 +2,7 @@ import { dateRangeIssue, updateDateRange } from "@/shared/lib/date-validation"
 import { useMemo, useState } from "react"
 import type { ColumnDef, Column } from "@tanstack/react-table"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useNavigate, useSearchParams } from "react-router-dom"
+import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import axios from "axios"
 
 import { Search } from "lucide-react"
@@ -200,7 +200,10 @@ const RATE_DOT: Record<RateTone, string> = {
   neutral: "bg-status-neutral",
 }
 
-function RateCell({ label, rate, scheduled }: { label: string; rate: number; scheduled: boolean }) {
+const NotRanked = ({ label }: { label: string }) => <span className="font-semibold text-muted-foreground" aria-label={`${label} : non classé`}>-</span>
+
+function RateCell({ label, rate, scheduled, ranked = true }: { label: string; rate: number; scheduled: boolean; ranked?: boolean }) {
+  if (!ranked) return <NotRanked label={label} />
   const tone = rateTone(rate, scheduled)
   return (
     <span className={cn("inline-flex items-center gap-2 whitespace-nowrap font-semibold tabular-nums", RATE_TEXT[tone])} aria-label={`${label} : ${Math.round(rate)} %`}>
@@ -217,6 +220,9 @@ export function TeacherRankingPanel({
   teachers: TeacherListItem[]
 }) {
   const studentLabels = useStudentLabels()
+  const navigate = useNavigate()
+  const { hasPermission } = usePermissions()
+  const canOpenProfile = hasPermission("teachers.view")
   const [month, setMonth] = useState(() => getCurrentMonth())
   const [subject, setSubject] = useState("all")
   const [page, setPage] = useState(1)
@@ -246,21 +252,20 @@ export function TeacherRankingPanel({
     }
     return Array.from(values).sort((a, b) => a.localeCompare(b, "fr"))
   }, [rankingTeachers])
-  const rankedRows = useMemo<RankingTeacherRow[]>(() => {
-    return (complianceQuery.data ?? [])
-      .map((row) => ({
-        ...row,
-        subjects: teachersById.get(row.teacherId)?.subjects ?? [],
-      }))
+  const rows = useMemo<RankingTeacherRow[]>(() => {
+    const withSubjects = (complianceQuery.data ?? []).map((row) => ({ ...row, subjects: teachersById.get(row.teacherId)?.subjects ?? [] }))
+    // Les professeurs non classés (ni matière, ni classe, ni cours) restent visibles, en fin de liste.
+    return [...withSubjects.filter((row) => row.isRankable !== false), ...withSubjects.filter((row) => row.isRankable === false)]
       .map((row, index) => ({ ...row, rank: index + 1 }))
   }, [complianceQuery.data, teachersById])
+  const rankedRows = rows.filter((row) => row.isRankable !== false)
 
   const top = rankedRows[0]
   const averageRate =
     rankedRows.length === 0
       ? 0
       : rankedRows.reduce((sum, row) => sum + row.complianceRate, 0) / rankedRows.length
-  const pageRows = rankedRows.slice((page - 1) * RANKING_PAGE_SIZE, page * RANKING_PAGE_SIZE)
+  const pageRows = rows.slice((page - 1) * RANKING_PAGE_SIZE, page * RANKING_PAGE_SIZE)
   const changeMonth = (next: string) => { setMonth(next); setPage(1) }
 
   const schoolYear = useSchoolYearMonths()
@@ -315,9 +320,9 @@ export function TeacherRankingPanel({
       <div className="grid gap-4 sm:grid-cols-3">
         <KeyFigure variant="boxed" size="xl" label="Professeurs classés" value={complianceQuery.isPending ? "…" : rankedRows.length} />
         <KeyFigure variant="boxed" size="xl" label="Meilleur taux" tone={top ? "success" : "default"}
-          value={complianceQuery.isPending ? "…" : `${Math.round(top?.complianceRate ?? 0)} %`}
+          value={complianceQuery.isPending ? "…" : top ? `${Math.round(top.complianceRate)} %` : "-"}
           hint={top ? top.teacherName : undefined} />
-        <KeyFigure variant="boxed" size="xl" label="Moyenne" value={complianceQuery.isPending ? "…" : `${Math.round(averageRate)} %`} />
+        <KeyFigure variant="boxed" size="xl" label="Moyenne" value={complianceQuery.isPending ? "…" : top ? `${Math.round(averageRate)} %` : "-"} />
       </div>
 
       {complianceQuery.isError && complianceQuery.error ? (
@@ -334,7 +339,7 @@ export function TeacherRankingPanel({
         <div className={cn(CARD, "space-y-2 p-5")}>
           {Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-12 w-full" />)}
         </div>
-      ) : complianceQuery.isError ? null : rankedRows.length === 0 ? (
+      ) : complianceQuery.isError ? null : rows.length === 0 ? (
         <div className={CARD}>
           <EmptyState
             icon={<AppIcon icon={TeachersIcon} size="md" className="text-muted-foreground" />}
@@ -358,28 +363,42 @@ export function TeacherRankingPanel({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {pageRows.map((teacher) => (
-                  <TableRow key={teacher.teacherId} data-testid={`ranking-row-${teacher.teacherId}`}>
-                    <TableCell className="pl-5">
-                      <span className={cn("flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold tabular-nums", teacher.rank === 1 ? "bg-warning-soft text-warning-strong" : "bg-muted")}>{teacher.rank}</span>
-                    </TableCell>
-                    <TableCell className="min-w-[12rem]">
-                      <p className="font-semibold">{withMatricule(teacher.teacherName, teacher.teacherMatricule)}</p>
-                      <p className="text-sm text-muted-foreground">{teacher.subjects.length > 0 ? teacher.subjects.join(", ") : "Matière non renseignée"}</p>
-                      {!teacher.hasScheduledLessons ? <p className="text-xs text-muted-foreground">Aucun cours programmé ce mois</p> : null}
-                    </TableCell>
-                    <TableCell><RateCell label="Présence" rate={teacher.attendanceRate} scheduled={teacher.hasScheduledLessons} /></TableCell>
-                    <TableCell><RateCell label="Scan fin de cours" rate={teacher.scanEndRate} scheduled={teacher.hasScheduledLessons} /></TableCell>
-                    <TableCell><RateCell label="Salle correcte" rate={teacher.roomCorrectRate} scheduled={teacher.hasScheduledLessons} /></TableCell>
-                    <TableCell><RateCell label={`Pointage ${studentLabels.pluralLower}`} rate={teacher.rollcallRate} scheduled={teacher.hasScheduledLessons} /></TableCell>
-                    <TableCell className="pr-5">
-                      <div className="flex min-w-[10rem] items-center gap-3">
-                        <span className="w-14 shrink-0 text-lg font-bold tabular-nums">{Math.round(teacher.complianceRate)} %</span>
-                        <Progress value={Math.max(0, Math.min(100, teacher.complianceRate))} className="h-2" aria-label={`Taux de conformité de ${teacher.teacherName}`} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {pageRows.map((teacher) => {
+                  const ranked = teacher.isRankable !== false
+                  const profilePath = `/teachers/${teacher.teacherId}`
+                  const name = withMatricule(teacher.teacherName, teacher.teacherMatricule)
+                  return (
+                    <TableRow key={teacher.teacherId} data-testid={`ranking-row-${teacher.teacherId}`}
+                      className={canOpenProfile ? "cursor-pointer" : undefined}
+                      onClick={canOpenProfile ? () => navigate(profilePath) : undefined}>
+                      <TableCell className="pl-5">
+                        {ranked
+                          ? <span className={cn("flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold tabular-nums", teacher.rank === 1 ? "bg-warning-soft text-warning-strong" : "bg-muted")}>{teacher.rank}</span>
+                          : <span className="flex h-10 w-10 items-center justify-center"><NotRanked label="Rang" /></span>}
+                      </TableCell>
+                      <TableCell className="min-w-[12rem]">
+                        {canOpenProfile
+                          ? <Link to={profilePath} onClick={(event) => event.stopPropagation()} className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline">{name}</Link>
+                          : <p className="font-semibold">{name}</p>}
+                        <p className="text-sm text-muted-foreground">{!ranked ? "-" : teacher.subjects.length > 0 ? teacher.subjects.join(", ") : "Matière non renseignée"}</p>
+                        {!ranked ? <p className="text-xs text-muted-foreground">Non classé : aucune matière ni classe assignée</p>
+                          : !teacher.hasScheduledLessons ? <p className="text-xs text-muted-foreground">Aucun cours programmé ce mois</p> : null}
+                      </TableCell>
+                      <TableCell><RateCell label="Présence" rate={teacher.attendanceRate} scheduled={teacher.hasScheduledLessons} ranked={ranked} /></TableCell>
+                      <TableCell><RateCell label="Scan fin de cours" rate={teacher.scanEndRate} scheduled={teacher.hasScheduledLessons} ranked={ranked} /></TableCell>
+                      <TableCell><RateCell label="Salle correcte" rate={teacher.roomCorrectRate} scheduled={teacher.hasScheduledLessons} ranked={ranked} /></TableCell>
+                      <TableCell><RateCell label={`Pointage ${studentLabels.pluralLower}`} rate={teacher.rollcallRate} scheduled={teacher.hasScheduledLessons} ranked={ranked} /></TableCell>
+                      <TableCell className="pr-5">
+                        {ranked ? (
+                          <div className="flex min-w-[10rem] items-center gap-3">
+                            <span className="w-14 shrink-0 whitespace-nowrap text-lg font-bold tabular-nums">{Math.round(teacher.complianceRate)} %</span>
+                            <Progress value={Math.max(0, Math.min(100, teacher.complianceRate))} className="h-2" aria-label={`Taux de conformité de ${teacher.teacherName}`} />
+                          </div>
+                        ) : <NotRanked label="Taux de conformité" />}
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
               </TableBody>
             </Table>
           </div>
@@ -389,9 +408,9 @@ export function TeacherRankingPanel({
               <li className="flex items-center gap-2"><span aria-hidden="true" className={cn("h-2 w-2 rounded-full", RATE_DOT.warning)} />50 à 99 %</li>
               <li className="flex items-center gap-2"><span aria-hidden="true" className={cn("h-2 w-2 rounded-full", RATE_DOT.danger)} />Moins de 50 %</li>
             </ul>
-            {rankedRows.length > RANKING_PAGE_SIZE
-              ? <ListPagination page={page} pageSize={RANKING_PAGE_SIZE} total={rankedRows.length} noun="professeurs" onPageChange={setPage} />
-              : <p className="text-sm text-muted-foreground tabular-nums">{`1 - ${rankedRows.length} sur ${rankedRows.length} professeur${rankedRows.length > 1 ? "s" : ""}`}</p>}
+            {rows.length > RANKING_PAGE_SIZE
+              ? <ListPagination page={page} pageSize={RANKING_PAGE_SIZE} total={rows.length} noun="professeurs" onPageChange={setPage} />
+              : <p className="text-sm text-muted-foreground tabular-nums">{`1 - ${rows.length} sur ${rows.length} professeur${rows.length > 1 ? "s" : ""}`}</p>}
           </div>
         </div>
       )}

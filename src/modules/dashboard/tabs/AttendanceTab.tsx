@@ -82,6 +82,9 @@ export function AttendanceTab({
     enabled: canViewTeachers,
   })
 
+  // Les professeurs sans matière, classe ni cours ne sont pas classés.
+  const rankedTeachers = (teacherComplianceQuery.data ?? []).filter((teacher) => teacher.isRankable !== false)
+
   const currentMonthRange = useMemo(() => {
     const now = new Date()
     const start = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -275,7 +278,7 @@ export function AttendanceTab({
                   onRetry={() => void teacherComplianceQuery.refetch()}
                   isRetrying={teacherComplianceQuery.isFetching}
                 />
-              ) : (teacherComplianceQuery.data ?? []).length === 0 ? (
+              ) : rankedTeachers.length === 0 ? (
                 <EmptyState
                   icon={emptyStateIcons.noTeachers}
                   title="Aucun scan de fin"
@@ -283,7 +286,7 @@ export function AttendanceTab({
                 />
               ) : (
                 <div className="space-y-2">
-                  {(teacherComplianceQuery.data ?? []).slice(0, 3).map((teacher) => (
+                  {rankedTeachers.slice(0, 3).map((teacher) => (
                     <div
                       key={teacher.teacherId}
                       className="flex min-h-[48px] items-center justify-between gap-3 rounded-lg border border-border px-3 py-2"

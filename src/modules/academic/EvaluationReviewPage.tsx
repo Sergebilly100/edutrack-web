@@ -151,6 +151,15 @@ export default function EvaluationReviewPage() {
   const isReviewSwitching = view === "scheduled" ? resultQuery.isPlaceholderData : spontaneousQuery.isPlaceholderData
   const result = resultQuery.data
   const spontaneous = spontaneousQuery.data
+  // Recherche, compteur et pagination n'ont de sens qu'avec des notes (ou une recherche en cours). Pendant
+  // un rechargement, on garde l'affichage précédent pour que rien n'apparaisse puis disparaisse.
+  // Dernier état connu avec des données à jour : ajusté pendant le rendu, conservé pendant le rechargement.
+  const [hadSpontaneousTools, setHadSpontaneousTools] = useState(false)
+  if (spontaneous && !spontaneousQuery.isPlaceholderData) {
+    const next = studentSearch !== "" || spontaneous.totalStudents > 0
+    if (next !== hadSpontaneousTools) setHadSpontaneousTools(next)
+  }
+  const showSpontaneousTools = studentSearch !== "" || hadSpontaneousTools
   const remindMutation = useMutation({
     mutationFn: remindEvaluationTeacher,
     onSuccess: async () => {
@@ -327,7 +336,7 @@ export default function EvaluationReviewPage() {
       </TabsContent>
       <TabsContent value="spontaneous" className="space-y-4">
     {gradingPeriodId ? <section ref={spontaneousSectionRef} aria-label="Notes spontanées" className="space-y-4">
-      <div><h2 className="text-xl font-medium">Notes spontanées</h2>
+      {showSpontaneousTools ? <><div><h2 className="text-xl font-medium">Notes spontanées</h2>
         {spontaneous && !spontaneousQuery.isPlaceholderData ? <p className="mt-1 text-sm text-muted-foreground">{spontaneous.totalNotes} note{spontaneous.totalNotes > 1 ? "s" : ""} spontanée{spontaneous.totalNotes > 1 ? "s" : ""} pour {spontaneous.totalStudents} élève{spontaneous.totalStudents > 1 ? "s" : ""}</p> : null}</div>
       <form role="search" aria-label="Rechercher dans les notes spontanées" className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); applyStudentSearch(studentSearchInput) }}>
         <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="spontaneous-student-search">Rechercher un élève</Label>
@@ -335,7 +344,7 @@ export default function EvaluationReviewPage() {
         </div>
         <div className="flex gap-2"><Button type="submit" className="min-h-10">Rechercher</Button>
           {studentSearch ? <Button type="button" variant="outline" className="min-h-10" onClick={() => { setStudentSearchInput(""); applyStudentSearch("") }}>Effacer</Button> : null}</div>
-      </form>
+      </form></> : null}
       {spontaneousQuery.isLoading ? <div aria-label="Chargement des notes spontanées" className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div> : null}
       {spontaneous ? <div className={`space-y-4 ${busyZoneClass(spontaneousQuery.isPlaceholderData)}`} aria-busy={spontaneousQuery.isPlaceholderData}>
       {spontaneous.students.length === 0 ? <EmptyState title={studentSearch ? "Aucun élève trouvé" : "Aucune note spontanée"}
@@ -361,9 +370,9 @@ export default function EvaluationReviewPage() {
             </div>)}</div>
           </div>)}</div> : null}
         </article>})}</div>}
-      <ReviewPagination label="élève" plural="élèves" total={spontaneous.totalStudents} page={spontaneousPage} pageSize={spontaneous.pageSize}
+      {spontaneous.totalStudents > 0 ? <ReviewPagination label="élève" plural="élèves" total={spontaneous.totalStudents} page={spontaneousPage} pageSize={spontaneous.pageSize}
         onPageChange={goToSpontaneousPage}
-        onPageSizeChange={(size) => { setSpontaneousPageSize(size); goToSpontaneousPage(1) }} />
+        onPageSizeChange={(size) => { setSpontaneousPageSize(size); goToSpontaneousPage(1) }} /> : null}
       </div> : null}
     </section> : null}
       </TabsContent>

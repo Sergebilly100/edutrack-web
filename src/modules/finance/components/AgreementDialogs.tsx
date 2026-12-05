@@ -46,6 +46,15 @@ function StudentField({ schoolYearId, editing, lockedStudent, student, onChange 
   )
 }
 
+/** Frais de l'élève pour l'année : reste à planifier, échéancier actif et minimum de caisse déjà fixé. */
+function useAgreementContext(schoolYearId: string, studentId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["finance", "new-schedule", schoolYearId, studentId],
+    queryFn: () => getStudentTuitionSchedule(studentId!, schoolYearId),
+    enabled: enabled && Boolean(studentId),
+  })
+}
+
 export function NewOverrideModal({ schoolYearId, editing, open, onChange, lockedStudent = null }: AgreementModalProps) {
   const client = useQueryClient()
   const { toast } = useToast()
@@ -66,7 +75,9 @@ export function NewOverrideModal({ schoolYearId, editing, open, onChange, locked
   }, [editing, open])
   const studentId = editing?.student_id ?? lockedStudent?.id ?? student?.id
   const pending = editing ? isPendingEnrollment(editing.enrollment_status) : lockedStudent ? lockedStudent.pendingEnrollment : student?.pendingEnrollment === true
+  const context = useAgreementContext(schoolYearId, studentId, open && pending)
   const minimumValue = enrollmentMinimumValue(minimum, pending)
+  const chooseStudent = (next: StudentItem | null) => { setStudent(next); setMinimum(EMPTY_ENROLLMENT_MINIMUM) }
   const mutation = useMutation({
     mutationFn: () => {
       const payload = {
@@ -94,7 +105,7 @@ export function NewOverrideModal({ schoolYearId, editing, open, onChange, locked
           <DialogDescription>{editing ? "Le nouvel ajustement remplacera l’accord actif, sans effacer son historique." : "Cette décision est tracée et recalcule le montant dû de l’élève."}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <StudentField schoolYearId={schoolYearId} editing={editing} lockedStudent={lockedStudent} student={student} onChange={setStudent} />
+          <StudentField schoolYearId={schoolYearId} editing={editing} lockedStudent={lockedStudent} student={student} onChange={chooseStudent} />
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label>Type</Label>
@@ -111,7 +122,7 @@ export function NewOverrideModal({ schoolYearId, editing, open, onChange, locked
               <Input id="agreement-override-amount" className="mt-2 min-h-12" inputMode="numeric" value={amount} onChange={(event) => setAmount(event.target.value.replace(/\D/g, ""))} />
             </div>
           </div>
-          {pending ? <EnrollmentMinimumField value={minimum} onChange={setMinimum} editing={Boolean(editing)} /> : null}
+          {pending ? <EnrollmentMinimumField value={minimum} onChange={setMinimum} editing={Boolean(editing)} current={context.data?.enrollmentMinimumAmount} /> : null}
           <div>
             <Label htmlFor="agreement-override-reason">{editing ? "Motif de la modification obligatoire" : "Motif obligatoire"}</Label>
             <Textarea id="agreement-override-reason" className="mt-2" value={reason} maxLength={1000} onChange={(event) => setReason(event.target.value)} />
@@ -139,11 +150,8 @@ export function NewScheduleModal({ schoolYearId, editing, open, onChange, locked
   const close = (next: boolean) => { if (!next) resetForm(); onChange(next) }
   const studentId = editing?.student_id ?? lockedStudent?.id ?? student?.id
   const pending = editing ? isPendingEnrollment(editing.enrollment_status) : lockedStudent ? lockedStudent.pendingEnrollment : student?.pendingEnrollment === true
-  const current = useQuery({
-    queryKey: ["finance", "new-schedule", schoolYearId, studentId],
-    queryFn: () => getStudentTuitionSchedule(studentId!, schoolYearId),
-    enabled: open && Boolean(studentId),
-  })
+  const current = useAgreementContext(schoolYearId, studentId, open)
+  const chooseStudent = (next: StudentItem | null) => { setStudent(next); setMinimum(EMPTY_ENROLLMENT_MINIMUM) }
   useEffect(() => {
     if (!open || !editing || !current.data) return
     if (!current.data.agreement?.scheduleSteps.length) { setSteps([]); return }
@@ -188,7 +196,7 @@ export function NewScheduleModal({ schoolYearId, editing, open, onChange, locked
           <DialogDescription>Seul le reste à payer est planifié : les paiements déjà confirmés ne sont jamais reprogrammés.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <StudentField schoolYearId={schoolYearId} editing={editing} lockedStudent={lockedStudent} student={student} onChange={setStudent} />
+          <StudentField schoolYearId={schoolYearId} editing={editing} lockedStudent={lockedStudent} student={student} onChange={chooseStudent} />
           {studentId ? current.isLoading ? <Skeleton className="h-24 w-full" /> : (
             <>
               <div className="grid gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-2">
@@ -202,7 +210,7 @@ export function NewScheduleModal({ schoolYearId, editing, open, onChange, locked
               {remainingToPlan <= 0 ? <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Aucun échéancier ne peut être créé : il ne reste aucun montant de scolarité à planifier.</p> : null}
             </>
           ) : null}
-          {pending && studentId && current.isSuccess ? <EnrollmentMinimumField value={minimum} onChange={setMinimum} max={remainingToPlan} editing={Boolean(editing)} /> : null}
+          {pending && studentId && current.isSuccess ? <EnrollmentMinimumField value={minimum} onChange={setMinimum} max={remainingToPlan} editing={Boolean(editing)} current={current.data?.enrollmentMinimumAmount} /> : null}
           <div>
             <Label htmlFor="agreement-schedule-reason">{editing ? "Motif de la modification obligatoire" : "Motif obligatoire"}</Label>
             <Textarea id="agreement-schedule-reason" className="mt-2" value={reason} maxLength={1000} onChange={(event) => setReason(event.target.value)} />

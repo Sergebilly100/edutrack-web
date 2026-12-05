@@ -167,6 +167,8 @@ export type StudentTuitionSchedule = {
   confirmedPaid: number
   remainingToPlan: number
   currency: string
+  /** Minimum de caisse déjà fixé sur l'inscription en attente ; absent : minimum du plan. */
+  enrollmentMinimumAmount?: number
 }
 
 export type TuitionPlan = {
@@ -641,6 +643,7 @@ const parseStudentTuitionSchedule = (input: unknown): StudentTuitionSchedule => 
     confirmedPaid: asNumber(row.confirmedPaid ?? row.confirmed_paid),
     remainingToPlan: asNumber(row.remainingToPlan ?? row.remaining_to_plan),
     currency: asString(row.currency, "FCFA"),
+    ...(asNumber(row.enrollmentMinimumAmount) > 0 ? { enrollmentMinimumAmount: asNumber(row.enrollmentMinimumAmount) } : {}),
   }
 }
 

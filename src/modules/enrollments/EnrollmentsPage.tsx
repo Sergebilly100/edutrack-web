@@ -741,7 +741,7 @@ export default function EnrollmentsPage() {
               {campaignCounts ? <Progress value={campaignPercentage} aria-valuenow={campaignPercentage}
                 aria-label="Progression de la campagne de réinscription" /> : null}
               {isHistoricalSourceYear ? <Alert><AlertDescription>
-                Les élèves importés pour {historicalSourceYearLabel} n’ont pas d’impayé antérieur enregistré. Choisissez manuellement leur classe d’accueil; leur inscription reste soumise au paiement de l’année active.
+                Les élèves importés pour {historicalSourceYearLabel} n’ont pas d’impayé antérieur enregistré. Choisissez manuellement leur classe d’accueil. Leur inscription reste soumise au paiement de l’année active.
               </AlertDescription></Alert> : null}
               <div className="flex flex-wrap items-center gap-2 border-t pt-4" role="group" aria-label={`Filtrer les élèves de la campagne ${campaignTargetLabel} par état`}>
                 {visibleCampaignCounters.map(({ status, count }) => (

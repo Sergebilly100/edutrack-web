@@ -6,13 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   getYearResults: vi.fn(), updateStudent: vi.fn(), getParentAccess: vi.fn(),
   listPayments: vi.fn(), getSchedule: vi.fn(), listPlans: vi.fn(), listClasses: vi.fn(),
-  listStudentDocuments: vi.fn(), listDocuments: vi.fn(), retrySms: vi.fn(),
+  listStudentDocuments: vi.fn(), listDocuments: vi.fn(), retrySms: vi.fn(), listReportCards: vi.fn(),
 }))
 
 vi.mock("@/modules/students/students.api", async (original) => ({
   ...(await original<typeof import("@/modules/students/students.api")>()),
   getStudentYearResults: mocks.getYearResults, updateStudent: mocks.updateStudent, getStudentParentAccess: mocks.getParentAccess,
-  retrySmsNotification: mocks.retrySms,
+  retrySmsNotification: mocks.retrySms, listStudentReportCards: mocks.listReportCards,
 }))
 vi.mock("@/modules/finance/finance.api", async (original) => ({
   ...(await original<typeof import("@/modules/finance/finance.api")>()),
@@ -31,6 +31,7 @@ vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: vi.fn() 
 vi.mock("@/modules/subscriptions/components/ParentAccessResetDialog", () => ({ ParentAccessResetDialog: () => null }))
 
 import { ResultsTab } from "@/modules/students/profile/components/ResultsTab"
+import { ReportCardsTab } from "@/modules/students/profile/components/ReportCardsTab"
 import { PaymentsTab } from "@/modules/students/profile/components/PaymentsTab"
 import { DossierTab } from "@/modules/students/profile/components/DossierTab"
 import { ParentsTab } from "@/modules/students/profile/components/ParentsTab"
@@ -103,13 +104,22 @@ describe("ResultsTab", () => {
     expect(screen.queryByRole("tab", { name: "Évaluations" })).not.toBeInTheDocument()
   })
 
-  it("montre « — » avec la raison, jamais 0, quand les données sont indisponibles", async () => {
+  it("explique l’absence de données, sans case « — » ni 0, quand rien n’est saisi", async () => {
     mocks.getYearResults.mockResolvedValue({ ...results, evaluations: [], averages: [], conduct: [] })
     wrap(<ResultsTab studentId="s" schoolYearId="y" schoolYearLabel="2025-2026" />)
-    expect(await screen.findAllByText("0 note publiée")).toHaveLength(2)
-    expect(screen.getAllByText("non saisie").length).toBeGreaterThan(0)
-    expect(screen.getByText(/Aucune moyenne n’est encore disponible/)).toBeInTheDocument()
+    expect(await screen.findByText("Aucun résultat pour le moment")).toBeInTheDocument()
+    expect(within(screen.getByRole("list", { name: "Périodes de l’année" })).getAllByRole("listitem")).toHaveLength(2)
+    expect(screen.queryByText("—")).not.toBeInTheDocument()
     expect(screen.queryByText("0,00")).not.toBeInTheDocument()
+    expect(screen.queryByRole("table")).not.toBeInTheDocument()
+  })
+
+  it("garde les notes saisies sans moyenne, et n’affiche aucune synthèse vide", async () => {
+    mocks.getYearResults.mockResolvedValue({ ...results, averages: [], conduct: [] })
+    wrap(<ResultsTab studentId="s" schoolYearId="y" schoolYearLabel="2025-2026" />)
+    expect(await screen.findByText(/Aucune moyenne n’est encore disponible/)).toBeInTheDocument()
+    expect(screen.queryByLabelText("Synthèse des moyennes")).not.toBeInTheDocument()
+    expect(screen.getByRole("table")).toBeInTheDocument()
   })
 
   it("bascule vers la liste détaillée, triée, filtrable et paginée", async () => {
@@ -135,6 +145,20 @@ describe("ResultsTab", () => {
   })
 })
 
+describe("ReportCardsTab", () => {
+  it("explique l’absence de bulletin publié et liste les périodes attendues, sans case « — »", async () => {
+    mocks.listReportCards.mockResolvedValue([])
+    mocks.getYearResults.mockResolvedValue({ ...results, evaluations: [], averages: [], conduct: [] })
+    wrap(<ReportCardsTab studentId="s" schoolYearId="y" className="3ème A" canViewResults />)
+    const periods = await screen.findByRole("list", { name: "Bulletins attendus" })
+    expect(screen.getByText("Aucun bulletin publié")).toBeInTheDocument()
+    expect(within(periods).getByText("En attente de publication")).toBeInTheDocument()
+    expect(within(periods).getByText("En cours")).toBeInTheDocument()
+    expect(screen.queryByText("—")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Disponible/ })).not.toBeInTheDocument()
+  })
+})
+
 describe("PaymentsTab", () => {
   const finance = { totalDue: 300_000, discountAmount: 30_000, confirmedPaid: 200_000, remainingDue: 100_000 }
   const payment = { id: "p1", studentId: "s", schoolYearId: "y", amount: 100_000, method: "mobile_money", source: "cashier_manual", status: "confirmed", providerReference: "DEMO-71-2", schoolReceiptReference: null, receiptNumber: "R-1", cancelledAt: null, cancellationReason: null, paymentDate: "2026-06-21", paidAt: null, createdAt: "2026-06-21T10:00:00Z" }
@@ -151,8 +175,9 @@ describe("PaymentsTab", () => {
     wrap(<PaymentsTab {...props} />)
     expect(await screen.findByText(/Remise accordée : −30\s000 FCFA/)).toBeInTheDocument()
     expect(screen.getByText(/Échéancier négocié : 3 versements de 100\s000 FCFA/)).toBeInTheDocument()
-    const installmentsTable = (await screen.findByText("Versement 1")).closest("table") as HTMLElement
-    expect(within(installmentsTable).getAllByText("Payé")).toHaveLength(2)
+    const installments = await screen.findByRole("list", { name: "Suivi des échéances" })
+    expect(within(installments).getAllByText("Payé")).toHaveLength(2)
+    expect(screen.getByText("1 échéance en retard")).toBeInTheDocument()
     expect(screen.getByText("En retard")).toBeInTheDocument()
     expect(screen.getByText("Mobile Money")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Reçu PDF" })).toBeInTheDocument()

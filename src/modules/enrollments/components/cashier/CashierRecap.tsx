@@ -1,11 +1,12 @@
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { SchoolYearEndWarning } from "@/modules/subscriptions/components/SchoolYearEndWarning"
 import { StateDot } from "@/shared/components/form-screen/StateDot"
 import { formatFcfa } from "@/shared/utils/formatting"
 import type { EnrollmentPaymentSummary } from "../../enrollments.api"
-import { formatAmount, remainingTuitionAfterPayment } from "../../cash-payment.helpers"
+import { formatAmount, remainingTuitionAfterPayment, tariffBeforeAgreement, tuitionAgreementBadges } from "../../cash-payment.helpers"
 
 export type CashierRecapInput = {
   /** Montant saisi, ou null tant que le champ est vide. */
@@ -38,6 +39,8 @@ export function CashierRecap({ summary, input }: { summary: EnrollmentPaymentSum
   const missing = amount !== null && amount < minimumToConfirm ? minimumToConfirm - amount : 0
   const excess = amount !== null && input !== null && amount > input.maximum ? amount - input.maximum : 0
   const outOfRange = amount !== null && input !== null && !input.amountIsValid
+  const badges = tuitionAgreementBadges(summary.tuitionAgreement)
+  const tariff = tariffBeforeAgreement(summary.tuitionAgreement, summary.totalDue)
   return (
     <div className="space-y-4" aria-live="polite">
       <section aria-label="Reste de scolarité" className="rounded-md bg-primary p-6 text-primary-foreground">
@@ -46,7 +49,15 @@ export function CashierRecap({ summary, input }: { summary: EnrollmentPaymentSum
           {formatAmount(summary.amountDue)} <span className="text-lg">FCFA</span>
         </p>
         <p className="mt-1 text-sm">Scolarité totale : {formatFcfa(summary.totalDue)}</p>
+        {tariff !== null ? <p className="text-sm">Tarif du niveau : <span className={cn(tariff > summary.totalDue && "line-through")}>{formatFcfa(tariff)}</span></p> : null}
         {summary.confirmedPaid > 0 ? <p className="text-sm">{formatFcfa(summary.confirmedPaid)} déjà versés</p> : null}
+        {badges.length > 0 ? (
+          <ul aria-label="Accords appliqués" className="mt-3 flex flex-wrap gap-2">
+            {badges.map((label) => (
+              <li key={label}><Badge variant="outline" className="rounded-md border-transparent bg-primary-foreground text-primary">{label}</Badge></li>
+            ))}
+          </ul>
+        ) : null}
       </section>
 
       {summary.enrollment.status !== "confirmed" ? (

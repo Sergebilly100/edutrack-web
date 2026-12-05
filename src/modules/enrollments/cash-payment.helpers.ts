@@ -1,3 +1,6 @@
+import type { EnrollmentPaymentSummary } from "./enrollments.api"
+import { formatFcfa } from "@/shared/utils/formatting"
+
 /** Montants saisis en francs CFA : entiers, conservés en chiffres, affichés par groupes de trois. */
 const MAX_DIGITS = 12
 
@@ -31,3 +34,18 @@ export const remainingTuitionAfterPayment = (amount: number, remainingTuition: n
   const tuitionPart = Math.min(amount - parentAlertsAmount, remainingTuition)
   return Math.max(0, Math.round((remainingTuition - tuitionPart) * 100) / 100)
 }
+
+/** Pastilles à afficher près du montant de scolarité quand un accord s'applique à l'élève. */
+export const tuitionAgreementBadges = (agreement: EnrollmentPaymentSummary["tuitionAgreement"]): string[] => {
+  if (!agreement) return []
+  const badges: string[] = []
+  if (agreement.overrideTotalAmount !== null) badges.push("Montant personnalisé accordé")
+  else if (agreement.discountAmount) badges.push(`Remise : −${formatFcfa(agreement.discountAmount)}`)
+  const count = agreement.scheduleInstallmentCount
+  if (count) badges.push(`Échéancier négocié : ${count} versement${count > 1 ? "s" : ""}`)
+  return badges
+}
+
+/** Tarif du niveau à rappeler : seulement quand l'accord change le montant de la scolarité. */
+export const tariffBeforeAgreement = (agreement: EnrollmentPaymentSummary["tuitionAgreement"], totalDue: number): number | null =>
+  agreement && agreement.planTuitionAmount !== totalDue ? agreement.planTuitionAmount : null

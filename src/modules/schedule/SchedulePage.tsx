@@ -977,7 +977,7 @@ export default function SchedulePage() {
       ) : null}
       {!scheduleQuery.isLoading && data && !data.period && viewMode !== "grid" ? (
         <Alert>
-          <AlertDescription>Aucune période active. Importez l'emploi du temps avec ses dates d&apos;application avant d&apos;ajouter ou modifier des créneaux. Vérifiez d&apos;abord que les classes sont ouvertes et les professeurs affectés.</AlertDescription>
+          <AlertDescription>Aucune période active cette semaine. Importez l'emploi du temps avec ses dates d&apos;application avant d&apos;ajouter ou modifier des créneaux. Vérifiez d&apos;abord que les classes sont ouvertes et les professeurs affectés.</AlertDescription>
         </Alert>
       ) : null}
       {!scheduleQuery.isLoading && data?.period && filteredSchedules.length === 0 &&

@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -14,6 +15,22 @@ vi.mock("../teachers.api", async (importOriginal) => ({
 vi.mock("@/shared/hooks/useStudentLabel", () => ({
   useStudentLabels: () => ({ singularLower: "élève", pluralLower: "élèves" }),
 }))
+
+const permissions = vi.hoisted(() => ({ canView: true }))
+vi.mock("@/shared/hooks/usePermissions", () => ({
+  usePermissions: () => ({ hasPermission: () => permissions.canView }),
+}))
+
+const mount = () => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter>
+      <Routes>
+        <Route path="/" element={<TeacherRankingPanel teachers={teachers} />} />
+        <Route path="/teachers/:teacherId" element={<p>Profil ouvert</p>} />
+      </Routes>
+    </MemoryRouter>
+  </QueryClientProvider>,
+)
 
 const teachers = [
   { id: "sans-cours", subjects: ["Maths"] },
@@ -35,6 +52,7 @@ const compliance = [
 
 describe("TeacherRankingPanel", () => {
   beforeEach(() => {
+    permissions.canView = true
     vi.mocked(getTeachers).mockResolvedValue({
       data: teachers,
       pagination: { page: 1, limit: 200, total: teachers.length, totalPages: 1 },
@@ -43,8 +61,7 @@ describe("TeacherRankingPanel", () => {
   })
 
   it("explique le 100 % sans cours, garde les autres scores et utilise le taux corrigé dans les statistiques", async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={queryClient}><TeacherRankingPanel teachers={teachers} /></QueryClientProvider>)
+    mount()
 
     const unscheduled = await screen.findByTestId("ranking-row-sans-cours")
     expect(within(unscheduled).getByText("Aucun cours programmé ce mois")).toBeInTheDocument()
@@ -71,5 +88,35 @@ describe("TeacherRankingPanel", () => {
       "ranking-row-sans-cours", "ranking-row-partiel", "ranking-row-sans-pointage",
     ])
     await waitFor(() => expect(getTeachers).toHaveBeenCalled())
+  })
+
+  it("exclut un professeur sans matière ni classe du classement, du meilleur taux et de la moyenne", async () => {
+    vi.mocked(getTeacherCompliance).mockResolvedValue([
+      { ...compliance[0]!, teacherId: "non-affecte", teacherName: "Z Non affecté", isRankable: false },
+      compliance[1]!,
+    ])
+    mount()
+    const excluded = await screen.findByTestId("ranking-row-non-affecte")
+    expect(within(excluded).queryByText(/%/)).not.toBeInTheDocument()
+    expect(within(excluded).getByLabelText("Rang : non classé")).toHaveTextContent("-")
+    expect(within(excluded).getByLabelText("Taux de conformité : non classé")).toHaveTextContent("-")
+    expect(screen.getByText("Professeurs classés").parentElement).toHaveTextContent("1")
+    expect(screen.getByText("Meilleur taux").parentElement).toHaveTextContent("60 %")
+    expect(screen.getByText("Moyenne").parentElement).toHaveTextContent("60 %")
+    expect(screen.getAllByTestId(/^ranking-row-/).map((row) => row.getAttribute("data-testid"))).toEqual(["ranking-row-partiel", "ranking-row-non-affecte"])
+  })
+
+  it("ouvre le profil au clic quand la permission est accordée", async () => {
+    mount()
+    fireEvent.click(await screen.findByRole("link", { name: "B Partiel" }))
+    expect(screen.getByText("Profil ouvert")).toBeInTheDocument()
+  })
+
+  it("reste sans lien ni navigation sans la permission de voir les professeurs", async () => {
+    permissions.canView = false
+    mount()
+    fireEvent.click(await screen.findByTestId("ranking-row-partiel"))
+    expect(screen.queryByRole("link")).not.toBeInTheDocument()
+    expect(screen.queryByText("Profil ouvert")).not.toBeInTheDocument()
   })
 })

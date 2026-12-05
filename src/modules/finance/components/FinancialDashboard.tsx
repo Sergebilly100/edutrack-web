@@ -519,7 +519,7 @@ function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBu
                       className={`h-2 flex-1 bg-muted ${colors[bucket.bucket]}`}
                     />
                     <span className="w-24 shrink-0 text-right text-xs text-muted-foreground">
-                      {bucket.student_count} élève{bucket.student_count === 1 ? "" : "s"}
+                      {bucket.student_count === 0 ? "Aucun" : bucket.student_count === 1 ? "1" : `${bucket.student_count}`} élève{bucket.student_count === 1 ? "" : "s"}
                     </span>
                   </div>
                 </Button>
