@@ -1,36 +1,41 @@
-import { birthDateIssue, yesterdayInBusinessTimezone } from "@/shared/lib/date-validation"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, CheckCircle2, CircleAlert, Loader2 } from "lucide-react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
-import axios from "axios"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useToast } from "@/components/ui/use-toast"
+import { cn } from "@/lib/utils"
 import { listClasses, listLevels, listSchoolYears } from "@/modules/academic/academic.api"
 import { createStudent, getStudentById, updateStudent } from "@/modules/students/students.api"
+import { apiErrorCode, userMessageOf } from "@/shared/api/api-error"
+import { ConfirmActionDialog } from "@/shared/components/ConfirmActionDialog"
+import { asideColumn, formColumn, formLayout } from "@/shared/components/form-screen/layout"
 import { PageLayout } from "@/shared/components/PageLayout"
-import { TourGuide } from "@/shared/components/TourGuide"
-import { useTourGuide } from "@/shared/hooks/useTourGuide"
-import { enrollmentNewTourSteps } from "@/shared/lib/tour-steps"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { TourGuide } from "@/shared/components/TourGuide"
+import { useLeaveGuard } from "@/shared/hooks/useLeaveGuard"
+import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
-import { BirthPlaceField, NationalityField, SexField } from "@/shared/components/IdentityFields"
-import { birthPlaceError, cleanBirthPlace, identityToPayload } from "@/shared/lib/identity"
-import { useAuthStore } from "@/shared/store/auth.store"
+import { useTourGuide } from "@/shared/hooks/useTourGuide"
+import { birthDateIssue } from "@/shared/lib/date-validation"
 import { discardEnrollmentClassDraft, readEnrollmentClassDraft, resolveEnrollmentClassReturn, saveEnrollmentClassDraft, type EnrollmentIdentityDraft } from "@/shared/lib/enrollment-class-flow"
-import { isValidOptionalPhone, normalizePhoneInput } from "@/shared/utils/phone"
-import { DocumentChecklist } from "./components/DocumentChecklist"
+import { identityToPayload } from "@/shared/lib/identity"
+import { enrollmentNewTourSteps } from "@/shared/lib/tour-steps"
+import { useAuthStore } from "@/shared/store/auth.store"
+import { formatPersonName } from "@/shared/utils/person-name"
 import { EnrollmentProgress } from "./components/EnrollmentProgress"
-import { createEnrollment, getEnrollment, updateEnrollment, verifyStudentDocuments, type Enrollment } from "./enrollments.api"
-import { userMessageOf } from "@/shared/api/api-error"
+import { RequiredDocumentsCard, missingPiecesLabel } from "./components/new-enrollment/DocumentsStep"
+import { enrollmentFieldErrors, FIELD_CONTROL_IDS, missingFieldsMessage, missingRequiredFields, recapSections, type FieldErrors, type FieldKey } from "./components/new-enrollment/enrollment-form.helpers"
+import { DossierRecap, FormRecap } from "./components/new-enrollment/Recaps"
+import { AssignmentCard, IdentityCard, ParentCard, type FormBinding } from "./components/new-enrollment/StudentFormCards"
+import { createEnrollment, getEnrollment, listStudentDocuments, updateEnrollment, verifyStudentDocuments, type Enrollment } from "./enrollments.api"
+import { countMissingMandatoryDocuments } from "./enrollments.helpers"
+import { useDocumentUpload } from "./useDocumentUpload"
 
 const EMPTY_FORM: EnrollmentIdentityDraft = {
   firstName: "", lastName: "", birthDate: "", matricule: "", parentName: "",
@@ -41,6 +46,9 @@ const EMPTY_FORM: EnrollmentIdentityDraft = {
 }
 
 const getError = (error: unknown) => userMessageOf(error, "Impossible d’enregistrer l’inscription.")
+
+/** Ce qui compte comme saisie à protéger. */
+const snapshotOf = (form: EnrollmentIdentityDraft, classId: string) => JSON.stringify([form, classId])
 
 export default function NewEnrollmentPage() {
   const location = useLocation()
@@ -67,6 +75,12 @@ function EnrollmentForm() {
   const [form, setForm] = useState<EnrollmentIdentityDraft>(returnDraft?.form ?? EMPTY_FORM)
   const [birthInputError, setBirthInputError] = useState<string | null>(null)
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({})
+  const [attempted, setAttempted] = useState(false)
+  const [serverError, setServerError] = useState<{ matricule?: string; banner?: string }>({})
+  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshotOf(EMPTY_FORM, ""))
+  const submitting = useRef(false)
+  const { isOnline } = useNetworkStatus()
   const initializedEnrollmentId = useRef<string | null>(null)
   const historicalEnrollmentQuery = useQuery({
     queryKey: ["enrollments", "detail", enrollmentId],
@@ -111,7 +125,7 @@ function EnrollmentForm() {
       setSchoolYearId(historicalEnrollment.schoolYearId)
       setClassId(historicalEnrollment.classId)
     }
-    setForm(returnDraft?.form ?? {
+    const stored: EnrollmentIdentityDraft = {
       firstName: student.firstName,
       lastName: student.lastName,
       birthDate: student.birthDate?.slice(0, 10) ?? "",
@@ -126,7 +140,9 @@ function EnrollmentForm() {
       birthPlace: student.birthPlace ?? "",
       // Inscription existante : on reflète la valeur enregistrée (null = non renseigné, aucune présélection).
       isRepeating: historicalEnrollment.isRepeating === true ? "true" : historicalEnrollment.isRepeating === false ? "false" : "",
-    })
+    }
+    setForm(returnDraft?.form ?? stored)
+    setSavedSnapshot(snapshotOf(stored, historicalEnrollment.classId))
   }, [enrollmentId, historicalEnrollmentQuery.data, historicalStudentQuery.data, returnDraft])
 
   useEffect(() => {
@@ -187,13 +203,22 @@ function EnrollmentForm() {
       return createEnrollment({ studentId: student.id, classId, schoolYearId, type: "new_registration", isRepeating, ...contextValidation })
     },
     onSuccess: async (result) => {
+      setSavedSnapshot(snapshotOf(form, classId))
+      setServerError({})
       setEnrollment(result.enrollment)
       setStep(2)
       await queryClient.invalidateQueries({ queryKey: ["enrollments"] })
       await queryClient.invalidateQueries({ queryKey: ["enrollments", "documents", result.enrollment.studentId] })
       toast({ title: "updated" in result ? "Informations mises à jour" : "Dossier créé", description: "Vous pouvez maintenant vérifier les pièces demandées pour ce niveau." })
     },
-    onError: (error) => toast({ title: "Création impossible", description: getError(error), variant: "destructive" }),
+    onError: (error) => {
+      if (apiErrorCode(error) === "MATRICULE_ALREADY_EXISTS") {
+        setServerError({ matricule: getError(error) })
+        document.getElementById("matricule")?.focus()
+      } else setServerError({ banner: getError(error) })
+      toast({ title: "Création impossible", description: getError(error), variant: "destructive" })
+    },
+    onSettled: () => { submitting.current = false },
   })
 
   const finishMutation = useMutation({
@@ -214,39 +239,90 @@ function EnrollmentForm() {
     onError: (error) => toast({ title: "Vérification impossible", description: getError(error), variant: "destructive" }),
   })
 
-  const identityValue = { sex: form.sex, nationality: form.nationality, birthPlace: form.birthPlace }
-  const applyIdentity = (next: typeof identityValue) => setForm((current) => ({ ...current, ...next }))
   const birthDateUnchanged = Boolean(enrollment) && form.birthDate === (historicalStudentQuery.data?.birthDate?.slice(0, 10) ?? "")
   const existingBirthDateIssue = birthDateUnchanged ? birthDateIssue(form.birthDate) : null
   const birthDateError = (birthDateUnchanged ? null : birthDateIssue(form.birthDate)) ?? birthInputError
-  const parentPairValid = (form.parentName.trim().length === 0 && form.parentPhone.trim().length === 0)
-    || (form.parentName.trim().length >= 2 && form.parentPhone.trim().length > 0)
-  const parentPhoneValid = isValidOptionalPhone(form.parentPhone)
-  const secondPhoneValid = isValidOptionalPhone(form.parentPhone2)
-  const parentEmailValid = !form.parentEmail.trim() || /.+@.+\..+/.test(form.parentEmail.trim())
-  const formValid = Boolean(
-    schoolYearId && classId && form.firstName.trim() && form.lastName.trim()
-    && !birthDateError && Boolean(form.sex && form.nationality && cleanBirthPlace(form.birthPlace) && form.isRepeating) && !birthPlaceError(form.birthPlace) && parentPhoneValid && secondPhoneValid && parentPairValid && parentEmailValid,
-  )
+  const storedStudent = historicalStudentQuery.data
+  const keepStoredSecondParent = Boolean(enrollment && storedStudent
+    && form.parentName2 === (storedStudent.parentName2 ?? "") && form.parentPhone2 === (storedStudent.parentPhone2 ?? ""))
+  const errors: FieldErrors = {
+    ...enrollmentFieldErrors(form, { classChosen: Boolean(classId && selectedClass), birthDateError, keepStoredSecondParent }),
+    ...(serverError.matricule ? { matricule: serverError.matricule } : {}),
+  }
   const yearLabel = yearsQuery.data?.find((year) => year.id === schoolYearId)?.label
     ?? (enrollmentId && historicalEnrollmentQuery.data?.schoolYearId === schoolYearId ? historicalEnrollmentQuery.data.schoolYearLabel : null)
-  const blockedReason = referencesLoading || returnPending ? "Vérification de l’année et des classes en cours…"
+  const referencesBlocked = referencesLoading || returnPending ? "Vérification de l’année et des classes en cours…"
     : referencesError ? "Les classes sont indisponibles. Réessayez après le chargement."
     : !schoolYearId || ((!enrollment || returnDraft) && !selectedYearActive) ? "Aucune année scolaire active n’est disponible pour cette inscription."
-    : !form.firstName.trim() || !form.lastName.trim() ? "Renseignez le prénom et le nom de l’élève."
-    : birthDateError ? birthDateError
-    : !form.sex || !form.nationality || !cleanBirthPlace(form.birthPlace) ? "Renseignez le sexe, la nationalité et le lieu de naissance."
-    : birthPlaceError(form.birthPlace) ? birthPlaceError(form.birthPlace)
-    : !form.isRepeating ? "Indiquez si l’élève est redoublant."
-    : !classId || !selectedClass ? "Choisissez une classe pour continuer."
-    : !parentPairValid ? "Renseignez ensemble le nom et le téléphone du parent, ou laissez les deux champs vides."
-    : !parentPhoneValid || !secondPhoneValid ? "Vérifiez le format du numéro de téléphone."
-    : !parentEmailValid ? "Vérifiez l’adresse e-mail du parent."
     : null
+  const missing = missingRequiredFields(errors)
+  const firstError = FIELD_CONTROL_IDS.find(([key]) => errors[key])
+  const canSubmit = isOnline && !referencesBlocked && !firstError
+  const status: { tone: "muted" | "warning" | "success"; text: string } = !isOnline
+    ? { tone: "warning", text: "Vous êtes hors ligne. La saisie est conservée : reconnectez-vous pour continuer." }
+    : referencesBlocked ? { tone: referencesLoading || returnPending ? "muted" : "warning", text: referencesBlocked }
+    : missing.length ? { tone: "warning", text: missingFieldsMessage(missing) }
+    : firstError ? { tone: "warning", text: errors[firstError[0]]! }
+    : { tone: "success", text: "Les informations sont prêtes pour la suite du dossier." }
+
+  const binding: FormBinding = {
+    form,
+    set: (key, value) => {
+      setForm((current) => ({ ...current, [key]: value }))
+      setServerError((current) => (key === "matricule" ? {} : { ...current, banner: undefined }))
+    },
+    errorOf: (key) => {
+      // Une date fausse et un matricule refusé par le serveur se signalent sans attendre.
+      if (key === "birthDate" || (key === "matricule" && serverError.matricule)) return errors[key] ?? null
+      if (key === "isRepeating" && enrollmentId && form.isRepeating === "") return "À renseigner"
+      return touched[key] || attempted ? errors[key] ?? null : null
+    },
+    leave: (key) => setTouched((current) => ({ ...current, [key]: true })),
+  }
+
+  const submit = () => {
+    if (submitting.current || creationMutation.isPending) return
+    if (!canSubmit) {
+      setAttempted(true)
+      if (firstError) document.getElementById(firstError[1])?.focus()
+      return
+    }
+    // Le verrou vaut dès le premier envoi, avant que l'état « en cours » ne soit affiché.
+    submitting.current = true
+    setServerError({})
+    creationMutation.mutate()
+  }
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    submit()
+  }
+  // Bouton grisé : le navigateur n'envoie pas le formulaire sur Entrée. La tentative doit quand même montrer ce qui manque.
+  const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Enter" || canSubmit || !(event.target instanceof HTMLInputElement)) return
+    event.preventDefault()
+    submit()
+  }
+
   const historicalLoading = Boolean(enrollmentId) && (historicalEnrollmentQuery.isLoading || historicalStudentQuery.isLoading)
   const historicalError = Boolean(enrollmentId) && (historicalEnrollmentQuery.isError || historicalStudentQuery.isError)
   const historicalConfirmed = historicalEnrollmentQuery.data?.status === "confirmed"
   const historicalForbidden = Boolean(enrollmentId) && !canEditDraft
+  const showWizard = !historicalLoading && !historicalError && !historicalConfirmed && !historicalForbidden
+
+  const leaveGuard = useLeaveGuard(showWizard && step === 1 && snapshotOf(form, classId) !== savedSnapshot)
+
+  const studentId = step === 2 ? enrollment?.studentId ?? null : null
+  const documentsQuery = useQuery({ queryKey: ["enrollments", "documents", studentId], queryFn: () => listStudentDocuments(studentId!), enabled: Boolean(studentId) })
+  const uploads = useDocumentUpload(enrollment?.studentId ?? null)
+  const documents = documentsQuery.data
+  const mandatory = (documents ?? []).filter((item) => item.isActive !== false && item.isMandatory).length
+  const missingDocuments = countMissingMandatoryDocuments(documents ?? [])
+  const documentsRecap = !documents ? { state: "idle" as const, detail: documentsQuery.isError ? "Pièces indisponibles" : "Chargement des pièces…" }
+    : missingDocuments ? { state: "warning" as const, detail: missingPiecesLabel(missingDocuments) }
+    : { state: "done" as const, detail: mandatory ? `${mandatory} / ${mandatory} pièce${mandatory > 1 ? "s" : ""} obligatoire${mandatory > 1 ? "s" : ""} reçue${mandatory > 1 ? "s" : ""}` : "Aucune pièce obligatoire" }
+  const studentName = formatPersonName({ lastName: form.lastName.trim(), firstName: form.firstName.trim() })
+  const selectedLevel = levelsQuery.data?.find((level) => level.id === levelId)
+  const sections = recapSections(form, errors, selectedClass ? [selectedClass.level.name, selectedClass.name].join(" · ") : selectedLevel?.name ?? null)
 
   return (
     <>
@@ -258,611 +334,155 @@ function EnrollmentForm() {
           ? "Corrigez l’identité, les contacts du parent ou la classe tant que l’inscription n’est pas finalisée."
           : "Renseignez l’élève et ses documents. Le passage en caisse se fait ensuite depuis la liste des inscriptions."
       }
-      actions={
-        <Button variant="outline" asChild>
-          <Link to="/enrollments">
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Retour
-          </Link>
-        </Button>
-      }
+      actions={<Button variant="outline" asChild className="min-h-10"><Link to="/enrollments"><ArrowLeft className="h-4 w-4" />Retour</Link></Button>}
     >
-      <div className="mx-auto max-w-3xl space-y-6">
-        {historicalLoading ? (
-          <div className="space-y-3" aria-label="Chargement de l’inscription">
-            <div className="h-16 animate-pulse rounded-lg bg-muted" />
-            <div className="h-96 animate-pulse rounded-lg bg-muted" />
-          </div>
-        ) : null}
-        {historicalError ? (
-          <QueryErrorState
-            message="Impossible de charger l’inscription et les informations de l’élève."
-            onRetry={() => {
-              void historicalEnrollmentQuery.refetch();
-              void historicalStudentQuery.refetch();
-            }}
-            isRetrying={
-              historicalEnrollmentQuery.isFetching ||
-              historicalStudentQuery.isFetching
-            }
-          />
-        ) : null}
-        {historicalForbidden ? (
-          <Alert variant="destructive">
-            <AlertDescription>
-              Votre poste doit autoriser la modification des inscriptions et des
-              élèves pour ouvrir ce formulaire.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {historicalConfirmed ? (
-          <Alert>
-            <AlertDescription>
-              Cette inscription est finalisée. Ses informations ne peuvent plus
-              être modifiées depuis ce parcours.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {returnMessage ? (
-          <Alert>
-            <AlertDescription>{returnMessage}</AlertDescription>
-          </Alert>
-        ) : null}
-        {referencesError ? (
-          <QueryErrorState
-            message="Impossible de vérifier l’année, les niveaux et les classes. Réessayez avant de poursuivre."
-            onRetry={() => {
-              void yearsQuery.refetch();
-              void levelsQuery.refetch();
-              if (schoolYearId) void classesQuery.refetch();
-            }}
-            isRetrying={referencesLoading}
-          />
-        ) : null}
-        {!yearsQuery.isLoading &&
-        !referencesError &&
-        !enrollmentId &&
-        !activeYear ? (
-          <Alert variant="destructive">
-            <AlertDescription>
-              Aucune année scolaire active. Ouvrez une année scolaire avant de
-              créer une inscription.
-            </AlertDescription>
-          </Alert>
-        ) : null}
-        {returnPending && !referencesError ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {referencesPaused
-              ? "Connexion nécessaire pour vérifier l’année, le niveau et la classe. Le dossier reste en attente."
-              : "Vérification du dossier et de la classe auprès du serveur…"}
-          </p>
-        ) : null}
-        {!historicalLoading &&
-        !historicalError &&
-        !historicalConfirmed &&
-        !historicalForbidden ? (
-          <div className="space-y-4">
-            {yearLabel ? (
-              <p className="text-sm text-muted-foreground">
-                {enrollmentId ? "Année du dossier" : "Année scolaire active"}{" "}
-                <span className="ml-1 font-semibold text-foreground">
-                  {yearLabel}
-                </span>
-              </p>
+      {historicalLoading ? (
+        <div role="status" className={formLayout} aria-label="Chargement de l’inscription">
+          <div className={formColumn}><Skeleton className="h-16 rounded-md" /><Skeleton className="h-96 rounded-md" /></div>
+          <div className={asideColumn}><Skeleton className="h-52 rounded-md" /></div>
+        </div>
+      ) : null}
+      {historicalError ? (
+        <QueryErrorState
+          message="Impossible de charger l’inscription et les informations de l’élève."
+          onRetry={() => { void historicalEnrollmentQuery.refetch(); void historicalStudentQuery.refetch() }}
+          isRetrying={historicalEnrollmentQuery.isFetching || historicalStudentQuery.isFetching}
+        />
+      ) : null}
+      {historicalForbidden ? <Alert variant="destructive"><AlertDescription>Votre poste doit autoriser la modification des inscriptions et des élèves pour ouvrir ce formulaire.</AlertDescription></Alert> : null}
+      {historicalConfirmed ? <Alert><AlertDescription>Cette inscription est finalisée. Ses informations ne peuvent plus être modifiées depuis ce parcours.</AlertDescription></Alert> : null}
+      {returnMessage ? <Alert><AlertDescription>{returnMessage}</AlertDescription></Alert> : null}
+      {referencesError ? (
+        <QueryErrorState
+          message="Impossible de vérifier l’année, les niveaux et les classes. Réessayez avant de poursuivre."
+          onRetry={() => { void yearsQuery.refetch(); void levelsQuery.refetch(); if (schoolYearId) void classesQuery.refetch() }}
+          isRetrying={referencesLoading}
+        />
+      ) : null}
+      {!yearsQuery.isLoading && !referencesError && !enrollmentId && !activeYear ? (
+        <Alert variant="destructive"><AlertDescription>Aucune année scolaire active. Ouvrez une année scolaire avant de créer une inscription.</AlertDescription></Alert>
+      ) : null}
+      {returnPending && !referencesError ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {referencesPaused ? "Connexion nécessaire pour vérifier l’année, le niveau et la classe. Le dossier reste en attente." : "Vérification du dossier et de la classe auprès du serveur…"}
+        </p>
+      ) : null}
+
+      {showWizard ? (
+        <div className="space-y-3">
+          {yearLabel ? (
+            <p className="text-sm text-muted-foreground">
+              {enrollmentId ? "Année du dossier" : "Année scolaire active"} <span className="ml-1 font-extrabold text-foreground">{yearLabel}</span>
+            </p>
+          ) : yearsQuery.isLoading ? <Skeleton className="h-5 w-56" /> : null}
+          <div data-tour="enrollment-new-progress"><EnrollmentProgress currentStep={step} /></div>
+        </div>
+      ) : null}
+
+      {showWizard && step === 1 ? (
+        <div className={formLayout}>
+          <aside aria-label="Récapitulatif du dossier" className={asideColumn}>
+            <FormRecap identityTitle={`Identité de l’${studentLabels.singularLower}`} sections={sections} errors={errors} />
+          </aside>
+          <form noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} aria-label="Élève et classe" className={formColumn}>
+            {serverError.banner ? (
+              <div role="alert" className="flex items-start gap-2 rounded-md border border-danger-border bg-danger-soft p-4 text-sm font-medium text-danger-strong">
+                <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>{serverError.banner}</span>
+              </div>
             ) : null}
-            <div data-tour="enrollment-new-progress"><EnrollmentProgress currentStep={step} /></div>
-          </div>
-        ) : null}
-
-        {!historicalLoading &&
-        !historicalError &&
-        !historicalConfirmed &&
-        !historicalForbidden &&
-        step === 1 ? (
-          <Card className="rounded-lg shadow-sm">
-            <CardContent className="space-y-8 sm:px-6 pb-0 [&_input]:min-h-10">
-              <section
-                className="space-y-4 mt-4"
-                aria-labelledby="student-identity-title"
-                data-tour="enrollment-new-identity"
-              >
-                <h2
-                  id="student-identity-title"
-                  className="text-base font-semibold"
-                >
-                  Identité de l’{studentLabels.singularLower}
-                </h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="last-name">Nom *</Label>
-                    <Input
-                      id="last-name"
-                      value={form.lastName}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          lastName: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="first-name">Prénom *</Label>
-                    <Input
-                      id="first-name"
-                      value={form.firstName}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          firstName: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="birth-date">Date de naissance</Label>
-                    <Input
-                      id="birth-date"
-                      type="date"
-                      max={yesterdayInBusinessTimezone()}
-                      aria-invalid={Boolean(
-                        birthDateError || existingBirthDateIssue,
-                      )}
-                      aria-describedby={
-                        birthDateError
-                          ? "birth-date-error"
-                          : existingBirthDateIssue
-                            ? "existing-birth-date-error"
-                            : undefined
-                      }
-                      value={form.birthDate}
-                      onInput={(event) =>
-                        setBirthInputError(
-                          event.currentTarget.validity.badInput
-                            ? "Date de naissance invalide : indiquez une date réelle."
-                            : null,
-                        )
-                      }
-                      onChange={(event) => {
-                        setBirthInputError(null);
-                        setForm((current) => ({
-                          ...current,
-                          birthDate: event.target.value,
-                        }));
-                      }}
-                    />
-                    {birthDateError ? (
-                      <p
-                        id="birth-date-error"
-                        role="alert"
-                        className="text-sm text-destructive"
-                      >
-                        {birthDateError}
-                      </p>
-                    ) : null}
-                    {existingBirthDateIssue ? (
-                      <p
-                        id="existing-birth-date-error"
-                        className="text-sm text-destructive"
-                      >
-                        Date existante à corriger. Vous pouvez enregistrer les
-                        autres informations sans la modifier.
-                      </p>
-                    ) : null}
-                  </div>
-                  <BirthPlaceField idPrefix="enrollment" required value={identityValue} onChange={applyIdentity} />
-                  <SexField idPrefix="enrollment" required value={identityValue} onChange={applyIdentity} />
-                  <div className="space-y-2">
-                    <Label htmlFor="matricule">Matricule (facultatif)</Label>
-                    <Input
-                      id="matricule"
-                      aria-describedby="matricule-help"
-                      value={form.matricule}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          matricule: event.target.value,
-                        }))
-                      }
-                    />
-                    <p
-                      id="matricule-help"
-                      className="text-xs text-muted-foreground"
-                    >
-                      Chaque matricule renseigné doit être unique parmi les{" "}
-                      {studentLabels.pluralLower}.
-                    </p>
-                  </div>
-                  <NationalityField idPrefix="enrollment" required value={identityValue} onChange={applyIdentity} />
-                  <fieldset className="mt-2 space-y-2">
-                    <legend className="text-sm font-medium leading-none">
-                      Redoublant pour cette année scolaire *
-                    </legend>
-                    <RadioGroup
-                      value={form.isRepeating}
-                      onValueChange={(value) =>
-                        setForm((current) => ({
-                          ...current,
-                          isRepeating: value as "true" | "false",
-                        }))
-                      }
-                      className="flex flex-wrap gap-2"
-                      aria-label="Redoublant"
-                    >
-                      {(
-                        [
-                          ["false", "Non"],
-                          ["true", "Oui"],
-                        ] as const
-                      ).map(([value, label]) => (
-                        <Label
-                          key={value}
-                          htmlFor={`enrollment-repeating-${value}`}
-                          className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-4 font-normal has-[:checked]:border-primary has-[:checked]:bg-primary/5"
-                        >
-                          <RadioGroupItem
-                            id={`enrollment-repeating-${value}`}
-                            value={value}
-                          />
-                          {label}
-                        </Label>
-                      ))}
-                    </RadioGroup>
-                    {form.isRepeating === "" ? (
-                      <p className="text-xs text-destructive">À renseigner</p>
-                    ) : null}
-                  </fieldset>
-                </div>
-              </section>
-
-              <section
-                className="space-y-4 border-t pt-6"
-                aria-labelledby="target-class-title"
-                data-tour="enrollment-new-class"
-              >
-                <h2 id="target-class-title" className="text-base font-semibold">
-                  Affectation
-                </h2>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="enrollment-level">Niveau visé</Label>
-                    <Select
-                      value={levelId}
-                      onValueChange={(value) => {
-                        setLevelId(value);
-                        setClassId("");
-                        setReturnMessage(null);
-                      }}
-                      disabled={levelsQuery.isLoading || returnPending}
-                    >
-                      <SelectTrigger id="enrollment-level" className="min-h-10">
-                        <SelectValue
-                          placeholder={
-                            levelsQuery.isLoading
-                              ? "Chargement…"
-                              : "Choisir un niveau"
-                          }
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(levelsQuery.data ?? []).map((level) => (
-                          <SelectItem key={level.id} value={level.id}>
-                            {level.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="enrollment-class">Classe visée *</Label>
-                    <Select
-                      value={classId}
-                      onValueChange={(value) => {
-                        setClassId(value);
-                        const selected = availableClasses.find(
-                          (item) => item.id === value,
-                        );
-                        if (selected) setLevelId(selected.level.id);
-                        setReturnMessage(null);
-                      }}
-                      disabled={
-                        !schoolYearId || classesQuery.isLoading || returnPending
-                      }
-                    >
-                      <SelectTrigger id="enrollment-class" className="min-h-10">
-                        <SelectValue placeholder="Choisir une classe" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {availableClasses.map((item) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {item.name} · {item.level.name} ·{" "}
-                            {item.studentCount}{" "}
-                            {item.studentCount === 1
-                              ? "élève confirmé"
-                              : "élèves confirmés"}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                {schoolYearId &&
-                !referencesLoading &&
-                !referencesError &&
-                availableClasses.length === 0 ? (
-                  <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between border-destructive">
-                    <p className="text-sm text-destructive">
-                      {levelId
-                        ? "Aucune classe pour ce niveau."
-                        : "Aucune classe pour l’année active."}{" "}
-                      {!canCreateClass
-                        ? "Demandez au directeur d’en créer une."
-                        : !levelId
-                          ? "Choisissez un niveau pour en créer une."
-                          : null}
-                    </p>
-                    {canCreateClass && levelId && selectedYearActive ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-10 shrink-0"
-                        disabled={returnPending || creationMutation.isPending}
-                        onClick={openClassCreation}
-                      >
-                        Créer une classe
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
-                {canCreateClass &&
-                levelId &&
-                selectedYearActive &&
-                availableClasses.length > 0 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="min-h-10"
-                    disabled={
-                      referencesLoading ||
-                      referencesError ||
-                      returnPending ||
-                      creationMutation.isPending
-                    }
-                    onClick={openClassCreation}
-                  >
-                    Créer une classe
-                  </Button>
-                ) : null}
-                {selectedClass ? (
-                  <p className="text-sm text-muted-foreground">
-                    Effectif actuel confirmé :{" "}
-                    <span className="font-medium text-foreground">
-                      {selectedClass.studentCount}{" "}
-                      {selectedClass.studentCount === 1 ? "élève" : "élèves"}
-                    </span>
-                    . Les dossiers en attente de paiement ne sont pas comptés.
+            <IdentityCard binding={binding} title={`Identité de l’${studentLabels.singularLower}`} pluralLower={studentLabels.pluralLower}
+              onBirthInput={setBirthInputError} birthDateHint={existingBirthDateIssue ? "Date existante à corriger. Vous pouvez enregistrer les autres informations sans la modifier." : null} />
+            <AssignmentCard
+              binding={binding}
+              levels={levelsQuery.data ?? []}
+              classes={availableClasses}
+              levelId={levelId}
+              classId={classId}
+              onLevel={(value) => { setLevelId(value); setClassId(""); setReturnMessage(null) }}
+              onClass={(value) => {
+                setClassId(value)
+                const selected = availableClasses.find((item) => item.id === value)
+                if (selected) setLevelId(selected.level.id)
+                setReturnMessage(null)
+                setServerError((current) => ({ ...current, banner: undefined }))
+              }}
+              levelsLoading={levelsQuery.isLoading}
+              classesLoading={classesQuery.isLoading}
+              levelDisabled={returnPending}
+              classDisabled={!schoolYearId || returnPending}
+            >
+              {schoolYearId && !referencesLoading && !referencesError && availableClasses.length === 0 ? (
+                <div className="flex flex-col gap-3 rounded-md border border-danger-border bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm font-medium text-danger-strong">
+                    {levelId ? "Aucune classe pour ce niveau." : "Aucune classe pour l’année active."}{" "}
+                    {!canCreateClass ? "Demandez au directeur d’en créer une." : !levelId ? "Choisissez un niveau pour en créer une." : null}
                   </p>
-                ) : null}
-              </section>
-
-              <section
-                className="space-y-4 border-t pt-6"
-                aria-labelledby="parent-title"
-                data-tour="enrollment-new-parent"
-              >
-                <div>
-                  <h2 id="parent-title" className="text-base font-semibold">
-                    Contact parent
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Facultatif. Le nom et le téléphone se renseignent ensemble.
-                  </p>
+                  {canCreateClass && levelId && selectedYearActive ? (
+                    <Button type="button" variant="outline" className="min-h-10 shrink-0 rounded-md" disabled={returnPending || creationMutation.isPending} onClick={openClassCreation}>Créer une classe</Button>
+                  ) : null}
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="parent-name">Nom du parent</Label>
-                    <Input
-                      id="parent-name"
-                      aria-invalid={!parentPairValid}
-                      aria-describedby={
-                        !parentPairValid ? "parent-pair-error" : undefined
-                      }
-                      value={form.parentName}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          parentName: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="parent-phone">Téléphone</Label>
-                    <Input
-                      id="parent-phone"
-                      inputMode="tel"
-                      placeholder="2250700000000"
-                      aria-invalid={!parentPairValid || !parentPhoneValid}
-                      aria-describedby={
-                        !parentPairValid || !parentPhoneValid
-                          ? "parent-pair-error"
-                          : undefined
-                      }
-                      value={form.parentPhone}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          parentPhone: normalizePhoneInput(event.target.value),
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
-                {(!parentPairValid || !parentPhoneValid) &&
-                (form.parentName.trim() || form.parentPhone.trim()) ? (
-                  <p
-                    id="parent-pair-error"
-                    className="text-sm text-destructive"
-                  >
-                    {!parentPairValid
-                      ? "Complétez le nom et le téléphone du parent, ou laissez les deux champs vides."
-                      : "Vérifiez le numéro de téléphone du parent."}
-                  </p>
-                ) : null}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="parent-email">E-mail du parent</Label>
-                    <Input
-                      id="parent-email"
-                      type="email"
-                      aria-invalid={!parentEmailValid}
-                      aria-describedby={
-                        !parentEmailValid ? "parent-email-error" : undefined
-                      }
-                      value={form.parentEmail}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          parentEmail: event.target.value,
-                        }))
-                      }
-                    />
-                    {!parentEmailValid ? (
-                      <p
-                        id="parent-email-error"
-                        className="text-sm text-destructive"
-                      >
-                        Vérifiez l’adresse e-mail.
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="parent-name-2">Nom du second parent</Label>
-                    <Input
-                      id="parent-name-2"
-                      value={form.parentName2}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          parentName2: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="parent-phone-2">Second téléphone</Label>
-                    <Input
-                      id="parent-phone-2"
-                      inputMode="tel"
-                      aria-invalid={!secondPhoneValid}
-                      aria-describedby={
-                        !secondPhoneValid ? "parent-phone-2-error" : undefined
-                      }
-                      value={form.parentPhone2}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          parentPhone2: normalizePhoneInput(event.target.value),
-                        }))
-                      }
-                    />
-                    {!secondPhoneValid ? (
-                      <p
-                        id="parent-phone-2-error"
-                        className="text-sm text-destructive"
-                      >
-                        Vérifiez le second numéro de téléphone.
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-              </section>
-
-              <div data-tour="enrollment-new-submit" className="sticky -bottom-[22px] z-10 -mx-4 -mb-4 flex flex-col gap-2 border-t !bg-[var(--surface-chrome)] px-4 py-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <p aria-live="polite" className="text-sm text-muted-foreground">
-                  {blockedReason ??
-                    "Les informations sont prêtes pour la suite du dossier."}
+              ) : null}
+              {selectedClass ? (
+                <p className="text-[0.8125rem] text-muted-foreground">
+                  Effectif actuel confirmé : <span className="font-bold text-foreground">{selectedClass.studentCount} {selectedClass.studentCount === 1 ? "élève" : "élèves"}</span>. Les dossiers en attente de paiement ne sont pas comptés.
                 </p>
-                <Button
-                  className="min-h-10 w-full sm:w-auto"
-                  disabled={
-                    !formValid ||
-                    creationMutation.isPending ||
-                    !selectedClass ||
-                    referencesLoading ||
-                    referencesError ||
-                    returnPending ||
-                    Boolean((!enrollment || returnDraft) && !selectedYearActive)
-                  }
-                  onClick={() => creationMutation.mutate()}
-                >
-                  {creationMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <ArrowRight className="mr-2 h-4 w-4" />
-                  )}
-                  {creationMutation.isPending
-                    ? enrollment
-                      ? "Mise à jour…"
-                      : "Création du dossier…"
-                    : enrollment
-                      ? "Enregistrer et continuer"
-                      : "Créer et continuer"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        ) : null}
+              ) : null}
+              {canCreateClass && levelId && selectedYearActive && availableClasses.length > 0 ? (
+                <Button type="button" variant="outline" className="min-h-11 rounded-md" disabled={referencesLoading || referencesError || returnPending || creationMutation.isPending} onClick={openClassCreation}>Créer une classe</Button>
+              ) : null}
+            </AssignmentCard>
+            <ParentCard binding={binding} />
 
-        {step === 2 && enrollment ? (
-          <Card data-tour="enrollment-new-documents">
-            <CardHeader>
-              <CardTitle className="text-xl">Documents requis</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <DocumentChecklist
-                studentId={enrollment.studentId}
-                canEdit={hasPermission("enrollments.edit")}
-              />
-              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-                {canEditDraft ? (
-                  <Button
-                    variant="outline"
-                    className="min-h-10"
-                    disabled={finishMutation.isPending}
-                    onClick={() => setStep(1)}
-                  >
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Modifier les informations
-                  </Button>
-                ) : (
-                  <span />
-                )}
-                <Button
-                  className="min-h-10"
-                  disabled={finishMutation.isPending}
-                  onClick={() => finishMutation.mutate()}
-                >
-                  {finishMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : null}
-                  {finishMutation.isPending
-                    ? "Vérification…"
-                    : "Terminer le dossier"}
-                  {!finishMutation.isPending ? (
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  ) : null}
-                </Button>
-              </div>
-              <p className="text-right text-sm text-muted-foreground">
-                Les pièces seront vérifiées automatiquement. Le paiement pourra
-                ensuite être enregistré avec le bouton « Caisse ».
+            <Card data-tour="enrollment-new-submit" className="flex flex-col gap-3 rounded-card p-4 shadow-card sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <p id="enrollment-form-status" aria-live="polite" className={cn("flex min-w-0 items-start gap-2 text-sm font-medium", status.tone === "warning" ? "text-warning-strong" : status.tone === "success" ? "text-success-soft-foreground" : "text-muted-foreground")}>
+                {status.tone === "warning" ? <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : status.tone === "success" ? <CheckCircle2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /> : null}
+                <span>{status.text}</span>
               </p>
-            </CardContent>
-          </Card>
-        ) : null}
-      </div>
+              <Button type="submit" aria-describedby="enrollment-form-status" aria-busy={creationMutation.isPending} disabled={!canSubmit || creationMutation.isPending} className="min-h-14 w-full shrink-0 rounded-md px-8 text-base font-bold sm:w-auto">
+                {creationMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
+                {creationMutation.isPending ? (enrollment ? "Mise à jour…" : "Création du dossier…") : enrollment ? "Enregistrer et continuer" : "Créer et continuer"}
+              </Button>
+            </Card>
+          </form>
+        </div>
+      ) : null}
+
+      {showWizard && step === 2 && enrollment ? (
+        <div className={formLayout}>
+          <aside aria-label="Récapitulatif du dossier" className={asideColumn}>
+            <DossierRecap name={studentName} context={[selectedClass?.name ?? enrollment.className, yearLabel].filter(Boolean).join(" · ")} documents={documentsRecap} />
+          </aside>
+          <div className={formColumn}>
+            <RequiredDocumentsCard query={documentsQuery} uploads={uploads} canEdit={hasPermission("enrollments.edit")} isOnline={isOnline} />
+            <Card className="flex flex-col-reverse gap-3 rounded-md p-4 shadow-card sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:px-6">
+              {canEditDraft ? (
+                <Button type="button" variant="outline" className="min-h-10 rounded-md bg-card px-6 font-bold" disabled={finishMutation.isPending} onClick={() => setStep(1)}>
+                  <ArrowLeft className="h-4 w-4" />Modifier les informations
+                </Button>
+              ) : <span />}
+              <div className="flex flex-col gap-2 sm:ml-auto sm:items-end">
+                <Button type="button" className="min-h-14 rounded-md px-8 text-base font-bold" aria-describedby={missingDocuments ? "enrollment-incomplete-note" : undefined} aria-busy={finishMutation.isPending} disabled={finishMutation.isPending || !isOnline} onClick={() => finishMutation.mutate()}>
+                  {finishMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : null}
+                  {finishMutation.isPending ? "Vérification…" : "Terminer le dossier"}
+                  {finishMutation.isPending ? null : <ArrowRight className="h-5 w-5" />}
+                </Button>
+                {missingDocuments ? <p id="enrollment-incomplete-note" className="text-[0.8125rem] text-muted-foreground sm:text-right">Le dossier sera enregistré comme incomplet.</p> : null}
+              </div>
+            </Card>
+          </div>
+        </div>
+      ) : null}
     </PageLayout>
+
+    <ConfirmActionDialog
+      open={leaveGuard.isAsking}
+      onOpenChange={(open) => { if (!open) leaveGuard.stay() }}
+      title="Quitter sans enregistrer ?"
+      description="La saisie de ce dossier n’est pas enregistrée. Si vous quittez la page, elle sera perdue."
+      confirmLabel="Quitter la page"
+      cancelLabel="Rester sur la page"
+      onConfirm={leaveGuard.leave}
+    />
     </>
-  );
+  )
 }

@@ -41,11 +41,12 @@ test("F10/F16 : nouvelle inscription, caisse et relecture du paiement confirmé"
   const row = enrollmentEntry(page, /Recette Nouvelle/i)
   await openRowAction(page, row, "Caisse")
   await page.getByLabel("Montant reçu *").fill("120001")
+  await page.getByLabel("Montant reçu *").blur()
   await expect(page.getByRole("alert").filter({ hasText: "dépasse" })).toBeVisible()
   await page.getByLabel("Montant reçu *").fill("25000")
   await page.getByLabel("Référence du reçu de caisse *").fill("QA-CAISSE-001")
   const confirmed = page.waitForResponse((r) => r.url().endsWith("/confirm-payment") && r.request().method() === "POST")
-  await page.getByRole("button", { name: /Enregistrer 25/ }).click()
+  await page.getByRole("button", { name: /Confirmer 25/ }).click()
   const response = await confirmed
   expect(response.status()).toBe(200)
   const result = await response.json()

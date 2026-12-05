@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { Camera, CheckCircle2, Eye, FileWarning, Loader2, Upload } from "lucide-react"
 import axios from "axios"
 
@@ -8,12 +8,12 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/components/ui/use-toast"
 import { cn } from "@/lib/utils"
-import { compressEnrollmentImage, countMissingMandatoryDocuments } from "../enrollments.helpers"
+import { countMissingMandatoryDocuments } from "../enrollments.helpers"
+import { useDocumentRenewal } from "../useDocumentRenewal"
+import { useDocumentUpload } from "../useDocumentUpload"
 import {
   listStudentDocuments,
   getStudentDocumentDownloadUrl,
-  updateStudentDocument,
-  uploadStudentDocument,
   type StudentDocument,
 } from "../enrollments.api"
 import { userMessageOf } from "@/shared/api/api-error"
@@ -32,33 +32,14 @@ export function DocumentChecklist({
   /** Libellé du bouton d'une pièce manquante. */
   missingLabel?: string
 }) {
-  const queryClient = useQueryClient()
   const { toast } = useToast()
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const queryKey = ["enrollments", "documents", studentId]
   const documentsQuery = useQuery({ queryKey, queryFn: () => listStudentDocuments(studentId) })
 
-  const uploadMutation = useMutation({
-    mutationFn: async ({ document, file }: { document: StudentDocument; file: File }) => {
-      const compressed = await compressEnrollmentImage(file)
-      return uploadStudentDocument(studentId, document.documentTypeId, compressed)
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey })
-      await queryClient.invalidateQueries({ queryKey: ["students", "dossier", studentId] })
-      toast({ title: "Document ajouté", description: "La pièce a été enregistrée dans le dossier." })
-    },
-    onError: (error) => toast({ title: "Upload impossible", description: errorMessage(error), variant: "destructive" }),
-  })
+  const uploads = useDocumentUpload(studentId)
 
-  const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "missing" | "to_renew" }) => updateStudentDocument(id, { status }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey })
-      await queryClient.invalidateQueries({ queryKey: ["students", "dossier", studentId] })
-    },
-    onError: (error) => toast({ title: "Mise à jour impossible", description: errorMessage(error), variant: "destructive" }),
-  })
+  const renewal = useDocumentRenewal(studentId)
 
   if (documentsQuery.isLoading) {
     return <div className="space-y-3" aria-label="Chargement des documents">{[0, 1, 2].map((item) => <div key={item} className="h-20 animate-pulse rounded-lg bg-muted" />)}</div>
@@ -75,7 +56,7 @@ export function DocumentChecklist({
     <div className="space-y-4">
       <div className="divide-y rounded-lg border bg-card">
         {documents.map((document) => {
-          const pending = uploadMutation.isPending && uploadMutation.variables?.document.id === document.id
+          const pending = uploads.rows[document.id]?.pending ?? false
           return (
             <div key={document.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
@@ -112,7 +93,7 @@ export function DocumentChecklist({
                     capture="environment"
                     onChange={(event) => {
                       const file = event.target.files?.[0]
-                      if (file) uploadMutation.mutate({ document, file })
+                      if (file) uploads.upload(document, file)
                       event.target.value = ""
                     }}
                   />
@@ -121,7 +102,7 @@ export function DocumentChecklist({
                     {pending ? "Envoi…" : document.status === "provided" ? "Remplacer" : missingLabel}
                   </Button>
                   {document.status === "provided" ? (
-                    <Button type="button" variant="ghost" className="min-h-12" onClick={() => statusMutation.mutate({ id: document.id, status: "to_renew" })}>À renouveler</Button>
+                    <Button type="button" variant="ghost" className="min-h-12" disabled={renewal.isPending} onClick={() => renewal.mutate(document)}>À renouveler</Button>
                   ) : null}
                   </>
                 ) : null}

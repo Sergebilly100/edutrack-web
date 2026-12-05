@@ -5,23 +5,24 @@ const STEPS = ["Élève et classe", "Documents"]
 
 export function EnrollmentProgress({ currentStep }: { currentStep: number }) {
   return (
-    <ol className="grid grid-cols-2 gap-3" aria-label="Progression de l’inscription">
+    <ol className="grid grid-cols-2 gap-4 sm:gap-6" aria-label="Progression de l’inscription">
       {STEPS.map((label, index) => {
         const step = index + 1
         const complete = step < currentStep
         const active = step === currentStep
         return (
-          <li key={label} className="min-w-0">
-            <div className={cn("mb-2 h-1 rounded-full bg-muted", step <= currentStep && "bg-primary")} />
-            <div className="flex items-center gap-2">
-              <span className={cn(
-                "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+          <li key={label} className="min-w-0" aria-current={active ? "step" : undefined}>
+            <div className={cn("mb-3 h-1.5 rounded-full bg-neutral-soft", step <= currentStep && "bg-primary")} />
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className={cn(
+                "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-input bg-card text-sm font-bold text-muted-foreground",
                 active && "border-primary bg-primary text-primary-foreground",
-                complete && "border-green-600 bg-green-50 text-green-700",
+                complete && "border-status-present bg-status-present text-white",
               )}>
-                {complete ? <Check className="h-4 w-4" /> : step}
+                {complete ? <Check className="h-4 w-4" strokeWidth={3} /> : step}
               </span>
-              <span className={cn("truncate text-xs text-muted-foreground sm:text-sm", active && "font-medium text-foreground")}>{label}</span>
+              <span className={cn("truncate text-sm font-medium text-muted-foreground", (active || complete) && "text-foreground", active && "font-extrabold")}>{label}</span>
+              {complete ? <span className="sr-only">(terminée)</span> : null}
             </div>
           </li>
         )

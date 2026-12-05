@@ -5,6 +5,7 @@ import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Plus, Trash2, Uplo
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -32,6 +33,9 @@ export function PaymentImportPanel() {
   const [preview, setPreview] = useState<PaymentImportPreview | null>(null)
   const [fields, setFields] = useState<DraftMappingField[]>([])
   const [editingProfile, setEditingProfile] = useState(false)
+  // Doublons probables que l'utilisateur demande d'importer quand même : aucun par défaut.
+  const [confirmedRows, setConfirmedRows] = useState<number[]>([])
+  useEffect(() => { setConfirmedRows([]) }, [preview])
   useEffect(() => { if (profileQuery.data !== undefined) setFields(profileFields(profileQuery.data)) }, [profileQuery.data])
 
   const analyzeMutation = useMutation({ mutationFn: analyzePaymentImport, onSuccess: (data) => {
@@ -47,11 +51,13 @@ export function PaymentImportPanel() {
     toast({ title: "Profil de mapping enregistré" })
   }, onError: (error) => toast({ title: "Profil incomplet", description: userMessageOf(error, "Vérifiez toutes les correspondances."), variant: "destructive" }) })
   const previewMutation = useMutation({ mutationFn: async () => { await savePaymentMappingProfile({ label: file?.name, fields: finalizedFields() }); return previewPaymentImport(file!) }, onSuccess: setPreview, onError: (error) => toast({ title: "Aperçu impossible", description: userMessageOf(error, "Vérifiez le mapping."), variant: "destructive" }) })
-  const confirmMutation = useMutation({ mutationFn: () => confirmPaymentImport(file!), onSuccess: async (result) => {
+  const confirmMutation = useMutation({ mutationFn: () => confirmPaymentImport(file!, confirmedRows), onSuccess: async (result) => {
     toast({ title: `${result.createdCount} paiement${result.createdCount > 1 ? "s" : ""} importé${result.createdCount > 1 ? "s" : ""}`, description: result.errors.length ? `${result.errors.length} ligne(s) ignorée(s).` : "Toutes les lignes ont été traitées." })
     await queryClient.invalidateQueries({ queryKey: ["finance"] }); setFile(null); setAnalysis(null); setPreview(null)
   }, onError: () => toast({ title: "Import impossible", description: "Le fichier a été revalidé sans pouvoir être importé.", variant: "destructive" }) })
 
+  const possibleDuplicates = preview?.possibleDuplicates ?? []
+  const importCount = (preview?.validRows.length ?? 0) + confirmedRows.length
   const methodField = fields.find((field) => field.targetField === "method")
   const distinctMethods = analysis && methodField?.sourceColumnLabel ? analysis.distinctValuesByColumn[methodField.sourceColumnLabel] ?? [] : []
   const ready = fields.every((field) => field.sourceColumnLabel) && Boolean(methodField?.translations.length) && methodField?.translations.every((item) => item.targetValue)
@@ -382,6 +388,9 @@ export function PaymentImportPanel() {
             >
               {preview.errors.length} en erreur
             </Badge>
+            {possibleDuplicates.length > 0 ? (
+              <Badge variant="warning">{possibleDuplicates.length} déjà dans le système ?</Badge>
+            ) : null}
           </div>
           {preview.errors.length > 0 ? (
             <Alert>
@@ -430,10 +439,37 @@ export function PaymentImportPanel() {
               </Table>
             </div>
           ) : null}
+          {possibleDuplicates.length > 0 ? (
+            <div className="space-y-3 rounded-lg border border-warning-border bg-warning-tint p-4">
+              <div className="space-y-1">
+                <h3 className="font-semibold text-warning-strong">Paiements peut-être déjà enregistrés</h3>
+                <p className="text-sm">Ces lignes ne seront pas importées. Cochez uniquement celles qui sont réellement un second versement.</p>
+              </div>
+              <ul className="space-y-2">
+                {possibleDuplicates.map((row) => (
+                  <li key={row.rowNumber}>
+                    <Label htmlFor={`duplicate-${row.rowNumber}`} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border bg-card p-3">
+                      <Checkbox
+                        id={`duplicate-${row.rowNumber}`}
+                        checked={confirmedRows.includes(row.rowNumber)}
+                        onCheckedChange={(checked) => setConfirmedRows((current) => checked === true
+                          ? [...current, row.rowNumber]
+                          : current.filter((item) => item !== row.rowNumber))}
+                      />
+                      <span className="min-w-0 space-y-1">
+                        <span className="block font-medium">Ligne {row.rowNumber} · {row.studentName} · {formatFcfa(row.amount)} · réf. {row.reference}</span>
+                        <span className="block text-sm font-normal text-muted-foreground">{row.reason}</span>
+                      </span>
+                    </Label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <Button
             className="min-h-12"
             disabled={
-              preview.validRows.length === 0 || confirmMutation.isPending
+              importCount === 0 || confirmMutation.isPending
             }
             onClick={() => confirmMutation.mutate()}
           >
@@ -442,8 +478,8 @@ export function PaymentImportPanel() {
             ) : (
               <Upload className="mr-2 h-4 w-4" />
             )}
-            Importer {preview.validRows.length} paiement
-            {preview.validRows.length > 1 ? "s" : ""}
+            Importer {importCount} paiement
+            {importCount > 1 ? "s" : ""}
           </Button>
         </div>
       ) : null}

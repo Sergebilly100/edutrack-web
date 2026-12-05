@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test"
-import { returningUser } from "../ui-helpers"
+import { returningUser, showsLoginForm } from "../ui-helpers"
 
 const TEACHER_IDENTIFIER = process.env.E2E_TEACHER_IDENTIFIER ?? "kouadio.nguessan@sainte-marie.ci"
 const TEACHER_PASSWORD = process.env.E2E_TEACHER_PASSWORD ?? "Test1234!"
@@ -252,23 +252,11 @@ export const loginAsTeacherUI = async (page: Page) => {
   await page.goto("/login")
   await page.waitForURL(/\/(dashboard|login)(\/|\?|$)/, { timeout: 15000 })
 
-  if (page.url().includes("/login")) {
-    const loginButton = page.getByRole("button", { name: "Se connecter" })
-    const loginFormVisible = await loginButton
-      .isVisible({ timeout: 2000 })
-      .catch(() => false)
-
-    if (!loginFormVisible) {
-      await page.waitForURL(/\/dashboard(\/|\?|$)/, { timeout: 20000 })
-    } else {
-      await expect(page.getByLabel("Identifiant")).toBeVisible({ timeout: 15000 })
-      await expect(page.getByLabel("Mot de passe", { exact: true })).toBeVisible({ timeout: 15000 })
-
-      await page.getByLabel("Identifiant").fill(TEACHER_IDENTIFIER)
-      await page.getByLabel("Mot de passe", { exact: true }).fill(TEACHER_PASSWORD)
-      await page.getByRole("button", { name: "Se connecter" }).click()
-      await page.waitForURL(/\/dashboard(\/|\?|$)/, { timeout: 20000 })
-    }
+  if (await showsLoginForm(page)) {
+    await page.getByLabel("Identifiant").fill(TEACHER_IDENTIFIER)
+    await page.getByLabel("Mot de passe", { exact: true }).fill(TEACHER_PASSWORD)
+    await page.getByRole("button", { name: "Se connecter" }).click()
+    await page.waitForURL(/\/dashboard(\/|\?|$)/, { timeout: 20000 })
   }
 
   // Les scénarios historiques de pointage commencent volontairement sur

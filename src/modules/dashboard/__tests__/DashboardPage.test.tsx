@@ -475,7 +475,7 @@ describe("DashboardPage", () => {
     await waitFor(() => expect(notificationButton.querySelector("span")?.textContent).toBe("2"))
     fireEvent.click(notificationButton)
     expect((await screen.findAllByText("Absences profs élevées")).length).toBeGreaterThan(0)
-    expect(await screen.findByText("2 point(s) à suivre")).toBeInTheDocument()
+    expect(await screen.findByText("2 points à suivre")).toBeInTheDocument()
 
     fireEvent.click(screen.getAllByRole("button", { name: "Masquer cette notification" })[0]!)
 
@@ -483,7 +483,7 @@ describe("DashboardPage", () => {
       expect(resolveDashboardActionItemMock).toHaveBeenCalledWith("absence-item")
       expect(screen.queryByText("Absences profs élevées")).not.toBeInTheDocument()
     })
-    expect(screen.getByText("1 point(s) à suivre")).toBeInTheDocument()
+    expect(screen.getByText("1 point à suivre")).toBeInTheDocument()
     expect(notificationButton.querySelector("span")?.textContent).toBe("1")
   })
 
@@ -654,7 +654,7 @@ describe("DashboardPage", () => {
     await waitFor(() => expect(bell.querySelector("span")?.textContent).toBe("2"))
     fireEvent.click(bell)
 
-    expect(await screen.findByText("2 point(s) à suivre")).toBeInTheDocument()
+    expect(await screen.findByText("2 points à suivre")).toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Masquer cette notification" })).toHaveLength(1)
     fireEvent.click(screen.getByRole("button", { name: "Tout marquer comme traité" }))
 

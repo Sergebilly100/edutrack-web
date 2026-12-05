@@ -30,6 +30,15 @@ vi.mock("@/shared/hooks/useStudentLabel", () => {
   }
 })
 
+// Radix (boutons radio dans un formulaire) mesure ses contrôles ; jsdom ne fournit pas l’observateur.
+if (!("ResizeObserver" in globalThis)) {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+}
+
 const roomsStore = new Map<string, { id: string; qr_token?: string } & Record<string, unknown>>()
 
 const createRequest = <T,>(resultFactory: () => T): IDBRequest<T> => {

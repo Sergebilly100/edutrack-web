@@ -136,6 +136,8 @@ export type PaymentImportAnalysis = {
 export type PaymentImportPreview = {
   schoolYearId: string
   validRows: Array<{ rowNumber: number; matricule: string; studentName: string; className: string; amount: number; paymentDate: string; reference: string; method: PaymentMethod }>
+  /** Lignes qui ressemblent à un paiement déjà dans le système : importées seulement si elles sont cochées. */
+  possibleDuplicates?: Array<PaymentImportPreview["validRows"][number] & { reason: string }>
   errors: Array<{ rowNumber: number; reason: string }>
   totalRows: number
 }
@@ -364,8 +366,11 @@ export async function previewPaymentImport(file: File): Promise<PaymentImportPre
   return response.data as PaymentImportPreview
 }
 
-export async function confirmPaymentImport(file: File): Promise<{ createdCount: number; errors: PaymentImportPreview["errors"]; totalRows: number }> {
-  const response = await apiClient.post("/payment-import/confirm", fileForm(file), { timeout: IMPORT_REQUEST_TIMEOUT_MS })
+export async function confirmPaymentImport(file: File, confirmedDuplicateRows: number[] = []): Promise<{ createdCount: number; errors: PaymentImportPreview["errors"]; totalRows: number }> {
+  const response = await apiClient.post("/payment-import/confirm", fileForm(file), {
+    timeout: IMPORT_REQUEST_TIMEOUT_MS,
+    ...(confirmedDuplicateRows.length > 0 ? { params: { confirm_duplicate_rows: confirmedDuplicateRows.join(",") } } : {}),
+  })
   return response.data
 }
 
@@ -435,6 +440,8 @@ export async function recordPayment(payload: {
   schoolReceiptReference?: string
   /** Date réelle du paiement (AAAA-MM-JJ) ; absente = aujourd'hui. Jamais future, au plus 30 jours en arrière. */
   paymentDate?: string
+  /** Maintient la saisie malgré un doublon probable signalé par le serveur. */
+  confirmDuplicate?: boolean
 }): Promise<{ payment: Payment; financialStatus: FinancialStatus; receiptJobId?: string }> {
   const response = await apiClient.post("/payments", payload)
   return {

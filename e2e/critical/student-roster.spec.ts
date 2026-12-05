@@ -34,6 +34,7 @@ for (const device of [{ name: "Android", width: 360, height: 800, mobile: true }
       await page.getByLabel("Matricule (facultatif)").fill(matricule)
       await page.getByLabel("Nom du parent", { exact: true }).fill("Parent recette")
       await page.getByLabel("Téléphone", { exact: true }).fill("2250700007711")
+      await page.getByRole("button", { name: "Ajouter un second parent" }).click()
       await page.getByLabel("Nom du second parent", { exact: true }).fill("Second parent recette")
       await page.getByLabel("Second téléphone", { exact: true }).fill("2250100007711")
       await expect(page.getByText(/Année scolaire active QA \d{4}/)).toBeVisible()
@@ -55,7 +56,7 @@ for (const device of [{ name: "Android", width: 360, height: 800, mobile: true }
       await openRowAction(page, enrollmentEntry(page, new RegExp(lastName, "i")), "Caisse")
       await page.getByLabel("Montant reçu *").fill("10000")
       await page.getByLabel("Référence du reçu de caisse *").fill(`RC-${matricule}`)
-      await page.getByRole("button", { name: /Enregistrer 10/ }).click()
+      await page.getByRole("button", { name: /Confirmer 10/ }).click()
       await expect(page).toHaveURL(/\/enrollments$/)
       await page.goto("/students")
       // Audit T12 (C5) : nom au format « NOM Prénom » (nom en majuscules).

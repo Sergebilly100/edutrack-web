@@ -95,7 +95,7 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await openRowAction(page, enrollmentEntry(page, new RegExp(suffix, 'i')), 'Caisse');
       await page.getByLabel('Montant reçu *').fill('25000');
       await page.getByLabel('Référence du reçu de caisse *').fill(`RC-${suffix}`);
-      await page.getByRole('button', { name: /Enregistrer 25/ }).click();
+      await page.getByRole('button', { name: /Confirmer 25/ }).click();
       await expect(page).toHaveURL(/\/enrollments$/);
 
       // A second level keeps this test's new subject out of Classe QA's report-card prerequisites.

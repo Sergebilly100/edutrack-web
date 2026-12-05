@@ -71,7 +71,7 @@ for (const device of [
       await page.getByLabel("Montant reçu *").fill("25000")
       await page.getByLabel("Référence du reçu de caisse *").fill(`RC-C9-${device.name}`)
       const confirmed = page.waitForResponse((result) => result.url().endsWith("/confirm-payment") && result.request().method() === "POST")
-      await page.getByRole("button", { name: /Enregistrer 25/ }).click()
+      await page.getByRole("button", { name: /Confirmer 25/ }).click()
       const response = await confirmed
       expect(response.status()).toBe(200)
       expect((await response.json()).enrollment).toMatchObject({ status: "confirmed", classId: schoolClass.id })

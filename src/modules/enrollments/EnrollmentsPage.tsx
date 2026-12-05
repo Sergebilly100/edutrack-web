@@ -461,7 +461,7 @@ export default function EnrollmentsPage() {
       <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
         {isActiveYear ? <DropdownMenuItem asChild><Link to={`/enrollments/students/${enrollment.studentId}/documents`}>Documents du dossier</Link></DropdownMenuItem> : null}
         {canEdit ? <DropdownMenuItem asChild><Link to={`/enrollments/${enrollment.id}/edit`}>Modifier</Link></DropdownMenuItem> : null}
-        {canPay ? <DropdownMenuItem asChild><Link to={`/enrollments/${enrollment.id}/payment`}>Caisse</Link></DropdownMenuItem> : null}
+        {canPay ? <DropdownMenuItem asChild><Link to={`/enrollments/${enrollment.id}/payment`} state={{ returnTo: `/enrollments${searchParams.toString() ? `?${searchParams.toString()}` : ""}` }}>Caisse</Link></DropdownMenuItem> : null}
         {canGrantDiscount ? <DropdownMenuItem className="min-h-12" onSelect={() => setAgreementTarget({ kind: "override", enrollment })}>Accorder une remise</DropdownMenuItem> : null}
         {canNegotiateSchedule ? <DropdownMenuItem className="min-h-12" onSelect={() => setAgreementTarget({ kind: "schedule", enrollment })}>Négocier un échéancier</DropdownMenuItem> : null}
         {canViewHistory ? <DropdownMenuItem asChild><Link to={`/students/${enrollment.studentId}/history?year=${enrollment.schoolYearId}`}>Historique scolaire</Link></DropdownMenuItem> : null}
@@ -857,7 +857,7 @@ export default function EnrollmentsPage() {
                           <Label className="sr-only" htmlFor={`target-class-${candidate.studentId}`}>Classe d’accueil de {name}</Label>
                           <Select value={classSelections[candidate.studentId] ?? ""}
                             onValueChange={(value) => setClassSelections((current) => ({ ...current, [candidate.studentId]: value }))}>
-                            <SelectTrigger id={`target-class-${candidate.studentId}`} className="min-h-12">
+                            <SelectTrigger id={`target-class-${candidate.studentId}`} className="min-h-10">
                               <SelectValue placeholder={classesQuery.isLoading ? "Chargement…" : eligibleClasses.length ? "Choisir la classe" : "Aucune classe disponible"} />
                             </SelectTrigger>
                             <SelectContent>{eligibleClasses.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent>
@@ -866,7 +866,7 @@ export default function EnrollmentsPage() {
                           <Label className="sr-only" htmlFor={`repeating-${candidate.studentId}`}>Redoublant : {name}</Label>
                           <Select value={repeatingSelections[candidate.studentId] ?? "false"}
                             onValueChange={(value) => setRepeatingSelections((current) => ({ ...current, [candidate.studentId]: value as "true" | "false" }))}>
-                            <SelectTrigger id={`repeating-${candidate.studentId}`} className="min-h-12" aria-label={`Redoublant : ${name}`}>
+                            <SelectTrigger id={`repeating-${candidate.studentId}`} className="min-h-10" aria-label={`Redoublant : ${name}`}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -879,7 +879,7 @@ export default function EnrollmentsPage() {
                       </TableCell>
                       <TableCell><Badge variant="outline" className={campaignStatusClassName[candidate.status]}>{campaignStatusLabels[candidate.status]}</Badge></TableCell>
                       <TableCell onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-                        {candidate.status === "ready" && targetYear && canReEnroll ? <Button className="min-h-12"
+                        {candidate.status === "ready" && targetYear && canReEnroll ? <Button className="min-h-10"
                           disabled={!classSelections[candidate.studentId] || reEnrollmentMutation.isPending || isCandidatesSwitching}
                           onClick={() => !isCandidatesSwitching && reEnrollmentMutation.mutate({
                             studentId: candidate.studentId,

@@ -1,5 +1,5 @@
 import { expect, type Page, type PlaywrightTestArgs } from "@playwright/test"
-import { returningUser } from "../ui-helpers"
+import { returningUser, showsLoginForm } from "../ui-helpers"
 
 export const mockDirectorAuth = async (page: Page) => {
   await returningUser(page)
@@ -133,8 +133,8 @@ export const loginAsDirectorUI = async (page: Page) => {
     await page.goto("/login")
     await page.waitForURL(/\/(login|dashboard|onboarding)(\/|\?|$)/, { timeout: 15000 })
 
-    if (page.url().includes("/login")) {
-      await expect(page.getByLabel("Identifiant")).toBeVisible()
+    // Une session déjà ouverte quitte /login après coup : on attend l'écran réellement affiché.
+    if (await showsLoginForm(page)) {
       await page.getByLabel("Identifiant").fill(DIRECTOR_IDENTIFIER)
       await page.getByLabel("Mot de passe", { exact: true }).fill(DIRECTOR_PASSWORD)
       const schemaInput = page.getByLabel("Schéma tenant")

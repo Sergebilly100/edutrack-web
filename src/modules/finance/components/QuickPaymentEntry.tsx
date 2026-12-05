@@ -17,6 +17,7 @@ import { generateId } from "@/shared/utils/generateId"
 import { getFinancialStatus, recordPayment, type PaymentMethod } from "../finance.api"
 import { StudentSearch } from "./StudentSearch"
 import { userMessageOf } from "@/shared/api/api-error"
+import { readPaymentDuplicate } from "../payment-duplicate"
 
 type EntryRow = {
   id: string
@@ -25,6 +26,8 @@ type EntryRow = {
   reference: string
   status: "draft" | "saving" | "saved" | "error"
   error?: string
+  /** Le serveur a signalé un paiement ressemblant : la ligne n'est enregistrée qu'après confirmation explicite. */
+  possibleDuplicate?: boolean
   debtRemainingDue?: number
   debtLoading?: boolean
 }
@@ -88,7 +91,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
   }
 
   const selectStudent = async (rowId: string, student: StudentItem | null) => {
-    updateRow(rowId, { student, amount: "", status: "draft", error: undefined, debtRemainingDue: undefined, debtLoading: Boolean(student?.blockedReEnrollment) })
+    updateRow(rowId, { student, amount: "", status: "draft", error: undefined, possibleDuplicate: false, debtRemainingDue: undefined, debtLoading: Boolean(student?.blockedReEnrollment) })
     if (!student?.blockedReEnrollment) return
     if (!student.paymentSchoolYearId) {
       updateRow(rowId, { debtLoading: false, error: "L’année de la dette est indisponible." })
@@ -120,7 +123,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
     focusRow(created.id)
   }
 
-  const saveRow = async (row: EntryRow) => {
+  const saveRow = async (row: EntryRow, options: { confirmDuplicate?: boolean } = {}) => {
     if (row.status === "saved" || pendingRowIds.current.has(row.id)) return
     const amount = Number(row.amount)
     if (dateInvalid) {
@@ -145,7 +148,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
     }
 
     pendingRowIds.current.add(row.id)
-    updateRow(row.id, { status: "saving", error: undefined })
+    updateRow(row.id, { status: "saving", error: undefined, possibleDuplicate: false })
     try {
       const result = await recordPayment({
         studentId: row.student.id,
@@ -154,6 +157,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
         method,
         ...(row.reference.trim() ? { schoolReceiptReference: row.reference.trim() } : {}),
         ...(isBackdated ? { paymentDate } : {}),
+        ...(options.confirmDuplicate ? { confirmDuplicate: true } : {}),
       })
       updateRow(row.id, { status: "saved", debtRemainingDue: row.student.blockedReEnrollment ? result.financialStatus.remainingDue : undefined })
       await Promise.all([
@@ -170,10 +174,13 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
       if (next) focusRow(next.id)
       else addRowAfter(row.id)
     } catch (error) {
+      const duplicate = readPaymentDuplicate(error)
       updateRow(row.id, {
         status: "error",
         error: userMessageOf(error, "Le paiement n’a pas pu être enregistré."),
+        possibleDuplicate: duplicate?.kind === "probable",
       })
+      if (duplicate) toast({ title: "Paiement déjà dans le système", description: "Vérifiez le message sur la ligne.", variant: "destructive" })
       focusField(row.id, "amount")
     } finally {
       pendingRowIds.current.delete(row.id)
@@ -193,6 +200,17 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
     if (row.status === "error") return <CircleAlert className="h-4 w-4 text-red-600" aria-label="Erreur" />
     return <span className="h-2 w-2 rounded-full bg-muted-foreground/40" aria-label="Ligne à compléter" />
   }
+
+  const rowError = (row: EntryRow, className: string) => row.error ? (
+    <div className="mt-1 space-y-2">
+      <p role="alert" className={className}>{row.error}</p>
+      {row.possibleDuplicate ? (
+        <Button type="button" variant="outline" size="sm" className="min-h-12 whitespace-normal" onClick={() => void saveRow(row, { confirmDuplicate: true })}>
+          C’est un second versement : enregistrer
+        </Button>
+      ) : null}
+    </div>
+  ) : null
 
   return (
     <section className="space-y-5">
@@ -283,7 +301,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
                     onSelected={() => focusField(row.id, "amount")}
                   />
                   {row.student?.blockedReEnrollment ? <p className="mt-1 text-xs text-amber-700">Dette {row.student.paymentSchoolYearLabel ?? "antérieure"} · {row.debtLoading ? "Vérification du solde…" : row.debtRemainingDue === undefined ? "Solde indisponible" : `Reste à régler : ${formatFcfa(row.debtRemainingDue)}`}</p> : null}
-                  {row.error ? <p className="mt-1 text-xs text-red-600">{row.error}</p> : null}
+                  {rowError(row, "max-w-md whitespace-normal text-xs text-red-600")}
                 </TableCell>
                 <TableCell>
                   <Input
@@ -295,7 +313,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
                     placeholder="Ex. 25 000"
                     value={row.amount}
                     disabled={row.status === "saving" || row.status === "saved"}
-                    onChange={(event) => updateRow(row.id, { amount: event.target.value.replace(/\D/g, ""), status: "draft", error: undefined })}
+                    onChange={(event) => updateRow(row.id, { amount: event.target.value.replace(/\D/g, ""), status: "draft", error: undefined, possibleDuplicate: false })}
                     onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveRow(row) } }}
                   />
                 </TableCell>
@@ -306,7 +324,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
                     placeholder="Facultatif"
                     value={row.reference}
                     disabled={row.status === "saving" || row.status === "saved"}
-                    onChange={(event) => updateRow(row.id, { reference: event.target.value, status: "draft" })}
+                    onChange={(event) => updateRow(row.id, { reference: event.target.value, status: "draft", error: undefined, possibleDuplicate: false })}
                     onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveRow(row) } }}
                   />
                 </TableCell>
@@ -330,10 +348,10 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
             <StudentSearch schoolYearId={schoolYearId} includeBlockedReEnrollments value={row.student} disabled={row.status === "saving" || row.status === "saved"} inputRef={fieldRef(row.id, "student", "card")} onChange={(student) => { void selectStudent(row.id, student) }} onSelected={() => focusField(row.id, "amount")} />
             {row.student?.blockedReEnrollment ? <p className="text-xs text-amber-700">Dette {row.student.paymentSchoolYearLabel ?? "antérieure"} · {row.debtLoading ? "Vérification du solde…" : row.debtRemainingDue === undefined ? "Solde indisponible" : `Reste à régler : ${formatFcfa(row.debtRemainingDue)}`}</p> : null}
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label htmlFor={`amount-${row.id}`}>Montant</Label><Input ref={fieldRef(row.id, "amount", "card")} id={`amount-${row.id}`} inputMode="numeric" enterKeyHint="done" value={row.amount} disabled={row.status === "saving" || row.status === "saved"} onChange={(event) => updateRow(row.id, { amount: event.target.value.replace(/\D/g, ""), status: "draft", error: undefined })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveRow(row) } }} /></div>
-              <div className="space-y-1.5"><Label htmlFor={`reference-${row.id}`}>Référence</Label><Input id={`reference-${row.id}`} enterKeyHint="done" value={row.reference} disabled={row.status === "saving" || row.status === "saved"} onChange={(event) => updateRow(row.id, { reference: event.target.value, status: "draft" })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveRow(row) } }} /></div>
+              <div className="space-y-1.5"><Label htmlFor={`amount-${row.id}`}>Montant</Label><Input ref={fieldRef(row.id, "amount", "card")} id={`amount-${row.id}`} inputMode="numeric" enterKeyHint="done" value={row.amount} disabled={row.status === "saving" || row.status === "saved"} onChange={(event) => updateRow(row.id, { amount: event.target.value.replace(/\D/g, ""), status: "draft", error: undefined, possibleDuplicate: false })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveRow(row) } }} /></div>
+              <div className="space-y-1.5"><Label htmlFor={`reference-${row.id}`}>Référence</Label><Input id={`reference-${row.id}`} enterKeyHint="done" value={row.reference} disabled={row.status === "saving" || row.status === "saved"} onChange={(event) => updateRow(row.id, { reference: event.target.value, status: "draft", error: undefined, possibleDuplicate: false })} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void saveRow(row) } }} /></div>
             </div>
-            {row.error ? <p className="text-sm text-red-600">{row.error}</p> : null}
+            {rowError(row, "text-sm text-red-600")}
             {row.status === "saved" ? <div className="flex min-h-12 items-center gap-2 text-sm font-medium text-green-700"><CheckCircle2 className="h-4 w-4" />Paiement enregistré</div> : <Button type="button" className="min-h-12 w-full" disabled={row.status === "saving"} onClick={() => void saveRow(row)}>{row.status === "saving" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Enregistrer et continuer</Button>}
           </div>
         ))}

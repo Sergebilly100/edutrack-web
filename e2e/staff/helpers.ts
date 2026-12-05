@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test"
+import { showsLoginForm } from "../ui-helpers"
 
 const STAFF_IDENTIFIER = process.env.E2E_STAFF_IDENTIFIER ?? "secretariat@sainte-marie.ci"
 const STAFF_PASSWORD = process.env.E2E_STAFF_PASSWORD ?? "Test1234!"
@@ -9,8 +10,8 @@ export const loginAsStaffUI = async (page: Page) => {
     await page.goto("/login")
     await page.waitForURL(/\/(login|dashboard|onboarding)(\/|\?|$)/, { timeout: 15000 })
 
-    if (page.url().includes("/login")) {
-      await expect(page.getByLabel("Identifiant")).toBeVisible()
+    // Une session déjà ouverte quitte /login après coup : on attend l'écran réellement affiché.
+    if (await showsLoginForm(page)) {
       await page.getByLabel("Identifiant").fill(STAFF_IDENTIFIER)
       await page.getByLabel("Mot de passe", { exact: true }).fill(STAFF_PASSWORD)
       await page.getByRole("button", { name: "Se connecter" }).click()

@@ -16,10 +16,9 @@ vi.mock("@/modules/academic/academic.api", async (original) => ({
 }))
 vi.mock("@/modules/teachers/teachers.api", () => ({ getAllTeachers: mocks.teachers }))
 vi.mock("@/modules/students/students.api", () => ({ createStudent: mocks.createStudent, getStudentById: vi.fn(), updateStudent: vi.fn() }))
-vi.mock("../enrollments.api", async (original) => ({ ...(await original<typeof import("../enrollments.api")>()), createEnrollment: mocks.createEnrollment }))
+vi.mock("../enrollments.api", async (original) => ({ ...(await original<typeof import("../enrollments.api")>()), createEnrollment: mocks.createEnrollment, listStudentDocuments: vi.fn().mockResolvedValue([]) }))
 vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: mocks.permission }) }))
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }) }))
-vi.mock("../components/DocumentChecklist", () => ({ DocumentChecklist: () => <p>Documents du dossier</p> }))
 
 import NewEnrollmentPage from "../NewEnrollmentPage"
 import ClassesPage from "@/modules/academic/ClassesPage"
@@ -48,9 +47,7 @@ async function choose(name: string, option: string) {
 async function leaveEnrollment() {
   fireEvent.change(screen.getByLabelText("Prénom *"), { target: { value: "Aya" } })
   fireEvent.change(screen.getByLabelText("Nom *", { exact: true }), { target: { value: "Koné" } })
-  fireEvent.keyDown(screen.getByLabelText("Sexe *"), { key: "ArrowDown" })
-  fireEvent.click(await screen.findByRole("option", { name: "Féminin" }))
-  await new Promise((resolve) => setTimeout(resolve, 50))
+  fireEvent.click(screen.getByRole("radio", { name: "Féminin" }))
   fireEvent.keyDown(screen.getByLabelText("Nationalité *"), { key: "ArrowDown" })
   fireEvent.click(await screen.findByRole("option", { name: "Côte d'Ivoire" }))
   fireEvent.change(screen.getByLabelText("Lieu de naissance *"), { target: { value: "Abidjan" } })
@@ -111,7 +108,7 @@ describe("inscription → création de classe → retour", () => {
     expect(mocks.classes.mock.calls.length).toBeGreaterThan(readsBefore)
     fireEvent.click(screen.getByRole("button", { name: "Créer et continuer" }))
     await waitFor(() => expect(mocks.createEnrollment).toHaveBeenCalledWith(expect.objectContaining({ classId: klass.id, schoolYearId: year.id, levelId: level.id, expectedActiveSchoolYearId: year.id })))
-    expect(await screen.findByText("Documents du dossier")).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Documents requis" })).toBeInTheDocument()
   })
 
   it("revient après abandon sans classe ni inscription créée", async () => {

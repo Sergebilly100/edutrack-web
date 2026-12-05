@@ -273,7 +273,7 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await director.getByLabel("Montant reçu *", { exact: true }).fill("25000")
     await director.getByLabel("Référence du reçu de caisse *").fill(`RC-C17-${suffix}`)
     const payment = director.waitForResponse((response) => response.url().endsWith("/confirm-payment") && response.request().method() === "POST")
-    await director.getByRole("button", { name: /Enregistrer 25/ }).click()
+    await director.getByRole("button", { name: /Confirmer 25/ }).click()
     const paymentResult = await payment
     expect(paymentResult.status()).toBe(200)
     expect((await paymentResult.json()).payment).toMatchObject({ amount: 25000, status: "confirmed", schoolReceiptReference: `RC-C17-${suffix}` })

@@ -20,11 +20,11 @@ export async function navigateMenu(page: Page, group: string, label: string) {
 /** Audit T12 (C5) : l'inscription exige l'identité depuis le 07/11 (lieu de naissance, sexe, nationalité, redoublant). */
 export async function fillEnrollmentIdentity(page: Page) {
   await page.getByLabel("Lieu de naissance *", { exact: true }).fill("Abidjan")
-  await page.getByRole("combobox", { name: "Sexe *" }).click()
-  await page.getByRole("option", { name: "Féminin", exact: true }).click()
+  // Refonte du 04/12 : les choix sont des cartes, le rond radio est masqué : on touche la carte.
+  await page.getByRole("radiogroup", { name: /^Sexe/ }).getByText("Féminin", { exact: true }).click()
   await page.getByRole("button", { name: "Nationalité *" }).click()
   await page.getByRole("option", { name: "Côte d'Ivoire", exact: true }).click()
-  await page.getByRole("radiogroup", { name: "Redoublant" }).getByRole("radio", { name: "Non", exact: true }).check()
+  await page.getByRole("radiogroup", { name: /^Redoublant/ }).getByText("Non", { exact: true }).click()
 }
 
 /**
@@ -54,4 +54,14 @@ export async function openRowAction(page: Page, row: Locator, action: string) {
  * (F-T12-15 : `article` à lien étiré, actions hors du lien). */
 export function enrollmentEntry(page: Page, pattern: RegExp) {
   return page.getByRole("row", { name: pattern }).or(page.getByRole("article").filter({ hasText: pattern })).first()
+}
+
+/**
+ * Après `goto("/login")` : vrai si le formulaire est affiché, faux si une session existante a renvoyé
+ * ailleurs. L'adresse seule ne suffit pas, la redirection arrive après le premier rendu.
+ */
+export async function showsLoginForm(page: Page) {
+  const identifier = page.getByLabel("Identifiant")
+  await expect.poll(async () => /\/(dashboard|onboarding)(\/|\?|$)/.test(page.url()) || await identifier.isVisible(), { timeout: 15000 }).toBe(true)
+  return identifier.isVisible()
 }

@@ -17,6 +17,8 @@ vi.mock("../enrollments.api", async (importOriginal) => ({
 
 import EnrollmentPaymentPage from "../EnrollmentPaymentPage"
 
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+
 describe("EnrollmentPaymentPage", () => {
   afterEach(cleanup)
   beforeEach(() => {
@@ -78,9 +80,9 @@ describe("EnrollmentPaymentPage", () => {
     await screen.findByLabelText("Montant reçu *")
     fireEvent.change(screen.getByLabelText("Montant reçu *"), { target: { value: "30000" } })
     fireEvent.change(screen.getByLabelText("Référence du reçu de caisse *"), { target: { value: "RC-TEST" } })
-    fireEvent.click(screen.getByRole("button", { name: /Enregistrer 30\s*000 FCFA/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Confirmer 30\s*000 FCFA/ }))
     expect(await screen.findByText(/Le plan de frais nécessaire/)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /Enregistrer 30\s*000 FCFA/ })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Confirmer le paiement" })).toBeDisabled()
   })
 
   it("saisit et confirme un paiement partiel sans imposer le solde", async () => {
@@ -94,14 +96,14 @@ describe("EnrollmentPaymentPage", () => {
       </QueryClientProvider>,
     )
 
-    expect((await screen.findAllByText(/125\s*000 FCFA/)).length).toBeGreaterThan(0)
+    expect(await screen.findByRole("region", { name: "Reste de scolarité" })).toHaveTextContent(/125\s*000 FCFA/)
     expect(screen.getByText(/25\s*000 FCFA déjà versés/)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Saisir le montant reçu" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Confirmer le paiement" })).toBeDisabled()
 
     fireEvent.change(screen.getByLabelText("Montant reçu *"), { target: { value: "30000" } })
-    expect(screen.getByRole("button", { name: /Enregistrer 30\s*000 FCFA/ })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Confirmer le paiement" })).toBeDisabled()
     fireEvent.change(screen.getByLabelText("Référence du reçu de caisse *"), { target: { value: "RC-2026-0042" } })
-    fireEvent.click(screen.getByRole("button", { name: /Enregistrer 30\s*000 FCFA/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Confirmer 30\s*000 FCFA/ }))
     await waitFor(() => expect(apiMocks.confirm).toHaveBeenCalledWith("enrollment-1", {
       amount: 30000,
       method: "cash",
@@ -139,7 +141,7 @@ describe("EnrollmentPaymentPage", () => {
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/enrollments/enrollment-1/payment"]}><Routes><Route path="/enrollments/:enrollmentId/payment" element={<EnrollmentPaymentPage />} /></Routes></MemoryRouter></QueryClientProvider>)
     fireEvent.change(await screen.findByLabelText("Montant reçu *"), { target: { value: "30000" } })
     fireEvent.change(screen.getByLabelText("Référence du reçu de caisse *"), { target: { value: "RC-TEST" } })
-    fireEvent.click(screen.getByRole("button", { name: /Enregistrer 30\s*000 FCFA/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Confirmer 30\s*000 FCFA/ }))
     expect(await screen.findByText("Accès du parent")).toBeInTheDocument()
     if (canDeliver) {
       expect(screen.getByRole("button", { name: "Transmettre les identifiants" })).toBeInTheDocument()
