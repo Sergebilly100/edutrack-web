@@ -84,6 +84,8 @@ import { formatDecimalHours } from "@/shared/utils/time"
 import { generateId } from "@/shared/utils/generateId"
 import { salariesTourSteps } from "@/shared/lib/tour-steps"
 import { userMessageOf } from "@/shared/api/api-error"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { getAvatarColor, getInitials } from "@/shared/utils/avatar"
 
 // Tooltip pour les actions qui restent online-only (exports, paiement
 // permanent qui nécessite un GET intermédiaire pour récupérer le salaryRecordId).
@@ -821,7 +823,7 @@ export default function SalariesPage() {
         onFinish={tour.markDone}
       />
 
-      <div className="space-y-6 animate-fade-in" data-testid="salaries-page">
+      <div className="space-y-4 animate-fade-in" data-testid="salaries-page">
         <div className="space-y-4">
           <PageHeader
             title="Gestion des salaires"
@@ -1249,7 +1251,22 @@ export default function SalariesPage() {
                           ) : null}
                         </TableCell>
                       ) : null}
-                      <TableCell className="font-medium"><p>{row.teacherName}</p>{row.teacherMatricule ? <p className="text-xs font-normal text-muted-foreground">{row.teacherMatricule}</p> : null}</TableCell>
+                      <TableCell className="font-medium">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-9 w-9 border border-border/60">
+                            <AvatarFallback
+                              className="text-xs font-semibold text-slate-700 dark:text-slate-700"
+                              style={{ backgroundColor: getAvatarColor(row.teacherName) }}
+                            >
+                              {getInitials(row.teacherName)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium">{row.teacherName}</p>
+                            {row.teacherMatricule ? <p className="truncate text-xs text-muted-foreground">{row.teacherMatricule}</p> : null}
+                          </div>
+                        </div>
+                      </TableCell>
                       <TableCell className="font-normal">
                         {formatDecimalHours(row.hoursDone)} / {formatDecimalHours(row.hoursPlanned)}
                       </TableCell>

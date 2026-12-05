@@ -85,7 +85,7 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
   if (isError) return <QueryErrorState title="Fil d’activité indisponible" message="Impossible de charger l’historique de cet élève." onRetry={onRetry} />
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_30rem] xl:items-start">
       <SectionCard
         title="Fil d’activité"
         actions={
@@ -100,7 +100,7 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
               </Select>
             ) : null}
             {FILTERS.map((option) => (
-              <Button key={option.value} type="button" size="sm" className="min-h-11 rounded-2xl" variant={filter === option.value ? "default" : "outline"} aria-pressed={filter === option.value} onClick={() => { setFilter(option.value); setShowAll(false) }}>
+              <Button key={option.value} type="button" size="sm" className="min-h-10 rounded-2xl" variant={filter === option.value ? "default" : "outline"} aria-pressed={filter === option.value} onClick={() => { setFilter(option.value); setShowAll(false) }}>
                 {option.label}
               </Button>
             ))}

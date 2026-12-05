@@ -121,11 +121,11 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
     <div className="space-y-6">
       <section className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.75fr)]">
         <Card className="rounded-lg shadow-sm" data-tour="finance-summary">
-          <CardHeader className="border-b-0 px-3 pb-0 pt-3 sm:px-3 sm:pt-3">
+          <CardHeader className="border-b-0 px-4 pb-0 pt-4 sm:px-4 sm:pt-4">
             <CardTitle className="text-lg">Synthèse des encaissements</CardTitle>
             <CardDescription>Situation des échéances et de la trésorerie sur l’année scolaire</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 p-3 xl:grid-cols-2 sm:p-3">
+          <CardContent className="grid gap-4 p-4 xl:grid-cols-2 sm:p-4">
             <section aria-labelledby="to-date-heading" className="space-y-2 rounded-lg bg-muted/40 p-3 sm:p-3">
               <div>
                 <h2 id="to-date-heading" className="font-semibold">À ce jour · retards</h2>
@@ -260,8 +260,8 @@ function FinancialVisuals({
   return (
     <section className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)]">
       <Card data-tour="finance-monthly" className="rounded-lg shadow-sm">
-        <CardHeader className="pb-3">
-          <CardTitle>Montants encaissés</CardTitle>
+        <CardHeader className="p-4">
+          <CardTitle className="text-lg font-semibold">Montants encaissés</CardTitle>
           <CardDescription>Encaissements confirmés, mois par mois sur l’année scolaire</CardDescription>
         </CardHeader>
         <CardContent>
@@ -327,7 +327,7 @@ function FinancialVisuals({
 
       <Card data-tour="finance-modes" className="rounded-lg shadow-sm">
         <CardHeader className="pb-3">
-          <CardTitle>Répartition des encaissements</CardTitle>
+          <CardTitle className="text-lg font-semibold">Répartition des encaissements</CardTitle>
           <CardDescription> Par mode de paiement</CardDescription>
         </CardHeader>
         <CardContent>
@@ -399,7 +399,7 @@ function UpcomingInstallments({
   scheduleComplete: boolean
 }) {
   return (
-    <Card data-tour="finance-upcoming" className="rounded-lg shadow-sm">
+    <Card data-tour="finance-upcoming" className="rounded-lg shadow-sm p-3">
       <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3 border-none">
         <div>
           <CardTitle className="text-lg">Prochaines échéances</CardTitle>
@@ -486,13 +486,13 @@ function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBu
 
   return (
     <Card className="rounded-lg shadow-sm" data-tour="finance-aging">
-      <CardHeader className="pb-3">
+      <CardHeader className="p-4">
         <CardTitle className="text-lg">Ancienneté des impayés</CardTitle>
         <CardDescription>Montants restant à payer, classés du plus ancien au plus récent. Cliquez sur une tranche pour voir les élèves concernés.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-3">
         {buckets !== null && completeBuckets.length === 3 ? (
-          <div className="space-y-3 p-1">
+          <div className="space-y-2">
             {completeBuckets.map((bucket) => {
               const amount = Number(bucket.total_amount)
               const share = totalOverdue > 0 ? (amount / totalOverdue) * 100 : 0
@@ -546,7 +546,7 @@ function RecentPayments({
 }) {
   return (
     <Card data-tour="finance-latest" className="rounded-lg shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3 border-none">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 p-4 border-none">
         <div>
           <CardTitle className="text-lg">Derniers encaissements</CardTitle>
           <CardDescription>Paiements confirmés récemment</CardDescription>
@@ -638,16 +638,16 @@ function LevelRecovery({
 
   return (
     <Card className="rounded-lg shadow-sm">
-      <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-start sm:justify-between border-none" data-tour="finance-levels">
+      <CardHeader className="flex flex-col p-4 gap-2 sm:flex-row sm:items-start sm:justify-between border-none" data-tour="finance-levels">
         <div>
-          <CardTitle>Recouvrement par niveau</CardTitle>
+          <CardTitle className="text-lg font-semibold">Recouvrement par niveau</CardTitle>
           <CardDescription>Taux à date par niveau, puis détail par classe à l’ouverture.</CardDescription>
         </div>
         <Button asChild type="button" variant="ghost" size="sm" className="min-h-12 text-primary">
           <Link to={FINANCE_PATHS.recovery}>Voir le recouvrement détaillé</Link>
         </Button>
       </CardHeader>
-      <CardContent className="space-y-2">
+      <CardContent className="space-y-2 px-3">
         {rankedLevels.map((level) => {
           const isOpen = openLevelId === level.level_id
           const balance = overdueToDateAmount(level.total_expected_to_date, level.total_paid, level.remaining_to_collect)

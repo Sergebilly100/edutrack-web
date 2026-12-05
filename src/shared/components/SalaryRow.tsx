@@ -128,9 +128,6 @@ export function SalaryRow({
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{teacher.name}</p>
             {teacher.matricule ? <p className="truncate text-xs text-muted-foreground">{teacher.matricule}</p> : null}
-            <Badge variant="outline" className={cn("mt-1 text-[11px] font-medium", teacherTypeMeta[teacher.type].className)}>
-              {teacherTypeMeta[teacher.type].label}
-            </Badge>
           </div>
         </div>
       </TableCell>

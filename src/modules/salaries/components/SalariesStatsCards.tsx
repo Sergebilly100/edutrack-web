@@ -95,7 +95,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent, hasV
       aria-busy={isPlaceholderData}
     >
       {/* CARD 1: Total à payer ce mois */}
-      <Card className="bg-white border border-gray-300/80 rounded-2xl p-4 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
+      <Card className="bg-white border border-gray-300/80 rounded-md p-4 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
             <p className="text-sm text-gray-500 mb-1">Total à payer ce mois</p>
@@ -121,7 +121,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent, hasV
       </Card>
 
       {/* CARD 2: Total déjà payé */}
-      <Card className="bg-white border border-gray-300/80 rounded-2xl p-5 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
+      <Card className="bg-white border border-gray-300/80 rounded-md p-4 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
             <p className="text-sm text-gray-500 mb-1">Total déjà payé</p>
@@ -141,7 +141,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent, hasV
 
       {/* CARD 3: Économie du mois : propre aux vacataires, sans objet quand l'école n'en a pas */}
       {hasVacataire ? (
-      <Card className="bg-white border border-gray-300/80 rounded-2xl p-5 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
+      <Card className="bg-white border border-gray-300/80 rounded-md p-4 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
             <p className="text-sm text-gray-500 mb-1">Économie du mois (vacataire)</p>
@@ -173,7 +173,7 @@ export function SalariesStatsCards({ month, toPayVacataire, toPayPermanent, hasV
 
       {/* CARD 4: Taux de présence professeurs, sans objet quand aucun professeur n’est concerné */}
       {hasTeacher ? (
-      <Card className="bg-white border border-gray-300/80 rounded-2xl p-5 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
+      <Card className="bg-white border border-gray-300/80 rounded-md p-4 shadow-sm dark:border-sky-900/50 dark:bg-slate-950/30">
         <div className="flex items-start justify-between mb-3">
           <div className="flex-1">
             <p className="text-sm text-gray-500 mb-1">Taux de présence profs</p>

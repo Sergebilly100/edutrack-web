@@ -165,7 +165,7 @@ export function PaymentsTab({ studentId, classId, schoolYearId, schoolYearLabel,
   const confirmedTotal = confirmedPayments.reduce((sum, payment) => sum + payment.amount, 0)
 
   return (
-    <div className={cn("grid items-start gap-4", canViewTuition && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
+    <div className={cn("grid items-start gap-4", canViewTuition && "lg:grid-cols-[minmax(0,1fr)_30rem]")}>
       <div className="min-w-0 space-y-4">
         <PaymentCard
           icon={Wallet}

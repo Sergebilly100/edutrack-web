@@ -422,7 +422,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
           ) : null}
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6 space-y-4">
-            <TabsList data-tour="student-detail-tabs" className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-lg border bg-muted/60 p-1">
+            <TabsList data-tour="student-detail-tabs" className="grid grid-cols-8 h-auto w-full justify-center gap-1 overflow-x-auto rounded-lg border bg-muted/60 p-1">
               <TabsTrigger value="activity" className={TAB_TRIGGER_CLASS}>Fil d'activité</TabsTrigger>
               {canViewAttendance ? (
                 <TabsTrigger value="absences" className={TAB_TRIGGER_CLASS}>

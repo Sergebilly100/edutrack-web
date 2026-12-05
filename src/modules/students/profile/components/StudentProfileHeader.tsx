@@ -10,6 +10,7 @@ import { formatFcfa } from "@/shared/utils/formatting"
 import { IdentityValue } from "@/shared/components/IdentityFields"
 import { SEX_LABELS, formatNationality } from "@/shared/lib/identity"
 import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
+import { StatusPill, type StatusTone } from "@/shared/components/StatusPill"
 import type { StudentDetail } from "@/modules/students/students.api"
 
 type HeaderStudent = Pick<
@@ -33,7 +34,7 @@ export type StudentProfileHeaderProps = {
 function IdentityItem({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-sm font-semibold">{children}</dd>
     </div>
   )
@@ -97,18 +98,22 @@ export function StudentProfileHeader({ student, className, yearLabel, isRepeatin
   return (
     <>
       <section className="rounded-lg border bg-card shadow-sm" data-tour="student-detail-profile" aria-label="Identité de l’élève">
-        <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,1fr)_auto] md:p-6">
+        <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,1fr)_20rem] md:p-6">
           <div className="flex min-w-0 items-start gap-4">
-            <Avatar className="h-14 w-14 shrink-0">
-              <AvatarFallback className="text-base font-semibold">{formatInitials({ lastName: student.lastName, firstName: student.firstName })}</AvatarFallback>
+            <Avatar className="h-14 w-14 sm:h-16 sm:w-16" aria-hidden="true">
+              <AvatarFallback className="bg-brand-soft text-lg font-extrabold text-brand-strong">{formatInitials({ lastName: student.lastName, firstName: student.firstName })}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-semibold tracking-tight">{fullName}</h2>
-                <ToneBadge tone={student.isActive ? "success" : "danger"}>{student.isActive ? "Actif" : "Inactif"}</ToneBadge>
+              <div className="flex-1 items-center gap-2">
+                <h2 className="text-xl font-extrabold leading-7">{fullName}</h2>
               </div>
-              <p className="mt-0.5 text-sm text-muted-foreground">{meta}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {student.matricule ? <p className="truncate text-sm text-muted-foreground">{`Matricule ${student.matricule}`}</p> : null}
+                <StatusPill tone="neutral" className="bg-neutral-soft text-neutral-strong">{className ?? "Classe indisponible"}</StatusPill>
+                <StatusPill tone="neutral" className="bg-neutral-soft text-neutral-strong">{yearLabel ?? "Année scolaire indisponible"}</StatusPill>
+              </div>
               <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2" aria-label="Identité">
+                <IdentityItem label="Date de naissance"><IdentityValue empty="—">{student.birthDate ? `${new Date(`${student.birthDate.slice(0, 10)}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })}` : null}</IdentityValue></IdentityItem>
                 <IdentityItem label="Sexe"><IdentityValue empty="—">{student.sex ? SEX_LABELS[student.sex] : null}</IdentityValue></IdentityItem>
                 <IdentityItem label="Lieu de naissance"><IdentityValue empty="—">{student.birthPlace}</IdentityValue></IdentityItem>
                 <IdentityItem label="Nationalité"><IdentityValue empty="—">{formatNationality(student.nationality, student.sex)}</IdentityValue></IdentityItem>
@@ -119,7 +124,7 @@ export function StudentProfileHeader({ student, className, yearLabel, isRepeatin
             </div>
           </div>
           <div className="min-w-0 border-t pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0" aria-label="Parent principal">
-            <p className="text-xs text-muted-foreground">Parent principal</p>
+            <p className="text-sm text-muted-foreground">Parent principal</p>
             <p className="mt-0.5 truncate text-sm font-semibold">{student.parentName?.trim() || "—"}</p>
             {phone ? (
               <a href={`tel:${phone}`} className="inline-flex min-h-10 items-center text-base font-semibold text-primary underline-offset-2 hover:underline">{phone}</a>
