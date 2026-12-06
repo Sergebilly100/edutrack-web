@@ -22,6 +22,7 @@ export function StudentsExportButton({ noun, levelFilter, classFilter, statusFil
       onExport={({ schoolYearId, schoolYearLabel, filtered, isActiveYear }) => exportStudentsExcel({
         schoolYearId,
         schoolYearLabel,
+        noun,
         filters: filtered ? {
           classId: isActiveYear && classFilter !== "all" ? classFilter : undefined,
           levelId: levelFilter === "all" ? undefined : levelFilter,

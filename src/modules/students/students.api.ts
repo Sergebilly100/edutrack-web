@@ -394,9 +394,13 @@ export type StudentsExportRequest = {
   schoolYearLabel: string
   /** Filtres de la liste, ou `undefined` pour tout exporter (toutes les inscriptions de l'année). */
   filters?: { classId?: string; levelId?: string; isActive?: boolean; search?: string }
+  /** Terme de l'école au pluriel (« élèves », « étudiants ») : nom de secours du fichier. */
+  noun?: string
 }
 
 /** Export Excel des élèves de l'année choisie. Une sélection filtrée reprend la liste : inscrits confirmés uniquement. */
+const asciiFilePrefix = (noun: string): string => noun.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
 export const exportStudentsExcel = (request: StudentsExportRequest): Promise<void> =>
   downloadExcelExport("/students/export", {
     school_year_id: request.schoolYearId,
@@ -405,7 +409,7 @@ export const exportStudentsExcel = (request: StudentsExportRequest): Promise<voi
     is_active: request.filters?.isActive === undefined ? undefined : String(request.filters.isActive),
     search: request.filters?.search,
     enrollment_status: request.filters ? "confirmed" : undefined,
-  }, exportFileName("eleves", request.schoolYearLabel))
+  }, exportFileName(asciiFilePrefix(request.noun ?? "élèves"), request.schoolYearLabel))
 
 export const listStudents = (query: StudentsListQuery = {}) => fetchStudentList("/students", query)
 export const listHistoryProfiles = (query: StudentsListQuery = {}) => fetchStudentList("/students/history-directory", query)

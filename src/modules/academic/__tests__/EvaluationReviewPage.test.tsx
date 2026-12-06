@@ -116,7 +116,23 @@ describe("EvaluationReviewPage", () => {
     await waitFor(() => expect(remindBatch).toHaveBeenCalledWith({ evaluationIds: ["e1", "e2"], force: false }, expect.anything()))
   })
 
+  it("masque le tri quand une seule évaluation correspond aux filtres", async () => {
+    mount()
+    await screen.findByRole("button", { name: /Devoir 1/ })
+    expect(screen.queryByRole("combobox", { name: "Trier et regrouper" })).not.toBeInTheDocument()
+  })
+
+  it("garde le tri sur une dernière page d’une seule évaluation : il porte sur tout le résultat", async () => {
+    fetchReview.mockResolvedValue({ items: [evaluation], summary: { evaluations: 21, grades: 1, missing: 1 },
+      policy: { graceDays: 7, lateDays: 14 }, page: 2, pageSize: 20, total: 21 })
+    mount()
+    await screen.findByRole("button", { name: /Devoir 1/ })
+    expect(screen.getByRole("combobox", { name: "Trier et regrouper" })).toBeInTheDocument()
+  })
+
   it("transmet le tri global à l’API et regroupe par professeur", async () => {
+    fetchReview.mockResolvedValue({ items: [evaluation, { ...evaluation, id: "e2", label: "Devoir 2" }], summary: { evaluations: 2, grades: 2, missing: 2 },
+      policy: { graceDays: 7, lateDays: 14 }, page: 1, pageSize: 20, total: 2 })
     mount()
     await screen.findByRole("button", { name: /Devoir 1/ })
     fireEvent.click(screen.getByRole("combobox", { name: "Trier et regrouper" }))

@@ -22,7 +22,7 @@ describe("StudentsExportButton", () => {
     expect(mocks.props?.filtersActive).toBe(true)
     await mocks.props!.onExport({ schoolYearId: "y", schoolYearLabel: "2025-2026", filtered: true, isActiveYear: true })
     expect(mocks.exportStudentsExcel).toHaveBeenCalledWith({
-      schoolYearId: "y", schoolYearLabel: "2025-2026",
+      schoolYearId: "y", schoolYearLabel: "2025-2026", noun: "élèves",
       filters: { classId: "cls", levelId: "lvl", isActive: true, search: "kon" },
     })
   })
@@ -36,6 +36,6 @@ describe("StudentsExportButton", () => {
   it("« tout exporter » n'envoie aucun filtre", async () => {
     render(<StudentsExportButton {...filters} />)
     await mocks.props!.onExport({ schoolYearId: "y", schoolYearLabel: "2025-2026", filtered: false, isActiveYear: true })
-    expect(mocks.exportStudentsExcel).toHaveBeenCalledWith({ schoolYearId: "y", schoolYearLabel: "2025-2026", filters: undefined })
+    expect(mocks.exportStudentsExcel).toHaveBeenCalledWith({ schoolYearId: "y", schoolYearLabel: "2025-2026", noun: "élèves", filters: undefined })
   })
 })

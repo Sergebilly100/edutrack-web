@@ -267,7 +267,8 @@ export default function EvaluationReviewPage() {
             aria-label="Complétion des notes" aria-valuenow={completionPercent(result.summary.grades, result.summary.grades + result.summary.missing)} aria-valuemin={0} aria-valuemax={100} />
         </CardContent></Card>
       </section>
-      {result.items.length > 1 ? 
+      {/* Le tri est global (serveur) : il compte sur le total, pas sur la seule page affichée. */}
+      {Math.max(result.total, result.items.length) > 1 ? 
         <div data-tour="evaluations-sort" className="flex flex-col gap-3 rounded-lg border bg-muted/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             <ListFilter aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />

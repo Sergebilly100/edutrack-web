@@ -208,8 +208,10 @@ export default function RenewSubscriptionModal({
                 <ul className="mt-2 space-y-1 text-sm" aria-label="Période de chaque enfant">
                   {preview.children.map((child) => (
                     <li key={child.student_id}>
+                      <span className="font-medium">{child.student_name}</span>
+                      {" : "}
                       {child.ends_at
-                        ? `${child.kind === "extension" ? "Prolongé" : "renouvelé"} du ${formatDateFr(child.starts_at)} au ${formatDateFr(child.ends_at)}`
+                        ? `${child.kind === "extension" ? "prolongé" : "renouvelé"} du ${formatDateFr(child.starts_at)} au ${formatDateFr(child.ends_at)}`
                         : `à partir du ${formatDateFr(child.starts_at)}`}
                     </li>
                   ))}

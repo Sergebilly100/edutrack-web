@@ -21,4 +21,9 @@ describe("exportStudentsExcel", () => {
       school_year_id: "y", class_id: undefined, level_id: undefined, is_active: undefined, search: undefined, enrollment_status: undefined,
     }, expect.any(String))
   })
+
+  it("école du supérieur : le nom de secours du fichier suit le terme", async () => {
+    await exportStudentsExcel({ schoolYearId: "y", schoolYearLabel: "2025-2026", noun: "étudiants" })
+    expect(mocks.download).toHaveBeenCalledWith("/students/export", expect.any(Object), expect.stringMatching(/^etudiants-2025-2026-/))
+  })
 })
