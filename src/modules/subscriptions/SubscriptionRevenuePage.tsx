@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Kpi } from "@/modules/subscriptions/components/subscription-ui"
 import { SubscriptionsStatsCards } from "@/modules/subscriptions/components/SubscriptionsStatsCards"
 import { OverdueReversalBanner } from "@/modules/subscriptions/components/OverdueReversalBanner"
 import {
@@ -185,6 +186,7 @@ export default function SubscriptionRevenuePage() {
       />
     <PageLayout
       title="Revenus abonnements"
+      subtitle="Ce que les abonnements parents ont rapporté à l’école, et la commission à reverser à IvoirEdu."
       actions={
         <div className="flex flex-wrap items-center gap-2">
           
@@ -217,7 +219,7 @@ export default function SubscriptionRevenuePage() {
             </Button>
           </div>
           <OfflineGuard>
-            <Button type="button" variant="outline" data-tour="revenue-export" onClick={() => setExportOpen(true)}>
+            <Button type="button" variant="outline" className="h-10" data-tour="revenue-export" onClick={() => setExportOpen(true)}>
               Exporter bilan
             </Button>
           </OfflineGuard>
@@ -247,12 +249,12 @@ export default function SubscriptionRevenuePage() {
       ) : null}
       {summary ? (
         <section
-          className={cn("space-y-3 rounded-lg border p-4", busyZoneClass(isMonthSwitching))}
+          className={cn("space-y-3 rounded-lg border bg-card p-4", busyZoneClass(isMonthSwitching))}
           aria-busy={isMonthSwitching}
           data-tour="revenue-commission"
         >
           <div>
-            <h2 className="text-sm font-semibold">Commission IvoirEdu</h2>
+            <h2 className="text-base font-semibold">Commission IvoirEdu</h2>
             <p className="text-sm text-muted-foreground">
               {Number(summary.commission_pct) === 0
                 ? "Votre plan actuel ne prévoit aucune commission : aucun reversement à IvoirEdu."
@@ -272,24 +274,15 @@ export default function SubscriptionRevenuePage() {
       ) : null}
 
       <Tabs defaultValue="subscriptions" className={cn("space-y-3", busyZoneClass(isMonthSwitching))} aria-busy={isMonthSwitching}>
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid h-auto w-full grid-cols-2 rounded-lg bg-muted p-1">
           <TabsTrigger value="subscriptions" data-tour="revenue-tab-subscriptions" className="min-h-12">Détail abonnements du mois ({monthSubscriptions.length})</TabsTrigger>
-          <TabsTrigger value="payments" data-tour="revenue-tab-payments"  className="min-h-12">Historique des reversements du mois</TabsTrigger>
+          <TabsTrigger value="payments" data-tour="revenue-tab-payments" className="min-h-12">Historique des reversements du mois</TabsTrigger>
         </TabsList>
-        <TabsContent value="subscriptions" className="rounded-lg border p-4">
-          <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-md border p-3 text-sm">
-              <p className="text-muted-foreground">Total abonnements</p>
-              <p className="text-lg font-semibold">{monthSubscriptions.length}</p>
-            </div>
-            <div className="rounded-md border p-3 text-sm">
-              <p className="text-muted-foreground">Total encaissé (détail)</p>
-              <p className="text-lg font-semibold">{formatFcfa(monthSubscriptionsCollected)}</p>
-            </div>
-            <div className="rounded-md border p-3 text-sm">
-              <p className="text-muted-foreground">Parents uniques</p>
-              <p className="text-lg font-semibold">{new Set(monthSubscriptions.map((item) => item.parent_id)).size}</p>
-            </div>
+        <TabsContent value="subscriptions" className="rounded-lg border bg-card p-4">
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Kpi label="Total abonnements" value={monthSubscriptions.length} className="bg-muted/30" />
+            <Kpi label="Total encaissé (détail)" value={formatFcfa(monthSubscriptionsCollected)} className="bg-muted/30" />
+            <Kpi label="Parents uniques" value={new Set(monthSubscriptions.map((item) => item.parent_id)).size} className="bg-muted/30" />
           </div>
           {monthSubscriptionsQuery.isLoading ? (
             <Skeleton className="h-24 w-full rounded-lg" />
@@ -339,19 +332,11 @@ export default function SubscriptionRevenuePage() {
             setSubscriptionsPage
           )}
         </TabsContent>
-        <TabsContent value="payments" className="rounded-lg border p-4">
-          <h2 className="mb-3 text-sm font-semibold">Historique des reversements du mois</h2>
-          <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-md border p-3 text-sm">
-              <p className="text-muted-foreground">Nombre de reversements</p>
-              <p className="text-lg font-semibold">{payments.length}</p>
-            </div>
-            <div className="rounded-md border p-3 text-sm">
-              <p className="text-muted-foreground">Total reversé sur le mois</p>
-              <p className="text-lg font-semibold">
-                {formatFcfa(payments.reduce((acc, item) => acc + item.amount_fcfa, 0))}
-              </p>
-            </div>
+        <TabsContent value="payments" className="rounded-lg border bg-card p-4 sm:p-5">
+          <h2 className="mb-3 text-base font-semibold">Historique des reversements du mois</h2>
+          <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Kpi label="Nombre de reversements" value={payments.length} className="bg-muted/30" />
+            <Kpi label="Total reversé sur le mois" value={formatFcfa(payments.reduce((acc, item) => acc + item.amount_fcfa, 0))} className="bg-muted/30" />
           </div>
           {paymentsQuery.isLoading ? (
             <Skeleton className="h-24 w-full rounded-lg" />
@@ -395,7 +380,7 @@ export default function SubscriptionRevenuePage() {
       </Tabs>
 
       <Dialog open={exportOpen} onOpenChange={setExportOpen}>
-        <DialogContent>
+        <DialogContent className="rounded-lg">
           <DialogHeader>
             <DialogTitle>Exporter le bilan des reversements</DialogTitle>
             <DialogDescription>Sélectionnez la période d’export.</DialogDescription>
@@ -415,9 +400,10 @@ export default function SubscriptionRevenuePage() {
             <Label htmlFor="revenue-export-chief-box" className="cursor-pointer">Ajouter le visa du chef de l’établissement</Label>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setExportOpen(false)}>Annuler</Button>
+            <Button type="button" variant="outline" className="min-h-12" onClick={() => setExportOpen(false)}>Annuler</Button>
             <Button
               type="button"
+              className="min-h-12"
               disabled={revenueExport.isRunning}
               onClick={() => {
                 setExportOpen(false)

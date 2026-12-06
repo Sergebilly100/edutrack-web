@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 
@@ -14,10 +14,10 @@ vi.mock("../../subscriptions.api", async (importOriginal) => ({
 
 import RenewSubscriptionModal from "../RenewSubscriptionModal"
 
-const renderModal = () => render(
+const renderModal = (onSubmit = vi.fn()) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <RenewSubscriptionModal open onOpenChange={vi.fn()} parentId="parent-1" mode="extend" parentFullName="KONÉ Mariam"
-      studentsCount={2} currentEndsAt="2027-02-28" unitPriceFcfa={1000} onSubmit={vi.fn()} />
+      studentsCount={2} currentEndsAt="2027-02-28" unitPriceFcfa={1000} onSubmit={onSubmit} />
   </QueryClientProvider>,
 )
 
@@ -54,5 +54,22 @@ describe("RenewSubscriptionModal – prolongation", () => {
 
     expect(await screen.findByText("Déjà couvert jusqu’à la fin de l’année scolaire 2026-2027 : rien à prolonger.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Prolonger" })).toBeDisabled()
+  })
+
+  it("envoie la méthode de paiement (espèces par défaut), le paiement reçu et l'abonnement prolongé", async () => {
+    mocks.preview.mockReset().mockResolvedValue({
+      max_duration_months: 5, school_year_label: "2026-2027", school_year_end_date: "2027-07-31", unit_price_fcfa: 1000,
+      total_amount_fcfa: 2000,
+      children: [{ student_id: "a", student_name: "Awa", kind: "extension", current_ends_at: "2027-02-28", previous_subscription_id: "s-a", starts_at: "2027-03-01", ends_at: "2027-04-01", max_duration_months: 5 }],
+    })
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    renderModal(onSubmit)
+    await screen.findByRole("list", { name: "Période de chaque enfant" })
+
+    expect(screen.getByRole("combobox")).toHaveTextContent("Espèces")
+    fireEvent.click(screen.getByRole("button", { name: "Prolonger" }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      payment_method: "cash", paid_now: true, based_on_subscription_ids: ["s-a"],
+    })))
   })
 })

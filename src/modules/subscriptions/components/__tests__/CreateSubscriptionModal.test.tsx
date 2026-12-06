@@ -201,4 +201,51 @@ describe("CreateSubscriptionModal", () => {
     expect(screen.getByLabelText("Rechercher un parent lié à un élève")).toHaveValue("2250700000004")
   })
 
+
+  it("l'étape 3 affiche le récapitulatif (méthode, total) et envoie le paiement à la création", async () => {
+    listStudentsMock.mockResolvedValue({
+      data: [{ id: "student-9", full_name: "Aya Test", class_name: "6e A", registration_number: "M-009" }],
+      pagination: { page: 1, limit: 25, total: 1, totalPages: 1 },
+    })
+    const onSubmit = vi.fn().mockResolvedValue({ parent: { id: "p", full_name: "Autre Parent", phone: "2250700000009" }, subscription: { id: "s", total_amount_fcfa: 500, starts_at: "2026-12-06", ends_at: "2027-01-06" }, credentials: null })
+    render(<QueryClientProvider client={createQueryClient()}>
+      <CreateSubscriptionModal open onOpenChange={vi.fn()} smsUnitPriceFcfa={500} onSubmit={onSubmit} />
+    </QueryClientProvider>)
+
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un autre parent" }))
+    fireEvent.change(screen.getByLabelText("Nom complet"), { target: { value: "Autre Parent" } })
+    fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "2250700000009" } })
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }))
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Aya Test/ }))
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }))
+
+    expect(screen.getByText("Étape 3 / 3")).toBeInTheDocument()
+    // Espèces est la méthode par défaut ; le récapitulatif la reprend.
+    expect(screen.getByRole("combobox")).toHaveTextContent("Espèces")
+    expect(screen.getByText("Méthode").nextElementSibling).toHaveTextContent("Espèces")
+    expect(screen.getByText("Total").nextElementSibling).toHaveTextContent(/500 FCFA/)
+
+    fireEvent.click(screen.getByRole("button", { name: "Créer l'abonnement" }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ payment_method: "cash", paid_now: true, student_ids: ["student-9"] })))
+  })
+
+  it("replie la liste de classe dès qu'un élève est choisi, et un bouton la rouvre", async () => {
+    listStudentsMock.mockResolvedValue({
+      data: [{ id: "student-9", full_name: "Aya Test", class_name: "6e A", registration_number: "M-009" }],
+      pagination: { page: 1, limit: 25, total: 1, totalPages: 1 },
+    })
+    renderModal()
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un autre parent" }))
+    fireEvent.change(screen.getByLabelText("Nom complet"), { target: { value: "Autre Parent" } })
+    fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "2250700000009" } })
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }))
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Aya Test/ }))
+    expect(await screen.findByText("Élèves rattachés (1)")).toBeInTheDocument()
+    expect(screen.queryByText("Classe (vous pouvez changer à tout moment)")).not.toBeInTheDocument()
+    expect(screen.queryByRole("checkbox", { name: /Aya Test/ })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter un autre élève" }))
+    expect(await screen.findByText("Classe (vous pouvez changer à tout moment)")).toBeInTheDocument()
+  })
 })

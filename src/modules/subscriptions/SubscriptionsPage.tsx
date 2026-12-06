@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,8 +66,10 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { subscriptionsTourSteps } from "@/shared/lib/tour-steps"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { userMessageOf } from "@/shared/api/api-error"
+import { DaysRemaining, Kpi, Panel, ParentAvatar, RecapRow } from "@/modules/subscriptions/components/subscription-ui"
 
 const formatFcfa = (value: number) => `${new Intl.NumberFormat("fr-FR").format(value)} FCFA`
+const EXPIRING_SOON_DAYS = 7
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(`${value}T00:00:00.000Z`))
 
@@ -382,6 +383,11 @@ export default function SubscriptionsPage() {
   const pageStart = totalItems === 0 ? 0 : ((pagination?.page ?? page) - 1) * (pagination?.limit ?? SUBSCRIPTIONS_PAGE_SIZE) + 1
   const pageEnd = Math.min((pagination?.page ?? page) * (pagination?.limit ?? SUBSCRIPTIONS_PAGE_SIZE), totalItems)
 
+  const watchCount = items.filter((item) => {
+    const latest = item.latest_subscription
+    if (!latest || latest.status === "cancelled") return false
+    return latest.status === "expired" || (latest.days_remaining !== null && latest.days_remaining <= EXPIRING_SOON_DAYS)
+  }).length
   const activeCount = parentsQuery.data?.data.filter((item) => item.latest_subscription?.status === "active").length ?? 0
   const monthSubscriptionsCount = useMemo(
     () => (month === ALL_MONTHS ? items.length : items.filter((item) => item.latest_subscription?.created_at?.startsWith(month)).length),
@@ -428,7 +434,7 @@ export default function SubscriptionsPage() {
           
           {canCreate ? (
             <OfflineGuard>
-              <Button type="button" className="w-full sm:w-auto" onClick={() => setCreateOpen(true)} data-tour="subscriptions-add-btn"
+              <Button type="button" className="h-10 w-full sm:w-auto" onClick={() => setCreateOpen(true)} data-tour="subscriptions-add-btn"
                 disabled={!canSubscribeNow} aria-describedby={subscribeBlockedReason ? "subscribe-blocked-reason" : undefined}>
                 Nouvel abonnement
               </Button>
@@ -444,10 +450,10 @@ export default function SubscriptionsPage() {
           </AlertDescription>
         </Alert>
       ) : null}
-      <section className="rounded-lg border bg-card p-3 shadow-sm sm:p-4" data-tour="subscriptions-filters">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-6">
+      <section aria-label="Filtres" className="rounded-lg border bg-card p-4 sm:p-5" data-tour="subscriptions-filters">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
           <div className="space-y-2">
-            <Label>État de l'accès</Label>
+            <Label className="text-sm">État de l'accès</Label>
             <Select value={status} onValueChange={(value) => setStatus(value as FilterStatus)}>
               <SelectTrigger className="min-h-10">
                 <SelectValue />
@@ -462,7 +468,7 @@ export default function SubscriptionsPage() {
           </div>
 
           <div className="space-y-2">
-            <Label>Mois de souscription</Label>
+            <Label className="text-sm">Mois de souscription</Label>
             <MonthPicker
               value={month}
               onChange={setMonth}
@@ -473,7 +479,7 @@ export default function SubscriptionsPage() {
           </div>
 
           <div className="space-y-2">
-            <Label>Créé par</Label>
+            <Label className="text-sm">Créé par</Label>
             <Select value={createdBy} onValueChange={setCreatedBy}>
               <SelectTrigger className="min-h-10">
                 <SelectValue placeholder="Tous" />
@@ -490,11 +496,12 @@ export default function SubscriptionsPage() {
           </div>
 
           <div className="space-y-2 md:col-span-3">
-            <Label>Retrouver un parent</Label>
+            <Label htmlFor="subscriptions-search" className="text-sm">Retrouver un parent</Label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                className="pl-9 min-h-10"
+                id="subscriptions-search"
+                className="min-h-10 pl-9"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Nom du parent ou téléphone"
@@ -504,64 +511,47 @@ export default function SubscriptionsPage() {
         </div>
       </section>
 
-      <section className={cn("grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3", busyZoneClass(isListSwitching))} aria-busy={isListSwitching} data-tour="subscriptions-stats">
-        <Card className="rounded-lg shadow-sm">
-          <CardContent className="space-y-1 p-3 sm:p-4">
-            <p className="text-xs text-muted-foreground">Actifs affichés</p>
-            <p className="text-xl font-semibold tabular-nums sm:text-2xl">{activeCount}</p>
-          </CardContent>
-        </Card>
-        <Card className="rounded-lg shadow-sm">
-          <CardContent className="space-y-1 p-3 sm:p-4">
-            <p className="text-xs text-muted-foreground">Parents inscrits</p>
-            <p className="text-xl font-semibold tabular-nums sm:text-2xl">{totalItems}</p>
-          </CardContent>
-        </Card>
-        <Card className="rounded-lg shadow-sm">
-          <CardContent className="space-y-1 p-3 sm:p-4">
-            <p className="text-xs text-muted-foreground">Période affichée</p>
-            <p className="text-xl font-semibold ">{month === ALL_MONTHS ? "Tous les mois" : monthLabel(month)}</p>
-          </CardContent>
-        </Card>
-        <Card className="rounded-lg shadow-sm">
-          <CardContent className="space-y-1 p-3 sm:p-4">
-            <p className="text-xs text-muted-foreground">Souscriptions affichées</p>
-            <p className="text-xl font-semibold tabular-nums sm:text-2xl">{monthSubscriptionsCount}</p>
-          </CardContent>
-        </Card>
+      <section aria-label="Indicateurs" className={cn("grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4", busyZoneClass(isListSwitching))} aria-busy={isListSwitching} data-tour="subscriptions-stats">
+        <Kpi label="Actifs affichés" value={activeCount} hint="Accès parent ouvert" tone={activeCount > 0 ? "success" : undefined} />
+        <Kpi label="Parents inscrits" value={totalItems} hint="Selon les filtres" />
+        <Kpi label="À surveiller" value={watchCount} hint={`Échus ou expirant sous ${EXPIRING_SOON_DAYS} jours`} tone={watchCount > 0 ? "warning" : undefined} />
+        <Kpi label="Souscriptions affichées" value={monthSubscriptionsCount} hint={month === ALL_MONTHS ? "Tous les mois" : monthLabel(month)} />
       </section>
 
       <section className={cn("space-y-3 md:hidden", busyZoneClass(isListSwitching))} aria-busy={isListSwitching}>
         {items.map((item) => {
           const latest = item.latest_subscription
           return (
-            <Card key={item.parent_id} className="rounded-lg shadow-sm">
-              <CardContent className="space-y-3 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{item.full_name}</p>
-                    <p className="text-xs text-muted-foreground">{item.phone}</p>
-                  </div>
-                  {latest ? <SubscriptionStatusBadge status={latest.status} ends_at={latest.ends_at} /> : <Badge variant="outline">Sans abonnement</Badge>}
+            <article key={item.parent_id} className="space-y-3 rounded-lg border bg-card p-4">
+              <div className="flex items-start gap-3">
+                <ParentAvatar name={item.full_name} />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-sm">{item.full_name}</p>
+                  <p className="text-xs text-muted-foreground">{item.phone}</p>
                 </div>
-                <p className="text-xs text-muted-foreground">{`${item.students.length} ${studentLabels.pluralLower}`}</p>
-                <SubscriptionActions
-                  item={item}
-                  canEdit={canEdit}
-                  canRenew={canRenew && canSubscribeNow}
-                  canCreate={canCreate && canSubscribeNow}
-                  canCancel={canCancel}
-                  canResetPassword={canResetPassword}
-                  onDetails={whenListReady(setDetailsTarget)}
-                  onRenew={whenListReady(setRenewTarget)}
-                  onNewSubscription={whenListReady(openNewSubscriptionFor)}
-                  onEditContact={whenListReady(openContactEditor)}
-                  onResetPassword={whenListReady(setPasswordResetTarget)}
-                  onCancel={whenListReady(setCancelTarget)}
-                  compact
-                />
-              </CardContent>
-            </Card>
+                {latest ? <SubscriptionStatusBadge status={latest.status} ends_at={latest.ends_at} /> : <Badge variant="outline">Sans abonnement</Badge>}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span>{`${item.students.length} ${studentLabels.pluralLower}`}</span>
+                {latest?.ends_at ? <span>{`Expire le ${formatDate(latest.ends_at)}`}</span> : null}
+                {latest && latest.status === "active" ? <DaysRemaining days={latest.days_remaining} /> : null}
+              </div>
+              <SubscriptionActions
+                item={item}
+                canEdit={canEdit}
+                canRenew={canRenew && canSubscribeNow}
+                canCreate={canCreate && canSubscribeNow}
+                canCancel={canCancel}
+                canResetPassword={canResetPassword}
+                onDetails={whenListReady(setDetailsTarget)}
+                onRenew={whenListReady(setRenewTarget)}
+                onNewSubscription={whenListReady(openNewSubscriptionFor)}
+                onEditContact={whenListReady(openContactEditor)}
+                onResetPassword={whenListReady(setPasswordResetTarget)}
+                onCancel={whenListReady(setCancelTarget)}
+                compact
+              />
+            </article>
           )
         })}
       </section>
@@ -575,19 +565,19 @@ export default function SubscriptionsPage() {
         </Alert>
       ) : null}
 
-      <section className={cn("hidden overflow-x-auto rounded-lg border bg-card shadow-sm md:block", busyZoneClass(isListSwitching))} aria-busy={isListSwitching} data-tour="subscriptions-table">
+      <section className={cn("hidden overflow-x-auto rounded-lg border bg-card md:block", busyZoneClass(isListSwitching))} aria-busy={isListSwitching} data-tour="subscriptions-table">
         <table className="w-full min-w-[960px] text-sm">
           <thead className="bg-muted/50">
             <tr>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-muted-foreground">Parent</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-muted-foreground">Date abonnement</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-muted-foreground">{studentLabels.plural}</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-muted-foreground">Durée</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-muted-foreground">Montant</th>
-              <th data-tour="subscriptions-status-col" className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-muted-foreground">Statut</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-muted-foreground">Expire le</th>
-              <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase text-muted-foreground">Jours restants</th>
-              <th data-tour="subscriptions-actions-col" className="px-3 py-2.5 text-right text-xs font-semibold uppercase text-muted-foreground">Actions</th>
+              <th className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">Parent</th>
+              <th className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">Date abonnement</th>
+              <th className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">{studentLabels.plural}</th>
+              <th className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">Durée</th>
+              <th className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">Montant</th>
+              <th data-tour="subscriptions-status-col" className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">Statut</th>
+              <th className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">Expire le</th>
+              <th className="px-4 py-3 text-left text-xs uppercase tracking-wide text-muted-foreground">Jours restants</th>
+              <th data-tour="subscriptions-actions-col" className="px-4 py-3 text-right text-xs uppercase tracking-wide text-muted-foreground">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -595,22 +585,27 @@ export default function SubscriptionsPage() {
               const latest = item.latest_subscription
               return (
                 <tr key={item.parent_id} className="border-t transition-colors hover:bg-muted/30">
-                  <td className="px-3 py-2.5">
-                    <p className="font-medium">{item.full_name}</p>
-                    <p className="text-xs text-muted-foreground">{item.phone}</p>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <ParentAvatar name={item.full_name} />
+                      <div className="min-w-0">
+                        <p className="font-bold">{item.full_name}</p>
+                        <p className="text-xs text-muted-foreground">{item.phone}</p>
+                      </div>
+                    </div>
                   </td>
-                  <td className="px-3 py-2.5">{latest?.created_at ? formatDate(latest.created_at.slice(0, 10)) : "-"}</td>
-                  <td className="px-3 py-2.5">{item.students.length}</td>
-                  <td className="px-3 py-2.5">{latest?.duration_months ? `${latest.duration_months} mois` : "-"}</td>
-                  <td className="px-3 py-2.5 font-medium tabular-nums">{latest?.total_amount_fcfa ? formatFcfa(latest.total_amount_fcfa) : "-"}</td>
-                  <td className="px-3 py-2.5">{latest ? <SubscriptionStatusBadge status={latest.status} ends_at={latest.ends_at} /> : "-"}</td>
-                  <td className="px-3 py-2.5">{latest?.ends_at ? formatDate(latest.ends_at) : "-"}</td>
-                  <td className="px-3 py-2.5">
-                    {latest?.days_remaining !== null && latest?.days_remaining !== undefined && latest.status !== "cancelled" && latest.status !== "expired"
-                      ? `${latest.days_remaining} jour(s)`
+                  <td className="px-4 py-3">{latest?.created_at ? formatDate(latest.created_at.slice(0, 10)) : "-"}</td>
+                  <td className="px-4 py-3">{item.students.length}</td>
+                  <td className="px-4 py-3">{latest?.duration_months ? `${latest.duration_months} mois` : "-"}</td>
+                  <td className="px-4 py-3 tabular-nums">{latest?.total_amount_fcfa ? formatFcfa(latest.total_amount_fcfa) : "-"}</td>
+                  <td className="px-4 py-3">{latest ? <SubscriptionStatusBadge status={latest.status} ends_at={latest.ends_at} /> : "-"}</td>
+                  <td className="px-4 py-3">{latest?.ends_at ? formatDate(latest.ends_at) : "-"}</td>
+                  <td className="px-4 py-3">
+                    {latest && latest.status !== "cancelled" && latest.status !== "expired"
+                      ? <DaysRemaining days={latest.days_remaining} />
                       : "-"}
                   </td>
-                  <td className="px-3 py-2.5 text-right">
+                  <td className="px-4 py-3 text-right">
                     <SubscriptionActions
                       item={item}
                       canEdit={canEdit}
@@ -805,7 +800,7 @@ export default function SubscriptionsPage() {
       </AlertDialog>
 
       <Dialog open={Boolean(contactTarget)} onOpenChange={(open) => !open && setContactTarget(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="rounded-lg sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Modifier le contact parent</DialogTitle>
             <DialogDescription>
@@ -814,18 +809,20 @@ export default function SubscriptionsPage() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="parent-contact-phone">Téléphone</Label>
+              <Label htmlFor="parent-contact-phone" className="block text-sm">Téléphone</Label>
               <Input
                 id="parent-contact-phone"
+                className="h-10"
                 value={contactPhone}
                 onChange={(event) => setContactPhone(event.target.value)}
                 placeholder="2250700000000"
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="parent-contact-email">Email</Label>
+              <Label htmlFor="parent-contact-email" className="block text-sm">Email</Label>
               <Input
                 id="parent-contact-email"
+                className="h-10"
                 type="email"
                 value={contactEmail}
                 onChange={(event) => setContactEmail(event.target.value)}
@@ -842,11 +839,12 @@ export default function SubscriptionsPage() {
               </Alert>
             ) : null}
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => setContactTarget(null)}>
+              <Button type="button" variant="outline" className="min-h-10" onClick={() => setContactTarget(null)}>
                 Annuler
               </Button>
               <Button
                 type="button"
+                className="min-h-10"
                 disabled={
                   updateContactMutation.isPending ||
                   !/^225\d{10}$/.test(contactPhone.trim()) ||
@@ -873,7 +871,7 @@ export default function SubscriptionsPage() {
       ) : null}
 
       <Dialog open={Boolean(detailsTarget)} onOpenChange={(open) => !open && setDetailsTarget(null)}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-lg sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Dossier abonnement parent</DialogTitle>
             <DialogDescription>
@@ -888,32 +886,19 @@ export default function SubscriptionsPage() {
           ) : null}
           {detailsQuery.data ? (
             <div className="space-y-4">
-              <Card>
-                <CardContent className="space-y-2 p-4 text-sm">
-                  <p className="font-medium">Résumé</p>
-                  <p>
-                    Abonnements actifs:{" "}
-                    <span className="font-semibold">
-                      {
-                        detailsQuery.data.subscriptions.filter((subscription) => subscription.status === "active")
-                          .length
-                      }
-                    </span>
-                  </p>
-                  <p>
-                    Total souscriptions:{" "}
-                    <span className="font-semibold">{detailsQuery.data.subscriptions.length}</span>
-                  </p>
-                  <p>
-                    Montant cumulé:{" "}
-                    <span className="font-semibold">
-                      {formatFcfa(
-                        detailsQuery.data.subscriptions.reduce((acc, subscription) => acc + subscription.total_amount_fcfa, 0)
-                      )}
-                    </span>
-                  </p>
-                </CardContent>
-              </Card>
+              <section aria-labelledby="dossier-resume" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <h3 id="dossier-resume" className="sr-only">Résumé</h3>
+                <Kpi
+                  label="Abonnements actifs"
+                  value={detailsQuery.data.subscriptions.filter((subscription) => subscription.status === "active").length}
+                  tone="success"
+                />
+                <Kpi label="Total souscriptions" value={detailsQuery.data.subscriptions.length} />
+                <Kpi
+                  label="Montant cumulé"
+                  value={formatFcfa(detailsQuery.data.subscriptions.reduce((acc, subscription) => acc + subscription.total_amount_fcfa, 0))}
+                />
+              </section>
               {(() => {
                 // Dernier abonnement du parent (le plus tardif) : proposé au renouvellement quand il a expiré
                 // (le serveur refuse de renouveler un abonnement annulé : un nouvel abonnement est alors créé).
@@ -935,7 +920,7 @@ export default function SubscriptionsPage() {
                       <OfflineGuard>
                         <Button
                           type="button"
-                          className="min-h-12 sm:w-auto"
+                          className="min-h-10 sm:w-auto"
                           onClick={() => {
                             setDetailsTarget(null)
                             if (isCancelled) {
@@ -963,21 +948,21 @@ export default function SubscriptionsPage() {
                 )
               })()}
               {detailsQuery.data.subscriptions.map((subscription) => (
-                <Card key={subscription.id}>
-                  <CardContent className="space-y-3 p-4">
+                <Panel key={subscription.id} className="space-y-4">
+                  <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <SubscriptionStatusBadge status={subscription.status} ends_at={subscription.ends_at} />
                       <p className="text-xs text-muted-foreground">
                         Du {formatDate(subscription.starts_at)} au {formatDate(subscription.ends_at)}
                       </p>
                     </div>
-                    <div className="grid gap-2 text-sm md:grid-cols-2">
-                      <p>Durée: <span className="font-medium">{subscription.duration_months} mois</span></p>
-                      <p>Montant total: <span className="font-medium">{formatFcfa(subscription.total_amount_fcfa)}</span></p>
-                      <p>Date de souscription: <span className="font-medium">{formatDate(subscription.created_at.slice(0, 10))}</span></p>
-                      <p>Créé par: <span className="font-medium">{subscription.created_by_name ?? "-"}</span></p>
-                      <p>Paiements enregistrés: <span className="font-medium">{subscription.payments.length}</span></p>
-                    </div>
+                    <dl className="grid gap-x-6 md:grid-cols-2">
+                      <RecapRow label="Durée">{subscription.duration_months} mois</RecapRow>
+                      <RecapRow label="Montant total">{formatFcfa(subscription.total_amount_fcfa)}</RecapRow>
+                      <RecapRow label="Date de souscription">{formatDate(subscription.created_at.slice(0, 10))}</RecapRow>
+                      <RecapRow label="Créé par">{subscription.created_by_name ?? "-"}</RecapRow>
+                      <RecapRow label="Paiements enregistrés">{subscription.payments.length}</RecapRow>
+                    </dl>
                     {subscription.status === "cancelled" ? (
                       <Alert>
                         <AlertDescription>
@@ -986,10 +971,10 @@ export default function SubscriptionsPage() {
                       </Alert>
                     ) : null}
                     <div>
-                      <p className="mb-2 text-sm font-medium">{`${studentLabels.plural} rattachés`}</p>
+                      <p className="mb-2 text-sm">{`${studentLabels.plural} rattachés`}</p>
                       <div className="space-y-2">
                         {subscription.students.map((student) => (
-                          <div key={student.id} className="rounded-md border p-2 text-xs">
+                          <div key={student.id} className="rounded-md bg-muted/40 p-3 text-xs">
                             <p className="font-medium">{student.full_name}</p>
                             <p className="text-muted-foreground">
                               Classe: {student.class_name ?? "-"} · Matricule: {student.registration_number ?? "-"}
@@ -1000,10 +985,10 @@ export default function SubscriptionsPage() {
                     </div>
                     {subscription.payments.length > 0 ? (
                       <div>
-                        <p className="mb-2 text-sm font-medium">Historique paiements</p>
+                        <p className="mb-2 text-sm">Historique paiements</p>
                         <div className="space-y-2">
                           {subscription.payments.map((payment) => (
-                            <div key={payment.id} className="rounded-md border border-border p-2 text-xs">
+                            <div key={payment.id} className="rounded-md border border-border p-3 text-xs">
                               <p className="font-medium">{formatFcfa(payment.amount_fcfa)}</p>
                               <p className="text-muted-foreground">
                                 {formatPaymentMethod(payment.payment_method)} · {new Date(payment.paid_at).toLocaleString("fr-FR")}
@@ -1013,8 +998,8 @@ export default function SubscriptionsPage() {
                         </div>
                       </div>
                     ) : null}
-                  </CardContent>
-                </Card>
+                  </div>
+                </Panel>
               ))}
             </div>
           ) : null}

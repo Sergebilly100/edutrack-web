@@ -561,13 +561,13 @@ export const subscriptionsTourSteps: Step[] = [
   {
     target: "[data-tour='subscriptions-stats']",
     title: "Indicateurs clés du mois",
-    content: "Ces cartes récapitulent la situation : abonnements actifs en ce moment, total de parents inscrits, mois affiché et nombre de nouveaux abonnements créés ce mois-ci.",
+    content: "Ces cartes récapitulent la situation : abonnements actifs en ce moment, total de parents inscrits, parents à surveiller (échus ou expirant sous 7 jours, carte orange) et souscriptions du mois affiché.",
     placement: "bottom",
   },
   {
     target: "[data-tour='subscriptions-table']",
     title: "Liste des parents abonnés",
-    content: "Chaque ligne correspond à un parent. Le badge de couleur indique l'état : vert = actif, orange = expire bientôt, rouge = expiré. Le bouton \"Voir dossier\" ouvre la fiche complète. Le menu ⋮ permet de renouveler, modifier les coordonnées ou annuler un abonnement. NB: l'annulation est impossible 7 jours après la création.",
+    content: "Chaque ligne correspond à un parent. Le badge de couleur indique l'état : vert = actif, orange = expire bientôt ou expiré. Les jours restants passent à l'orange sous 8 jours. Le bouton \"Voir dossier\" ouvre la fiche complète. Le menu ⋮ permet de modifier les coordonnées ou d'annuler un abonnement. NB: l'annulation est impossible 7 jours après la création.",
     placement: "top",
   },
   {
@@ -579,13 +579,13 @@ export const subscriptionsTourSteps: Step[] = [
   {
     target: "[data-tour='subscriptions-actions-col']",
     title: "Voir, renouveler, modifier",
-    content: "« Voir dossier » ouvre la fiche complète du parent et ses abonnements. « Renouveler » prolonge l'abonnement. Le menu permet aussi de modifier les coordonnées ou d'annuler.",
+    content: "« Voir dossier » ouvre la fiche complète du parent et ses abonnements. « Prolonger » (abonnement actif) ou « Renouveler » (abonnement expiré) rallonge l'accès. Le menu permet aussi de modifier les coordonnées ou d'annuler.",
     placement: "left",
   },
   {
     target: "[data-tour='subscriptions-add-btn']",
     title: "Créer un nouvel abonnement",
-    content: "Ce bouton ouvre le formulaire en plusieurs étapes : choisissez le parent (ou créez-le), la classe et l'élève, la durée, puis la méthode de paiement. À la fin, l'écran affiche les accès du parent : copiez-les avec « Copier les accès » et transmettez-les par un moyen sûr.",
+    content: "Ce bouton ouvre l'assistant en trois étapes numérotées : choisissez le parent (ou créez-le), la classe et l'élève avec la durée, puis la méthode de paiement en touchant une carte. À la fin, l'écran affiche les accès du parent : copiez-les avec « Copier les accès » et transmettez-les par un moyen sûr.",
     placement: "left",
   },
 ]
@@ -594,7 +594,7 @@ export const subscriptionRevenueTourSteps: Step[] = [
   {
     target: "[data-tour='revenue-nav']",
     title: "Navigation par mois",
-    content: "Les flèches ◀ ▶ changent le mois affiché. Toutes les données de la page (statistiques, détail, reversements) se mettent à jour automatiquement pour le mois sélectionné.",
+    content: "Les flèches ◀ ▶ changent le mois affiché. Toutes les données de la page (les quatre cartes, le détail, les reversements) se mettent à jour automatiquement pour le mois sélectionné.",
     placement: "bottom",
     skipBeacon: true,
   },

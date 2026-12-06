@@ -22,7 +22,9 @@ test("F31 : crée, annule avec motif puis propose un nouvel abonnement", async (
   await dialog.getByRole("checkbox", { name: /^RECETTE Aya/ }).check()
   await dialog.getByRole("spinbutton").fill("2")
   await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
-  await expect(dialog.getByText(/^Total\s?:\s*2\s*000 FCFA$/)).toBeVisible()
+  // Récapitulatif refondu : libellé « Total » et montant sont deux éléments distincts de la liste de description.
+  await expect(dialog.getByRole("term").filter({ hasText: /^Total$/ })).toBeVisible()
+  await expect(dialog.getByText(/^2\s*000 FCFA$/)).toBeVisible()
   const created = page.waitForResponse((r) => r.url().endsWith("/subscriptions/parents") && r.request().method() === "POST")
   await dialog.getByRole("button", { name: "Créer l'abonnement" }).click()
   const result = await created

@@ -20,7 +20,6 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Progress } from "@/components/ui/progress"
 import {
   Select,
   SelectContent,
@@ -28,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/components/ui/use-toast"
 import { copyText } from "@/shared/utils/clipboard"
@@ -41,6 +39,7 @@ import {
 import { useDebounce } from "@/shared/hooks/useDebounce"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { userMessageOf } from "@/shared/api/api-error"
+import { PAYMENT_METHOD_OPTIONS, ParentAvatar, Panel, RecapRow, WizardSteps } from "./subscription-ui"
 
 type PaymentMethod = "cash" | "momo_mtn" | "momo_orange"
 type DurationMonths = number
@@ -258,8 +257,6 @@ export default function CreateSubscriptionModal({
     onOpenChange(nextOpen)
   }
 
-  const progress = success ? 100 : (step / 3) * 100
-
   const handleStudentToggle = (student: StudentOption, checked: boolean) => {
     setForm((prev) => {
       if (checked) {
@@ -310,7 +307,7 @@ export default function CreateSubscriptionModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
+      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-lg p-0 sm:max-w-3xl">
         <DialogHeader className="px-6 pb-4 pr-12 pt-6">
           <DialogTitle>Nouvel abonnement parent</DialogTitle>
           <DialogDescription>
@@ -318,30 +315,18 @@ export default function CreateSubscriptionModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Étape {success ? 3 : step} / 3</span>
-              <span>{Math.round(progress)}%</span>
-            </div>
-            <Progress value={progress} />
-          </div>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          <WizardSteps current={success ? 3 : step} labels={["Infos parent", `${studentLabels.plural} & durée`, "Paiement"]} />
 
           {!success ? (
             <>
-              <div className="flex flex-wrap gap-2">
-                <Badge variant={step === 1 ? "default" : "secondary"}>1. Infos parent</Badge>
-                <Badge variant={step === 2 ? "default" : "secondary"}>{`2. ${studentLabels.plural} & durée`}</Badge>
-                <Badge variant={step === 3 ? "default" : "secondary"}>3. Paiement</Badge>
-              </div>
-
               {step === 1 ? (
                 <section className="space-y-4">
-                  <div className="grid gap-2 sm:grid-cols-2" aria-label="Choix du parent">
+                  <div className="grid gap-3 sm:grid-cols-2" aria-label="Choix du parent">
                     <Button
                       type="button"
                       variant={parentMode === "existing" ? "default" : "outline"}
-                      className="min-h-10 justify-start gap-2"
+                      className="min-h-12 justify-start gap-2"
                       onClick={() => setParentMode("existing")}
                     >
                       <UserCheck className="h-4 w-4" /> Parent déjà enregistré
@@ -349,7 +334,7 @@ export default function CreateSubscriptionModal({
                     <Button
                       type="button"
                       variant={parentMode === "new" ? "default" : "outline"}
-                      className="min-h-10 justify-start gap-2"
+                      className="min-h-12 justify-start gap-2"
                       onClick={() => {
                         setParentMode("new")
                         setSelectedParent(null)
@@ -366,12 +351,12 @@ export default function CreateSubscriptionModal({
                   {parentMode === "existing" ? (
                     <div className="space-y-3">
                       <div className="space-y-2">
-                        <Label htmlFor="existing-parent-search">Rechercher un parent lié à un élève</Label>
+                        <Label htmlFor="existing-parent-search" className="block text-sm">Rechercher un parent lié à un élève</Label>
                         <div className="relative">
-                          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                          <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                           <Input
                             id="existing-parent-search"
-                            className="pl-9"
+                            className="h-12 pl-10"
                             value={parentSearch}
                             onChange={(event) => setParentSearch(event.target.value)}
                             placeholder="Nom ou téléphone"
@@ -379,15 +364,15 @@ export default function CreateSubscriptionModal({
                         </div>
                       </div>
 
-                      <div className={cn("max-h-72 divide-y overflow-y-auto rounded-lg border border-border", busyZoneClass(enrolledParentsQuery.isPlaceholderData))} aria-busy={enrolledParentsQuery.isPlaceholderData} aria-live="polite">
+                      <div className={cn("max-h-72 space-y-2 overflow-y-auto", busyZoneClass(enrolledParentsQuery.isPlaceholderData))} aria-busy={enrolledParentsQuery.isPlaceholderData} aria-live="polite">
                         {parentSearch.trim().length < 2 ? (
-                          <p className="p-4 text-sm text-muted-foreground">Saisissez au moins 2 caractères (nom, prénom ou téléphone).</p>
+                          <p className="rounded-lg border border-dashed bg-card p-4 text-sm text-muted-foreground">Saisissez au moins 2 caractères (nom, prénom ou téléphone).</p>
                         ) : null}
                         {shouldSearchExistingParents && enrolledParentsQuery.isLoading ? (
-                          <p className="p-4 text-sm text-muted-foreground">Chargement des parents…</p>
+                          <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">Chargement des parents…</p>
                         ) : null}
                         {shouldSearchExistingParents && !enrolledParentsQuery.isLoading && enrolledParents.length === 0 ? (
-                          <p className="p-4 text-sm text-muted-foreground">
+                          <p className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
                             {`Aucun parent d'${studentLabels.singularLower} inscrit ne correspond. Choisissez « Ajouter un autre parent ».`}
                           </p>
                         ) : null}
@@ -395,7 +380,7 @@ export default function CreateSubscriptionModal({
                           const selected = selectedParent?.phone === parent.phone
                           const existing = parent.subscription
                           return (
-                            <div key={parent.phone} className={cn("space-y-2 p-3", selected && "bg-primary/10")}>
+                            <div key={parent.phone} className={cn("space-y-2 rounded-lg border bg-card p-3", selected && "border-primary bg-primary/10")}>
                               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                                 <Button
                                   type="button"
@@ -403,7 +388,7 @@ export default function CreateSubscriptionModal({
                                   // Un abonnement annulé n'empêche pas d'en créer un nouveau ; actif ou expiré : voir / renouveler.
                                   disabled={Boolean(existing) && existing?.status !== "cancelled"}
                                   aria-pressed={selected}
-                                  className="h-auto min-h-10 min-w-0 flex-1 justify-start whitespace-normal rounded-md px-2 py-2 text-left"
+                                  className="h-auto min-h-12 min-w-0 flex-1 items-start justify-start gap-3 whitespace-normal rounded-md px-2 py-2 text-left"
                                   onClick={() => {
                                     setSelectedParent({ full_name: parent.full_name, phone: parent.phone, email: parent.email })
                                     setSelectedClassId(parent.students[0]?.class_id ?? "")
@@ -417,6 +402,7 @@ export default function CreateSubscriptionModal({
                                     ])))
                                   }}
                                 >
+                                  <ParentAvatar name={parent.full_name} />
                                   <span className="min-w-0 space-y-1">
                                     <span className="flex flex-wrap items-center gap-2">
                                       <span className="break-words font-medium">{parent.full_name}</span>
@@ -462,9 +448,10 @@ export default function CreateSubscriptionModal({
                   ) : (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="parent-full-name">Nom complet</Label>
+                        <Label htmlFor="parent-full-name" className="block text-sm">Nom complet</Label>
                         <Input
                           id="parent-full-name"
+                          className="h-12"
                           value={form.full_name}
                           onChange={(event) => {
                             setForm((prev) => ({ ...prev, full_name: event.target.value }))
@@ -472,13 +459,14 @@ export default function CreateSubscriptionModal({
                           }}
                           placeholder="Nom et prénom du parent"
                         />
-                        {parentFormTouched.fullName && !fullNameValid ? <p className="text-xs text-red-600">Minimum 2 caractères requis.</p> : null}
+                        {parentFormTouched.fullName && !fullNameValid ? <p className="text-[0.8125rem] text-danger-strong">Minimum 2 caractères requis.</p> : null}
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="parent-phone">Téléphone</Label>
+                        <Label htmlFor="parent-phone" className="block text-sm">Téléphone</Label>
                         <Input
                           id="parent-phone"
+                          className="h-12"
                           value={form.phone}
                           onChange={(event) => {
                             setForm((prev) => ({ ...prev, phone: event.target.value.replace(/\s+/g, "") }))
@@ -486,13 +474,14 @@ export default function CreateSubscriptionModal({
                           }}
                           placeholder="2250700000000"
                         />
-                        {parentFormTouched.phone && !phoneValid ? <p className="text-xs text-red-600">Format requis: 225 + 10 chiffres.</p> : null}
+                        {parentFormTouched.phone && !phoneValid ? <p className="text-[0.8125rem] text-danger-strong">Format requis: 225 + 10 chiffres.</p> : null}
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="parent-email">Email (optionnel)</Label>
+                        <Label htmlFor="parent-email" className="block text-sm">Email (optionnel)</Label>
                         <Input
                           id="parent-email"
+                          className="h-12"
                           type="email"
                           value={form.email}
                           onChange={(event) => {
@@ -501,7 +490,7 @@ export default function CreateSubscriptionModal({
                           }}
                           placeholder="parent@email.ci"
                         />
-                        {parentFormTouched.email && !emailValid ? <p className="text-xs text-red-600">Email invalide.</p> : null}
+                        {parentFormTouched.email && !emailValid ? <p className="text-[0.8125rem] text-danger-strong">Email invalide.</p> : null}
                       </div>
                     </div>
                   )}
@@ -525,14 +514,14 @@ export default function CreateSubscriptionModal({
                   ) : null}
 
                   {form.student_ids.length > 0 ? (
-                    <div className="space-y-3 rounded-lg border border-border p-3">
+                    <Panel className="space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-sm font-medium">{`${studentLabels.plural} rattachés (${form.student_ids.length})`}</p>
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          className="min-h-10"
+                          className="min-h-10 mb-2"
                           onClick={() => setStudentPickerOpen((current) => !current)}
                         >
                           {showStudentPicker ? "Masquer la liste de classe" : `Ajouter un autre ${studentLabels.singularLower}`}
@@ -543,7 +532,7 @@ export default function CreateSubscriptionModal({
                           const student = selectedStudentMap[studentId]
                           const name = student?.fullName ?? `${studentLabels.singular} sélectionné`
                           return (
-                            <li key={studentId} className="flex items-center justify-between gap-2 rounded-md bg-muted/40 px-3">
+                            <li key={studentId} className="flex items-center justify-between gap-2 rounded-md bg-primary/10 px-3">
                               <span className="min-w-0 text-sm">
                                 <span className="block break-words font-medium">{name}</span>
                                 {student?.className ? <span className="block text-xs text-muted-foreground">{student.className}{student.registrationNumber ? ` · ${student.registrationNumber}` : ""}</span> : null}
@@ -567,115 +556,125 @@ export default function CreateSubscriptionModal({
                           )
                         })}
                       </ul>
-                    </div>
+                    </Panel>
                   ) : null}
 
                   {showStudentPicker ? (
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label>Classe (vous pouvez changer à tout moment)</Label>
-                        <Select
-                          value={selectedClassId}
-                          onValueChange={(value) => {
-                            setSelectedClassId(value)
-                            setStudentPage(1)
-                            setStudentSearch("")
-                          }}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Choisir une classe" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(classesQuery.data ?? []).map((classItem) => (
-                              <SelectItem key={classItem.id} value={classItem.id}>
-                                {classItem.name} ({classItem.students_count})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                    <>
+                      <div className="space-y-4 grid gap-4 sm:grid-cols-2" aria-label="Choix des élèves">
+                        <div className="space-y-2 !m-0">
+                          <Label className="block text-sm">Classe (vous pouvez changer à tout moment)</Label>
+                          <Select
+                            value={selectedClassId}
+                            onValueChange={(value) => {
+                              setSelectedClassId(value)
+                              setStudentPage(1)
+                              setStudentSearch("")
+                            }}
+                          >
+                            <SelectTrigger className="h-10">
+                              <SelectValue placeholder="Choisir une classe" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {(classesQuery.data ?? []).map((classItem) => (
+                                <SelectItem key={classItem.id} value={classItem.id}>
+                                  {classItem.name} ({classItem.students_count})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-2 !m-0">
+                          <Label className="block text-sm">{`${studentLabels.plural} à rattacher`}</Label>
+                          <div className="relative">
+                            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                              className="h-10 pl-10"
+                              value={studentSearch}
+                              onChange={(event) => {
+                                setStudentPage(1)
+                                setStudentSearch(event.target.value)
+                              }}
+                              placeholder="Rechercher dans la classe"
+                              disabled={!selectedClassId}
+                            />
+                          </div>
+                          
+                        </div>
                       </div>
 
-                      <div className="space-y-2">
-                        <Label>{`${studentLabels.plural} à rattacher`}</Label>
-                        <div className="relative">
-                          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                          <Input
-                            className="pl-9"
-                            value={studentSearch}
-                            onChange={(event) => {
-                              setStudentPage(1)
-                              setStudentSearch(event.target.value)
-                            }}
-                            placeholder="Rechercher dans la classe"
-                            disabled={!selectedClassId}
-                          />
-                        </div>
-                        <div className={cn("max-h-56 space-y-2 overflow-y-auto rounded-lg border border-border p-3", busyZoneClass(classStudentsQuery.isPlaceholderData))} aria-busy={classStudentsQuery.isPlaceholderData}>
-                          {!selectedClassId ? (
-                            <p className="text-sm text-muted-foreground">{`Sélectionnez une classe pour afficher ses ${studentLabels.pluralLower}.`}</p>
-                          ) : null}
-                          {visibleStudents.map((student) => {
-                            const checked = form.student_ids.includes(student.id)
-                            return (
-                              <label
-                                key={student.id}
-                                className="flex cursor-pointer items-center gap-3 rounded-md border border-border/70 p-2 transition hover:bg-muted/50"
-                              >
-                                <Checkbox
-                                  checked={checked}
-                                  onCheckedChange={(value) => handleStudentToggle(student, value === true)}
-                                />
-                                <span className="flex-1 text-sm">
-                                  <span className="font-medium">{student.fullName}</span>
-                                  <span className="ml-2 text-muted-foreground">
-                                    · {student.className} · Matricule: {student.registrationNumber ?? "-"}
-                                  </span>
-                                </span>
-                              </label>
-                            )
-                          })}
-                          {classStudentsQuery.isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
-                        </div>
-                        {selectedClassId && studentTotal > 0 ? (
-                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-xs text-muted-foreground">
-                              Affichant {studentPageStart}-{studentPageEnd} sur {studentTotal} {studentLabels.pluralLower}
-                            </p>
-                            <div className="flex gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setStudentPage((prev) => Math.max(1, prev - 1))}
-                                disabled={classStudentsQuery.isFetching || studentPage <= 1}
-                              >
-                                Précédent
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setStudentPage((prev) => Math.min(studentTotalPages, prev + 1))}
-                                disabled={classStudentsQuery.isFetching || studentPage >= studentTotalPages}
-                              >
-                                Suivant
-                              </Button>
-                            </div>
-                          </div>
+                      <div className={cn("max-h-56 space-y-2 overflow-y-auto rounded-lg border bg-card p-3", busyZoneClass(classStudentsQuery.isPlaceholderData))} aria-busy={classStudentsQuery.isPlaceholderData}>
+                        {!selectedClassId ? (
+                          <p className="text-sm text-muted-foreground">{`Sélectionnez une classe pour afficher ses ${studentLabels.pluralLower}.`}</p>
                         ) : null}
-                        {!studentsValid ? <p className="text-xs text-red-600">{`Sélectionnez au moins un ${studentLabels.singularLower}.`}</p> : null}
+                        {visibleStudents.map((student) => {
+                          const checked = form.student_ids.includes(student.id)
+                          return (
+                            <label
+                              key={student.id}
+                              className="flex min-h-10 cursor-pointer items-center gap-3 rounded-md border border-border/70 p-2 transition hover:bg-muted/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/10"
+                            >
+                              <Checkbox
+                                checked={checked}
+                                onCheckedChange={(value) => {
+                                  handleStudentToggle(student, value === true)
+                                  // Élève choisi : la liste de classe se replie ; « Ajouter un autre élève » la rouvre.
+                                  if (value === true) setStudentPickerOpen(false)
+                                }}
+                              />
+                              <span className="flex-1 text-sm">
+                                <span className="font-medium">{student.fullName}</span>
+                                <span className="ml-2 text-muted-foreground">
+                                  · {student.className} · Matricule: {student.registrationNumber ?? "-"}
+                                </span>
+                              </span>
+                            </label>
+                          )
+                        })}
+                        {classStudentsQuery.isLoading ? <p className="text-sm text-muted-foreground">Chargement…</p> : null}
                       </div>
-                    </div>
+                      {selectedClassId && studentTotal > 0 ? (
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                          <p className="text-xs text-muted-foreground">
+                            Affichant {studentPageStart}-{studentPageEnd} sur {studentTotal} {studentLabels.pluralLower}
+                          </p>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setStudentPage((prev) => Math.max(1, prev - 1))}
+                              disabled={classStudentsQuery.isFetching || studentPage <= 1}
+                            >
+                              Précédent
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setStudentPage((prev) => Math.min(studentTotalPages, prev + 1))}
+                              disabled={classStudentsQuery.isFetching || studentPage >= studentTotalPages}
+                            >
+                              Suivant
+                            </Button>
+                          </div>
+                        </div>
+                      ) : null}
+                      {!studentsValid ? <p className="text-[0.8125rem] text-danger-strong">{`Sélectionnez au moins un ${studentLabels.singularLower}.`}</p> : null}
+
+                    </>
+
                   ) : null}
 
 
-                  <div className="space-y-2 ">
+                  <Panel>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
-                        <Label htmlFor="subscription-duration">Durée (mois)</Label>
+                        <Label htmlFor="subscription-duration" className="block text-sm">Durée (mois)</Label>
                         <Input
                           id="subscription-duration"
-                          className="min-h-10"
+                          className="h-10"
                           type="number"
                           min={1}
                           max={maxDuration}
@@ -695,9 +694,9 @@ export default function CreateSubscriptionModal({
                         </p>
                       </div>
                       <div className="space-y-2">
-                        <Label>Tarif total</Label>
-                        <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm min-h-10">
-                          {form.student_ids.length} × {formatFcfa(smsUnitPriceFcfa ?? 0)} × {form.duration_months} mois ={" "}
+                        <Label className="block text-sm">Tarif total</Label>
+                        <div className="flex min-h-10 items-center rounded-md border bg-muted/30 px-3 py-2 text-sm">
+                          {form.student_ids.length} × {formatFcfa(smsUnitPriceFcfa ?? 0)} × {form.duration_months} mois = {" "}
                           <span className="font-semibold">{formatFcfa(computedTotal)}</span>
                         </div>
                       </div>
@@ -708,50 +707,47 @@ export default function CreateSubscriptionModal({
                         schoolYearLabel={schoolYearLabel}
                       />
                     </div>
-                  </div>
-
-
+                  </Panel>
                 </section>
               ) : null}
 
               {step === 3 ? (
                 <section className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Méthode de paiement</Label>
-                    <Select
-                      value={form.payment_method}
-                      onValueChange={(value) =>
-                        setForm((prev) => ({ ...prev, payment_method: value as PaymentMethod }))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="cash">Espèces</SelectItem>
-                        <SelectItem value="momo_mtn">MTN MoMo</SelectItem>
-                        <SelectItem value="momo_orange">Orange Money</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <Panel>
+                    <div className="space-y-2">
+                      <Label className="block text-sm font-medium">Méthode de paiement</Label>
+                      <Select
+                        value={form.payment_method}
+                        onValueChange={(value) => setForm((prev) => ({ ...prev, payment_method: value as PaymentMethod }))}
+                      >
+                        <SelectTrigger className="min-h-10">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PAYMENT_METHOD_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <label className="mt-4 flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3">
+                      <span className="text-sm">Paiement reçu maintenant</span>
+                      <Checkbox
+                        checked={form.paid_now}
+                        onCheckedChange={(value) => setForm((prev) => ({ ...prev, paid_now: value === true }))}
+                      />
+                    </label>
+                  </Panel>
 
-                  <label className="flex items-center justify-between rounded-lg border border-border p-3">
-                    <span className="text-sm font-medium">Paiement reçu maintenant</span>
-                    <Checkbox
-                      checked={form.paid_now}
-                      onCheckedChange={(value) => setForm((prev) => ({ ...prev, paid_now: value === true }))}
-                    />
-                  </label>
-
-                  <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3 text-sm">
-                    <p className="font-medium">Récapitulatif</p>
-                    <Separator />
-                    <p>Parent : {selectedParent?.full_name ?? form.full_name ?? "-"}</p>
-                    <p>{`${studentLabels.plural} : ${form.student_ids.length}`}</p>
-                    <p>Durée : {form.duration_months} mois (jusqu’au {formatIsoDate(projectedEndsAt)})</p>
-                    <p>Méthode : {paymentMethodLabels[form.payment_method]}</p>
-                    <p className="font-semibold">Total : {formatFcfa(computedTotal)}</p>
-                  </div>
+                  <Panel title="Récapitulatif" className="bg-muted/30">
+                    <dl className="divide-y divide-border">
+                      <RecapRow label="Parent">{selectedParent?.full_name ?? form.full_name ?? "-"}</RecapRow>
+                      <RecapRow label={studentLabels.plural}>{form.student_ids.length}</RecapRow>
+                      <RecapRow label="Durée">{form.duration_months} mois (jusqu’au {formatIsoDate(projectedEndsAt)})</RecapRow>
+                      <RecapRow label="Méthode">{paymentMethodLabels[form.payment_method]}</RecapRow>
+                      <RecapRow label="Total" strong>{formatFcfa(computedTotal)}</RecapRow>
+                    </dl>
+                  </Panel>
 
                   <SchoolYearEndWarning endsAt={projectedEndsAt} schoolYearEndDate={schoolYearEndDate} schoolYearLabel={schoolYearLabel} />
 
@@ -766,14 +762,14 @@ export default function CreateSubscriptionModal({
 
             </>
           ) : (
-            <section className="space-y-4 rounded-lg border border-green-200 bg-green-50 p-4 text-green-900 dark:border-green-900/40 dark:bg-green-950/30 dark:text-green-200">
+            <section className="space-y-4 rounded-lg border border-success-border bg-success-tint p-5 text-success-soft-foreground dark:border-green-900/40 dark:bg-green-950/30 dark:text-green-200">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5" />
                 <p className="text-base font-semibold">Abonnement créé avec succès</p>
               </div>
 
               {success.credentials ? (
-                <div className="rounded-lg border border-green-300 bg-white p-3 text-sm text-slate-800 dark:border-green-900/40 dark:bg-slate-900 dark:text-slate-100">
+                <div className="rounded-md border border-success-border bg-white p-3 text-sm text-slate-800 dark:border-green-900/40 dark:bg-slate-900 dark:text-slate-100">
                   <p className="mb-2 font-medium">Accès parent créé</p>
                   <p>Téléphone : {success.credentials.phone}</p>
                   <p>Mot de passe : {success.credentials.temp_password}</p>
@@ -802,7 +798,7 @@ export default function CreateSubscriptionModal({
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-10"
+                className="min-h-12"
                 onClick={() => {
                   if (step === 1) {
                     handleOpenChange(false)
@@ -817,14 +813,14 @@ export default function CreateSubscriptionModal({
               {step < 3 ? (
                 <Button
                   type="button"
-                  className="min-h-10"
+                  className="min-h-12"
                   onClick={() => setStep((prev) => prev + 1)}
                   disabled={(step === 1 && !canGoStep2) || (step === 2 && !canGoStep3)}
                 >
                   Continuer
                 </Button>
               ) : (
-                <Button type="button" className="min-h-10" onClick={handleSubmit} disabled={isSubmitting || !canGoStep3}>
+                <Button type="button" className="min-h-12" onClick={handleSubmit} disabled={isSubmitting || !canGoStep3}>
                   {isSubmitting ? "Création..." : "Créer l'abonnement"}
                 </Button>
               )}
