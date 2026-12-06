@@ -209,7 +209,8 @@ describe("DashboardPage", () => {
       }],
     })
     renderWithQueryClient(<DashboardPage />)
-    expect(await screen.findByText("07:30 – 08:30")).toBeInTheDocument()
+    // Liste (mobile) et tableau (≥ 640 px) portent le même horaire.
+    expect(await screen.findAllByText("07:30 – 08:30")).toHaveLength(2)
     expect(screen.queryByText("07:30:00 – 08:30:00")).not.toBeInTheDocument()
     vi.useRealTimers()
   })
@@ -710,6 +711,18 @@ describe("DashboardPage", () => {
     const first = await screen.findByRole("link", { name: /Étape 1 :/ })
     expect(first).toHaveTextContent("Documents d'inscription à définir")
     expect(screen.getByRole("link", { name: /Étape 2 :/ })).toHaveTextContent("Aucune classe ouverte")
+  })
+
+  it("hors mise en route, aucun numéro dans le repère : le nombre de cas reste dans le texte (audit UI du 06/12)", async () => {
+    getDashboardActionItemsMock.mockResolvedValue([
+      { id: "qr", type: "room_qr_regenerate", referenceId: "room-1", priority: "medium", message: "3 salles ont un QR à régénérer.", generatedAt: "2026-05-12", dismissible: false },
+    ])
+    renderWithQueryClient(<DashboardPage />)
+
+    const link = await screen.findByRole("link", { name: /Priorité moyenne :/ })
+    expect(link).toHaveTextContent("3 salles ont un QR à régénérer.")
+    expect(link.querySelector("[aria-hidden='true']")).not.toHaveTextContent(/\d/)
+    expect(screen.queryByRole("link", { name: /Étape \d/ })).not.toBeInTheDocument()
   })
 
 })

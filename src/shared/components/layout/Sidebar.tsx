@@ -40,9 +40,8 @@ import { useEndOfYearReviewStatus } from "@/modules/class-decisions/useEndOfYear
 import { ADMIN_LOGIN_PATH, SCHOOL_LOGIN_PATH } from "@/shared/lib/login-path"
 import { LogoutOfflineGuardDialog } from "@/shared/components/LogoutOfflineGuardDialog"
 import { OfflineQueueBadge } from "@/shared/components/OfflineQueueBadge"
-import { NavSections } from "@/shared/components/layout/NavSections"
 import { NotificationButton } from "@/shared/components/layout/NotificationButton"
-import { filterNavItemsByFeatures, getNavItemsByRole, isNavItemActive } from "@/shared/components/layout/nav-items"
+import { filterNavItemsByFeatures, getNavItemsByRole, isNavItemActive, navItemHrefs, type NavItem } from "@/shared/components/layout/nav-items"
 import { useTheme } from "@/shared/hooks/useTheme"
 import {
   useLogoutWithOfflineGuard,
@@ -169,6 +168,15 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
     href === "/validations" ? validationCountQuery.data?.total
       : href === "/academic/conduct" ? conductReminderCount
         : actionBadges.byHref[href]
+  // Une entrée à plusieurs vues porte les pastilles de toutes ses vues.
+  const itemBadgeCount = (item: NavItem): number | undefined => {
+    const total = navItemHrefs(item).reduce((sum, href) => sum + (badgeCountFor(href) ?? 0), 0)
+    return total > 0 ? total : undefined
+  }
+  const itemBadgeDetails = (item: NavItem): string[] | undefined => {
+    const details = navItemHrefs(item).flatMap((href) => badgeDetailsFor(href) ?? [])
+    return details.length > 0 ? details : undefined
+  }
   const visibleItems = filterNavItemsByFeatures(
     getNavItemsByRole(role, permissions, studentLabels.plural),
     {
@@ -277,7 +285,7 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
           {navigationGroups.map((group) => {
             const Icon = group.items[0]?.icon
             const isGroupActive = group.label === activeGroup
-            const groupBadgeCount = group.items.reduce((total, item) => total + (badgeCountFor(item.href) ?? 0), 0)
+            const groupBadgeCount = group.items.reduce((total, item) => total + (itemBadgeCount(item) ?? 0), 0)
 
             if (!Icon) return null
 
@@ -323,34 +331,29 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
                   type="button"
                   variant="ghost"
                   aria-describedby={group.label !== expandedGroup && group.label !== activeGroup
-                    && group.items.some((item) => (badgeCountFor(item.href) ?? 0) > 0)
+                    && group.items.some((item) => (itemBadgeCount(item) ?? 0) > 0)
                     ? actionBadgeId("group", group.label) : undefined}
                   className="flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   <span className="flex items-center gap-2">
                     {group.label}
                     {group.label !== expandedGroup && group.label !== activeGroup
-                      ? <ActionBadge describedById={actionBadgeId("group", group.label)} count={group.items.reduce((total, item) => total + (badgeCountFor(item.href) ?? 0), 0)} details={group.items.flatMap((item) => badgeDetailsFor(item.href) ?? [])} />
+                      ? <ActionBadge describedById={actionBadgeId("group", group.label)} count={group.items.reduce((total, item) => total + (itemBadgeCount(item) ?? 0), 0)} details={group.items.flatMap((item) => itemBadgeDetails(item) ?? [])} />
                       : null}
                   </span>
                   <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-150 data-[state=open]:rotate-180" />
                 </Button>
               </CollapsibleTrigger>
               <CollapsibleContent className="space-y-0.5">
-                <NavSections
-                  group={group.label}
-                  items={group.items}
-                  isActive={(item) => isNavItemActive(item, location.pathname, location.search)}
-                  badgeFor={(item) => ({ count: badgeCountFor(item.href), details: badgeDetailsFor(item.href) })}
-                  renderItem={(item) => (
-                    <NavItemComponent
-                      item={item}
-                      collapsed={false}
-                      badgeCount={badgeCountFor(item.href)}
-                      badgeDetails={badgeDetailsFor(item.href)}
-                    />
-                  )}
-                />
+                {group.items.map((item) => (
+                  <NavItemComponent
+                    key={item.href}
+                    item={item}
+                    collapsed={false}
+                    badgeCount={itemBadgeCount(item)}
+                    badgeDetails={itemBadgeDetails(item)}
+                  />
+                ))}
               </CollapsibleContent>
             </Collapsible>
           ))}

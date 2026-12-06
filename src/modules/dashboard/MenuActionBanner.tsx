@@ -8,7 +8,7 @@ import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
 import { ACTION_BADGE_TARGETS, STRUCTURE_HREF, useActionBadges } from "@/modules/dashboard/action-badges"
 import { useOnboardingContext } from "@/modules/onboarding/OnboardingReturn"
 import { getPendingValidationCount } from "@/modules/validations/validations.api"
-import { NAV_ITEMS } from "@/shared/components/layout/nav-items"
+import { NAV_ITEMS, navItemHrefs } from "@/shared/components/layout/nav-items"
 import { isStaffRole } from "@/shared/store/auth.store"
 import { useAuthStore } from "@/shared/store/auth.store"
 
@@ -39,7 +39,7 @@ const plural = (count: number, singular: string, pluralForm = `${singular}s`) =>
 
 /** Libellé du menu qui porte la pastille (même texte que dans la barre latérale). */
 const menuLabelFor = (href: string): string =>
-  NAV_ITEMS.find((item) => item.href === href && item.roles.includes("director"))?.label ?? "ce menu"
+  NAV_ITEMS.find((item) => navItemHrefs(item).includes(href) && item.roles.includes("director"))?.label ?? "ce menu"
 
 /**
  * Bandeau d'explication de la pastille du menu : à quoi sert-elle et quoi faire.

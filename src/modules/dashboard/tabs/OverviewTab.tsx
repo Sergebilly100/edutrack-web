@@ -3,7 +3,7 @@ import { CardErrorBoundary } from "@/shared/components/CardErrorBoundary"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { busyZoneClass } from "@/shared/components/BusyZone"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts"
-import { BookOpenCheck, ChevronRight, GraduationCap, UsersRound } from "lucide-react"
+import { BookOpenCheck, ChevronRight, CircleAlert, Clock, GraduationCap, Info, UsersRound } from "lucide-react"
 import { Link } from "react-router-dom"
 
 import { Badge } from "@/components/ui/badge"
@@ -157,7 +157,7 @@ export function OverviewTab({
   return (
     <div className="space-y-4 sm:space-y-5">
       {kpiCount > 0 ? (
-        <section className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${KPI_COLUMNS[kpiCount]} ${busyZoneClass(isPeriodSwitching)}`} aria-busy={isPeriodSwitching} data-tour="dashboard-stats">
+        <section className={`grid grid-cols-2 gap-3 sm:gap-4 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1 ${KPI_COLUMNS[kpiCount]} ${busyZoneClass(isPeriodSwitching)}`} aria-busy={isPeriodSwitching} data-tour="dashboard-stats">
           <CardErrorBoundary label="les indicateurs du jour">
           <PilotageKpis
             canViewAttendance={canViewAttendance}
@@ -236,11 +236,11 @@ function QuickAccess() {
   if (items.length === 0) return null
   return (
     <Card role="region" aria-label="Vos accès" className="rounded-lg shadow-sm">
-      <CardHeader className="border-none p-5 pb-3">
+      <CardHeader className="border-none p-4 pb-2 sm:p-5 sm:pb-3">
         <CardTitle className="text-lg">Vos accès</CardTitle>
         <CardDescription>Les pages que la direction vous a confiées.</CardDescription>
       </CardHeader>
-      <CardContent className="px-5 pb-5">
+      <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {items.map((item) => {
             const Icon = item.icon
@@ -296,8 +296,8 @@ function PilotageKpis({
 }
 
 function KpiCard({ label, value, detail, href, icon: Icon, isLoading, secondaryHref, secondaryLabel }: { label: string; value: string | number; detail: string; href?: string; icon?: typeof GraduationCap; isLoading: boolean; secondaryHref?: string; secondaryLabel?: string }) {
-  const card = <Card className="min-h-30 rounded-lg shadow-sm transition-colors hover:bg-muted/30"><CardContent className="flex h-full flex-col p-5"><div className="flex items-start justify-between gap-3"><p className="text-sm font-medium text-muted-foreground">{label}</p>{Icon ? <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" /> : null}</div>{isLoading ? <Skeleton className="mt-4 h-10 w-24" /> : <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{value}</p>}<p className="mt-auto pt-3 text-sm text-muted-foreground">{detail}</p>{href && secondaryHref ? <Link to={href} className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-blue-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">Voir {label.toLowerCase()}</Link> : null}{secondaryHref && secondaryLabel ? <Link to={secondaryHref} className="mt-1 inline-flex min-h-10 items-center text-sm font-medium text-blue-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{secondaryLabel}</Link> : null}</CardContent></Card>
-  return href && !secondaryHref ? <Link to={href} className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" aria-label={`${label} : ${value}. ${detail}`}>{card}</Link> : card
+  const card = <Card className="h-full rounded-lg shadow-sm transition-colors hover:bg-muted/30 sm:min-h-30"><CardContent className="flex h-full flex-col p-3 sm:p-5"><div className="flex items-start justify-between gap-2 sm:gap-3"><p className="text-sm font-medium text-muted-foreground">{label}</p>{Icon ? <Icon className="hidden h-5 w-5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" /> : null}</div>{isLoading ? <Skeleton className="mt-2 h-8 w-20 sm:mt-4 sm:h-10 sm:w-24" /> : <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums sm:mt-3 sm:text-3xl">{value}</p>}<p className="mt-auto pt-1 text-xs text-muted-foreground sm:pt-3 sm:text-sm">{detail}</p>{href && secondaryHref ? <Link to={href} className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-blue-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">Voir {label.toLowerCase()}</Link> : null}{secondaryHref && secondaryLabel ? <Link to={secondaryHref} className="mt-1 inline-flex min-h-10 items-center text-sm font-medium text-blue-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{secondaryLabel}</Link> : null}</CardContent></Card>
+  return href && !secondaryHref ? <Link to={href} className="block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" aria-label={`${label} : ${value}. ${detail}`}>{card}</Link> : card
 }
 
 function AttendanceHistoryChart({ history }: { history: DashboardHistoryPoint[] }) {
@@ -309,16 +309,16 @@ function AttendanceHistoryChart({ history }: { history: DashboardHistoryPoint[] 
 
   return (
     <Card data-tour="dashboard-chart" className="min-w-0 rounded-lg shadow-sm">
-      <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-5 pb-3">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-4 pb-2 sm:p-5 sm:pb-3">
         <div>
           <CardTitle className="text-lg">Présence des professeurs, 7 derniers jours</CardTitle>
           <CardDescription>Par cours planifié, aujourd’hui et les 6 jours précédents.</CardDescription>
         </div>
         <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-800">Temps réel</Badge>
       </CardHeader>
-      <CardContent className="px-5 pb-5">
+      <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
         {trend.length > 0 ? <>
-          <div className="h-64 min-w-0" role="img" aria-label="Graphique empilé des présences professeurs sur sept jours">
+          <div className="h-44 min-w-0 sm:h-64" role="img" aria-label="Graphique empilé des présences professeurs sur sept jours">
             <ResponsiveContainer
               width="100%"
               height="100%"
@@ -353,15 +353,14 @@ const priorityWeight: Record<DashboardPriorityAction["priority"], number> = { hi
 const watchRank = (item: DashboardPriorityAction): number => item.isSetup ? 1 : item.priority === "high" ? 0 : 2
 const compareWatchItems = (a: DashboardPriorityAction, b: DashboardPriorityAction): number =>
   watchRank(a) - watchRank(b) || (a.isSetup ? 0 : priorityWeight[a.priority] - priorityWeight[b.priority])
-const priorityCounterClass: Record<DashboardPriorityAction["priority"], string> = {
-  high: "bg-red-50 text-red-700",
-  medium: "bg-amber-50 text-amber-800",
-  low: "bg-slate-100 text-slate-700",
-}
-
-function priorityCount(message: string): number {
-  const value = Number(message.match(/^\s*(\d+)/)?.[1] ?? 0)
-  return Number.isFinite(value) ? value : 0
+/**
+ * Repère à gauche d'un sujet : un numéro n'y désigne QUE l'ordre d'une étape de mise en route (rond) ;
+ * les autres sujets portent une icône de priorité (carré), leur nombre de cas restant dans le texte.
+ */
+const PRIORITY_MARKER: Record<DashboardPriorityAction["priority"], { icon: typeof CircleAlert; label: string; className: string }> = {
+  high: { icon: CircleAlert, label: "Priorité haute", className: "bg-red-50 text-red-700" },
+  medium: { icon: Clock, label: "Priorité moyenne", className: "bg-amber-50 text-amber-800" },
+  low: { icon: Info, label: "Priorité basse", className: "bg-slate-100 text-slate-700" },
 }
 
 const WATCH_LIST_VISIBLE = 4
@@ -373,25 +372,30 @@ function WatchList({ items, isLoading, isError, onRetry }: { items: DashboardPri
   const visibleItems = showAll ? orderedItems : orderedItems.slice(0, WATCH_LIST_VISIBLE)
   const hiddenCount = orderedItems.length - visibleItems.length
   return (
-    <Card data-tour="dashboard-priorities" className="rounded-lg shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between gap-1 border-none p-5 pb-3">
+    <Card data-tour="dashboard-priorities" className="order-first rounded-lg shadow-sm xl:order-none">
+      <CardHeader className="flex flex-row items-center justify-between gap-1 border-none p-4 pb-2 sm:p-5 sm:pb-3">
         <div><CardTitle className="text-lg">Actions prioritaires</CardTitle><CardDescription>{setupItems.length > 0 ? "Mise en route : suivez les numéros, chaque action prépare les suivantes" : "Situations qui nécessitent votre décision"}</CardDescription></div>
         <Badge variant="default">{orderedItems.length} sujet{orderedItems.length > 1 ? "s" : ""}</Badge>
       </CardHeader>
-      <CardContent className="space-y-2 px-5 pb-5">
+      <CardContent className="space-y-2 px-4 pb-4 sm:px-5 sm:pb-5">
         {visibleItems.length === 0 && isLoading ? <Skeleton className="h-16 w-full" /> : null}
         {visibleItems.length === 0 && !isLoading && isError ? <QueryErrorState title="Actions prioritaires indisponibles" message="Impossible de vérifier les sujets à traiter. Réessayez." onRetry={onRetry} /> : null}
-        {visibleItems.length > 0 ? visibleItems.map((item) => {
+        {visibleItems.length > 0 ? <ul className="divide-y">{visibleItems.map((item) => {
           const step = item.isSetup ? setupItems.indexOf(item) + 1 : null
-          const count = step ?? (priorityCount(item.message) || null)
+          const marker = PRIORITY_MARKER[item.priority]
+          const MarkerIcon = marker.icon
           return (
-            <Link key={item.id} to={item.href} className="flex min-h-16 items-center gap-3 rounded-lg border px-3 py-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-              <span className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-md px-2 text-lg font-bold tabular-nums ${priorityCounterClass[item.priority]}`} aria-hidden="true">{count ?? "!"}</span>
-              <span className="min-w-0 flex-1">{step ? <span className="sr-only">Étape {step} : </span> : null}<span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.message}</span></span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </Link>
+            <li key={item.id}>
+              <Link to={item.href} className="-mx-2 flex min-h-14 items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                {step
+                  ? <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-blue-700 text-sm font-bold tabular-nums text-blue-700" aria-hidden="true">{step}</span>
+                  : <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${marker.className}`} aria-hidden="true"><MarkerIcon className="h-4 w-4" /></span>}
+                <span className="min-w-0 flex-1"><span className="sr-only">{step ? `Étape ${step} : ` : `${marker.label} : `}</span><span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.message}</span></span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </Link>
+            </li>
           )
-        }) : !isLoading && !isError ? <div className="rounded-lg bg-green-50 p-4 text-sm text-green-800">Aucun sujet prioritaire pour le moment.</div> : null}
+        })}</ul> : !isLoading && !isError ? <div className="rounded-lg bg-green-50 p-4 text-sm text-green-800">Aucun sujet prioritaire pour le moment.</div> : null}
         {orderedItems.length > WATCH_LIST_VISIBLE ? (
           <Button type="button" variant="ghost" className="min-h-10 w-full text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
             {showAll ? "Voir moins" : `Voir tout (${hiddenCount} de plus)`}
@@ -427,7 +431,7 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
   const studentHref = studentRisksHref(schoolYearId, gradingPeriodId)
   return (
     <Card data-tour="dashboard-risks" className="rounded-lg shadow-sm">
-      <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-5 pb-3">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-4 pb-2 sm:p-5 sm:pb-3">
         <div>
           <CardTitle className="text-lg">
             Risques élèves et professeurs
@@ -446,7 +450,7 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
           <Link to={studentHref}>Voir plus</Link>
         </Button>
       </CardHeader>
-      <CardContent className="space-y-4 px-5 pb-5">
+      <CardContent className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
         {studentRows.length > 0 ? <RiskGroup title="Élèves" total={studentTotal} rows={studentRows} /> : null}
         {showTeachers ? (
           <RiskGroup
@@ -490,7 +494,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
   }
   return (
     <Card data-tour="dashboard-today" className="rounded-lg shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 border-none p-5 pb-3">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 border-none p-4 pb-2 sm:p-5 sm:pb-3">
         <div>
           <CardTitle className="text-lg">Présences professeurs aujourd’hui</CardTitle>
           <CardDescription>
@@ -519,9 +523,24 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="px-5 pb-5">
+      <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
         {visibleCourses.length > 0 ? (
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Présences professeurs aujourd’hui">
+          <>
+          <ul className="divide-y sm:hidden" aria-label="Présences professeurs aujourd’hui">
+            {visibleCourses.map((course) => {
+              const courseStatus = status(course)
+              return (
+                <li key={course.id} className="flex items-start justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold"><span className="tabular-nums">{formatHours(course.startTime)} – {formatHours(course.endTime)}</span> · {withMatricule(course.teacherName, course.teacherMatricule)}</p>
+                    <p className="text-xs text-muted-foreground">{course.subject} · {course.className}</p>
+                  </div>
+                  <Badge variant="outline" className={`shrink-0 ${courseStatus.className}`}>{courseStatus.label}</Badge>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block" tabIndex={0} role="region" aria-label="Présences professeurs aujourd’hui">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -554,8 +573,10 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
               </TableBody>
             </Table>
           </div>
+          </>
         ) : (
           <EmptyState
+            classNameRendu="py-6 sm:py-12"
             icon={UsersRound}
             title={courses.length > 0 ? "Aucun cours en ce moment" : "Aucun créneau aujourd’hui"}
             message={courses.length > 0
@@ -585,7 +606,7 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
 
   return (
     <Card data-tour="dashboard-finance" className="rounded-lg shadow-sm">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 p-5 pb-3 border-none">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 border-none p-4 pb-2 sm:p-5 sm:pb-3">
         <div>
           <CardTitle className="text-lg">Suivi financier</CardTitle>
           <CardDescription>Les mêmes indicateurs que la vue financière.</CardDescription>
@@ -594,12 +615,12 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
           <Link to="/finance/dashboard">Voir tout</Link>
         </Button>
       </CardHeader>
-      <CardContent className="px-5 pb-5">
+      <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
         {isLoading ? <Skeleton className="h-56 w-full" /> : null}
         {isError ? <QueryErrorState message="Impossible de charger le suivi financier." /> : null}
         {!isLoading && !isError ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 divide-y rounded-lg border bg-muted/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <Metric label="Recouvrement à date" value={dateRate === null ? "Indisponible" : formatRate(dateRate)} />
               <Metric label="Impayé à date" value={overdueToDate === null ? "Indisponible" : formatFcfa(overdueToDate)} />
               <Metric label="Solde annuel restant" value={annualRemaining === null ? "Indisponible" : formatFcfaBalance(annualRemaining)} />
@@ -610,7 +631,7 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
               </p>
             ) : null}
             {levels.length > 0 ? (
-              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Suivi financier par niveau">
+              <div className="hidden overflow-x-auto sm:block" tabIndex={0} role="region" aria-label="Suivi financier par niveau">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -680,5 +701,5 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 break-words text-base font-semibold tabular-nums">{value}</p></div>
+  return <div className="flex min-w-0 items-baseline justify-between gap-3 py-2 sm:block sm:p-3 sm:first:pl-0"><p className="text-xs text-muted-foreground">{label}</p><p className="break-words text-right text-base font-semibold tabular-nums sm:mt-1 sm:text-left">{value}</p></div>
 }

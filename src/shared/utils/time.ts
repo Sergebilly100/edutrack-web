@@ -42,7 +42,7 @@ export const minutesToTime = (minutes: number): string => {
  *
  * QUALITÉ FIX : remplace les `formatHours` locaux divergents et les
  * `.toFixed(1)}h` éparpillés (TeacherProfileCard, TeacherAnalysisPanel,
- * SalariesStatsCards, TeacherDetailPage, DashboardStatsCards, DashboardPage).
+ * SalariesStatsCards, TeacherDetailPage, DashboardPage).
  */
 export const formatDecimalHours = (value: number): string => {
   if (!Number.isFinite(value)) return "-"

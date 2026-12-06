@@ -99,16 +99,16 @@ describe("navigation finance d'un staff restreint", () => {
     expect(entryStaff.map((item) => item.href)).not.toContain("/finance/history")
 
     const viewStaff = getNavItemsByRole("staff", ["payments.view"])
-    expect(viewStaff.map((item) => item.href)).toEqual(expect.arrayContaining([
+    const reachable = viewStaff.flatMap((item) => item.views ? item.views.map((view) => view.href) : [item.href])
+    expect(reachable).toEqual(expect.arrayContaining([
       "/finance/dashboard",
       "/finance/recovery",
       "/finance/history",
       "/finance/journal",
       "/settings",
     ]))
-    expect(viewStaff.map((item) => item.href)).not.toContain("/finance/encaissements")
-    expect(getNavItemsByRole("staff", ["payments.record"]).map((item) => item.href)).not.toContain("/finance/recovery")
-    expect(viewStaff.find((item) => item.href === "/finance/recovery")).toMatchObject({ group: "Finance", mobileVisible: false })
+    expect(reachable).not.toContain("/finance/encaissements")
+    expect(viewStaff.find((item) => item.views?.some((view) => view.href === "/finance/recovery"))).toMatchObject({ label: "Vue financière", group: "Finance" })
   })
 })
 
@@ -144,8 +144,9 @@ describe("état actif de navigation", () => {
   })
 
   it("sélectionne une seule destination Finance", () => {
-    const items = getNavItemsByRole("director").filter((item) => item.href.startsWith("/finance/"))
-    const activeItems = items.filter((item) => isNavItemActive(item, "/finance/history", ""))
-    expect(activeItems).toEqual([expect.objectContaining({ href: "/finance/history" })])
+    const items = getNavItemsByRole("director").filter((item) => item.group === "Finance")
+    expect(items.filter((item) => isNavItemActive(item, "/finance/history", ""))).toEqual([expect.objectContaining({ label: "Caisse et reçus" })])
+    expect(items.filter((item) => isNavItemActive(item, "/finance/history/eleve-1", ""))).toEqual([expect.objectContaining({ label: "Caisse et reçus" })])
+    expect(items.filter((item) => isNavItemActive(item, "/finance/recovery", ""))).toEqual([expect.objectContaining({ label: "Vue financière" })])
   })
 })

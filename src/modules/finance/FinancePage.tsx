@@ -19,7 +19,7 @@ import { PaymentHistoryPanel } from "./components/PaymentHistoryPanel"
 import { QuickPaymentEntry } from "./components/QuickPaymentEntry"
 import { CashJournalPanel } from "./components/CashJournalPanel"
 import { PaymentImportPanel } from "./components/PaymentImportPanel"
-import { FINANCE_PATHS, type FinanceView } from "./finance.routes"
+import { FINANCE_PATHS, financeYearSearch, type FinanceView } from "./finance.routes"
 import { listFinancialProfiles } from "@/modules/students/students.api"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/shared/hooks/use-toast"
@@ -131,6 +131,7 @@ export default function FinancePage({ view, studentId, initialSchoolYearId }: { 
       title={VIEW_COPY[view].title}
       subtitle={VIEW_COPY[view].subtitle}
       breadcrumb={breadcrumb}
+      viewSearch={financeYearSearch(schoolYearId)}
       actions={
         <>
           <Select value={schoolYearId} onValueChange={setSchoolYearId}>

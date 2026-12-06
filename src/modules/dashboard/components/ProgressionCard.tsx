@@ -57,7 +57,7 @@ function SubjectSegments({ completed, total }: { completed: number; total: numbe
 }
 
 const Kpi = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="min-w-0 rounded-lg border p-2">
+  <div className="min-w-0">
     <p className="text-sm font-semibold text-muted-foreground">{label}</p>
     {children}
   </div>
@@ -120,7 +120,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
         <span className="text-xs text-muted-foreground">{data.period?.label ?? "Période"} · {plural(totals.studentsGraded, "élève")} noté{totals.studentsGraded > 1 ? "s" : ""}</span>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-4">
         <Kpi label="Moyenne générale">
           <p className={cn("mt-1 text-2xl font-extrabold tabular-nums", averageTone(totals.average))}>{totals.average === null ? "—" : decimal(totals.average)}<span className="text-lg text-muted-foreground">/20</span></p>
           <div className="mt-1"><Evolution value={totals.evolution} against={previousLabel} /></div>
@@ -165,17 +165,27 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
         </table>
       </div>
 
-      {/* Cartes empilées par niveau (< 1024 px) */}
-      <ul className="space-y-3 lg:hidden" aria-label="Progression par niveau">
-        {levels.map((level) => (
-          <li key={level.levelId} className="space-y-3 rounded-card border p-4">
-            <div>
-              <p className="truncate text-sm font-semibold">{level.levelName}</p>
-              <p className="text-xs text-muted-foreground">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")} · {plural(level.gradeCount, "note")}</p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2"><LevelCells level={level} previousLabel={previousLabel} layout="stack" /></div>
-          </li>
-        ))}
+      {/* Une ligne par niveau (< 1024 px) : moyenne et point le plus urgent ; le détail reste dans « Détails ». */}
+      <ul className="divide-y border-t lg:hidden" aria-label="Progression par niveau">
+        {levels.map((level) => {
+          const urgent = level.lessonLog.late > 0
+            ? { text: `${level.lessonLog.late} séance${level.lessonLog.late > 1 ? "s" : ""} en retard`, className: "bg-danger-soft text-danger-strong" }
+            : level.subjects.toClose > 0
+              ? { text: `${level.subjects.toClose} à clôturer`, className: "bg-warning-soft text-warning-strong" }
+              : null
+          return (
+            <li key={level.levelId} className="flex items-center justify-between gap-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{level.levelName}</p>
+                <p className="text-xs text-muted-foreground">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")}</p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <span className={cn("text-base font-semibold tabular-nums", averageTone(level.average))}>{level.average === null ? "—" : decimal(level.average)}<span className="text-xs font-bold text-muted-foreground">/20</span></span>
+                {urgent ? <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", urgent.className)}>{urgent.text}</span> : null}
+              </div>
+            </li>
+          )
+        })}
       </ul>
 
       <ShowAllButton showAll={showAll} hiddenCount={hiddenCount} onToggle={() => setShowAll((current) => !current)} />
@@ -208,7 +218,7 @@ export function ProgressionCard({ schoolYearId, gradingPeriodId, canViewLessonLo
   })
   return (
     <Card data-tour="dashboard-academic" className="rounded-card shadow-sm">
-      <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-5 pb-3">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-4 pb-2 sm:p-5 sm:pb-3">
         <div>
           <CardTitle className="text-xl font-semibold">Progression pédagogique</CardTitle>
           <CardDescription>Avancement de la période : résultats, clôture des notes et cahier de textes, par niveau.</CardDescription>
@@ -223,13 +233,13 @@ export function ProgressionCard({ schoolYearId, gradingPeriodId, canViewLessonLo
           <Link to="/academic/evaluations">Détails</Link>
         </Button>
       </CardHeader>
-      <CardContent className={`space-y-5 px-5 pb-5 ${busyZoneClass(query.isPlaceholderData)}`} aria-busy={query.isPlaceholderData}>
+      <CardContent className={`space-y-4 px-4 pb-4 sm:space-y-5 sm:px-5 sm:pb-5 ${busyZoneClass(query.isPlaceholderData)}`} aria-busy={query.isPlaceholderData}>
         {query.isLoading ? (
           <div role="status" aria-label="Chargement de la progression" className="space-y-3"><Skeleton className="h-24 w-full" /><Skeleton className="h-48 w-full" /></div>
         ) : query.isError || !query.data ? (
           <QueryErrorState message="Impossible de charger la progression pédagogique." onRetry={() => void query.refetch()} isRetrying={query.isFetching} />
         ) : query.data.levels.length === 0 || (!query.data.hasEvaluations && query.data.totals.lessonLog.held === 0) ? (
-          <EmptyState icon={BookOpenCheck} title="Aucune évaluation sur la période" message="La progression apparaîtra dès que des notes seront saisies ou des séances tenues." />
+          <EmptyState classNameRendu="py-6 sm:py-12" icon={BookOpenCheck} title="Aucune évaluation sur la période" message="La progression apparaîtra dès que des notes seront saisies ou des séances tenues." />
         ) : (
           <ProgressionContent data={query.data} canViewLessonLog={canViewLessonLog} />
         )}

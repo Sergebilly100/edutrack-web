@@ -1,4 +1,5 @@
 import { useRef, useState } from "react"
+import { financeYearSearch } from "./finance.routes"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { busyZoneClass } from "@/shared/components/BusyZone"
 import { WalletCards } from "lucide-react"
@@ -73,7 +74,7 @@ export default function RecoveryPage() {
 
   return <>
   <TourGuide steps={financeRecoveryTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
-  <PageLayout title="Recouvrement détaillé" subtitle={`Suivi des encaissements par niveau, classe et ${studentNoun(labels, 1)}.`} actions={yearSelect}>
+  <PageLayout title="Recouvrement détaillé" subtitle={`Suivi des encaissements par niveau, classe et ${studentNoun(labels, 1)}.`} actions={yearSelect} viewSearch={financeYearSearch(schoolYearId)}>
     <section aria-label="Filtres de recouvrement" data-tour="finance-recovery-filters" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center md:grid-cols-3">
       <Select value={levelId || "all"} onValueChange={(value) => updateParams({ niveau: value === "all" ? "" : value, classe: "" })} disabled={!schoolYearId || base.isLoading}>
         <SelectTrigger className="min-h-10 w-full sm:w-72" aria-label="Niveau"><SelectValue>Niveau : {levelName ?? "Tous les niveaux"}</SelectValue></SelectTrigger>

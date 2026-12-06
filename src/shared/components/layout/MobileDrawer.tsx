@@ -11,8 +11,7 @@ import { getSmsFeatureSettings } from "@/modules/subscriptions/subscriptions.api
 import { fetchConductDecisionWorkspace } from "@/modules/academic/academic.api"
 import { getConductReminderCount, getOpenConductScopes } from "@/modules/academic/conduct-navigation"
 import { useEndOfYearReviewStatus } from "@/modules/class-decisions/useEndOfYearReviewStatus"
-import { filterNavItemsByFeatures, getNavItemsByRole, isNavItemActive } from "@/shared/components/layout/nav-items"
-import { NavSections } from "@/shared/components/layout/NavSections"
+import { filterNavItemsByFeatures, getNavItemsByRole, isNavItemActive, navItemHrefs } from "@/shared/components/layout/nav-items"
 import { UserMenu } from "@/shared/components/layout/UserMenu"
 import { useActionBadges } from "@/modules/dashboard/action-badges"
 import { ActionBadge } from "@/shared/components/ActionBadge"
@@ -110,36 +109,33 @@ export function MobileDrawer({ open, onClose, variant = "default" }: MobileDrawe
                     </Button>
                   </CollapsibleTrigger>
                   <CollapsibleContent className="space-y-1">
-                    <NavSections
-                      group={group.label}
-                      items={group.items}
-                      touch
-                      isActive={(item) => isNavItemActive(item, location.pathname, location.search)}
-                      badgeFor={(item) => ({ count: actionBadges.byHref[item.href], details: actionBadges.detailsByHref[item.href] })}
-                      renderItem={(item) => {
-                        const Icon = item.icon
-                        return (
-                          <Link
-                            to={item.href}
-                            onClick={onClose}
-                            className={cn(
-                              navLinkClassName,
-                              isNavItemActive(item, location.pathname, location.search)
-                                ? "bg-primary/10 text-primary font-medium"
-                                : "text-muted-foreground hover:bg-muted",
-                            )}
-                          >
-                            <Icon size={18} strokeWidth={1.75} />
-                            <span>{item.label}</span>
-                            {item.href === "/academic/conduct" && conductReminderCount > 0 ? (
-                              <span aria-label={`${conductReminderCount} décision${conductReminderCount > 1 ? "s" : ""} de conduite à finaliser`} className="ml-auto inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-700 px-1.5 text-xs font-semibold text-white">
-                                {conductReminderCount}
-                              </span>
-                            ) : <ActionBadge count={actionBadges.byHref[item.href]} details={actionBadges.detailsByHref[item.href]} className="ml-auto" />}
-                          </Link>
-                        )
-                      }}
-                    />
+                    {group.items.map((item) => {
+                      const Icon = item.icon
+                      const hrefs = navItemHrefs(item)
+                      const badgeCount = hrefs.reduce((sum, href) => sum + (actionBadges.byHref[href] ?? 0), 0)
+                      const badgeDetails = hrefs.flatMap((href) => actionBadges.detailsByHref[href] ?? [])
+                      return (
+                        <Link
+                          key={item.href}
+                          to={item.href}
+                          onClick={onClose}
+                          className={cn(
+                            navLinkClassName,
+                            isNavItemActive(item, location.pathname, location.search)
+                              ? "bg-primary/10 text-primary font-medium"
+                              : "text-muted-foreground hover:bg-muted",
+                          )}
+                        >
+                          <Icon size={18} strokeWidth={1.75} />
+                          <span>{item.label}</span>
+                          {item.href === "/academic/conduct" && conductReminderCount > 0 ? (
+                            <span aria-label={`${conductReminderCount} décision${conductReminderCount > 1 ? "s" : ""} de conduite à finaliser`} className="ml-auto inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-700 px-1.5 text-xs font-semibold text-white">
+                              {conductReminderCount}
+                            </span>
+                          ) : <ActionBadge count={badgeCount > 0 ? badgeCount : undefined} details={badgeDetails.length > 0 ? badgeDetails : undefined} className="ml-auto" />}
+                        </Link>
+                      )
+                    })}
                   </CollapsibleContent>
                 </Collapsible>
               ))}

@@ -14,7 +14,7 @@ import { TeacherBandProvider, TeacherBandReserve, TeacherScrollArea } from "@/sh
 import { Skeleton } from "@/components/ui/skeleton"
 import { TeacherTopBar } from "@/shared/components/layout/TeacherTopBar"
 import { usePermissions } from "@/shared/hooks/usePermissions"
-import { getNavItemsByRole } from "@/shared/components/layout/nav-items"
+import { getNavItemsByRole, isHrefInNav } from "@/shared/components/layout/nav-items"
 import { fetchConductTeacherActions, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
 import { ActionBadge } from "@/shared/components/ActionBadge"
@@ -685,7 +685,7 @@ export function PermissionRoute({
   const allowed = getNavItemsByRole(user.role, permissions)
   const canAccess = standalone
     ? user.role === "director" || isStaffRole(user.role)
-    : allowed.some((item) => item.href.split("?")[0] === href)
+    : isHrefInNav(allowed, href)
   const hasRequiredPermission =
     !isStaffRole(user.role) ||
     !requiredAnyPermissions ||

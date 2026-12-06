@@ -1,5 +1,5 @@
 import { FINANCE_PATHS } from "@/modules/finance/finance.routes"
-import type { NavItem } from "@/shared/components/layout/nav-items"
+import { navItemHrefs, type NavItem } from "@/shared/components/layout/nav-items"
 import type { PermissionKey } from "@/shared/store/auth.store"
 
 /** Au-delà, un écran par groupe de menu : un compte très ouvert aurait sinon une vingtaine d'écrans. */
@@ -140,14 +140,16 @@ export function describeStaffWindows(items: NavItem[], permissions: PermissionKe
   return items
     .filter((item) => item.href !== "/dashboard")
     .map((item) => {
-      const guide = GUIDES[item.href] ?? FALLBACK
+      // Entrée à plusieurs vues (ex. « Caisse et reçus ») : une phrase par vue accordée.
+      const guides = navItemHrefs(item).flatMap((href) => GUIDES[href] ? [GUIDES[href]] : [])
+      const shown = guides.length > 0 ? guides : [FALLBACK]
       return {
         href: item.href,
         label: item.label,
         group: item.group,
         icon: item.icon,
-        text: guide.text(can),
-        illustration: illustrationPath(guide.illustration),
+        text: shown.map((guide) => guide.text(can)).join(" "),
+        illustration: illustrationPath(shown[0]!.illustration),
       }
     })
 }

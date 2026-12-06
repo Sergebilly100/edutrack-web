@@ -11,7 +11,7 @@ import {
   TeachersIcon,
   ClassIcon,
 } from "@/shared/components/icons"
-import { BookText, Building2, CalendarCheck, ClipboardCheck, Coins, FilePenLine, HandCoins, Handshake, History, Landmark, MessageSquareCode, MessageSquareWarning, NotebookPen, NotebookText, Presentation, ReceiptText, ScrollText, Scale, Settings2, Smartphone, Sun, TrendingUp, User, UserCog, UserPlus, WalletCards } from "lucide-react"
+import { BookText, Building2, CalendarCheck, ClipboardCheck, Coins, FilePenLine, Handshake, Landmark, MessageSquareCode, MessageSquareWarning, NotebookPen, NotebookText, Presentation, ReceiptText, ScrollText, Scale, Settings2, Smartphone, Sun, User, UserCog, UserPlus, WalletCards } from "lucide-react"
 import { FINANCE_PATHS } from "@/modules/finance/finance.routes"
 
 import { isStaffRole, type AuthRole, type PermissionKey } from "@/shared/store/auth.store"
@@ -26,12 +26,27 @@ export const isScheduleImportLocation = (pathname: string, search: string): bool
   return type === null || type === "schedule"
 }
 
+/**
+ * Page regroupée sous une entrée de menu, avec ses propres droits (ex. « Recouvrement détaillé » sous « Vue financière »).
+ * L'entrée apparaît dès qu'une de ses vues est permise, mène à la première vue permise, et la page affiche
+ * des onglets pour les vues permises (`NavViewTabs`). Le garde des routes applique la même règle.
+ */
+export interface NavView {
+  label: string
+  href: string
+  requiredPermissions?: PermissionKey[]
+  requiredAnyPermissions?: PermissionKey[]
+  matchExact?: boolean
+}
+
 export interface NavItem {
   label: string
+  /** Pour une entrée à vues : adresse de la première vue permise (réécrite par `getNavItemsByRole`). */
   href: string
   icon: LucideIcon
   group: string
-  section?: string
+  /** Pages regroupées sous l'entrée ; le libellé de l'entrée reste le même quels que soient les droits. */
+  views?: NavView[]
   badge?: () => number | undefined
   roles: AuthRole[]
   requiredPermissions?: PermissionKey[]
@@ -179,57 +194,39 @@ export const NAV_ITEMS: NavItem[] = [
     href: FINANCE_PATHS.dashboard,
     icon: WalletCards,
     group: "Finance",
-    section: "Vue d’ensemble",
     roles: ["director", "staff"],
-    requiredPermissions: ["payments.view"],
     mobileVisible: true,
-  },
-  {
-    label: "Recouvrement détaillé",
-    href: FINANCE_PATHS.recovery,
-    icon: HandCoins,
-    group: "Finance",
-    section: "Vue d’ensemble",
-    roles: ["director", "staff"],
-    requiredPermissions: ["payments.view"],
-    mobileVisible: false,
+    views: [
+      { label: "Vue financière", href: FINANCE_PATHS.dashboard, requiredPermissions: ["payments.view"] },
+      { label: "Recouvrement détaillé", href: FINANCE_PATHS.recovery, requiredPermissions: ["payments.view"] },
+    ],
   },
   {
     label: "Encaissements",
     href: FINANCE_PATHS.entry,
     icon: ReceiptText,
     group: "Finance",
-    section: "Encaissement",
     roles: ["director", "staff"],
     requiredPermissions: ["payments.record"],
     mobileVisible: true,
   },
   {
-    label: "Journal de caisse",
+    label: "Caisse et reçus",
     href: FINANCE_PATHS.journal,
     icon: BookText,
     group: "Finance",
-    section: "Encaissement",
     roles: ["director", "staff"],
-    requiredPermissions: ["payments.view"],
     mobileVisible: false,
-  },
-  {
-    label: "Historique & reçus",
-    href: FINANCE_PATHS.history,
-    icon: History,
-    group: "Finance",
-    section: "Encaissement",
-    roles: ["director", "staff"],
-    requiredPermissions: ["payments.view"],
-    mobileVisible: false,
+    views: [
+      { label: "Journal de caisse", href: FINANCE_PATHS.journal, requiredPermissions: ["payments.view"] },
+      { label: "Historique & reçus", href: FINANCE_PATHS.history, requiredPermissions: ["payments.view"] },
+    ],
   },
   {
     label: "Accords & ajustements",
     href: FINANCE_PATHS.agreements,
     icon: Handshake,
     group: "Finance",
-    section: "Ajustements",
     roles: ["director", "staff"],
     requiredAnyPermissions: ["tuition.view", "tuition.grant_discount", "tuition.manage_student_schedule"],
     mobileVisible: false,
@@ -239,7 +236,6 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/salaries",
     icon: SalaryIcon,
     group: "Finance",
-    section: "Personnel",
     roles: ["director", "staff"],
     requiredPermissions: ["salary.view"],
     mobileVisible: false,
@@ -248,20 +244,14 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Abonnements parents",
     href: "/subscriptions",
     icon: Smartphone,
-    group: "Abonnements",
+    // Seule entrée de son ancien groupe : rangée dans Finance (revenus des abonnements parents).
+    group: "Finance",
     roles: ["director", "staff"],
-    requiredPermissions: ["subscriptions.view"],
     mobileVisible: false,
-    matchExact: true,
-  },
-  {
-    label: "Revenus abonnements",
-    href: "/subscriptions/revenue",
-    icon: TrendingUp,
-    group: "Abonnements",
-    roles: ["director", "staff"],
-    requiredPermissions: ["subscriptions.revenue"],
-    mobileVisible: false,
+    views: [
+      { label: "Abonnements", href: "/subscriptions", requiredPermissions: ["subscriptions.view"], matchExact: true },
+      { label: "Revenus", href: "/subscriptions/revenue", requiredPermissions: ["subscriptions.revenue"] },
+    ],
   },
   {
     label: "Paramètres",
@@ -373,7 +363,19 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ]
 
+const matchesPath = (href: string, pathname: string, exact = false): boolean =>
+  pathname === href || (!exact && pathname.startsWith(`${href}/`))
+
+/** Vue de l'entrée qui correspond à l'adresse courante. */
+export function activeNavView(item: NavItem, pathname: string): NavView | undefined {
+  return item.views?.find((view) => matchesPath(view.href, pathname, view.matchExact))
+}
+
+/** Adresses portées par une entrée : ses vues, ou son adresse seule. */
+export const navItemHrefs = (item: NavItem): string[] => item.views ? item.views.map((view) => view.href) : [item.href]
+
 export function isNavItemActive(item: NavItem, pathname: string, search: string): boolean {
+  if (item.views) return activeNavView(item, pathname) !== undefined
   const [itemPath, itemQuery = ""] = item.href.split("?")
 
   if (item.excludedPaths?.some((path) => pathname === path || pathname.startsWith(`${path}/`))) return false
@@ -398,7 +400,7 @@ export function isNavItemActive(item: NavItem, pathname: string, search: string)
 }
 
 const hasPermissions = (
-  item: NavItem,
+  item: Pick<NavItem, "requiredPermissions" | "requiredAnyPermissions">,
   permissionsSet: ReadonlySet<PermissionKey>
 ): boolean => {
   if (item.requiredPermissions && item.requiredPermissions.length > 0) {
@@ -440,15 +442,24 @@ export function getNavItemsByRole(
   }
 
   const permissionsSet = new Set<PermissionKey>(permissions)
-  return withStudentLabel(roleItems.filter((item) => hasPermissions(item, permissionsSet)))
+  return withStudentLabel(roleItems.flatMap((item) => {
+    if (!hasPermissions(item, permissionsSet)) return []
+    if (!item.views) return [item]
+    const views = item.views.filter((view) => hasPermissions(view, permissionsSet))
+    return views.length > 0 ? [{ ...item, href: views[0]!.href, views }] : []
+  }))
 }
+
+/** Une adresse fait-elle partie du menu permis (entrée directe ou vue d'une entrée) ? Règle du garde des routes. */
+export const isHrefInNav = (items: NavItem[], href: string): boolean =>
+  items.some((item) => item.href.split("?")[0] === href || item.views?.some((view) => view.href === href))
 
 export function filterNavItemsByFeatures(
   items: NavItem[],
   features: { subscriptionsEnabled: boolean; endOfYearReviewVisible: boolean },
 ): NavItem[] {
   return items.filter((item) => {
-    if (item.href === "/subscriptions" || item.href === "/subscriptions/revenue") {
+    if (navItemHrefs(item).some((href) => href === "/subscriptions" || href === "/subscriptions/revenue")) {
       return features.subscriptionsEnabled
     }
     if (item.requiresEndOfYearReview) {
@@ -456,16 +467,4 @@ export function filterNavItemsByFeatures(
     }
     return true
   })
-}
-
-export type NavBlock = { section?: string; items: NavItem[] }
-
-/** Regroupe les entrées consécutives d'un groupe par sous-groupe (`section`), dans l'ordre du menu. */
-export function toNavBlocks(items: NavItem[]): NavBlock[] {
-  return items.reduce<NavBlock[]>((blocks, item) => {
-    const last = blocks[blocks.length - 1]
-    if (last && last.section === item.section) last.items.push(item)
-    else blocks.push({ section: item.section, items: [item] })
-    return blocks
-  }, [])
 }

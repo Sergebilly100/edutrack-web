@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils"
 import { MenuActionBanner } from "@/modules/dashboard/MenuActionBanner"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { PageHeader } from "@/shared/components/PageHeader"
+import { NavViewTabs } from "@/shared/components/layout/NavViewTabs"
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle"
 import { useAuthStore } from "@/shared/store/auth.store"
 
@@ -22,10 +23,12 @@ type PageLayoutProps = {
   tourId?: string
   /** Faux quand la page présente elle-même ses actions en attente (ex. Bulletins : classes bloquées). */
   menuActionBanner?: boolean
+  /** Pages regroupées sous une entrée de menu : paramètres d'adresse à garder en changeant d'onglet. */
+  viewSearch?: (href: string) => string
   children: ReactNode
 }
 
-export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassName, offlineCapable = false, tourId, menuActionBanner = true, children }: PageLayoutProps) {
+export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassName, offlineCapable = false, tourId, menuActionBanner = true, viewSearch, children }: PageLayoutProps) {
   const role = useAuthStore((state) => state.user?.role)
   useDocumentTitle(title)
   // Espace professeur (et sessions hors personnel) : en-tête historique, hors périmètre de l'en-tête standard directeur / staff.
@@ -35,7 +38,7 @@ export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassN
         <OfflineIndicator offlineCapable={offlineCapable} />
         <PageHeader title={title} subtitle={subtitle} breadcrumb={breadcrumb} actions={actions} tourId={tourId} />
         {/* Un seul <main> par page (audit UI du 06/12, 2.5) : la coquille de l'application porte déjà le repère. */}
-        <div className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}>{menuActionBanner ? <MenuActionBanner /> : null}{children}</div>
+        <div className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}><NavViewTabs searchFor={viewSearch} />{menuActionBanner ? <MenuActionBanner /> : null}{children}</div>
       </div>
     )
   }
