@@ -3,7 +3,7 @@ import { useQueries } from "@tanstack/react-query"
 import { businessToday } from "@/shared/lib/academic-calendar"
 import { fetchEvaluationsScope, type TeacherAcademicContext } from "./academic.api"
 import { isClassClosedInPeriod } from "./period-state"
-import { defaultEntryPeriodId, oldestPendingEvaluation, summarizeClassProgress, type ClassProgress, type OldestPending } from "./teacher-class-progress.logic"
+import { countDueMissingGrades, defaultEntryPeriodId, oldestPendingEvaluation, summarizeClassProgress, type ClassProgress, type OldestPending } from "./teacher-class-progress.logic"
 
 export type TeacherClassProgressRow = {
   classId: string
@@ -15,6 +15,8 @@ export type TeacherClassProgressRow = {
   periodEndDate: string
   /** Devoir passé qui attend ses notes depuis le plus longtemps. */
   oldestPending: OldestPending | null
+  /** Notes manquantes sur les devoirs dont la date est passée (hors devoirs à venir). */
+  dueMissing: number
   progress: ClassProgress | null
   isLoading: boolean
   isError: boolean
@@ -58,6 +60,7 @@ export function useTeacherClassProgress(
       periodLabel: period?.label ?? "",
       periodEndDate: period?.endDate ?? "",
       oldestPending: scope && !closed ? oldestPendingEvaluation(scope.evaluations ?? [], scope.preparation ?? [], today) : null,
+      dueMissing: scope && !closed ? countDueMissingGrades(scope.evaluations ?? [], scope.preparation ?? [], today) : 0,
       progress: scope ? summarizeClassProgress(scope.preparation ?? [], closed) : null,
       isLoading: enabled && Boolean(period) && Boolean(query?.isLoading),
       isError: Boolean(query?.isError),

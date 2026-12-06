@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { SubjectPreparation } from "../academic.api"
-import { classBadge, classNextStepLabel, countOtherPendingClasses, daysUntilPeriodEnd, defaultEntryPeriodId, describePriorityContext, oldestPendingEvaluation, pickPriorityAction, summarizeClassProgress, type ClassProgress } from "../teacher-class-progress.logic"
+import { classBadge, classNextStepLabel, countDueMissingGrades, countOtherPendingClasses, daysUntilPeriodEnd, defaultEntryPeriodId, describePriorityContext, oldestPendingEvaluation, pickPriorityAction, summarizeClassProgress, type ClassProgress } from "../teacher-class-progress.logic"
 
 const subject = (overrides: Partial<SubjectPreparation> = {}): SubjectPreparation => ({
   subjectId: "s1", subjectName: "Anglais", status: "in_progress", calculationStarted: false, noEvaluation: false,
@@ -75,6 +75,7 @@ describe("classBadge", () => {
 describe("pickPriorityAction", () => {
   const row = (className: string, overrides: Partial<ClassProgress>) => ({
     className,
+    dueMissing: overrides.missing ?? 5,
     progress: { state: "in-progress", entered: 0, expected: 10, missing: 5, percent: 0, subjectNames: [], ...overrides } as ClassProgress,
   })
   it("met les moyennes à valider avant la saisie", () => {
@@ -86,7 +87,21 @@ describe("pickPriorityAction", () => {
     expect(result).toMatchObject({ tab: "evaluations", label: "9 notes manquantes", row: { className: "4A" } })
   })
   it("ne propose rien quand tout est à jour", () => {
-    expect(pickPriorityAction([row("6A", { state: "validated", missing: 0 }), { className: "x", progress: null }])).toBeNull()
+    expect(pickPriorityAction([row("6A", { state: "validated", missing: 0 }), { className: "x", dueMissing: 0, progress: null }])).toBeNull()
+  })
+})
+
+// Audit UI du 06/12 (§4) : « 24 notes manquantes » au tableau de bord pour un seul devoir à venir.
+describe("notes dues", () => {
+  const preparation = [{ subjectId: "m", evaluationCount: 2, expectedGrades: 48 }]
+  const evaluation = (date: string, graded: number) => ({ type: "scheduled" as const, subjectId: "m", evaluationDate: date, grades: Array.from({ length: graded }), statuses: [] })
+  it("ne compte que les devoirs dont la date est arrivée", () => {
+    expect(countDueMissingGrades([evaluation("2026-11-10", 20), evaluation("2026-11-30", 0)], preparation, "2026-11-18")).toBe(4)
+    expect(countDueMissingGrades([evaluation("2026-11-30", 0)], preparation, "2026-11-18")).toBe(0)
+  })
+  it("ne fait pas d'une classe dont seul un devoir à venir attend ses notes une priorité", () => {
+    const progress = { state: "in-progress", entered: 0, expected: 24, missing: 24, percent: 0, subjectNames: [] } as ClassProgress
+    expect(pickPriorityAction([{ className: "3A", dueMissing: 0, progress }])).toBeNull()
   })
 })
 

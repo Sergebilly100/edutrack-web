@@ -18,7 +18,6 @@ import TeacherAveragesPage from "./TeacherAveragesPage"
 import { TeacherClaimsPanel } from "./components/TeacherClaimsPanel"
 import { NotesFilters } from "./components/NotesChrome"
 import { useNotesSelection } from "./useNotesSelection"
-import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 
 type NotesTab = "evaluations" | "moyennes" | "conduite"
@@ -108,12 +107,7 @@ export default function TeacherNotesWorkspace() {
   return  <div className="min-w-0 space-y-1">
     <TourGuide steps={teacherNotesTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
     <OfflineIndicator />
-    <InstallPwaCard
-      audience="user"
-      headline="Installez IvoirEdu pour pointer plus vite"
-      className="!mb-4 !mt-0"
-    />
-    // Activation manuelle : sinon le toucher active l'onglet deux fois (deux entrées d'historique).
+    {/* Activation manuelle : sinon le toucher active l’onglet deux fois (deux entrées d’historique). */}
     <Tabs value={tab} activationMode="manual" onValueChange={(value) => {
       setReviewNotice(null)
       setSearchParams((current) => {

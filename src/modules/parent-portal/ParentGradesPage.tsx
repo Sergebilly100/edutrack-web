@@ -70,15 +70,16 @@ const plural = (count: number, singular: string, pluralForm = `${singular}s`) =>
   `${count} ${count > 1 ? pluralForm : singular}`
 
 /** Sous-titre d'une matière : devoirs, notes spontanées, bonus / malus, et l'état de la moyenne. */
-const describeSubjectContent = (subject: ParentGradeSubject): string => {
+export const describeSubjectContent = (subject: ParentGradeSubject): string => {
   const spontaneousCount = subject.evaluations.filter((evaluation) => evaluation.type === "spontaneous").length
   const scheduledCount = subject.evaluations.length - spontaneousCount
   const parts: string[] = []
   if (scheduledCount > 0) parts.push(plural(scheduledCount, "évaluation"))
   if (spontaneousCount > 0) parts.push(plural(spontaneousCount, "note spontanée", "notes spontanées"))
   if (subject.adjustments.length > 0) parts.push(plural(subject.adjustments.length, "bonus / malus", "bonus / malus"))
-  if (parts.length === 0) parts.push("Aucune évaluation")
-  parts.push(subject.average === null ? "moyenne à valider" : "moyenne validée")
+  // Sans aucune note, rien n'est « à valider » : la moyenne n'existe pas encore (audit UI du 06/12, §5).
+  if (parts.length === 0) return "Aucune évaluation pour l’instant"
+  parts.push(subject.average === null ? "moyenne publiée après validation du professeur" : "moyenne validée")
   return parts.join(" · ")
 }
 

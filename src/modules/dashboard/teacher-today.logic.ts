@@ -39,7 +39,7 @@ type RollCallInput = { id: string; className: string; subjectName: string; state
 
 type ClaimInput = { id: string; classId: string; className: string; subjectName: string; studentName: string | null; gradingPeriodId: string }
 type ConductInput = { classId: string; className: string; gradingPeriodId: string; gradingPeriodLabel: string; pendingCount: number }
-type ClassInput = { classId: string; className: string; periodId: string; periodLabel: string; progress: ClassProgress | null; oldestPending?: { id: string } | null }
+type ClassInput = { classId: string; className: string; periodId: string; periodLabel: string; progress: ClassProgress | null; oldestPending?: { id: string } | null; dueMissing: number }
 
 const notesUrl = (classId: string, periodId: string, extra = "") =>
   `/academic/notes?tab=evaluations&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(periodId)}${extra}`
@@ -77,11 +77,12 @@ export function buildTeacherTodo(input: { claims: ClaimInput[]; conduct: Conduct
   for (const item of input.classes) {
     const progress = item.progress
     if (!progress || !item.periodId) continue
-    if (progress.state === "in-progress" && progress.missing > 0) {
+    // Seulement les notes dues : celles d'un devoir à venir ne sont pas encore à saisir (audit UI du 06/12, §4).
+    if (progress.state === "in-progress" && item.dueMissing > 0) {
       missing.push({
         key: `notes:${item.classId}`,
         tone: "warning",
-        title: `${progress.missing} ${plural(progress.missing, "note manquante", "notes manquantes")} · ${item.className}`,
+        title: `${item.dueMissing} ${plural(item.dueMissing, "note manquante", "notes manquantes")} · ${item.className}`,
         subtitle: `${progress.subjectNames.join(", ")} · saisie à compléter`,
         href: notesUrl(item.classId, item.periodId, item.oldestPending ? `&evaluationId=${encodeURIComponent(item.oldestPending.id)}` : ""),
       })

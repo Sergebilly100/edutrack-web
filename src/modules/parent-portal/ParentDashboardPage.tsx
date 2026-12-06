@@ -285,9 +285,8 @@ export default function ParentDashboardPage() {
               footer={<ParentPill tone={todayHero.pill.tone} icon={todayHero.pill.icon}>{todayHero.pill.text}</ParentPill>}
             />
 
-            {todaySlots.length === 0 ? (
-              <ParentEmpty title="Aucun cours aujourd'hui" message="Aucun créneau programmé pour cette journée." />
-            ) : (
+            {/* Sans cours, le chiffre « Aucun cours » et sa pastille le disent déjà : pas de troisième message (audit UI du 06/12, 3.8). */}
+            {todaySlots.length === 0 ? null : (
               <ParentCard>
                 <ul className="divide-y">
                   {todaySlots.map((slot, index) => {

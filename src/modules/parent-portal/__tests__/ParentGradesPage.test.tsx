@@ -11,7 +11,7 @@ vi.mock("../parent.api", () => ({
 }))
 vi.mock("@/shared/components/OfflineIndicator", () => ({ OfflineIndicator: () => null }))
 
-import ParentGradesPage from "../ParentGradesPage"
+import ParentGradesPage, { describeSubjectContent } from "../ParentGradesPage"
 
 const students = [
   { id: "aya", first_name: "Aya", last_name: "Koné", class_name: "6ème A" },
@@ -333,5 +333,16 @@ describe("ParentGradesPage", () => {
         queryClient.clear()
       }
     })
+  })
+})
+
+// Audit UI du 06/12 (§5) : « Aucune évaluation · moyenne à valider » laissait croire à une action en attente.
+describe("état de la moyenne d'une matière", () => {
+  const subject = (overrides: Record<string, unknown>) => ({ evaluations: [], adjustments: [], average: null, ...overrides }) as unknown as Parameters<typeof describeSubjectContent>[0]
+  it("ne parle pas de moyenne tant qu'aucune évaluation n'existe", () => {
+    expect(describeSubjectContent(subject({}))).toBe("Aucune évaluation pour l’instant")
+  })
+  it("dit qui valide la moyenne quand des notes existent", () => {
+    expect(describeSubjectContent(subject({ evaluations: [{ type: "scheduled" }] }))).toBe("1 évaluation · moyenne publiée après validation du professeur")
   })
 })

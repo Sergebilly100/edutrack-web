@@ -41,7 +41,6 @@ import { cn } from "@/lib/utils";
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator";
 import { AverageFilters, AverageRow, CalculationSteps, ClassStatsCard, StudentSheet, ValidationSheet, type AverageRowData } from "./components/CalculationParts";
 import { computeClassStats, filterAverages, rankAverages, studentEvaluationSeries, studentPeriodTrend, type AverageFilter } from "./averages-overview.logic";
-import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { userMessageOf } from "@/shared/api/api-error"
 
 export default function CalculationPage() {
@@ -218,11 +217,6 @@ export default function CalculationPage() {
     <>
       <OfflineIndicator />
       <TourGuide steps={teacherCalculationTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
-      <InstallPwaCard
-        audience="user"
-        headline="Installez IvoirEdu pour pointer plus vite"
-        className="!mb-4 !mt-0"
-      />
       <div className="space-y-3">
         <TeacherPageBand
           title="Calcul des moyennes"

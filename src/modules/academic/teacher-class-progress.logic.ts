@@ -95,13 +95,16 @@ export type PriorityAction<Row extends { progress: ClassProgress | null }> = {
   label: string
 }
 
-/** La classe à traiter en premier : les moyennes prêtes à valider, sinon la saisie la plus en retard. */
-export function pickPriorityAction<Row extends { className: string; progress: ClassProgress | null }>(rows: Row[]): PriorityAction<Row> | null {
+/**
+ * La classe à traiter en premier : les moyennes prêtes à valider, sinon la saisie la plus en retard. Seules les notes
+ * dues (`dueMissing`, devoirs dont la date est passée) en font une priorité : un devoir à venir n'est rien à saisir.
+ */
+export function pickPriorityAction<Row extends { className: string; progress: ClassProgress | null; dueMissing: number }>(rows: Row[]): PriorityAction<Row> | null {
   const withProgress = rows.filter((row) => row.progress !== null)
   const toValidate = withProgress.find((row) => row.progress!.state === "to-validate")
   if (toValidate) return { row: toValidate, tab: "moyennes", label: "moyennes à valider" }
-  const lagging = withProgress.filter((row) => row.progress!.state === "in-progress").sort((left, right) => right.progress!.missing - left.progress!.missing)[0]
-  if (lagging) return { row: lagging, tab: "evaluations", label: `${lagging.progress!.missing} ${lagging.progress!.missing > 1 ? "notes manquantes" : "note manquante"}` }
+  const lagging = withProgress.filter((row) => row.progress!.state === "in-progress" && row.dueMissing > 0).sort((left, right) => right.dueMissing - left.dueMissing)[0]
+  if (lagging) return { row: lagging, tab: "evaluations", label: `${lagging.dueMissing} ${lagging.dueMissing > 1 ? "notes manquantes" : "note manquante"}` }
   return null
 }
 
@@ -130,6 +133,26 @@ export function oldestPendingEvaluation(
     })
     .sort((left, right) => left.evaluationDate!.localeCompare(right.evaluationDate!))[0]
   return pending ? { id: pending.id, label: pending.label, daysSince: Math.max(0, daysBetween(pending.evaluationDate!, today)) } : null
+}
+
+/**
+ * Notes réellement dues : celles des devoirs programmés dont la date est arrivée. Le total serveur (`missingGrades`)
+ * compte aussi les devoirs à venir ; affiché comme « notes manquantes », il contredisait l'écran de la classe
+ * (« À saisir 0 ») sans rien que le professeur puisse saisir (audit UI du 06/12, §4).
+ */
+export function countDueMissingGrades(
+  evaluations: Array<{ type: "scheduled" | "spontaneous"; subjectId: string | null; evaluationDate: string | null; grades: unknown[]; statuses?: unknown[] }>,
+  preparation: Array<{ subjectId: string; evaluationCount: number; expectedGrades: number }>,
+  today: string,
+): number {
+  return evaluations
+    .filter((evaluation) => evaluation.type === "scheduled" && evaluation.evaluationDate !== null && evaluation.evaluationDate <= today)
+    .reduce((total, evaluation) => {
+      const subject = preparation.find((item) => item.subjectId === evaluation.subjectId)
+      if (!subject || subject.evaluationCount === 0) return total
+      const students = Math.round(subject.expectedGrades / subject.evaluationCount)
+      return total + Math.max(0, students - evaluation.grades.length - (evaluation.statuses?.length ?? 0))
+    }, 0)
 }
 
 /** Jours restants avant la fin de la période (0 le dernier jour) ; null si la période est passée ou inconnue. */

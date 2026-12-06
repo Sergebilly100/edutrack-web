@@ -401,13 +401,13 @@ export default function RoomsPage() {
         <OnboardingReturn />
         <div className="space-y-6" data-testid="rooms-page">
           <Card>
-            <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <CardHeader className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle className="text-lg">Salles de l&apos;établissement</CardTitle>
                 <CardDescription>Création, édition, suppression et gestion des QR codes.</CardDescription>
               </div>
             </CardHeader>
-            <CardContent className="py-4">
+            <CardContent className="px-4">
               {!canViewRooms ? (
                 <Alert variant="destructive">
                   <AlertDescription>Permission rooms.view requise pour afficher les salles.</AlertDescription>

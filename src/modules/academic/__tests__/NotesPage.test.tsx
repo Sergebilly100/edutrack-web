@@ -101,7 +101,7 @@ describe("NotesPage", () => {
     expect(screen.getByLabelText("Date de l’évaluation")).toBeRequired()
     fireEvent.click(screen.getByRole("button", { name: "Fermer la fenêtre" }))
     expect(screen.getByRole("heading", { name: "Terminées" })).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /Calculer et valider les moyennes/ })).toHaveAttribute("href", "/academic/notes?tab=moyennes&classId=c1&gradingPeriodId=p1")
+    expect(screen.getByRole("link", { name: /calculer et valider les moyennes/i })).toHaveAttribute("href", "/academic/notes?tab=moyennes&classId=c1&gradingPeriodId=p1")
     expect(screen.queryByRole("heading", { name: "Calculer et valider par matière" })).not.toBeInTheDocument()
     expect(fetchScope).toHaveBeenCalledWith("c1", "p1")
   })
@@ -198,7 +198,7 @@ describe("NotesPage", () => {
     })
     renderAcademicPage()
 
-    const link = await screen.findByRole("link", { name: /Calculer et valider les moyennes/ })
+    const link = await screen.findByRole("link", { name: /calculer et valider les moyennes/i })
     expect(link).toHaveAttribute("href", "/academic/notes?tab=moyennes&classId=c1&gradingPeriodId=p1")
     expect(markSubjectCompleted).not.toHaveBeenCalled()
     expect(screen.queryByRole("alertdialog", { name: "Passer au calcul des moyennes ?" })).not.toBeInTheDocument()
@@ -286,6 +286,18 @@ describe("NotesPage", () => {
     await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("classId=c2"))
   })
 
+  // Retour de Serge du 06/12 : le bouton pleine largeur de calcul prenait beaucoup de place pour peu d'usage.
+  it("ne propose le calcul des moyennes qu'une fois tous les devoirs notés", async () => {
+    fetchScope.mockResolvedValue({
+      lessonSlots: [], subjects: [{ id: "s1", name: "Mathématiques", coefficient: 4 }],
+      evaluations: [{ id: "e1", label: "Devoir à venir", type: "scheduled", coefficient: 1, subjectId: "s1", subjectName: "Mathématiques", evaluationDate: "2099-01-10", grades: [] }],
+      completion: [{ subjectId: "s1", subjectName: "Mathématiques", subjectCoefficient: 4, status: "in_progress", completedAt: null, calculationStarted: false, teacher: null }],
+    })
+    renderAcademicPage("/academic/notes?classId=c1&gradingPeriodId=p1")
+    expect(await screen.findByRole("heading", { name: "À traiter" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /calculer et valider les moyennes/i })).not.toBeInTheDocument()
+  })
+
   it("début de période : une seule action et les étapes, sans compteurs ni calcul", async () => {
     fetchScope.mockResolvedValue({ lessonSlots: [], subjects: [{ id: "s1", name: "Mathématiques", coefficient: 4 }], evaluations: [], completion: [] })
     renderAcademicPage("/academic/notes?classId=c1&gradingPeriodId=p1")
@@ -295,7 +307,7 @@ describe("NotesPage", () => {
     expect(screen.getAllByRole("button", { name: "Programmer une évaluation" })).toHaveLength(1)
     expect(screen.queryByRole("heading", { name: "Terminées" })).not.toBeInTheDocument()
     expect(screen.queryByLabelText("Résumé des évaluations")).not.toBeInTheDocument()
-    expect(screen.queryByRole("link", { name: /Calculer et valider les moyennes/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /calculer et valider les moyennes/i })).not.toBeInTheDocument()
   })
 
   it("ouvre directement la programmation depuis Moyennes puis retire le repère de l’URL", async () => {

@@ -156,6 +156,11 @@ export default function NotesPage() {
   const canCreateEvaluation = !newEvaluationsClosed && !isPeriodReadOnly
   // Début de période : rien à compter ni à calculer, l'écran ne montre que la première action.
   const isPeriodStart = scopeEnabled && Boolean(scopeQuery.data) && studentsQuery.isSuccess && hasNothingRecorded && canCreateEvaluation && !allSubjectsCompleted
+  // Plus rien à saisir ni à venir : le seul moment où l'étape « moyennes » mérite d'être proposée ici. Le reste du
+  // temps, l'onglet « Moyennes » du bandeau suffit (le bouton pleine largeur prenait une place inutile).
+  const readyForAverages = scheduledEvaluations.length > 0 && groups.counts.toEnter === 0 && groups.counts.upcoming === 0 && !allSubjectsCompleted && !isPeriodReadOnly
+  // Le bouton flottant « + Évaluation » reste collé en bas : une réserve sous le contenu évite qu'il masque la dernière carte.
+  const showAddEvaluation = scopeEnabled && !newEvaluationsClosed && !isPeriodStart && !(hasNothingRecorded && isPeriodReadOnly)
   const openClass = (nextClassId: string, tab: "evaluations" | "moyennes", periodId: string) =>
     navigate(`/academic/notes?tab=${tab}&classId=${encodeURIComponent(nextClassId)}${periodId ? `&gradingPeriodId=${encodeURIComponent(periodId)}` : ""}`)
 
@@ -165,7 +170,7 @@ export default function NotesPage() {
 
   return (
     <>
-      <div className="space-y-2">
+      <div className={cn("space-y-2", showAddEvaluation && "pb-16")}>
         {contextQuery.isError ? <p className="text-sm text-destructive">Impossible de charger vos classes.</p> : null}
         {!scopeEnabled ? (
           <EmptyState
@@ -238,7 +243,17 @@ export default function NotesPage() {
               ) : null}
             </div>
 
-            {hasNothingRecorded && !canCreateEvaluation ? null : <><SpontaneousNotesPanel
+            {readyForAverages ? (
+              <Link
+                to={`/academic/notes?tab=moyennes&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(gradingPeriodId)}`}
+                className="flex min-h-12 items-center justify-between gap-2 rounded-card border border-border bg-card px-4 text-sm font-semibold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span>Toutes les notes sont saisies : calculer et valider les moyennes</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </Link>
+            ) : null}
+
+            {hasNothingRecorded && !canCreateEvaluation ? null : <SpontaneousNotesPanel
               classId={classId}
               gradingPeriodId={gradingPeriodId}
               evaluations={scopeQuery.data?.evaluations ?? []}
@@ -246,13 +261,7 @@ export default function NotesPage() {
               subjects={scopeQuery.data?.subjects ?? []}
               students={studentsQuery.data?.data ?? []}
               isSubjectClosed={isSubjectClosed}
-            />
-
-            <Button asChild className="min-h-[52px] w-full justify-center gap-2 rounded-button text-item font-bold shadow-none">
-              <Link to={`/academic/notes?tab=moyennes&classId=${encodeURIComponent(classId)}&gradingPeriodId=${encodeURIComponent(gradingPeriodId)}`}>
-                Calculer et valider les moyennes <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button></>}
+            />}
           </>
         )}
 
@@ -262,7 +271,7 @@ export default function NotesPage() {
             Le calcul des moyennes de la dernière période a commencé : plus aucune nouvelle évaluation cette année.
           </StatusBadge>
         ) : null}
-        {scopeEnabled && !newEvaluationsClosed && !isPeriodStart && !(hasNothingRecorded && isPeriodReadOnly) ? (
+        {showAddEvaluation ? (
           // Bouton d'action flottant : collé au bas de la zone de défilement, au-dessus de la barre de navigation.
           <div className="pointer-events-none sticky bottom-2 z-20 flex justify-end">
             <Button

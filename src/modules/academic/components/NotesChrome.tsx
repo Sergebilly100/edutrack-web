@@ -44,7 +44,7 @@ export function NotesFilters({ periods, periodId, classes, classId, onPeriodChan
         <Label htmlFor="notes-class" className="text-xs font-medium text-muted-foreground">Classe</Label>
         <Select value={classId || ALL_CLASSES} onValueChange={(value) => onClassChange(value === ALL_CLASSES ? "" : value)}>
           <SelectTrigger id="notes-class" className={FILTER_TRIGGER} aria-label="Classe">
-            <SelectValue>{selectedClass?.name ?? "Toutes mes classes"}</SelectValue>
+            <SelectValue>{selectedClass?.name ?? "Toutes"}</SelectValue>
           </SelectTrigger>
           <SelectContent>
             {classes.length > 1 ? <SelectItem value={ALL_CLASSES}>Toutes mes classes</SelectItem> : null}

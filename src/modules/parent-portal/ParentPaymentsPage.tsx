@@ -31,7 +31,6 @@ import {
   type FinancialStatus,
   type Payment,
 } from "@/modules/finance/finance.api"
-import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 
 const methodLabels: Record<Payment["method"], string> = {
   cash: "Espèces",
@@ -115,11 +114,6 @@ export default function ParentPaymentsPage() {
 
   return (
     <div className="animate-fade-in space-y-4">
-      <InstallPwaCard
-        audience="parent"
-        headline="Installez IvoirEdu pour suivre votre enfant"
-        className="rounded-card shadow-none"
-      />
       <ParentPageHeader
         back={{ to: "/parent/dashboard", label: "Accueil" }}
         title="Frais et paiements"

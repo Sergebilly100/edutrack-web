@@ -205,7 +205,7 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
         paymentMethods={summaryQuery.data?.paymentMethods ?? []}
       />
       <AgreementMetrics metrics={summaryQuery.data?.agreementMetrics ?? null} />
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)]">
+      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(20rem,0.8fr)] xl:items-start">
         <LevelRecovery levels={levels} classes={summaryQuery.data?.classes ?? []} />
         <InstallmentAging buckets={summaryQuery.data?.aging ?? null} schoolYearId={schoolYearId} />
       </section>
@@ -258,7 +258,7 @@ function FinancialVisuals({
   const methodsTotal = methodData.reduce((total, item) => total + item.amount, 0)
 
   return (
-    <section className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)]">
+    <section className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)] xl:items-start">
       <Card data-tour="finance-monthly" className="rounded-lg shadow-sm">
         <CardHeader className="p-4">
           <CardTitle className="text-lg font-semibold">Montants encaissés</CardTitle>
@@ -326,13 +326,13 @@ function FinancialVisuals({
       </Card>
 
       <Card data-tour="finance-modes" className="rounded-lg shadow-sm">
-        <CardHeader className="pb-3">
+        <CardHeader className="p-3">
           <CardTitle className="text-lg font-semibold">Répartition des encaissements</CardTitle>
           <CardDescription> Par mode de paiement</CardDescription>
         </CardHeader>
         <CardContent>
           {methodData.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-4 p-3">
               <div className="relative h-52" role="img" aria-label={`Répartition des paiements, total ${formatFcfa(methodsTotal)}`}>
                 <ResponsiveContainer
                   width="100%"

@@ -70,6 +70,11 @@ describe("TeacherDashboardPage", () => {
         correctionStatus: null, evaluationCount: 2, expectedGrades: 24, enteredGrades: 22, missingGrades: 2, reasons: [],
         canStartCalculation: false, canRecalculate: false, canFinalize: false,
       }],
+      // Deux devoirs passés : 12 notes sur 12, puis 10 sur 12 (2 notes dues).
+      evaluations: [
+        { id: "ev-1", label: "Devoir 1", type: "scheduled", subjectId: "subject-1", evaluationDate: "2026-10-01", grades: Array.from({ length: 12 }), statuses: [] },
+        { id: "ev-2", label: "Devoir 2", type: "scheduled", subjectId: "subject-1", evaluationDate: "2026-10-15", grades: Array.from({ length: 10 }), statuses: [] },
+      ],
       periodState: { isClosed: false },
     })
     scheduleMock.mockResolvedValue([{
@@ -123,7 +128,7 @@ describe("TeacherDashboardPage", () => {
     expect(screen.getByText("Notes 22/24 · saisie en cours")).toBeInTheDocument()
     expect(screen.getByRole("progressbar", { name: "Notes saisies en 6ème A" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: /2 notes manquantes · 6ème A/ }))
-    expect(navigateMock).toHaveBeenCalledWith("/academic/notes?tab=evaluations&classId=class-1&gradingPeriodId=period-1")
+    expect(navigateMock).toHaveBeenCalledWith("/academic/notes?tab=evaluations&classId=class-1&gradingPeriodId=period-1&evaluationId=ev-2")
   })
 
   it("début d’année : ni cahier de textes sans séance tenue, ni barre de notes vide", async () => {

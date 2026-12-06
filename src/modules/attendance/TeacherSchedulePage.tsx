@@ -15,7 +15,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
-import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { TEACHER_BAND_OVERLAP, TeacherBandBridge, TeacherPageBand } from "@/shared/components/layout/TeacherBand"
@@ -284,11 +283,6 @@ export default function TeacherSchedulePage() {
           )}
       </section>
 
-      <InstallPwaCard
-        audience="user"
-        headline="Installez IvoirEdu pour pointer plus vite"
-        className="!my-2"
-      />
 
       {/* Accès permanent au cahier de textes, même quand toutes les séances sont rédigées (« À jour »). */}
       {lessonLogQuery.data ? <LessonLogTodayRow toWrite={lessonLogQuery.data.toWrite} late={lessonLogQuery.data.late} /> : null}

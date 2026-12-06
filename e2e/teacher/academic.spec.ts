@@ -92,7 +92,7 @@ test.describe("Espace académique professeur", () => {
     })
 
     await entry.getByRole("button", { name: "Fermer la fenêtre" }).click()
-    await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
+    await page.getByRole("tab", { name: "Moyennes" }).click()
     await expect(page.getByRole("tab", { name: "Moyennes" })).toHaveAttribute("aria-selected", "true")
     await expect(page.getByText(/1 note manquante/)).toBeVisible()
     await expect(page.getByRole("button", { name: /Démarrer le calcul/ })).toHaveCount(0)
@@ -102,7 +102,7 @@ test.describe("Espace académique professeur", () => {
     await entry.getByRole("button", { name: "Enregistrer 1 note" }).click()
     await expect.poll(() => grades.length).toBe(2)
     await entry.getByRole("button", { name: "Fermer la fenêtre" }).click()
-    await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
+    await page.getByRole("tab", { name: "Moyennes" }).click()
     const calculationSaved = page.waitForResponse((response) => response.url().endsWith("/class-subject-completion") && response.request().method() === "PUT" && (response.request().postDataJSON() as { status?: string }).status === "in_progress")
     await page.getByRole("button", { name: /Démarrer le calcul/ }).click()
     expect((await calculationSaved).status()).toBe(200)
@@ -119,7 +119,7 @@ test.describe("Espace académique professeur", () => {
     expect((await secondGradeSaved).status()).toBe(200)
     await expect.poll(() => gradePayload).toMatchObject({ studentId: "student-e2e-1", score: 18 })
     await entry.getByRole("button", { name: "Fermer la fenêtre" }).click()
-    await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
+    await page.getByRole("tab", { name: "Moyennes" }).click()
     await page.getByRole("link", { name: /Reprendre le calcul/ }).click()
     await expect(page.getByText("Conduite en masse")).toHaveCount(0)
     await page.getByRole("button", { name: "Consulter les notes de KOUAMÉ Aya" }).click()
@@ -142,7 +142,7 @@ test.describe("Espace académique professeur", () => {
     await expect(page.getByRole("spinbutton", { name: "Note de KOUAMÉ Aya" })).toBeDisabled()
 
     await entry.getByRole("button", { name: "Fermer la fenêtre" }).click()
-    await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
+    await page.getByRole("tab", { name: "Moyennes" }).click()
     for (const width of [320, 360, 393]) {
       await page.setViewportSize({ width, height: 760 })
       await expect(page.getByRole("link", { name: /Consulter/ })).toBeVisible()

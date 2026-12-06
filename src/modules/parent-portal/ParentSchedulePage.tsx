@@ -19,7 +19,6 @@ import {
 } from "@/modules/parent-portal/ParentUi"
 import { currentIsoWeek, shiftIsoWeek, weekDaysFr } from "@/modules/parent-portal/parent.utils"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
-import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 
 const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
 
@@ -126,11 +125,6 @@ export default function ParentSchedulePage() {
 
   return (
     <div className="space-y-3 text-base">
-      <InstallPwaCard
-        audience="parent"
-        headline="Installez IvoirEdu pour suivre votre enfant"
-        className="rounded-card shadow-none"
-      />
       <ParentPageHeader title="Emploi du temps" />
 
       <ParentStudentSelector

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { ClassProgress } from "@/modules/academic/teacher-class-progress.logic"
 import { buildTeacherTodo, formatStartsIn, getCourseStatus, getRollCallState, rollCallDeadlineLabel } from "../teacher-today.logic"
 
+const DEFAULT_MISSING = 2
 const progress = (overrides: Partial<ClassProgress>): ClassProgress => ({
   state: "in-progress", entered: 22, expected: 24, missing: 2, percent: 92, subjectNames: ["Anglais"], ...overrides,
 })
@@ -13,8 +14,8 @@ describe("buildTeacherTodo", () => {
       claims: [{ id: "c1", classId: "k1", className: "3ème A", subjectName: "Anglais", studentName: null, gradingPeriodId: "p1" }],
       conduct: [{ classId: "k2", className: "4ème A", gradingPeriodId: "p1", gradingPeriodLabel: "Trimestre 3", pendingCount: 3 }],
       classes: [
-        { classId: "k3", className: "6ème A", periodId: "p1", periodLabel: "Trimestre 3", progress: progress({ state: "to-validate", missing: 0 }) },
-        { classId: "k1", className: "3ème A", periodId: "p1", periodLabel: "Trimestre 3", progress: progress({}) },
+        { classId: "k3", className: "6ème A", periodId: "p1", periodLabel: "Trimestre 3", progress: progress({ state: "to-validate", missing: 0 }), dueMissing: 0 },
+        { classId: "k1", className: "3ème A", periodId: "p1", periodLabel: "Trimestre 3", progress: progress({}), dueMissing: DEFAULT_MISSING },
       ],
     })
     expect(todo.map((item) => item.tone)).toEqual(["danger", "warning", "warning", "info"])
@@ -28,15 +29,15 @@ describe("buildTeacherTodo", () => {
     const todo = buildTeacherTodo({
       claims: [], conduct: [{ classId: "k", className: "A", gradingPeriodId: "p", gradingPeriodLabel: "T1", pendingCount: 0 }],
       classes: [
-        { classId: "k1", className: "A", periodId: "p", periodLabel: "T1", progress: progress({ state: "validated", missing: 0 }) },
-        { classId: "k2", className: "B", periodId: "p", periodLabel: "T1", progress: null },
+        { classId: "k1", className: "A", periodId: "p", periodLabel: "T1", progress: progress({ state: "validated", missing: 0 }), dueMissing: 0 },
+        { classId: "k2", className: "B", periodId: "p", periodLabel: "T1", progress: null, dueMissing: 0 },
       ],
     })
     expect(todo).toEqual([])
   })
 
   it("accorde au singulier", () => {
-    const [item] = buildTeacherTodo({ claims: [], conduct: [], classes: [{ classId: "k", className: "A", periodId: "p", periodLabel: "T1", progress: progress({ missing: 1 }) }] })
+    const [item] = buildTeacherTodo({ claims: [], conduct: [], classes: [{ classId: "k", className: "A", periodId: "p", periodLabel: "T1", progress: progress({ missing: 1 }), dueMissing: 1 }] })
     expect(item!.title).toBe("1 note manquante · A")
   })
 })
@@ -97,7 +98,15 @@ describe("liens de la liste À faire", () => {
     expect(item?.href).toContain("&filter=todo")
   })
   it("ouvre la saisie du devoir le plus en retard", () => {
-    const [item] = buildTeacherTodo({ claims: [], conduct: [], classes: [{ classId: "c1", className: "6e A", periodId: "p1", periodLabel: "T1", progress: progress({}), oldestPending: { id: "ev9" } }] })
+    const [item] = buildTeacherTodo({ claims: [], conduct: [], classes: [{ classId: "c1", className: "6e A", periodId: "p1", periodLabel: "T1", progress: progress({}), oldestPending: { id: "ev9" }, dueMissing: DEFAULT_MISSING }] })
     expect(item?.href).toContain("&evaluationId=ev9")
+  })
+})
+
+// Audit UI du 06/12 (§4) : un devoir à venir n'est pas une note manquante à saisir.
+describe("notes manquantes dues", () => {
+  it("n'affiche rien quand seules les notes d'un devoir à venir manquent", () => {
+    const todo = buildTeacherTodo({ claims: [], conduct: [], classes: [{ classId: "k", className: "3ème A", periodId: "p", periodLabel: "T1", progress: progress({ missing: 24 }), dueMissing: 0 }] })
+    expect(todo).toEqual([])
   })
 })

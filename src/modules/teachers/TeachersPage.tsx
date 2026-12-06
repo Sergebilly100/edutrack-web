@@ -285,7 +285,7 @@ export function TeacherRankingPanel({
         <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
           <div className="space-y-1.5 sm:w-60">
             <Label id="ranking-month-label" className="text-sm font-semibold">Mois</Label>
-            <div className="flex min-h-10 items-center justify-between gap-1 rounded-md border bg-background px-1" role="group" aria-labelledby="ranking-month-label">
+            <div className="flex min-h-10 items-center justify-between gap-1 rounded-md border bg-background" role="group" aria-labelledby="ranking-month-label">
               <Button type="button" variant="ghost" size="icon" className="h-10 w-10" aria-label="Mois précédent" disabled={!canGoPrev} onClick={() => changeMonth(getPreviousMonth(month))}>
                 <ChevronLeftIcon className="h-4 w-4" />
               </Button>
