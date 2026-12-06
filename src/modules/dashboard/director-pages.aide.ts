@@ -15,7 +15,7 @@ export const directorDashboardAide: AidePage = {
       titre: "Par où commencer dans une nouvelle école ?",
       etapes: [
         "Repérez le bloc « Actions prioritaires » du tableau de bord.",
-        "Suivez les numéros : chaque étape prépare les suivantes.",
+        "Suivez les numéros entourés : chaque étape prépare les suivantes.",
         "Cliquez sur une étape : la page concernée s'ouvre, avec un bandeau qui dit quoi faire.",
         "Les étapes qui dépendent d'une autre, comme l'emploi du temps, apparaissent le moment venu.",
       ],
@@ -35,6 +35,7 @@ export const directorDashboardAide: AidePage = {
       titre: "Comment traiter une action prioritaire ?",
       etapes: [
         "Repérez le bloc « Actions prioritaires » : les plus urgentes sont en haut.",
+        "L'icône à gauche donne la priorité ; le nombre de cas est écrit dans le texte.",
         "Cliquez sur un sujet.",
         "Vous arrivez sur la page où le traiter.",
       ],
@@ -69,7 +70,7 @@ export const directorDashboardAide: AidePage = {
   ],
   bonASavoir: [
     "Les blocs affichés dépendent de vos droits : le suivi financier demande le droit de consulter les paiements.",
-    "La carte « Progression pédagogique » montre, par niveau, la moyenne, les matières clôturées, les notes ≥ 10/20 et le cahier de textes ; « Provisoire » tant qu'une matière n'est pas clôturée.",
+    "La carte « Progression pédagogique » montre, par niveau, la moyenne, les matières clôturées, les notes ≥ 10/20 et le cahier de textes ; « Provisoire » tant qu'une matière n'est pas clôturée. Sur téléphone, chaque niveau tient sur une ligne (moyenne et point le plus urgent) ; « Détails » ouvre le suivi complet. De même, le suivi financier n'y montre que ses trois chiffres : le détail par niveau est dans « Voir tout ».",
     "Les seuils des risques se règlent dans Paramètres, onglet Risques.",
   ],
 }

@@ -2,14 +2,14 @@ import type { AidePage } from "@/shared/aide/aide.types"
 
 export const salariesAide: AidePage = {
   id: "salaries",
-  espace: "Gestion de l'école",
+  espace: "Finance",
   titre: "Salaires des professeurs",
   chemins: ["/salaries"],
   roles: ["director", "staff"],
   requires: ["salary.view"],
   visite: "salaries",
   resume:
-    "Cette page prépare la paie du mois : vous calculez les salaires à partir des présences validées, puis vous marquez chaque fiche comme payée. Le montant suit le contrat de chaque professeur.",
+    "Cette page prépare la paie du mois : vous calculez les salaires à partir des présences validées, puis vous marquez chaque fiche comme payée. Le montant suit le contrat de chaque professeur. Dans le menu : Finance › « Salaires professeurs ».",
   taches: [
     {
       id: "calculer-mois",

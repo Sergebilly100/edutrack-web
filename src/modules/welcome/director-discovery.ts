@@ -65,7 +65,7 @@ export const directorDiscoverySlides = (smsMode: SchoolSmsMode | null | undefine
       { icon: ReceiptText, title: "Encaissements", text: "Espèces, Mobile Money, virement." },
       { icon: HandCoins, title: "Recouvrement", text: "Qui est en retard, de combien, depuis quand." },
       { icon: Handshake, title: "Accords et ajustements", text: "Remise ou échéancier négocié, motif obligatoire." },
-      { icon: BookText, title: "Journal et historique", text: "Export Excel ou PDF, reçus retrouvables." },
+      { icon: BookText, title: "Caisse et reçus", text: "Journal de caisse et historique : export Excel ou PDF, reçus retrouvables." },
     ],
     note: "Pas de paiement en ligne dans l’application.",
   },

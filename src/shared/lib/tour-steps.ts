@@ -29,16 +29,16 @@ export const dashboardTourSteps: AideStep[] = [
     placement: "bottom",
   },
   {
+    target: "[data-tour='dashboard-priorities']",
+    title: "Actions prioritaires",
+    content: "Cette liste classe les situations qui attendent votre décision, les plus urgentes d'abord. Un numéro entouré marque une étape de mise en route ; sinon l'icône donne la priorité et le texte le nombre de cas. Cliquez sur un sujet pour ouvrir la page où le traiter.",
+    placement: "left",
+  },
+  {
     target: "[data-tour='dashboard-chart']",
     title: "Présence des professeurs sur 7 jours",
     content: "Ce graphique empile, pour chacun des 7 derniers jours, les cours où le professeur était présent, en retard ou absent. Il sert à repérer une baisse de présence avant qu'elle ne s'installe.",
     placement: "top",
-  },
-  {
-    target: "[data-tour='dashboard-priorities']",
-    title: "Actions prioritaires",
-    content: "Cette liste classe les situations qui attendent votre décision, les plus urgentes d'abord. Cliquez sur un sujet pour ouvrir la page où le traiter.",
-    placement: "left",
   },
   {
     target: "[data-tour='dashboard-academic']",
@@ -62,7 +62,7 @@ export const dashboardTourSteps: AideStep[] = [
   {
     target: "[data-tour='dashboard-finance']",
     title: "Suivi financier",
-    content: "Un résumé de l'encaissement : taux de recouvrement et impayés à date, niveau par niveau. Ce sont les mêmes chiffres que la Vue financière, dont « Voir tout » ouvre le détail.",
+    content: "Un résumé de l'encaissement : taux de recouvrement, impayé à date et solde annuel, puis le détail par niveau sur grand écran. Ce sont les mêmes chiffres que la Vue financière, dont « Voir tout » ouvre le détail.",
     placement: "left",
     requires: ["payments.view"],
   },

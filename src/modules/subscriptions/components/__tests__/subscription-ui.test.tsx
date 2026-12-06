@@ -19,8 +19,14 @@ describe("WizardSteps", () => {
 describe("DaysRemaining", () => {
   it("passe à l'orange à 7 jours et moins, reste neutre au-delà", () => {
     render(<><DaysRemaining days={7} /><DaysRemaining days={8} /></>)
-    expect(screen.getByText("7 jour(s)")).toHaveClass("bg-warning-tint")
-    expect(screen.getByText("8 jour(s)")).toHaveClass("bg-neutral-soft")
+    expect(screen.getByText("7 jours")).toHaveClass("bg-warning-tint")
+    expect(screen.getByText("8 jours")).toHaveClass("bg-neutral-soft")
+  })
+
+  it("accorde le singulier à 0 et 1 jour", () => {
+    render(<><DaysRemaining days={1} /><DaysRemaining days={0} /></>)
+    expect(screen.getByText("1 jour")).toHaveClass("bg-warning-tint")
+    expect(screen.getByText("0 jour")).toBeInTheDocument()
   })
 
   it("affiche un tiret quand la valeur est inconnue", () => {

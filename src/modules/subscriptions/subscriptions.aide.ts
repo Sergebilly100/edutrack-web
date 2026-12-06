@@ -9,7 +9,7 @@ export const subscriptionsAide: AidePage = {
   requires: ["subscriptions.view"],
   visite: "subscriptions",
   resume:
-    "Cette page gère les abonnements des parents aux alertes d'absence en temps réel : créer un abonnement, le prolonger ou le renouveler, modifier le contact ou l'annuler. Les cartes du haut donnent la situation d'un coup d'œil, dont les parents à surveiller.",
+    "Cette page gère les abonnements des parents aux alertes d'absence en temps réel : créer un abonnement, le prolonger ou le renouveler, modifier le contact ou l'annuler. Les cartes du haut donnent la situation d'un coup d'œil, dont les parents à surveiller. Dans le menu : Finance › « Abonnements parents ». L'onglet « Revenus » apparaît si vous avez le droit de les consulter.",
   prerequis: [
     "La fonction « Alertes Parents » doit être activée par IvoirEdu, et son tarif défini dans Paramètres. Sinon la page affiche « Fonctionnalité non activée ».",
   ],
@@ -86,7 +86,7 @@ export const subscriptionRevenueAide: AidePage = {
   requires: ["subscriptions.revenue"],
   visite: "subscription-revenue",
   resume:
-    "Cette page suit les revenus des abonnements parents, mois par mois, la commission d'IvoirEdu et les reversements déjà effectués.",
+    "Cette page suit les revenus des abonnements parents, mois par mois, la commission d'IvoirEdu et les reversements déjà effectués. Dans le menu : Finance › « Abonnements parents », puis l'onglet « Revenus ».",
   taches: [
     {
       id: "changer-mois",

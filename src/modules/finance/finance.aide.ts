@@ -11,7 +11,7 @@ export const financeDashboardAide: AidePage = {
   requires: ["payments.view"],
   visite: "finance-dashboard",
   resume:
-    "Cette page résume les encaissements de l'année : ce qui devrait déjà être payé, ce qui a été encaissé et ce qui reste dû. Utilisez-la pour savoir où en est l'école et repérer les impayés.",
+    "Cette page résume les encaissements de l'année : ce qui devrait déjà être payé, ce qui a été encaissé et ce qui reste dû. Utilisez-la pour savoir où en est l'école et repérer les impayés. Dans le menu : Finance › « Vue financière ». L'onglet « Recouvrement détaillé » est juste à côté, en haut de la page.",
   prerequis: [
     "Les frais de chaque niveau doivent être configurés dans Paramètres, sinon les montants attendus restent vides ou partiels.",
     "Un message « Certains échéanciers sont absents ou incomplets » signale que les montants affichés sont partiels.",
@@ -79,7 +79,7 @@ export const financeRecoveryAide: AidePage = {
   requires: ["payments.view"],
   visite: "finance-recovery",
   resume:
-    "Cette page détaille le recouvrement niveau par niveau et classe par classe. Elle vous dit où se concentrent les impayés et quels élèves relancer.",
+    "Cette page détaille le recouvrement niveau par niveau et classe par classe. Elle vous dit où se concentrent les impayés et quels élèves relancer. Dans le menu : Finance › « Vue financière », puis l'onglet « Recouvrement détaillé ». L'année choisie est gardée en changeant d'onglet.",
   prerequis: ["Les frais de chaque niveau doivent être configurés dans Paramètres pour que les montants attendus soient calculés."],
   taches: [
     {
@@ -116,7 +116,7 @@ export const financeEntryAide: AidePage = {
   requires: ["payments.record"],
   visite: "finance-entry",
   resume:
-    "Cette page enregistre les versements de la caisse, un par un en saisie rapide ou par import d'un fichier Excel. Chaque paiement génère un reçu.",
+    "Cette page enregistre les versements de la caisse, un par un en saisie rapide ou par import d'un fichier Excel. Chaque paiement génère un reçu. Dans le menu : Finance › « Encaissements ».",
   prerequis: [
     "L'élève doit avoir une inscription confirmée, ou une réinscription bloquée par un impayé.",
     "Le plan de frais de son niveau doit être enregistré dans Paramètres.",
@@ -170,7 +170,7 @@ export const financeHistoryAide: AidePage = {
   requires: ["payments.view"],
   visite: "finance-history",
   resume:
-    "Cette page retrouve tous les paiements enregistrés et leurs reçus. Utilisez-la pour vérifier un versement ou ouvrir le détail financier d'un élève.",
+    "Cette page retrouve tous les paiements enregistrés et leurs reçus. Utilisez-la pour vérifier un versement ou ouvrir le détail financier d'un élève. Dans le menu : Finance › « Caisse et reçus », puis l'onglet « Historique & reçus ».",
   taches: [
     {
       id: "filtrer-paiements",
@@ -255,7 +255,7 @@ export const financeJournalAide: AidePage = {
   requires: ["payments.view"],
   visite: "finance-journal",
   resume:
-    "Le journal liste les paiements d'une période, jour par jour. Il sert à faire le point de la caisse et à exporter les montants.",
+    "Le journal liste les paiements d'une période, jour par jour. Il sert à faire le point de la caisse et à exporter les montants. Dans le menu : Finance › « Caisse et reçus » : la page s'ouvre sur le journal ; l'onglet « Historique & reçus » est à côté.",
   taches: [
     {
       id: "choisir-periode",
@@ -301,7 +301,7 @@ export const financeAgreementsAide: AidePage = {
   requires: ["tuition.view", "tuition.grant_discount", "tuition.manage_student_schedule"],
   visite: "finance-agreements",
   resume:
-    "Cette page suit les arrangements individuels : remises sur la scolarité d'un élève et échéanciers négociés. Chaque décision est tracée et ne change pas les montants de référence de l'école.",
+    "Cette page suit les arrangements individuels : remises sur la scolarité d'un élève et échéanciers négociés. Chaque décision est tracée et ne change pas les montants de référence de l'école. Dans le menu : Finance › « Accords & ajustements ».",
   taches: [
     {
       id: "voir-accords",

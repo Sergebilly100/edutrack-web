@@ -63,28 +63,25 @@ const Kpi = ({ label, children }: { label: string; children: React.ReactNode }) 
   </div>
 )
 
-function LevelCells({ level, previousLabel, layout }: { level: ProgressionLevel; previousLabel?: string; layout: "table" | "stack" }) {
-  const cell = layout === "table" ? "py-2 pr-4 align-top" : "space-y-1"
-  const Cell = layout === "table" ? "td" : "div"
-  const label = (text: string) => (layout === "stack" ? <p className="text-xs font-semibold text-muted-foreground">{text}</p> : null)
+/** Cellules d'un niveau dans le tableau (≥ 1024 px) ; en dessous, une ligne par niveau (voir ProgressionContent). */
+function LevelCells({ level }: { level: ProgressionLevel }) {
+  const cell = "py-2 pr-4 align-top"
+  const Cell = "td"
   const lesson = level.lessonLog
   return (
     <>
       <Cell className={cell}>
-        {label("Notes ≥ 10/20")}
         <p className="font-semibold tabular-nums"><span className="text-base text-success-soft-foreground">{level.gradesAtLeastTen.rate === null ? "—" : `${level.gradesAtLeastTen.rate} %`}</span> <span className="text-xs font-normal text-muted-foreground">· {level.gradesAtLeastTen.count}/{level.gradesAtLeastTen.total}</span></p>
         <Bar rate={level.gradesAtLeastTen.rate} tone="success" />
       </Cell>
       <Cell className={cell}>
-        {label("Moyenne générale")}
         <p className="flex flex-wrap items-center gap-2">
           <span className={cn("text-base font-semibold tabular-nums", averageTone(level.average))}>{level.average === null ? "—" : decimal(level.average)}<span className="text-xs font-bold text-muted-foreground">/20</span></span>
-          <Evolution value={level.evolution} against={layout === "stack" ? previousLabel : undefined} />
+          <Evolution value={level.evolution} />
         </p>
         {/* <AverageGauge value={level.average} /> */}
       </Cell>
       <Cell className={cell}>
-        {label("Matières clôturées")}
         <p className="text-base font-semibold tabular-nums">{level.subjects.completed}<span className="text-xs text-muted-foreground">/{level.subjects.total}</span></p>
         {/* <SubjectSegments completed={level.subjects.completed} total={level.subjects.total} /> */}
         {level.subjects.total === 0 ? null : level.subjects.toClose > 0
@@ -93,7 +90,6 @@ function LevelCells({ level, previousLabel, layout }: { level: ProgressionLevel;
       </Cell>
 
       <Cell className={cell}>
-        {label("Cahier de textes")}
         <p className="font-semibold tabular-nums"><span className="text-base">{lesson.rate === null ? "—" : `${lesson.rate} %`}</span> <span className="text-xs font-normal text-muted-foreground">· {lesson.written}/{plural(lesson.held, "séance")}</span></p>
         <Bar rate={lesson.rate} tone="primary" />
         {lesson.held === 0 ? null : lesson.late > 0
@@ -158,7 +154,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
                   <span className="block truncate text-base font-semibold" title={level.levelName}>{level.levelName}</span>
                   <span className="block text-xs text-muted-foreground mt-0.5">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")}</span>
                 </th>
-                <LevelCells level={level} layout="table" />
+                <LevelCells level={level} />
               </tr>
             ))}
           </tbody>

@@ -59,9 +59,9 @@ describe("SubscriptionsPage – vue d'ensemble refondue", () => {
   it("marque en orange les jours restants à 7 jours et moins", async () => {
     renderPage()
     const soon = within(await screen.findByRole("row", { name: /Parent Bientôt/ }))
-    expect(soon.getByText("5 jour(s)")).toHaveClass("bg-warning-tint")
+    expect(soon.getByText("5 jours")).toHaveClass("bg-warning-tint")
     const calm = within(screen.getByRole("row", { name: /Parent Serein/ }))
-    expect(calm.getByText("60 jour(s)")).toHaveClass("bg-neutral-soft")
+    expect(calm.getByText("60 jours")).toHaveClass("bg-neutral-soft")
   })
 
   it("le dossier résume les abonnements en trois cartes", async () => {

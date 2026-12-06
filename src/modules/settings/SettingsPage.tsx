@@ -283,7 +283,8 @@ export default function SettingsPage() {
         </Alert>
       ) : null}
 
-      <Tabs value={activeTab}
+      {/* Activation manuelle : sinon le toucher active l'onglet deux fois (deux entrées d'historique). */}
+      <Tabs value={activeTab} activationMode="manual"
         onValueChange={(tab) => {
           if (tab !== "finance") currentLocation.current = null
           setSearchParams((current) => { const next = new URLSearchParams(current); next.set("tab", tab); return next })

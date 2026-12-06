@@ -53,7 +53,9 @@ export function AcademicNavigation() {
   if (isOnboardingFocus && onboardingContext.focusStep === 3) return null
 
   return (
-    <Tabs value={currentRoute} onValueChange={navigateToAcademicPage}>
+    // Activation manuelle : au toucher, Radix activait l'onglet au mousedown PUIS au focus (deux entrées
+    // d'historique, retour arrière sans effet). Au clavier : flèches puis Entrée.
+    <Tabs value={currentRoute} onValueChange={navigateToAcademicPage} activationMode="manual">
       <TabsList className={`h-auto w-full justify-start overflow-x-auto grid h-auto w-full rounded-xl border border-border grid-cols-2 ${visibleTabCount === 2 ? "" : visibleTabCount === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
         {canViewSchoolYears ? tab(ACADEMIC_ROUTES.schoolYears, "Années scolaires") : null}
         {canViewClasses ? (

@@ -113,7 +113,8 @@ export default function TeacherNotesWorkspace() {
       headline="Installez IvoirEdu pour pointer plus vite"
       className="!mb-4 !mt-0"
     />
-    <Tabs value={tab} onValueChange={(value) => {
+    // Activation manuelle : sinon le toucher active l'onglet deux fois (deux entrées d'historique).
+    <Tabs value={tab} activationMode="manual" onValueChange={(value) => {
       setReviewNotice(null)
       setSearchParams((current) => {
         const next = new URLSearchParams(current)
