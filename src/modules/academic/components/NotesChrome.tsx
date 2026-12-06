@@ -7,12 +7,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { ClassProgressRow } from "@/modules/dashboard/components/TeacherTodayParts"
 import { EmptyState } from "@/shared/components/EmptyState"
-import { periodStateLabel } from "../period-state"
+import { isPeriodSelectable, periodStateLabel, type PeriodStateInput } from "../period-state"
 import { businessToday } from "@/shared/lib/academic-calendar"
 import { countOtherPendingClasses, describePriorityContext, pickPriorityAction } from "../teacher-class-progress.logic"
 import type { TeacherClassProgressRow } from "../useTeacherClassProgress"
 
-type PeriodOption = { id: string; label: string; notesEntryOpen: boolean; conductReviewOpen: boolean; isClosed: boolean; isCompleted: boolean; closedClassIds?: string[]; correctionClassIds?: string[] }
+type PeriodOption = PeriodStateInput & { id: string; label: string; isClosed: boolean }
 
 const FILTER_TRIGGER = "min-h-12 w-full min-w-0 rounded-button border-input bg-card px-4 text-item font-semibold shadow-none"
 const ALL_CLASSES = "all"
@@ -68,7 +68,7 @@ export function PeriodPicker({ periods, periodId, classId, onChange }: { periods
       </SelectTrigger>
       <SelectContent>
         {periods.map((period) => (
-          <SelectItem key={period.id} value={period.id} disabled={!period.notesEntryOpen && !period.conductReviewOpen && !period.isClosed}>
+          <SelectItem key={period.id} value={period.id} disabled={!isPeriodSelectable(period)}>
             {period.label}{periodStateLabel(period, classId)}
           </SelectItem>
         ))}

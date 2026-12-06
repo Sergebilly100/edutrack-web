@@ -70,6 +70,7 @@ import {
 } from "./dashboard.helpers"
 import { useMinuteClock } from "./useMinuteClock"
 import { withMatricule } from "@/shared/utils/person-name"
+import { isPeriodSelectable, periodStateLabel } from "@/modules/academic/period-state"
 
 function DashboardSkeleton() {
   return (
@@ -337,7 +338,16 @@ export default function DashboardPage() {
     queryKey: ["academic", "grading-periods", schoolYearId],
     queryFn: async () => {
       const response = await apiClient.get<{ gradingPeriods?: Array<{ id: string; schoolYearId?: string; school_year_id?: string; label: string; orderIndex?: number; order_index?: number; startDate?: string; start_date?: string; endDate?: string; end_date?: string; notesEntryOpen?: boolean; conductReviewOpen?: boolean; isClosed?: boolean; isCurrent?: boolean; isCompleted?: boolean }> }>("/grading-periods")
-      return (response.data.gradingPeriods ?? []).filter((period) => (period.schoolYearId ?? period.school_year_id) === schoolYearId)
+      return (response.data.gradingPeriods ?? [])
+        .filter((period) => (period.schoolYearId ?? period.school_year_id) === schoolYearId)
+        .map((period) => ({
+          ...period,
+          isCompleted: period.isCompleted ?? false,
+          isCurrent: period.isCurrent ?? false,
+          notesEntryOpen: period.notesEntryOpen ?? false,
+          conductReviewOpen: period.conductReviewOpen ?? false,
+          isClosed: period.isClosed ?? false,
+        }))
     },
     enabled: Boolean(schoolYearId) && (isDirector || permissions.includes("school_years.view")),
     staleTime: QUERY_STALE_TIME,
@@ -590,15 +600,8 @@ export default function DashboardPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {gradingPeriodsQuery.data.map((period) => (
-                      <SelectItem key={period.id} value={period.id} disabled={!period.notesEntryOpen && !period.conductReviewOpen && !period.isClosed}>
-                        {period.label}
-                        {period.notesEntryOpen
-                          ? " · en cours"
-                          : period.conductReviewOpen
-                            ? " · en revue"
-                            : period.isClosed
-                              ? " · finalisée"
-                              : " · à venir"}
+                      <SelectItem key={period.id} value={period.id} disabled={!isPeriodSelectable(period)}>
+                        {period.label}{periodStateLabel(period)}
                       </SelectItem>
                     ))}
                   </SelectContent>

@@ -5,8 +5,11 @@
 export type PeriodStateInput = {
   isCompleted: boolean
   isClosed?: boolean
+  /** Commencée, pas encore terminée, ni clôturée : calculé par le serveur. */
+  isCurrent: boolean
   notesEntryOpen: boolean
   conductReviewOpen: boolean
+  schoolYearStatus?: "draft" | "active" | "closed"
   closedClassIds?: string[]
   correctionClassIds?: string[]
 }
@@ -23,11 +26,19 @@ export const isClassClosedInPeriod = (period: PeriodStateInput | undefined, clas
 /** Libellé court affiché après le nom de la période dans les listes de choix. */
 export const periodStateLabel = (period: PeriodStateInput, classId = ""): string => {
   if (isClassUnderCorrection(period, classId)) return " · en correction"
-  if (period.notesEntryOpen) return " · en cours"
-  if (period.conductReviewOpen) return " · en revue"
   if (period.isClosed || period.isCompleted) return " · finalisée"
+  if (period.schoolYearStatus === "closed") return " · année clôturée"
+  if (period.conductReviewOpen) return " · en revue"
+  if (period.isCurrent) return " · en cours"
+  // Échue sans clôture : les notes restent révisables jusqu'aux bulletins.
+  if (period.notesEntryOpen) return " · à clôturer"
   return " · à venir"
 }
+
+/** Seule une période à venir est grisée : les périodes terminées restent consultables. */
+export const isPeriodSelectable = (period: PeriodStateInput): boolean =>
+  period.isClosed || period.isCompleted || period.schoolYearStatus === "closed"
+  || period.notesEntryOpen || period.conductReviewOpen
 
 /** Mot à employer dans une phrase (« ce trimestre ») d'après le libellé choisi par l'école. */
 export const periodNoun = (label = ""): "trimestre" | "semestre" | "période" => {

@@ -6,6 +6,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { fetchConductTeacherActions, fetchTeacherAcademicContext, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import { useTeacherClassProgress } from "@/modules/academic/useTeacherClassProgress"
+import { defaultEntryPeriodId } from "@/modules/academic/teacher-class-progress.logic"
+import { businessToday } from "@/shared/lib/academic-calendar"
 import { useRollCallStore } from "@/shared/store/rollCall.store"
 import { teacherScheduleApi } from "@/modules/attendance/attendance.api"
 import { fetchTeacherSchedule } from "@/modules/schedule/schedule.api"
@@ -92,7 +94,9 @@ export default function TeacherDashboardPage() {
     checkedOut.has(schedule.id) || closedCourses[`${schedule.id}:${businessDate}`] != null
   const dayState = getTeacherDayState(schedules, now, isFinished)
   const focusSchedule = dayState.kind === "current" || dayState.kind === "next" ? dayState.schedule : null
-  const currentPeriod = academicQuery.data?.gradingPeriods.find((period) => period.notesEntryOpen)
+  const entryPeriods = academicQuery.data?.gradingPeriods ?? []
+  const entryPeriodId = defaultEntryPeriodId(entryPeriods, businessToday())
+  const currentPeriod = entryPeriods.find((period) => period.id === entryPeriodId)
   const notesUrl = focusSchedule && currentPeriod
     ? `/academic/notes?classId=${encodeURIComponent(focusSchedule.class_id)}&gradingPeriodId=${encodeURIComponent(currentPeriod.id)}`
     : "/academic/notes"
