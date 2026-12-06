@@ -129,7 +129,7 @@ export default function ParentAccountPage() {
             </div>
             {isActive ? (
               <p className="text-sm text-muted-foreground">
-                {subscription.days_remaining} jour(s) restant(s) · {formatAmountFr(subscription.monthly_amount_fcfa)} FCFA / mois
+                {subscription.days_remaining} jour{subscription.days_remaining > 1 ? "s" : ""}  restant{subscription.days_remaining > 1 ? "s" : ""} · {formatAmountFr(subscription.monthly_amount_fcfa)} FCFA / mois
                 {subscription.student_count > 1 ? ` pour ${subscription.student_count} enfants` : ""}
               </p>
             ) : null}

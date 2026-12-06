@@ -66,7 +66,7 @@ export function DaysRemaining({ days }: { days: number | null | undefined }) {
         soon ? "bg-warning-tint text-warning-strong" : "bg-neutral-soft text-neutral-strong",
       )}
     >
-      {`${days} jour(s)`}
+      {`${days} jour${days > 1 ? "s" : ""}`}
     </span>
   )
 }

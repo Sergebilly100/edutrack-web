@@ -795,7 +795,7 @@ function ClassStudentsDrillDown({ classId }: { classId: string }) {
                   >
                     {student.status === "up_to_date"
                       ? "À jour"
-                      : `Retard${student.days_late !== null ? ` · ${student.days_late} jour(s)` : ""}`}
+                      : `Retard${student.days_late !== null ? ` · ${student.days_late} jour${student.days_late > 1 ? "s" : ""}` : ""}`}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right font-medium tabular-nums">{formatFcfa(overdue)}</TableCell>

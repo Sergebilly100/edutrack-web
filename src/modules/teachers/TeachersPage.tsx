@@ -277,7 +277,7 @@ export function TeacherRankingPanel({
     <div className="space-y-3">
       <div className={cn(CARD, "flex flex-col gap-4 p-3 lg:flex-row lg:items-end lg:justify-between")} data-tour="teachers-ranking-header">
         <div className="max-w-xl space-y-1">
-          <h2 className="text-xl font-bold tracking-tight">Classement de conformité</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Classement de conformité</h2>
           <p className="text-sm text-muted-foreground">
             {`Classement mensuel basé sur les taux de présence, salle correcte, pointage des ${studentLabels.pluralLower} et les scans de fin de cours.`}
           </p>

@@ -395,7 +395,7 @@ export default function SettingsPage() {
                         <FormItem className="max-w-sm space-y-2">
                           <Label htmlFor="parent-alerts-duration">Période imposée</Label>
                           <Select value={field.value ? String(field.value) : ""} onValueChange={(value) => field.onChange(Number(value))}>
-                            <FormControl><SelectTrigger id="parent-alerts-duration" className="min-h-12"><SelectValue placeholder="Choisir une période" /></SelectTrigger></FormControl>
+                            <FormControl><SelectTrigger id="parent-alerts-duration" className="min-h-10"><SelectValue placeholder="Choisir une période" /></SelectTrigger></FormControl>
                             <SelectContent>
                               <SelectItem value="1">1 mois</SelectItem><SelectItem value="3">3 mois</SelectItem>
                               <SelectItem value="6">6 mois</SelectItem><SelectItem value="12">12 mois</SelectItem>
