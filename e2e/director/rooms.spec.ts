@@ -89,7 +89,8 @@ test.describe("Gestion des salles - directeur", () => {
     await page.getByRole("button", { name: /ajouter une salle/i }).click()
     await expect(page.getByRole("dialog")).toBeVisible()
 
-    await page.getByPlaceholder(/nom de la salle/i).fill("Salle Test E2E")
+    // Champ étiqueté « Nom de la salle » (plus de texte d’exemple).
+    await page.getByRole("dialog").getByLabel("Nom de la salle", { exact: true }).fill("Salle Test E2E")
     // Le bouton de soumission est "Ajouter" en mode création
     await page.getByRole("button", { name: /^Ajouter$/i }).click()
 

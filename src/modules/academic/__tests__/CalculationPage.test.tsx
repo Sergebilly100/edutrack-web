@@ -59,7 +59,7 @@ describe("CalculationPage", () => {
     expect(screen.queryByText("Conduite en masse")).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Consulter les notes de KONÉ Awa" }))
     expect(await screen.findByText("Notes de KONÉ Awa")).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    fireEvent.click(screen.getByRole("button", { name: "Fermer la fenêtre" }))
 
     fireEvent.click(screen.getByRole("button", { name: "Voir les moyennes par élève" }))
 

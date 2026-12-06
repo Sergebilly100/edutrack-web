@@ -47,9 +47,13 @@ export function StudentRow({ student, href, detail }: { student: RecoveryStudent
   const note = student.status === "late" && student.daysLate !== null ? daysLateText(student.daysLate) : student.remaining === 0 ? "Rien à payer" : null
   const content = <>
     <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">{initials(student.name)}</span>
-    <span className="min-w-0 flex-1"><span className="block truncate font-medium">{student.name}</span><span className="block truncate text-sm text-muted-foreground">{[student.matricule ?? "Sans matricule", detail].filter(Boolean).join(" · ")}</span></span>
-    <span className="shrink-0">{pill}</span>
-    <span className="w-36 shrink-0 text-right"><span className="block font-semibold tabular-nums">{formatFcfa(student.remaining)}</span>{note ? <span className={cn("block text-sm", student.status === "late" ? "text-red-700 dark:text-red-300" : "text-muted-foreground")}>{note}</span> : null}</span>
+    {/* Décision du 05/12 : sur téléphone (sous 640 px), statut et montant passent sous le nom,
+        qui garde toute la largeur ; au-delà, une seule ligne comme avant. */}
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+      <span className="min-w-0 basis-full sm:flex-1 sm:basis-auto"><span className="block truncate font-medium">{student.name}</span><span className="block truncate text-sm text-muted-foreground">{[student.matricule ?? "Sans matricule", detail].filter(Boolean).join(" · ")}</span></span>
+      <span className="shrink-0">{pill}</span>
+      <span className="shrink-0 sm:w-36 sm:text-right"><span className="block font-semibold tabular-nums">{formatFcfa(student.remaining)}</span>{note ? <span className={cn("block text-sm", student.status === "late" ? "text-red-700 dark:text-red-300" : "text-muted-foreground")}>{note}</span> : null}</span>
+    </span>
     {href ? <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" /> : <span className="w-5 shrink-0" />}
   </>
   const rowClass = "flex min-h-14 items-center gap-3 border-b px-1 py-3"

@@ -10,12 +10,22 @@ test("C13 : configure les retards et ouvre leur motif depuis le dashboard sur An
   await page.getByLabel("Mot de passe", { exact: true }).fill("director2024")
   await page.getByRole("button", { name: "Se connecter" }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
-  await page.goto("/settings")
+  // La tolérance de retard ne se règle plus dans la règle de risque mais dans Paramètres › Général
+  // (« Retard des enseignants ») ; à 0 minute, le pointage du jour compte comme retard.
+  await page.goto("/settings?tab=general")
+  const tolerance = page.getByLabel("Tolérance de retard (minutes)")
+  await expect(tolerance).not.toHaveValue("")
+  if (await tolerance.inputValue() !== "0") {
+    await tolerance.fill("0")
+    const toleranceSaved = page.waitForResponse((response) => response.url().endsWith("/permissions/config/school") && response.request().method() === "PATCH")
+    await page.locator("[data-tour='settings-teacher-late-tolerance']").getByRole("button", { name: "Enregistrer" }).click()
+    expect((await toleranceSaved).status()).toBe(200)
+    await expect(page.getByText("Tolérance de retard enregistrée", { exact: true })).toBeVisible()
+  }
   await page.getByRole("tab", { name: "Risques", exact: true }).click()
   const rule = page.getByRole("form", { name: "Retards professeur", exact: true })
   await expect(rule.getByLabel("Nombre de retards")).toHaveValue("")
   await rule.getByLabel("Nombre de retards").fill("1")
-  await rule.getByLabel("Tolérance en minutes").fill("0")
   await rule.getByRole("checkbox").check()
   const savedResponse = page.waitForResponse((response) => response.url().endsWith("/risk/rules/teacher/lateness") && response.request().method() === "PUT")
   await rule.getByRole("button", { name: "Enregistrer : Retards professeur", exact: true }).click()

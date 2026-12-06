@@ -75,7 +75,9 @@ test.describe("Espace académique professeur", () => {
     await loginAsTeacherUI(page)
     await page.goto(`/academic/notes?classId=${slot.class_id}&gradingPeriodId=${periodId}&lessonSlotId=${slot.id}`)
     await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible()
-    await expect(page.getByText(`${slot.class_name} · 1er trimestre · en cours`)).toBeVisible()
+    // Le contexte n'est plus une ligne de texte : la période et la classe sont les deux sélecteurs de l'écran.
+    await expect(page.getByRole("combobox", { name: "Période" })).toHaveText("1er trimestre")
+    await expect(page.getByRole("combobox", { name: "Classe" })).toHaveText(slot.class_name)
     await page.getByRole("button", { name: /Devoir 1/ }).click()
     const entry = page.getByRole("dialog", { name: "Devoir 1" })
     await expect(entry).toBeVisible()
@@ -89,7 +91,7 @@ test.describe("Espace académique professeur", () => {
       maxScore: 20,
     })
 
-    await entry.getByRole("button", { name: "Close" }).click()
+    await entry.getByRole("button", { name: "Fermer la fenêtre" }).click()
     await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
     await expect(page.getByRole("tab", { name: "Moyennes" })).toHaveAttribute("aria-selected", "true")
     await expect(page.getByText(/1 note manquante/)).toBeVisible()
@@ -99,7 +101,7 @@ test.describe("Espace académique professeur", () => {
     await page.getByRole("spinbutton", { name: "Note de N'GUESSAN Koffi" }).fill("12")
     await entry.getByRole("button", { name: "Enregistrer 1 note" }).click()
     await expect.poll(() => grades.length).toBe(2)
-    await entry.getByRole("button", { name: "Close" }).click()
+    await entry.getByRole("button", { name: "Fermer la fenêtre" }).click()
     await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
     const calculationSaved = page.waitForResponse((response) => response.url().endsWith("/class-subject-completion") && response.request().method() === "PUT" && (response.request().postDataJSON() as { status?: string }).status === "in_progress")
     await page.getByRole("button", { name: /Démarrer le calcul/ }).click()
@@ -116,13 +118,13 @@ test.describe("Espace académique professeur", () => {
     await entry.getByRole("button", { name: "Enregistrer 1 note" }).click()
     expect((await secondGradeSaved).status()).toBe(200)
     await expect.poll(() => gradePayload).toMatchObject({ studentId: "student-e2e-1", score: 18 })
-    await entry.getByRole("button", { name: "Close" }).click()
+    await entry.getByRole("button", { name: "Fermer la fenêtre" }).click()
     await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
     await page.getByRole("link", { name: /Reprendre le calcul/ }).click()
     await expect(page.getByText("Conduite en masse")).toHaveCount(0)
     await page.getByRole("button", { name: "Consulter les notes de KOUAMÉ Aya" }).click()
     await expect(page.getByRole("dialog", { name: "Notes de KOUAMÉ Aya" })).toBeVisible()
-    await page.getByRole("dialog", { name: "Notes de KOUAMÉ Aya" }).getByRole("button", { name: "Close" }).click()
+    await page.getByRole("dialog", { name: "Notes de KOUAMÉ Aya" }).getByRole("button", { name: "Fermer la fenêtre" }).click()
     await page.getByRole("button", { name: "Voir les moyennes par élève" }).click()
     await expect(page.getByRole("button", { name: "Consulter les notes de KOUAMÉ Aya" })).toContainText("18,00")
     // Le recalcul manuel a disparu : le serveur recalcule à chaque note enregistrée.
@@ -139,7 +141,7 @@ test.describe("Espace académique professeur", () => {
     await page.getByRole("button", { name: /Devoir 1/ }).click()
     await expect(page.getByRole("spinbutton", { name: "Note de KOUAMÉ Aya" })).toBeDisabled()
 
-    await entry.getByRole("button", { name: "Close" }).click()
+    await entry.getByRole("button", { name: "Fermer la fenêtre" }).click()
     await page.getByRole("link", { name: /Calculer et valider les moyennes/ }).click()
     for (const width of [320, 360, 393]) {
       await page.setViewportSize({ width, height: 760 })

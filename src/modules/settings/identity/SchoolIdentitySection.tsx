@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { CardErrorBoundary } from "@/shared/components/CardErrorBoundary"
 
 import { Button } from "@/components/ui/button"
 import { fetchSchoolIdentity, type SchoolIdentity } from "../settings.api"
@@ -44,7 +45,9 @@ export function SchoolIdentitySection({ canManage }: SchoolIdentitySectionProps)
       ) : (
         <>
           <LogoCard identity={data} canManage={canManage} onIdentityChange={handleChange} />
-          <SealCard identity={data} canManage={canManage} onIdentityChange={handleChange} />
+          <CardErrorBoundary label="le cachet et la signature">
+            <SealCard identity={data} canManage={canManage} onIdentityChange={handleChange} />
+          </CardErrorBoundary>
         </>
       )}
     </div>

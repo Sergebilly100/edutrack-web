@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole("button", { name: "Ajouter un autre parent" }).click()
 })
 
-test("F31 : crée, annule avec motif puis renouvelle un abonnement persistant", async ({ page }) => {
+test("F31 : crée, annule avec motif puis propose un nouvel abonnement", async ({ page }) => {
   const phone = "2250700008877"
   const dialog = page.getByRole("dialog", { name: "Nouvel abonnement parent" })
   await dialog.getByLabel("Nom complet").fill("Parent Abonnement QA")
@@ -19,10 +19,10 @@ test("F31 : crée, annule avec motif puis renouvelle un abonnement persistant", 
   await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
   await dialog.getByRole("combobox").click()
   await page.getByRole("option", { name: /^Classe QA/ }).click()
-  await dialog.getByRole("checkbox", { name: /Aya Recette|Recette Aya/ }).check()
+  await dialog.getByRole("checkbox", { name: /^RECETTE Aya/ }).check()
   await dialog.getByRole("spinbutton").fill("2")
   await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
-  await expect(dialog.getByText(/Total: 2\s*000 FCFA/)).toBeVisible()
+  await expect(dialog.getByText(/^Total\s?:\s*2\s*000 FCFA$/)).toBeVisible()
   const created = page.waitForResponse((r) => r.url().endsWith("/subscriptions/parents") && r.request().method() === "POST")
   await dialog.getByRole("button", { name: "Créer l'abonnement" }).click()
   const result = await created
@@ -44,14 +44,12 @@ test("F31 : crée, annule avec motif puis renouvelle un abonnement persistant", 
   expect((await cancelled).status()).toBe(200)
   await page.reload()
   await expect(row).toContainText("Annulé")
-  await row.getByRole("button", { name: "Renouveler l'accès", exact: true }).click()
-  const renewal = page.getByRole("dialog", { name: "Renouveler l'abonnement" })
-  await expect(renewal.getByText(/Montant total.*1\s*000 FCFA/)).toBeVisible()
-  const renewed = page.waitForResponse((r) => r.url().endsWith("/renew") && r.request().method() === "POST")
-  await renewal.getByRole("button", { name: "Renouveler", exact: true }).click()
-  expect((await renewed).ok()).toBe(true)
-  await page.reload()
-  await expect(row).toContainText("Actif")
+  // Règle serveur : un abonnement annulé ne se renouvelle pas (409). La ligne propose donc « Nouvel abonnement »,
+  // qui ouvre la création pour ce parent, comme son dossier.
+  await expect(row.getByRole("button", { name: /^Renouveler/ })).toHaveCount(0)
+  await row.getByRole("button", { name: "Nouvel abonnement pour Parent Abonnement QA" }).click()
+  const again = page.getByRole("dialog", { name: "Nouvel abonnement parent" })
+  await expect(again.getByLabel("Rechercher un parent lié à un élève")).toHaveValue(phone)
 })
 
 test("F31 : refuse les numéros invalides avant de choisir les enfants", async ({ page }) => {

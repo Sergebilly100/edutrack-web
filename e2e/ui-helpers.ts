@@ -4,6 +4,21 @@ import { expect, type Locator, type Page } from "@playwright/test"
 // La fonction est conservée pour les parcours qui l'appellent encore (no-op volontaire).
 export async function returningUser(_page: Page) {}
 
+/**
+ * Connecte le parent de la fixture QA dans ce test. Une session enregistrée partagée ne suffit plus :
+ * le jeton de rafraîchissement est à usage unique (rotation), deux tests qui le rejouent se font révoquer.
+ */
+export async function loginParentUI(page: Page) {
+  const phone = process.env.E2E_PARENT_PHONE
+  const password = process.env.E2E_PARENT_PASSWORD
+  if (!phone || !password) throw new Error("Set E2E_PARENT_PHONE / E2E_PARENT_PASSWORD, or use npm run e2e:qa")
+  await page.goto("/parent/login")
+  await page.getByLabel("Numéro de téléphone").fill(phone)
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password)
+  await page.getByRole("button", { name: "Se connecter" }).click()
+  await expect(page).toHaveURL(/\/parent\/dashboard$/)
+}
+
 export async function navigateMenu(page: Page, group: string, label: string) {
   const open = page.getByRole("button", { name: "Ouvrir le menu de navigation" })
   // Audit T12 (C5) : le nom d'un groupe peut être suivi de sa pastille « N action(s) à effectuer : … ».
@@ -14,7 +29,15 @@ export async function navigateMenu(page: Page, group: string, label: string) {
   await expect(toggle).toBeVisible()
   if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click()
   const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  await page.getByRole("link", { name: new RegExp(`^${escapedLabel}( \\d+ actions? à effectuer|$)`) }).click()
+  const link = page.getByRole("link", { name: new RegExp(`^${escapedLabel}( \\d+ actions? à effectuer|$)`) })
+  // Groupes à sous-sections repliables (Finance : Vue d’ensemble, Encaissement…) : on ouvre les
+  // sous-sections fermées une à une jusqu'à voir le lien.
+  const closedSection = page.getByRole("button", { name: /, fermé$/ })
+  for (let attempt = 0; attempt < 8 && !(await link.isVisible()); attempt += 1) {
+    if (await closedSection.count() === 0) break
+    await closedSection.first().click()
+  }
+  await link.click()
 }
 
 /** Audit T12 (C5) : l'inscription exige l'identité depuis le 07/11 (lieu de naissance, sexe, nationalité, redoublant). */
@@ -64,4 +87,32 @@ export async function showsLoginForm(page: Page) {
   const identifier = page.getByLabel("Identifiant")
   await expect.poll(async () => /\/(dashboard|onboarding)(\/|\?|$)/.test(page.url()) || await identifier.isVisible(), { timeout: 15000 }).toBe(true)
   return identifier.isVisible()
+}
+
+/**
+ * Zone de toucher réelle d'un contrôle sur écran tactile. Depuis le 02/12 (choix de la direction
+ * produit), les contrôles restent dessinés à 40 px et un `::after` invisible porte la zone à 48 px
+ * (`src/index.css`, `@media (pointer: coarse)`). La boîte de l'élément ne suffit donc plus :
+ * on prend la plus grande des deux. À mesurer dans un contexte `hasTouch`.
+ */
+export async function touchTargetSize(locator: Locator) {
+  return locator.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const after = getComputedStyle(element, "::after")
+    const zone = after.content !== "none" && after.position === "absolute"
+      ? { width: parseFloat(after.width) || 0, height: parseFloat(after.height) || 0 }
+      : { width: 0, height: 0 }
+    return { width: Math.max(box.width, zone.width), height: Math.max(box.height, zone.height) }
+  })
+}
+
+/**
+ * Création d'école en deux étapes depuis le plan personnalisé par école (f4193e30) : après l'étape 1,
+ * « Suivant : plan de l’école » ouvre le montant négocié et les quotas, obligatoires.
+ */
+export async function fillSchoolPlanStep(dialog: Locator, plan: { amountFcfa: string; maxTeachers: string; maxStaff: string } = { amountFcfa: "30000", maxTeachers: "40", maxStaff: "5" }) {
+  await dialog.getByRole("button", { name: "Suivant : plan de l’école" }).click()
+  await dialog.getByLabel("Montant à verser (FCFA)").fill(plan.amountFcfa)
+  await dialog.getByLabel("Professeurs (comptes actifs)").fill(plan.maxTeachers)
+  await dialog.getByLabel("Staff administratif (comptes actifs)").fill(plan.maxStaff)
 }

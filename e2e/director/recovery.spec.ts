@@ -17,20 +17,31 @@ for (const width of [320, 360, 393]) {
     }))
     await page.route("**/api/v1/finance/recovery/class-students?*", (route) => route.fulfill({
       status: 200, contentType: "application/json",
-      body: JSON.stringify({ students: [{ studentId: "student-1", name: "Awa Koné", matricule: "MAT-1", status: "late", expected: 100000, paid: 30000, waived: 20000, remaining: 50000, daysLate: 4 }], pagination: { page: 1, limit: 20, total: 1, totalPages: 1 } }),
+      body: JSON.stringify({ students: [{ studentId: "student-1", name: "Awa Koné", matricule: "MAT-1", status: "late", expected: 100000, paid: 30000, waived: 20000, remaining: 50000, daysLate: 4 }], counts: { all: 1, late: 1, upToDate: 0 }, pagination: { page: 1, limit: 20, total: 1, totalPages: 1 } }),
     }))
     await page.goto("/finance/recovery")
     await expect(page.getByRole("heading", { name: "Recouvrement détaillé" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Voir les élèves de 6e A" })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     await page.getByRole("button", { name: "Voir les élèves de 6e A" }).click()
-    await expect(page.getByText("Awa Koné")).toBeVisible()
+    const studentsDialog = page.getByRole("dialog", { name: "Élèves de 6e A" })
+    await expect(studentsDialog.getByRole("button", { name: "Tous · 1" })).toBeVisible()
+    await expect(studentsDialog.getByRole("button", { name: "À suivre · 1" })).toBeVisible()
+    // Le nom de l'élève doit rester lisible jusqu'à 320 px (il ne doit pas être écrasé par le montant).
+    await expect(studentsDialog.getByText("Awa Koné")).toBeVisible()
+    // … et affiché en entier, sans « … » (décision du 05/12 : montant sous le nom sur petit écran).
+    const name = studentsDialog.getByText("Awa Koné", { exact: true })
+    expect(await name.evaluate((element) => element.scrollWidth <= element.clientWidth && element.clientWidth > 0)).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await studentsDialog.getByRole("button", { name: "Fermer", exact: true }).click()
+    // Refonte : les élèves sont en liste ; les tableaux restants défilent dans leur cadre, jamais la page.
     const tables = page.locator("table")
-    expect(await tables.count()).toBe(3)
+    expect(await tables.count()).toBeGreaterThan(0)
     for (const table of await tables.all()) {
       const container = table.locator("xpath=..").first()
-      expect(await container.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true)
+      // Contenu : soit le tableau tient dans son cadre, soit ce cadre défile horizontalement.
+      expect(await container.evaluate((element) => element.scrollWidth <= element.clientWidth
+        || ["auto", "scroll"].includes(getComputedStyle(element).overflowX))).toBe(true)
     }
     await page.getByRole("button", { name: "Ouvrir le menu de navigation" }).click()
     await expect(page.getByRole("dialog", { name: "Navigation principale" }).getByRole("link", { name: "Recouvrement détaillé" })).toBeVisible()

@@ -1,8 +1,22 @@
 import { expect, type Page, type PlaywrightTestArgs } from "@playwright/test"
 import { returningUser, showsLoginForm } from "../ui-helpers"
 
+/** Réponse de `/dashboard/progression` sans évaluation (forme de `DashboardProgression`). */
+export const EMPTY_DASHBOARD_PROGRESSION = {
+  period: null, previousPeriod: null, passThreshold: 10, provisional: false, hasEvaluations: false,
+  totals: {
+    studentsGraded: 0, average: null, evolution: null,
+    subjects: { completed: 0, total: 0, toClose: 0, levelsToClose: [] },
+    gradesAtLeastTen: { count: 0, total: 0, rate: null },
+    lessonLog: { held: 0, written: 0, late: 0, rate: null },
+  },
+  levels: [],
+}
+
 export const mockDirectorAuth = async (page: Page) => {
   await returningUser(page)
+  // Carte « Progression » du tableau de bord (02/12) : sans forme valide elle fait tomber tout l'écran.
+  await page.route("**/api/v1/dashboard/progression*", (route) => route.fulfill({ json: EMPTY_DASHBOARD_PROGRESSION }))
   await page.route("**/api/v1/auth/refresh*", async (route) => {
     await route.fulfill({
       status: 200,

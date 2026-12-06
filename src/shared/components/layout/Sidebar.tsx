@@ -69,9 +69,13 @@ function NavItemComponent({
   const location = useLocation()
   const isActive = isNavItemActive(item, location.pathname, location.search)
 
+  const closeMobileDrawer = useSidebarStore((state) => state.setMobileOpen)
   const linkContent = (
     <Link
       to={item.href}
+      // Sur mobile, le tiroir se ferme au changement de page ; toucher le lien de la page déjà ouverte
+      // (même adresse) ne change rien : on le ferme donc aussi au clic (défaut du 05/12).
+      onClick={() => closeMobileDrawer(false)}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 min-h-[38px] text-sm font-medium",
         "transition-[background-color,color,box-shadow,transform] duration-150 ease-out-quint hover:bg-accent hover:text-accent-foreground active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-100",

@@ -38,9 +38,9 @@ function StudentField({ schoolYearId, editing, lockedStudent, student, onChange 
   const fixedLabel = editing ? `${editing.student_name} · ${editing.matricule ?? "Sans matricule"}` : lockedStudent?.label
   return (
     <div>
-      <Label>Élève</Label>
+      <Label id="agreement-student-label">Élève</Label>
       <div className="mt-2">
-        {fixedLabel ? <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm font-medium">{fixedLabel}</p> : <StudentSearch schoolYearId={schoolYearId} includePendingEnrollments value={student} onChange={onChange} />}
+        {fixedLabel ? <p aria-labelledby="agreement-student-label" className="rounded-md border bg-muted/40 px-3 py-2 text-sm font-medium">{fixedLabel}</p> : <StudentSearch schoolYearId={schoolYearId} includePendingEnrollments value={student} onChange={onChange} ariaLabel="Élève (nom ou matricule)" />}
       </div>
     </div>
   )
@@ -108,9 +108,9 @@ export function NewOverrideModal({ schoolYearId, editing, open, onChange, locked
           <StudentField schoolYearId={schoolYearId} editing={editing} lockedStudent={lockedStudent} student={student} onChange={chooseStudent} />
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label>Type</Label>
+              <Label htmlFor="agreement-override-type">Type</Label>
               <Select value={type} onValueChange={(value) => setType(value as "discount" | "total")}>
-                <SelectTrigger className="mt-2 min-h-12"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="agreement-override-type" className="mt-2 min-h-12"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="discount">Remise sur frais</SelectItem>
                   <SelectItem value="total">Montant total personnalisé</SelectItem>
@@ -217,14 +217,14 @@ export function NewScheduleModal({ schoolYearId, editing, open, onChange, locked
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label>Échéances</Label>
+              <p className="text-sm font-medium leading-none">Échéances</p>
               <Button type="button" size="sm" variant="outline" disabled={Boolean(editing && !hasActualSchedule)} onClick={() => setSteps((items) => [...items, { dueDate: "", amount: 0 }])}><Plus className="mr-1 h-4 w-4" />Ajouter</Button>
             </div>
             {steps.map((step, index) => (
-              <div className="grid grid-cols-[1fr_1fr_auto] gap-2" key={index}>
-                <Input type="date" value={step.dueDate} onChange={(event) => setSteps((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, dueDate: event.target.value } : item))} />
-                <Input inputMode="numeric" placeholder="Montant FCFA" value={step.amount || ""} onChange={(event) => setSteps((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, amount: Number(event.target.value.replace(/\D/g, "")) } : item))} />
-                <Button type="button" className="min-h-9 w-9" variant="destructive" disabled={steps.length === 1} onClick={() => setSteps((items) => items.filter((_, itemIndex) => itemIndex !== index))}><Trash className="h-4 w-4" /></Button>
+              <div role="group" aria-label={`Échéance ${index + 1}`} className="grid grid-cols-[1fr_1fr_auto] gap-2" key={index}>
+                <Input type="date" aria-label={`Date de l’échéance ${index + 1}`} value={step.dueDate} onChange={(event) => setSteps((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, dueDate: event.target.value } : item))} />
+                <Input inputMode="numeric" aria-label={`Montant de l’échéance ${index + 1} (FCFA)`} placeholder="Montant FCFA" value={step.amount || ""} onChange={(event) => setSteps((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, amount: Number(event.target.value.replace(/\D/g, "")) } : item))} />
+                <Button type="button" className="min-h-9 w-9" variant="destructive" aria-label={`Supprimer l’échéance ${index + 1}`} disabled={steps.length === 1} onClick={() => setSteps((items) => items.filter((_, itemIndex) => itemIndex !== index))}><Trash className="h-4 w-4" /></Button>
               </div>
             ))}
           </div>

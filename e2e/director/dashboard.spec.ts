@@ -138,9 +138,14 @@ test.describe("Dashboard directeur", () => {
       })
     })
 
+    // Refonte : la carte ne montre que les cours à ± 2 h de l'heure actuelle ; à 13 h le cours de 8 h est replié.
+    await page.clock.setFixedTime(new Date("2026-04-25T13:00:00"))
     await loginAsDirectorUI(page)
 
-    await expect(page.getByRole("columnheader", { name: "Heure" })).toBeVisible({ timeout: 10000 })
+    const card = page.locator("[data-tour='dashboard-today']")
+    await expect(card.getByText("Aucun cours en ce moment")).toBeVisible({ timeout: 10000 })
+    await card.getByRole("button", { name: "Afficher tout (1 autres)" }).click()
+    await expect(page.getByRole("columnheader", { name: "Heure" })).toBeVisible()
     await expect(page.getByRole("columnheader", { name: "Professeur" })).toBeVisible()
     await expect(page.getByRole("columnheader", { name: "Matière" })).toBeVisible()
     await expect(page.getByText("Mme Konate")).toBeVisible()
@@ -160,11 +165,13 @@ test.describe("Dashboard directeur", () => {
 
     await loginAsDirectorUI(page)
 
-    await expect(page.getByText("Vue de pilotage", { exact: true })).toBeVisible({ timeout: 10000 })
+    // Le libellé « Vue de pilotage » a disparu avec la refonte : l'accueil est un seul écran titré.
+    await expect(page.getByRole("heading", { level: 1, name: "Bonjour, Directeur E2E" })).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText("Présences professeurs aujourd’hui")).toBeVisible()
     await expect(page.getByRole("tab")).toHaveCount(0)
   })
 
-  test('navigation vers les présences professeurs depuis "Voir tout"', async ({ page }) => {
+  test('navigation vers les présences professeurs depuis « Analyser »', async ({ page }) => {
     await mockDirectorAuth(page)
     await mockDashboardStats(page)
     await mockTodayAttendance(page)
@@ -188,7 +195,8 @@ test.describe("Dashboard directeur", () => {
 
     await loginAsDirectorUI(page)
 
-    await page.locator('a[href="/teachers?tab=analyse"]').click()
-    await expect(page).toHaveURL(/\/teachers/)
+    // Le lien « Voir tout » vers /teachers?tab=analyse est devenu « Analyser », borné à la date du jour.
+    await page.locator("[data-tour='dashboard-today']").getByRole("link", { name: "Analyser" }).click()
+    await expect(page).toHaveURL(/\/teachers\?tab=analyse&run=1&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/)
   })
 })

@@ -64,8 +64,8 @@ test.describe("Console Super Admin - SMS & configuration école", () => {
 
     await page.getByRole("tab", { name: "SMS" }).click()
     await expect(page.getByRole("heading", { name: "Paramètres SMS" })).toBeVisible()
-    // Plan 3 : mode SMS issu du plan, plafond par élève réglable ici.
-    await expect(page.getByText("Plan 3 · SMS via abonnement").first()).toBeVisible()
+    // Plan Medium (ex « plan 3 ») : mode SMS issu du plan, plafond par élève réglable ici.
+    await expect(page.getByText("Plan Medium · SMS via abonnement").first()).toBeVisible()
     await page.getByLabel("Plafond SMS / élève / mois").fill("40")
     await page.getByRole("button", { name: "Sauvegarder", exact: true }).first().click()
     await expect(page.getByText("Configuration SMS mise à jour", { exact: true }).first()).toBeVisible()

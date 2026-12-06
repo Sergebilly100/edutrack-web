@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 
+import { touchTargetSize } from "../ui-helpers"
 import { loginAsDirectorUI, mockDirectorAuth } from "./helpers"
 
 const PERIOD_ID = "period-e2e-1"
@@ -103,7 +104,7 @@ test.describe("Périodes EDT - directeur", () => {
 
     await page.goto("/schedule")
     await expect(page.getByRole("alert")).toContainText(
-      "Aucune période active. Importez l'emploi du temps",
+      "Aucune période active cette semaine. Importez l'emploi du temps",
       { timeout: 10000 }
     )
   })
@@ -153,7 +154,9 @@ test("filtre Niveau utilisable au clavier sur petits écrans", async ({ page }) 
       expect(box).not.toBeNull()
       expect(box!.x).toBeGreaterThanOrEqual(0)
       expect(box!.x + box!.width).toBeLessThanOrEqual(width)
-      expect(box!.height).toBeGreaterThanOrEqual(48)
+      // Choix du 02/12 : déclencheur dessiné à 40 px, zone tactile de 48 px portée par ::after (écran tactile).
+      expect(box!.height).toBeGreaterThanOrEqual(40)
+      expect((await touchTargetSize(page.getByRole("combobox", { name }))).height).toBeGreaterThanOrEqual(48)
     }
     await level.focus()
     await page.keyboard.press("Enter")

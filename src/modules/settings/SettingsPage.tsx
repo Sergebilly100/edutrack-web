@@ -1,4 +1,5 @@
 import { useActionBadges } from "@/modules/dashboard/action-badges"
+import { CardErrorBoundary } from "@/shared/components/CardErrorBoundary"
 import { MenuActionBanner } from "@/modules/dashboard/MenuActionBanner"
 import { OnboardingReturn, useOnboardingContext } from "@/modules/onboarding/OnboardingReturn"
 import { ActionBadge } from "@/shared/components/ActionBadge"
@@ -441,7 +442,7 @@ export default function SettingsPage() {
       {canAccessSmsTemplate ? (
         <TabsContent value="communication">
         <OfflineDisabledFieldset notice="Templates SMS indisponibles hors ligne.">
-          <SmsTemplatePanel canReadTemplate />
+          <CardErrorBoundary label="le modèle de SMS"><SmsTemplatePanel canReadTemplate /></CardErrorBoundary>
         </OfflineDisabledFieldset>
         </TabsContent>
       ) : null}

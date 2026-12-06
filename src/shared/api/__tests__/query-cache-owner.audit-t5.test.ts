@@ -77,6 +77,23 @@ describe("cache de lecture persisté lié à son propriétaire", () => {
     expect(queryClient.getQueryData(["teacher-schedule"])).toEqual({ owner: "A" })
   })
 
+  it("affiche le cache restauré mais le marque à revérifier, même récent (rechargement juste après une action)", async () => {
+    signIn("prof-A")
+    // Instantané écrit il y a une seconde, avant l'enregistrement que le serveur a déjà pris en compte.
+    idbMemory.set(CACHE_KEY, {
+      version: 1,
+      savedAt: Date.now(),
+      owner: "school_alpha:prof-A",
+      queries: [{ queryKey: ["teacher-schedule"], data: { blocks: 0 }, updatedAt: Date.now() - 1_000 }],
+    })
+
+    await restoreQueryCache()
+
+    const state = queryClient.getQueryState(["teacher-schedule"])
+    expect(queryClient.getQueryData(["teacher-schedule"])).toEqual({ blocks: 0 })
+    expect(state?.isInvalidated).toBe(true)
+  })
+
   it("purge immédiatement le cache persisté quand le cache est vidé (déconnexion)", async () => {
     signIn("prof-A")
     queryClient.setQueryData(["teacher-schedule"], { owner: "A" })

@@ -309,6 +309,8 @@ export default function ReportCardsPage() {
   const allSubjectsCompleted = completionSubjects.length > 0 && completedSubjectsCount === completionSubjects.length
   const allStudentsAveraged = readinessForClass !== undefined && readinessForClass.studentsWithGeneralAverage >= readinessForClass.headcount && readinessForClass.headcount > 0
   const allStudentsHaveConduct = readinessForClass !== undefined && readinessForClass.studentsWithFinalConduct >= readinessForClass.headcount && readinessForClass.headcount > 0
+  // Dernière période (T3/S2) : le serveur exige les décisions de fin d'année de tous les élèves avant la génération.
+  const undecidedCount = readinessForClass?.studentsWithoutYearEndDecision ?? 0
   const cards = cardsQuery.data ?? []
   const publishedCount = cards.filter((card) => card.status === "published").length
   const hasGeneratedCards = cards.some(card => card.status === "generated")
@@ -317,7 +319,7 @@ export default function ReportCardsPage() {
   // Une classe dont une réclamation a rouvert les bulletins peut les régénérer même si la période reste finalisée.
   const generationAvailable = Boolean(selectedPeriod?.bulletinGenerationAvailable) || isClassUnderCorrection(selectedPeriod, classId)
   const canWrite = !readOnlyClass && Boolean(selectedYear && selectedYear.status !== "closed")
-  const canGenerate = hasPermission("report_cards.publish") && canWrite && generationAvailable && (!classClosed || hasGeneratedCards) && allSubjectsCompleted && allStudentsAveraged && allStudentsHaveConduct
+  const canGenerate = hasPermission("report_cards.publish") && canWrite && generationAvailable && (!classClosed || hasGeneratedCards) && allSubjectsCompleted && allStudentsAveraged && allStudentsHaveConduct && undecidedCount === 0
   const preparationLoading = completionQuery.isLoading || readinessQuery.isLoading
   const preparationError = completionQuery.isError || readinessQuery.isError
 
@@ -338,6 +340,7 @@ export default function ReportCardsPage() {
     }
     if (!allStudentsAveraged) return "Calculez une moyenne générale pour tous les élèves de la classe."
     if (!allStudentsHaveConduct) return "Arrêtez la note finale de conduite de chaque élève inscrit."
+    if (undecidedCount > 0) return `Dernière période : prenez d’abord la décision de fin d’année de ${plural(undecidedCount, "élève")} dans « Fin d’année ».`
     return null
   }
 

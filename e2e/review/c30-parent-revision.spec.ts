@@ -34,7 +34,8 @@ test("le parent voit la révision puis une seule nouvelle version du bulletin", 
   inRevision = false
   await page.getByRole("link", { name: "Accueil" }).click()
   await page.getByRole("link", { name: "Consulter les bulletins scolaires" }).click()
-  await expect(page.getByText("14.00/20")).toBeVisible()
+  // Moyennes au format français (virgule décimale) depuis la refonte du portail parent.
+  await expect(page.getByText("14,00/20")).toBeVisible()
   await expect(page.getByText("Bulletin en révision")).toHaveCount(0)
-  await expect(page.getByText("14.00/20")).toHaveCount(1)
+  await expect(page.getByText("14,00/20")).toHaveCount(1)
 })

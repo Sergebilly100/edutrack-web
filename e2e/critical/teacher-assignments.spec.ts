@@ -44,7 +44,7 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await dialog.getByRole('button', { name: 'Suivant : affectations pédagogiques' }).click();
       await dialog.getByRole('button', { name: 'Ajouter un bloc' }).click();
       await expect(dialog.getByText(/Rappel : classes sans professeur principal/)).toHaveCount(0);
-      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Fermer la fenêtre', exact: true }).click();
       await page.getByRole('link', { name: 'Ouvrir l’onglet Classes' }).click();
       await expect(page).toHaveURL(/\/academic\/classes$/);
       await expect(page.getByRole('tab', { name: 'Classes', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -105,6 +105,13 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       const isolatedClassName = `Classe matière ${suffix}`;
       const isolatedClass = await page.request.post(`${api()}/classes`, { headers, data: { name: isolatedClassName, levelId: isolatedLevelId } });
       expect(isolatedClass.status(), await isolatedClass.text()).toBe(201);
+      // Une matière ne s'attribue qu'à un professeur par classe (affectation unique, API 1d6bd79) : le bloc
+      // multi-classes utilise une seconde classe propre au test au lieu de « Classe inscription QA », partagée.
+      const levels = await (await page.request.get(`${api()}/levels`, { headers })).json() as { levels: Array<{ id: string; name: string }> };
+      const qaLevelId = levels.levels.find((level) => level.name === 'Niveau QA')!.id;
+      const secondClassName = `Classe B ${suffix}`;
+      const secondClass = await page.request.post(`${api()}/classes`, { headers, data: { name: secondClassName, levelId: qaLevelId } });
+      expect(secondClass.status(), await secondClass.text()).toBe(201);
       const chemistry = await page.request.post(`${api()}/subjects`, { headers, data: { levelId: isolatedLevelId, name: `Chimie ${device.name}`, coefficient: 1 } });
       expect(chemistry.ok()).toBeTruthy();
       const chemistryName = (await chemistry.json()).subject.name as string;
@@ -117,7 +124,7 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await page.getByRole('button', { name: 'Ajouter un bloc' }).click();
       await page.getByRole('combobox', { name: 'Matière du bloc 1' }).click();
       await page.getByRole('option', { name: 'Mathematiques', exact: true }).click();
-      await selectClasses(page, 1, [className, 'Classe inscription QA']);
+      await selectClasses(page, 1, [className, secondClassName]);
       await page.getByRole('button', { name: 'Ajouter un bloc' }).click();
       await page.getByRole('combobox', { name: 'Matière du bloc 2' }).click();
       await page.getByRole('option', { name: chemistryName, exact: true }).click();
@@ -125,7 +132,7 @@ for (const device of [{ name: 'Android', width: 393, height: 851, mobile: true }
       await expect(page.getByText(/Rappel : classes sans professeur principal/)).toHaveCount(0);
       const saved = page.waitForResponse((r) => r.url().endsWith(`/teachers/${teacher.id}`) && r.request().method() === 'PUT');
       await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-      const result = await saved; expect(result.status()).toBe(200);
+      const result = await saved; expect(result.status(), await result.text()).toBe(200);
       const savedTeacher = await result.json(); expect(savedTeacher.teaching_assignments).toHaveLength(3);
       expect(savedTeacher.teaching_assignments.some((item: { subjectName: string; className: string }) => item.subjectName.startsWith('Chimie') && item.className === className)).toBe(false);
       await page.reload(); await page.getByRole('tab', { name: 'Infos', exact: true }).click();
@@ -182,7 +189,10 @@ test('C10 : import d’affectations accessible depuis la fiche école, avec aper
   if (await menu.isVisible()) await menu.click();
   await page.getByRole('link', { name: 'Écoles', exact: true }).first().click();
   await page.getByPlaceholder('Rechercher une école').fill('École QA navigateur');
-  await page.getByRole('row', { name: /École QA navigateur/ }).first().getByRole('button', { name: 'Voir détail' }).click();
+  const configButton = page.getByRole('row', { name: /École QA navigateur/ }).first().getByRole('button', { name: 'Config', exact: true });
+  // Écran tactile (pas de survol) : le bouton de la ligne doit être visible sans survol (défaut corrigé le 05/12).
+  await expect(configButton.locator('..')).toHaveCSS('opacity', '1');
+  await configButton.click();
   await page.getByRole('tab', { name: 'Imports de l’école' }).click();
   await page.getByRole('button', { name: /^6 · Professeurs : affectations$/ }).click();
   await page.getByRole('combobox', { name: 'Année scolaire concernée' }).click();

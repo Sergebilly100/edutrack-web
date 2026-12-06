@@ -143,6 +143,10 @@ export async function restoreQueryCache(): Promise<void> {
     for (const query of cache.queries) {
       if (!shouldPersistQuery(query.queryKey)) continue
       queryClient.setQueryData(query.queryKey, query.data, { updatedAt: query.updatedAt })
+      // L'instantané peut précéder la dernière action (écriture différée, page rechargée aussitôt) :
+      // il s'affiche tout de suite, y compris hors ligne, mais reste à revérifier auprès du serveur
+      // dès qu'un écran le lit en ligne, sans attendre la fin du staleTime (défaut du 05/12).
+      void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType: "none" })
     }
   } catch {
     await removePersistedQueryCache()
@@ -211,6 +215,13 @@ function installQueryCachePersistence(): void {
       saveTimer = null
       void persistQueryCacheNow()
     }, QUERY_CACHE_SAVE_DEBOUNCE_MS)
+  })
+  // Fermeture ou rechargement pendant le délai d'écriture : on écrit sans attendre (au mieux).
+  window.addEventListener("pagehide", () => {
+    if (saveTimer === null) return
+    window.clearTimeout(saveTimer)
+    saveTimer = null
+    void persistQueryCacheNow()
   })
 }
 

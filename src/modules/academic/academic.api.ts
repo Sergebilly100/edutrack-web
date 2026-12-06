@@ -756,7 +756,7 @@ export const fetchClassReportCards = (classId: string, gradingPeriodId: string) 
 
 export const fetchReadiness = (gradingPeriodId: string) =>
   api
-    .get<{ classes: Array<{ classId: string; className: string; headcount: number; studentsWithGeneralAverage: number; studentsWithFinalConduct: number; readyToGenerate: boolean }> }>(
+    .get<{ classes: Array<{ classId: string; className: string; headcount: number; studentsWithGeneralAverage: number; studentsWithFinalConduct: number; studentsWithoutYearEndDecision?: number; readyToGenerate: boolean }> }>(
       "/report-cards/readiness",
       { params: { grading_period_id: gradingPeriodId } },
     )

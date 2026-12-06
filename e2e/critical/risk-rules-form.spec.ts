@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { returningUser } from "../ui-helpers"
+import { returningUser, touchTargetSize } from "../ui-helpers"
 
 for (const device of [
   { name: "desktop", viewport: { width: 1440, height: 1000 }, isMobile: false, hasTouch: false },
@@ -49,12 +49,21 @@ for (const device of [
       await expect(save).toBeDisabled()
       await expect(teacher.getByRole("status")).toContainText("Sans modification")
       await expect(lateness.getByText("Sur les 30 derniers jours, période fixe.")).toBeVisible()
-      await expect(lateness.getByRole("spinbutton")).toHaveCount(2)
-      await expect(lateness.getByRole("group", { name: "Tolérance du pointage" })).toBeVisible()
+      // La tolérance du pointage a quitté ce formulaire pour Paramètres › Général (section Pointage) :
+      // il ne reste que le nombre de retards, et le texte renvoie vers le bon réglage.
+      await expect(lateness.getByRole("spinbutton")).toHaveCount(1)
+      await expect(lateness.getByRole("group", { name: "Tolérance du pointage" })).toHaveCount(0)
+      await expect(lateness.getByText(/Le seuil de retard se règle dans Paramètres de l'école/)).toBeVisible()
       await expect(lateness.getByRole("group", { name: "Signal sur le tableau de bord" })).toBeVisible()
-      expect(await threshold.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(48)
-      expect(await save.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(48)
-      expect(await student.getByRole("checkbox").evaluate((element) => element.closest("label")?.getBoundingClientRect().height ?? 0)).toBeGreaterThanOrEqual(48)
+      // Décision de Serge (02/12, confirmée le 05/12) : contrôles dessinés à 40 px, zone tactile invisible de
+      // 48 px (::after) sous pointer: coarse uniquement ; les champs de saisie restent à 40 px (un <input> ne
+      // peut pas porter cette zone). À la souris, aucune zone de 48 px n'est attendue.
+      expect((await threshold.boundingBox())!.height).toBeGreaterThanOrEqual(40)
+      if (device.hasTouch) {
+        expect((await touchTargetSize(save)).height).toBeGreaterThanOrEqual(48)
+        const checkbox = await touchTargetSize(student.getByRole("checkbox"))
+        expect(Math.min(checkbox.width, checkbox.height)).toBeGreaterThanOrEqual(48)
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await expect(page.getByText("Règle de risque enregistrée", { exact: true })).toBeHidden()
       const panel = page.getByRole("tabpanel")
@@ -77,7 +86,7 @@ for (const device of [
         await panel.screenshot({ path: `test-results/risk-rules-${device.name}.png` })
         await lateness.screenshot({ path: `test-results/risk-lateness-${device.name}.png` })
         await page.evaluate(() => document.documentElement.classList.add("dark"))
-        await expect(lateness.getByLabel("Tolérance en minutes", { exact: true })).toBeVisible()
+        await expect(lateness.getByRole("spinbutton")).toBeVisible()
         await lateness.screenshot({ path: `test-results/risk-lateness-${device.name}-dark.png` })
       } finally {
         await panel.evaluate((element, originals) => {

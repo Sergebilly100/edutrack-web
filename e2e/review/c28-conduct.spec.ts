@@ -29,7 +29,11 @@ async function mockSession(page: Page, role: Role, canDecide: boolean, scopeStat
           : path.endsWith("/school/info")
             ? { onboarding_completed: true }
             : path.endsWith("/conduct/teacher-actions")
-              ? { teacherActions: role === "teacher" ? [{ classId, className: "6e A", gradingPeriodId: periodId, gradingPeriodLabel: "T1", pendingCount: 1 }] : [] }
+              ? (() => {
+                // L'API renvoie aussi les revues ouvertes du professeur (teacherOpenScopes) : c'est elles qui ouvrent l'onglet.
+                const actions = role === "teacher" ? [{ classId, className: "6e A", gradingPeriodId: periodId, gradingPeriodLabel: "T1", pendingCount: 1 }] : []
+                return { teacherActions: actions, teacherOpenScopes: actions }
+              })()
               : path.endsWith("/conduct/decision-workspace")
                 ? { decisionScopes: canDecide ? [scope] : [], decisionActions: canDecide && scope.schoolYearStatus === "active" && scope.reviewOpen && !scope.isClosed && scope.pendingCount > 0 ? [scope] : [] }
                 : path.endsWith("/school-years")
@@ -61,7 +65,7 @@ test("C28 : professeur, Notes affiche Conduite et un badge mobile sans décision
   await expect(page.getByRole("tab", { name: /Conduite.*1/ })).toBeVisible()
   await expect(page.getByRole("tab", { name: "Décisions" })).toHaveCount(0)
   await expect(page.getByRole("navigation", { name: "Navigation professeur mobile" }).getByText("Notes")).toBeVisible()
-  await expect(page.getByRole("navigation", { name: "Navigation professeur mobile" }).getByLabel("1 avis de conduite à renseigner")).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "Navigation professeur mobile" }).getByLabel("1 action(s) de conduite à faire")).toBeVisible()
   await expect(page.getByText("Aya Kouamé")).toBeVisible()
   await page.getByText("Aya Kouamé").scrollIntoViewIfNeeded()
   await expect(page.getByText("Aya Kouamé")).toBeInViewport()
@@ -76,7 +80,7 @@ test("C28 : professeur, Notes affiche Conduite et un badge mobile sans décision
     await testInfo.attach(`notes-${width}`, { body: await page.screenshot(), contentType: "image/png" })
   }
   await page.goto("/dashboard")
-  await page.getByRole("button", { name: "6e A · T1 : 1 avis à renseigner" }).click()
+  await page.getByRole("button", { name: "1 avis de conduite · 6e A T1 · à renseigner" }).click()
   await expect(page).toHaveURL(/\/academic\/notes\?.*tab=conduite/)
   await page.goto(`/academic/conduct?classId=${classId}&gradingPeriodId=${periodId}`)
   await expect(page).toHaveURL(/\/academic\/notes\?.*tab=conduite/)
@@ -85,10 +89,17 @@ test("C28 : professeur, Notes affiche Conduite et un badge mobile sans décision
 test("C28 : professeur principal, la décision reste possible sans avis", async ({ page }) => {
   await mockSession(page, "teacher", true)
   await page.goto(`/academic/notes?tab=decisions&classId=${classId}&gradingPeriodId=${periodId}`)
-  await expect(page.getByRole("tab", { name: "Décisions" })).toBeVisible()
+  // « Décisions » est fusionné dans « Conduite » (nov. 2026) : l'ancienne adresse y renvoie.
+  await expect(page).toHaveURL(/\/academic\/notes\?[^#]*tab=conduite/)
+  await expect(page.getByRole("tab", { name: /^Conduite/ })).toHaveAttribute("aria-selected", "true")
   await page.getByRole("button", { name: "Aya Kouamé" }).click()
-  await expect(page.getByText("Les avis manquants ne bloquent pas la décision.")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Arrêter la note" })).toBeVisible()
+  await expect(page.locator("li").filter({ hasText: "Mme Koné" }).filter({ hasText: "Avis manquant" })).toBeVisible()
+  // Sans avis, la note s'arrête quand même, après confirmation que les avis seront verrouillés.
+  await page.getByLabel("Note finale / 20").fill("15")
+  await page.getByRole("button", { name: "Arrêter la note" }).click()
+  const confirm = page.getByRole("alertdialog", { name: "Arrêter la note sans tous les avis ?" })
+  await expect(confirm).toContainText("1 professeur n’a pas encore donné d’avis pour Aya Kouamé")
+  await expect(confirm.getByRole("button", { name: "Arrêter la note" })).toBeEnabled()
 })
 
 test("C29 : un professeur sans portée de décision revient à ses avis", async ({ page }) => {
@@ -104,15 +115,19 @@ for (const role of ["director", "staff"] as const) {
     await mockSession(page, role, true)
     await page.setViewportSize({ width: 320, height: 800 })
     await page.goto(`/academic/conduct?schoolYearId=${yearId}&levelId=${levelId}&classId=${classId}&gradingPeriodId=${periodId}`)
-    await expect(page.getByRole("heading", { name: "Conduite" })).toBeVisible()
-    await expect(page.getByText("0/1 décisions")).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Conduite" })).toBeVisible()
+    await expect(page.getByText("1 note à arrêter")).toBeVisible()
     await page.getByRole("button", { name: "Aya Kouamé" }).click()
-    await expect(page.locator("li").filter({ hasText: "Mme Koné : Avis manquant" })).toBeVisible()
+    // Sur mobile, le dossier s'ouvre dans une fenêtre « Dossier de conduite ».
+    const dossier = page.getByRole("dialog", { name: "Dossier de conduite" })
+    await expect(dossier.locator("li").filter({ hasText: "Mme Koné" }).filter({ hasText: "Avis manquant" })).toBeVisible()
     for (const width of [320, 360, 393]) {
       await page.setViewportSize({ width, height: 800 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await testInfo.attach(`${role}-conduite-${width}`, { body: await page.screenshot(), contentType: "image/png" })
     }
+    await dossier.getByRole("button", { name: "Fermer", exact: true }).click()
+    await expect(dossier).toHaveCount(0)
     await page.getByRole("button", { name: "Ouvrir le menu de navigation" }).click()
     await expect(page.getByRole("link", { name: /Conduite.*1 décision de conduite à finaliser/ })).toBeVisible()
     await testInfo.attach(`${role}-tiroir-mobile`, { body: await page.screenshot(), contentType: "image/png" })
@@ -186,7 +201,8 @@ test("C29 : une erreur de décision laisse Notes et les avis accessibles", async
   await expect(page.getByRole("button", { name: "Réessayer" })).toBeVisible()
   await expect(page.getByRole("tab", { name: "Conduite" })).toBeVisible()
   await page.getByRole("tab", { name: "Conduite" }).click()
-  await expect(page.getByText("Aya Kouamé")).not.toBeVisible()
+  // La revue ouverte du professeur est choisie d'office : ses avis restent saisissables malgré l'erreur.
+  await expect(page.getByRole("spinbutton", { name: "Note de conduite de Aya Kouamé sur 20" })).toBeVisible()
   await page.goto(`/academic/notes?tab=conduite&classId=${classId}&gradingPeriodId=${periodId}`)
   await expect(page.getByText("Aya Kouamé")).toBeVisible()
 })

@@ -39,11 +39,11 @@ async function openRecovery(page: Page) {
   await page.getByRole("link", { name: "Configurer les frais" }).click()
   await expect(page.getByRole("combobox", { name: "Année scolaire", exact: true })).toContainText(context.schoolYearLabel)
   await expect(page.getByRole("combobox", { name: "Niveau", exact: true })).toContainText(context.levelName)
-  await expect(page.getByLabel("Montant total annuel")).toHaveValue("")
+  await expect(page.getByLabel("Montant total de scolarité annuel")).toHaveValue("")
 }
 
 async function fillPlan(page: Page) {
-  await page.getByLabel("Montant total annuel").fill("120000")
+  await page.getByLabel("Montant total de scolarité annuel").fill("120000")
   await page.getByLabel("Date seuil", { exact: true }).fill("2026-10-01")
   await page.getByLabel("Cumul attendu", { exact: true }).fill("120000")
 }
@@ -98,13 +98,13 @@ for (const phase of ["save", "summary"] as const) {
       ? request.method() === "PUT" : request.url().endsWith("/payment-summary"))
     await page.getByRole("button", { name: "Enregistrer le plan", exact: true }).click()
     await pending
-    await page.getByRole("tab", { name: "Scolarité", exact: true }).click()
+    await page.getByRole("tab", { name: "Académique", exact: true }).click()
     await expect(page).toHaveURL(/tab=scolarite/)
     const finished = page.waitForResponse((response) => phase === "save"
       ? response.request().method() === "PUT" : response.url().endsWith("/payment-summary"))
     release()
     await finished
-    await expect(page.getByRole("tab", { name: "Scolarité", exact: true })).toHaveAttribute("aria-selected", "true")
+    await expect(page.getByRole("tab", { name: "Académique", exact: true })).toHaveAttribute("aria-selected", "true")
     await expect(page.getByRole("button", { name: "Enregistrer le plan", exact: true })).toHaveCount(0)
     await expect(page).toHaveURL(/tab=scolarite/)
   })

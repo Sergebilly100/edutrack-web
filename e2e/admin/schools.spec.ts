@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test"
 
 import { createAdminApiAuth, createSchoolViaApi, loginAsAdminUI } from "./helpers"
+import { fillSchoolPlanStep } from "../ui-helpers"
 
 const openSchoolsPage = async (page: import("@playwright/test").Page) => {
   await loginAsAdminUI(page)
@@ -45,8 +46,8 @@ test.describe("Console Super Admin - Écoles", () => {
     await dialog.getByLabel("Email (optionnel)").fill(`directeur.${uniq}@edutrack.ci`)
     await dialog.getByLabel("Année scolaire active").fill("09/2026 - 06/2027")
 
-    await dialog.getByRole("combobox").nth(1).click()
-    await page.getByRole("option", { name: "Pro" }).click()
+    // Plan personnalisé (22/11) : montant et quotas négociés, à la place du choix d'un plan catalogue.
+    await fillSchoolPlanStep(dialog)
 
     const responsePromise = page.waitForResponse(
       (response) => response.url().includes("/api/v1/admin/schools") && response.request().method() === "POST"
@@ -78,6 +79,7 @@ test.describe("Console Super Admin - Écoles", () => {
     await dialog.getByLabel("Nom complet").fill(directorName)
     await dialog.getByLabel("Téléphone").fill(directorPhone)
     await dialog.getByLabel("Année scolaire active").fill("09/2026 - 06/2027")
+    await fillSchoolPlanStep(dialog)
 
     await dialog.getByRole("button", { name: "Créer l'école" }).click()
 
@@ -100,7 +102,7 @@ test.describe("Console Super Admin - Écoles", () => {
     const row = page.locator("tbody tr").filter({ hasText: created.schoolName }).first()
     await expect(row).toBeVisible()
 
-    await row.getByRole("button", { name: "Voir détail" }).click()
+    await row.getByRole("button", { name: "Config", exact: true }).click()
 
     await expect(page).toHaveURL(/\/admin\/schools\/.+/)
     await expect(page.getByRole("heading", { name: created.schoolName, exact: true })).toBeVisible()
@@ -123,12 +125,12 @@ test.describe("Console Super Admin - Écoles", () => {
     // Plan personnalisé : modifié dans l'onglet Facturation.
     await page.getByRole("tab", { name: "Facturation" }).click()
     await page.getByRole("button", { name: "Modifier le plan" }).click()
-    await page.getByRole("radio", { name: /Plan 1 · SMS désactivés/ }).click()
+    await page.getByRole("radio", { name: /Plan Basic · SMS désactivés/ }).click()
     await page.getByLabel("Professeurs (comptes actifs)").fill("12")
     await page.getByRole("button", { name: "Enregistrer le plan" }).click()
 
     await expect(page.getByText("Plan de l’école mis à jour", { exact: true }).first()).toBeVisible()
     await expect(page.getByText("12 professeurs · 5 staff")).toBeVisible()
-    await expect(page.getByText("Plan 1 · SMS désactivés").first()).toBeVisible()
+    await expect(page.getByText("Plan Basic · SMS désactivés").first()).toBeVisible()
   })
 })

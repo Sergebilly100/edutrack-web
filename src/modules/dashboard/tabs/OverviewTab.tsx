@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { CardErrorBoundary } from "@/shared/components/CardErrorBoundary"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { busyZoneClass } from "@/shared/components/BusyZone"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts"
@@ -157,6 +158,7 @@ export function OverviewTab({
     <div className="space-y-4 sm:space-y-5">
       {kpiCount > 0 ? (
         <section className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${KPI_COLUMNS[kpiCount]} ${busyZoneClass(isPeriodSwitching)}`} aria-busy={isPeriodSwitching} data-tour="dashboard-stats">
+          <CardErrorBoundary label="les indicateurs du jour">
           <PilotageKpis
             canViewAttendance={canViewAttendance}
             canViewStudentCounts={canViewStudentCounts}
@@ -166,12 +168,17 @@ export function OverviewTab({
             todayDate={todayDate}
             isLoading={pilotageQuery.isLoading || statsQuery.isLoading}
           />
+          </CardErrorBoundary>
         </section>
       ) : null}
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.8fr)] xl:items-start">
-        {canViewAttendance ? <AttendanceHistoryChart history={historyData} /> : <QuickAccess />}
-        <WatchList items={watchItems} isLoading={priorityActionsLoading} isError={priorityActionsError} onRetry={onRetryPriorityActions} />
+        <CardErrorBoundary label="l’historique des présences">
+          {canViewAttendance ? <AttendanceHistoryChart history={historyData} /> : <QuickAccess />}
+        </CardErrorBoundary>
+        <CardErrorBoundary label="la liste à surveiller">
+          <WatchList items={watchItems} isLoading={priorityActionsLoading} isError={priorityActionsError} onRetry={onRetryPriorityActions} />
+        </CardErrorBoundary>
       </section>
 
 
@@ -179,16 +186,20 @@ export function OverviewTab({
       {showRisk || canViewProgression ? (
         <section className={`grid grid-cols-1 gap-4 xl:items-start ${canViewProgression && showRisk ? "xl:grid-cols-[minmax(0,1.8fr)_minmax(22rem,0.82fr)]" : "xl:grid-cols-1"}`}>
           {canViewProgression ? (
-            <ProgressionCard schoolYearId={schoolYearId} gradingPeriodId={gradingPeriodId} canViewLessonLog={canViewLessonLog} />
+            <CardErrorBoundary label="la progression pédagogique">
+              <ProgressionCard schoolYearId={schoolYearId} gradingPeriodId={gradingPeriodId} canViewLessonLog={canViewLessonLog} />
+            </CardErrorBoundary>
           ) : null}
           {showRisk ? (
             <div className={busyZoneClass(isPeriodSwitching)} aria-busy={isPeriodSwitching}>
-              <RiskSummary
-                risks={pilotage?.risks}
-                canViewTeachers={canViewTeachers}
-                schoolYearId={schoolYearId}
-                gradingPeriodId={gradingPeriodId}
-              />
+              <CardErrorBoundary label="les points de vigilance">
+                <RiskSummary
+                  risks={pilotage?.risks}
+                  canViewTeachers={canViewTeachers}
+                  schoolYearId={schoolYearId}
+                  gradingPeriodId={gradingPeriodId}
+                />
+              </CardErrorBoundary>
             </div>
           ) : null}
         </section>
@@ -196,14 +207,16 @@ export function OverviewTab({
 
       {showToday || showFinance ? (
         <section className={`grid grid-cols-1 gap-4 xl:items-start ${showToday && showFinance ? "xl:grid-cols-[minmax(0,1.12fr)_minmax(21rem,0.88fr)]" : "xl:grid-cols-1"}`}>
-          {showToday ? <TodaySchedule courses={todayCourses} date={todayDate} /> : null}
+          {showToday ? <CardErrorBoundary label="les cours du jour"><TodaySchedule courses={todayCourses} date={todayDate} /></CardErrorBoundary> : null}
           {showFinance ? (
-            <FinancialSnapshot
-              summary={financialQuery.data?.school ?? null}
-              levels={financialQuery.data?.levels ?? []}
-              isLoading={financialQuery.isLoading}
-              isError={financialQuery.isError}
-            />
+            <CardErrorBoundary label="la synthèse financière">
+              <FinancialSnapshot
+                summary={financialQuery.data?.school ?? null}
+                levels={financialQuery.data?.levels ?? []}
+                isLoading={financialQuery.isLoading}
+                isError={financialQuery.isError}
+              />
+            </CardErrorBoundary>
           ) : null}
         </section>
       ) : null}

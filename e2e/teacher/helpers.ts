@@ -89,6 +89,9 @@ export const mockTeacherFlowApis = async (
     fixtureTime.setDate(fixtureTime.getDate() + 1)
     fixtureTime.setHours(10, 0, 0, 0)
   }
+  // Le créneau simulé va de -5 à +45 min autour de l'heure fixée : lancé tard le soir (ou juste après minuit),
+  // il franchirait minuit et ne serait plus « le cours du jour ». On se cale alors sur 10 h le même jour.
+  if (fixtureTime.getHours() < 6 || fixtureTime.getHours() >= 22) fixtureTime.setHours(10, 0, 0, 0)
   await page.clock.install({ time: fixtureTime })
   const baseSlot = createCurrentSlot(fixtureTime)
   const slot: Slot = { ...baseSlot, ...(options.slot ?? {}) }

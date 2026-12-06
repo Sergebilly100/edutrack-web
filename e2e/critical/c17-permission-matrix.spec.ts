@@ -33,9 +33,10 @@ test("C14 : la matrice réelle expose le catalogue API et persiste les dépendan
   expect(keys).toEqual(catalogue.permissions.map((permission) => permission.key))
   expect(new Set(keys).size).toBe(keys.length)
 
-  await dialog.locator('[data-permission-key="attendance.mark_students"] label').click()
-  await expect(dialog.getByRole("checkbox", { name: "Voir les présences", exact: true })).toBeChecked()
-  await expect(dialog.getByRole("checkbox", { name: "Voir les présences", exact: true })).toBeDisabled()
+  // attendance.mark_students retiré (droit décoratif, API 1d1ab22) : dépendance vérifiée sur salary.mark_paid → salary.view.
+  await dialog.locator('[data-permission-key="salary.mark_paid"] label').click()
+  await expect(dialog.getByRole("checkbox", { name: "Voir les salaires", exact: true })).toBeChecked()
+  await expect(dialog.getByRole("checkbox", { name: "Voir les salaires", exact: true })).toBeDisabled()
   const name = `Poste C17 ${Date.now()}`
   await dialog.getByLabel("Nom du poste").fill(name)
   const saved = page.waitForResponse((response) =>
@@ -47,5 +48,5 @@ test("C14 : la matrice réelle expose le catalogue API et persiste les dépendan
   expect(positions.status()).toBe(200)
   const config = await positions.json() as { positions: Array<{ name: string; permissions: string[] }> }
   expect(config.positions.find((position) => position.name === name)?.permissions)
-    .toEqual(expect.arrayContaining(["attendance.mark_students", "attendance.view"]))
+    .toEqual(expect.arrayContaining(["salary.mark_paid", "salary.view"]))
 })

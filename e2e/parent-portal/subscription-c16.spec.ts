@@ -25,29 +25,20 @@ async function login(page: Page, state: keyof typeof phones) {
   return (await loginResponse.json()) as { accessToken: string; user: { studentIds: string[] } }
 }
 
-test("C16 sans abonnement : carte persistante sur tableau de bord et compte", async ({ page }) => {
-  const parent = await login(page, "absent")
-  const status = await page.request.get(`${api()}/parent/subscription/status`, {
-    headers: { authorization: `Bearer ${parent.accessToken}` },
-  })
-  expect(status.status()).toBe(200)
-  expect(await status.json()).toEqual({
-    subscription: null,
-    offer: { available: true, unit_price_fcfa: 1000, billing: "per_child_per_month" },
-  })
-  const card = page.getByText("Alertes d'absence en temps réel")
-  await expect(card).toBeVisible()
-  await expect(page.getByText(/1\s?000 FCFA par enfant et par mois/)).toBeVisible()
-  await expect(page.getByText(/vous ne recevrez pas les alertes d'absence/)).toBeVisible()
-  await expect(page.getByText(/Rendez-vous à l'administration de l'école/)).toBeVisible()
-  await page.reload()
-  await expect(card).toBeVisible()
-  await page.getByRole("link", { name: "Compte", exact: true }).click()
-  await expect(page).toHaveURL(/\/parent\/account$/)
-  await expect(card).toBeVisible()
-  await expect(page.getByText(/1\s?000 FCFA par enfant et par mois/)).toBeVisible()
-  await page.reload()
-  await expect(card).toBeVisible()
+// Règle du 07/11 (docs/demo/parcours-test-et-demo.md) : en mode payant, un parent sans abonnement actif
+// n'a ni SMS ni connexion au portail. La connexion est refusée, rien n'est ouvert.
+test("C16 sans abonnement en mode payant : connexion refusée avec un message clair", async ({ page }) => {
+  await returningUser(page)
+  await page.goto("/parent/login")
+  await page.getByLabel("Numéro de téléphone").fill(phones.absent)
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password)
+  const response = page.waitForResponse((result) => result.url().endsWith("/auth/login/parent"))
+  await page.getByRole("button", { name: "Se connecter" }).click()
+  const loginResponse = await response
+  expect(loginResponse.status()).toBe(403)
+  expect(await loginResponse.json()).toMatchObject({ code: "PARENT_PORTAL_ACCESS_DENIED" })
+  await expect(page.getByText("Accès au portail parent non autorisé. Contactez l'établissement.")).toBeVisible()
+  await expect(page).toHaveURL(/\/parent\/login$/)
 })
 
 for (const state of ["active", "near"] as const) {
@@ -69,7 +60,7 @@ for (const state of ["active", "near"] as const) {
     await page.getByRole("link", { name: "Compte", exact: true }).click()
     await expect(page.getByText(/Actif jusqu'au/)).toBeVisible()
     await expect(page.getByText("Alertes d'absence en temps réel")).toHaveCount(0)
-    if (state === "near") await expect(page.getByText(/renouveler votre abonnement/)).toBeVisible()
+    if (state === "near") await expect(page.getByText("Rendez-vous à l'administration de l'école pour le renouveler à son échéance.")).toBeVisible()
     await page.getByRole("link", { name: "Absences", exact: true }).click()
     await expect(page.getByRole("heading", { name: /Historique des absences/ })).toBeVisible()
   })
@@ -118,15 +109,17 @@ test("C16 sans offre réelle : aucun montant promis sur les deux écrans", async
 })
 
 test("C16 chargement et erreur réseau du statut sur les deux écrans", async ({ page }) => {
-  await login(page, "absent")
+  // En mode payant, seul un parent abonné entre : le statut est chargé puis affiché, ou l'erreur l'est.
+  await login(page, "active")
   for (const path of ["/parent/dashboard", "/parent/account"]) {
     await page.route("**/parent/subscription/status", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 800))
       await route.continue()
     })
     await page.goto(path)
-    await expect(page.getByRole("status", { name: "Chargement de l'abonnement…" })).toBeVisible()
-    await expect(page.getByText("Alertes d'absence en temps réel")).toBeVisible()
+    await expect(page.getByRole("status", { name: "Chargement de l'abonnement", exact: true })).toBeVisible()
+    await expect(page.getByRole("status", { name: "Chargement de l'abonnement", exact: true })).toHaveCount(0)
+    if (path === "/parent/account") await expect(page.getByText(/Actif jusqu'au/)).toBeVisible()
     await page.unrouteAll()
 
     await page.route("**/parent/subscription/status", (route) => route.abort("failed"))

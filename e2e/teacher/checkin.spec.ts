@@ -10,8 +10,12 @@ test.describe("Flux pointage prof", () => {
 
     await expect(page.getByTestId("teacher-schedule-page")).toBeVisible()
     await expect(page.getByRole("heading", { name: "Mon planning" })).toBeVisible()
-    await expect(page.getByTestId(`teacher-course-card-${slot.id}`)).toBeVisible()
-    await expect(page.getByText(`${slot.subject_name} - ${slot.class_name}`)).toBeVisible()
+    const card = page.getByTestId(`teacher-course-card-${slot.id}`)
+    await expect(card).toBeVisible()
+    // La carte affiche la matière en titre, puis la classe et la salle sur la ligne suivante.
+    await expect(card.getByText(slot.subject_name, { exact: true })).toBeVisible()
+    await expect(card.getByText(slot.class_name, { exact: true })).toBeVisible()
+    await expect(card.getByText(slot.room_name, { exact: true })).toBeVisible()
   })
 
   test('le bouton "Démarrer le cours" est actif au bon créneau', async ({ page }) => {

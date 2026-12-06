@@ -27,7 +27,8 @@ test.describe("Console Super Admin - Métriques", () => {
     const payload = (await revenueResponse.json()) as Array<{ month: string; mrr_fcfa: number }>
     expect(payload.length).toBeGreaterThan(0)
 
-    await expect(page.getByText("Encaissements réels vs MRR cible - 12 mois")).toBeVisible()
+    // Le graphique suit l'année scolaire choisie dans la console (plus « 12 mois » glissants).
+    await expect(page.getByText(/^Encaissements réels vs MRR cible - \d{4}\D\d{4}$/)).toBeVisible()
     await expect(page.locator(".recharts-responsive-container")).toBeVisible()
   })
 
@@ -41,7 +42,7 @@ test.describe("Console Super Admin - Métriques", () => {
     await page.getByRole("link", { name: "Écoles", exact: true }).click()
     const planSelectTrigger = page.getByText("Plan", { exact: true }).first().locator("..").getByRole("combobox")
     await planSelectTrigger.click()
-    await page.getByRole("option", { name: "Plan 3 · SMS via abonnement", exact: true }).click()
+    await page.getByRole("option", { name: "Plan Medium · SMS via abonnement", exact: true }).click()
 
     await page.getByPlaceholder("Rechercher une école").fill(proSchool.schoolName)
     await expect(page.getByRole("row", { name: new RegExp(proSchool.schoolName) }).first()).toBeVisible()

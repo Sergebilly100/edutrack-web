@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -10,7 +10,7 @@ vi.mock("../finance.api", async (importOriginal) => ({
   saveStudentTuitionSchedule: mocks.saveStudentTuitionSchedule,
   getStudentTuitionSchedule: mocks.getStudentTuitionSchedule,
 }))
-vi.mock("../components/StudentSearch", () => ({ StudentSearch: () => <input aria-label="Recherche élève" /> }))
+vi.mock("../components/StudentSearch", () => ({ StudentSearch: ({ ariaLabel }: { ariaLabel?: string }) => <input role="combobox" aria-label={ariaLabel ?? "Recherche élève"} /> }))
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
 import { NewOverrideModal, NewScheduleModal } from "../components/AgreementDialogs"
@@ -62,6 +62,18 @@ describe("NewScheduleModal – montant personnalisé à l’inscription", () => 
     vi.clearAllMocks()
     mocks.saveStudentTuitionSchedule.mockResolvedValue({})
     mocks.getStudentTuitionSchedule.mockResolvedValue({ agreement: null, totalTuitionAmount: 300000, confirmedPaid: 0, remainingToPlan: 300000, currency: "FCFA" })
+  })
+
+  it("étiquette chaque échéance (date, montant, suppression) et le champ élève", async () => {
+    mount(<NewScheduleModal schoolYearId="year-1" editing={null} open onChange={vi.fn()} />)
+    expect(await screen.findByRole("combobox", { name: "Élève (nom ou matricule)" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Ajouter" }))
+    for (const index of [1, 2]) {
+      const step = screen.getByRole("group", { name: `Échéance ${index}` })
+      expect(within(step).getByLabelText(`Date de l’échéance ${index}`)).toHaveAttribute("type", "date")
+      expect(within(step).getByLabelText(`Montant de l’échéance ${index} (FCFA)`)).toBeInTheDocument()
+      expect(within(step).getByRole("button", { name: `Supprimer l’échéance ${index}` })).toBeEnabled()
+    }
   })
 
   it("plafonne le minimum au reste à planifier puis l’envoie avec l’échéancier", async () => {

@@ -126,7 +126,7 @@ test.describe("Directeur - settings/students/import", () => {
     await page.getByRole("button", { name: "Importer l'EDT" }).click()
 
     await expect(page).toHaveURL(/\/import/)
-    await expect(page.getByRole("heading", { name: "Import de données" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Import de l’emploi du temps", level: 1 })).toBeVisible()
     await expect(page.getByText("Historique des imports")).toBeVisible()
   })
 })

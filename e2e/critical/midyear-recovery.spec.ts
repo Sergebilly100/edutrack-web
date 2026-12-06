@@ -47,7 +47,7 @@ for (const device of [{ label: "Android", width: 393, height: 851, mobile: true 
       if (await menu.isVisible()) { await menu.click(); await expect(page.getByRole("dialog")).toBeVisible() }
       await page.getByRole("link", { name: "Écoles", exact: true }).first().click()
       await page.getByPlaceholder("Rechercher une école").fill("École QA navigateur")
-      await page.getByRole("row", { name: /École QA navigateur/ }).first().getByRole("button", { name: "Voir détail" }).click()
+      await page.getByRole("row", { name: /École QA navigateur/ }).first().getByRole("button", { name: "Config", exact: true }).click()
       await expect(page).toHaveURL(new RegExp(`/admin/schools/${tenantId}`))
       await page.getByRole("tab", { name: "Imports de l’école" }).click()
       await expect(page.getByText("École sélectionnée : École QA navigateur")).toBeVisible()

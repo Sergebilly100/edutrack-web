@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { returningUser, showsLoginForm } from "../ui-helpers"
+import { returningUser, showsLoginForm, touchTargetSize } from "../ui-helpers"
 
 const STUDENT_ID = "student-e2e-1"
 
@@ -188,7 +188,7 @@ test.describe("Gestion élèves - directeur", () => {
       await setupStudentsPage(page, [])
       await page.setViewportSize({ width, height: 800 })
       for (const name of ["Niveau de la liste", "Classe de la liste", "Statut de la liste"]) {
-        const height = await page.getByRole("combobox", { name }).evaluate((element) => element.getBoundingClientRect().height)
+        const { height } = await touchTargetSize(page.getByRole("combobox", { name }))
         expect(height).toBeGreaterThanOrEqual(48)
       }
       await page.getByRole("combobox", { name: "Niveau de la liste" }).click()
@@ -205,7 +205,7 @@ test.describe("Gestion élèves - directeur", () => {
 
       await page.getByRole("tab", { name: "Absences" }).click()
       for (const name of ["Niveau des absences", "Classe des absences", "Matière des absences"]) {
-        const height = await page.getByRole("combobox", { name }).evaluate((element) => element.getBoundingClientRect().height)
+        const { height } = await touchTargetSize(page.getByRole("combobox", { name }))
         expect(height).toBeGreaterThanOrEqual(48)
       }
       await page.getByRole("combobox", { name: "Niveau des absences" }).click()
@@ -258,11 +258,12 @@ test.describe("Gestion élèves - directeur", () => {
     }))
     await setupStudentsPage(page, students)
     await page.setViewportSize({ width: 320, height: 800 })
-    await expect(page.getByText("21 confirmés")).toBeVisible()
-    await expect(page.getByText("Affichant 1–20 sur 21 resultats")).toBeVisible()
+    // Refonte de la liste : le total de l'API est la carte « Effectif total » (plus le libellé « N confirmés »).
+    await expect(page.getByText("Effectif total", { exact: true }).locator("xpath=..")).toContainText("21")
+    await expect(page.getByRole("navigation", { name: "Pagination" }).getByText("1 - 20 sur 21 élèves")).toBeVisible()
     await page.getByRole("button", { name: "Page suivante" }).click()
     await expect(page).toHaveURL(/list_page=2/)
-    await expect(page.getByText("Affichant 21–21 sur 21 resultats")).toBeVisible()
+    await expect(page.getByRole("navigation", { name: "Pagination" }).getByText("21 - 21 sur 21 élèves")).toBeVisible()
     await expect(page.getByText("Koné Élève 21").first()).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
@@ -295,8 +296,10 @@ test.describe("Gestion élèves - directeur", () => {
     await setupStudentsPage(page)
     await page.goto("/students/pending-e2e")
     await expect(page.getByText(/ne fait pas partie des élèves scolarisés confirmés dans l’année scolaire active/)).toBeVisible()
-    await expect(page.getByRole("button", { name: "Ouvrir les réinscriptions" })).toBeVisible()
+    // Depuis 317deb53 la fiche hors année active renvoie à l'historique scolaire (plus aux réinscriptions).
     await expect(page.getByText("Situation financière · 2026-2027")).toHaveCount(0)
+    await page.getByRole("button", { name: "Historique scolaire" }).click()
+    await expect(page).toHaveURL(/\/students\/pending-e2e\/history$/)
   })
 
   test("la liste vide ouvre le parcours d’inscription", async ({ page }) => {

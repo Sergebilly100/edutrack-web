@@ -49,20 +49,20 @@ for (const width of [320, 360, 393]) {
 
 test("l’import contextualisé n’affiche que les onglets disponibles", async ({ page }) => {
   await page.goto("/import?type=schedule")
-  const tabs = page.getByRole("tab")
-  await expect(tabs.filter({ hasText: "Emploi du temps" })).toHaveAttribute("aria-selected", "true")
-  await expect(tabs).toHaveCount(1)
-  await expect(tabs.filter({ hasText: "Professeurs" })).toHaveCount(0)
+  // L'import contextualisé est désormais une page dédiée à un seul type, sans barre d'onglets.
+  await expect(page.getByRole("heading", { level: 1, name: "Import de l’emploi du temps" })).toBeVisible()
+  await expect(page.getByRole("tab")).toHaveCount(0)
+  await expect(page.getByText("Import des professeurs", { exact: true })).toHaveCount(0)
 })
 
 test("le lien de configuration des frais ouvre l’onglet Finance", async ({ page }) => {
   await page.goto("/settings?tab=finance")
-  await expect(page.getByRole("tab", { name: "Finance", exact: true })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("tab", { name: "Scolarité & finances", exact: true })).toHaveAttribute("aria-selected", "true")
 })
 
 test("un EDT vide renvoie vers l’import EDT sans création manuelle de période", async ({ page }) => {
   await page.goto("/schedule")
   await page.getByRole("button", { name: "Importer l’EDT" }).or(page.getByRole("button", { name: "Importer l'EDT" })).click()
   await expect(page).toHaveURL(/\/import\?type=schedule$/)
-  await expect(page.getByRole("tab").filter({ hasText: "Emploi du temps" })).toHaveAttribute("aria-selected", "true")
+  await expect(page.getByRole("heading", { level: 1, name: "Import de l’emploi du temps" })).toBeVisible()
 })

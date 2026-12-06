@@ -20,6 +20,8 @@ type StudentSearchProps = {
   inputRef?: React.Ref<HTMLInputElement>
   disabled?: boolean
   placeholder?: string
+  /** Nom accessible du champ quand une étiquette visible le précède (sinon : le texte d'exemple). */
+  ariaLabel?: string
   compact?: boolean
   /** Élève choisi (ou Entrée sur un élève déjà choisi) : la saisie passe au champ suivant. */
   onSelected?: (student: StudentItem) => void
@@ -37,6 +39,7 @@ export function StudentSearch({
   inputRef,
   disabled,
   placeholder = "Nom ou matricule",
+  ariaLabel,
   compact = false,
   onSelected,
 }: StudentSearchProps) {
@@ -80,7 +83,7 @@ export function StudentSearch({
       <Input
         ref={inputRef}
         role="combobox"
-        aria-label={placeholder}
+        aria-label={ariaLabel ?? placeholder}
         aria-autocomplete="list"
         aria-controls={listId}
         aria-expanded={open}

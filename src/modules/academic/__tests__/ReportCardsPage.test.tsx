@@ -259,6 +259,21 @@ describe("ReportCardsPage", () => {
     await waitFor(() => expect(mocks.publishBulkReportCards).toHaveBeenCalledWith({ class_id: "class-1", grading_period_id: "period-1" }))
   })
 
+  it("bloque la génération de dernière période tant que des décisions de fin d’année manquent", async () => {
+    mocks.fetchReadiness.mockResolvedValue([{ classId: "class-1", className: "6ème A", headcount: 2, studentsWithGeneralAverage: 2, studentsWithFinalConduct: 2, studentsWithoutYearEndDecision: 2, readyToGenerate: false }])
+    mocks.fetchClassCompletion.mockResolvedValue({ subjects: [
+      { subjectId: "subject-1", subjectName: "Mathématiques", status: "completed", teacher: { id: "teacher-1", name: "Awa Koné" } },
+    ] })
+    mocks.fetchClassReportCards.mockResolvedValue([])
+    renderPage()
+    await selectOption(/niveau/i, "6ème")
+    await selectOption(/classe/i, "6ème A")
+
+    expect(await screen.findByText("Dernière période : prenez d’abord la décision de fin d’année de 2 élèves dans « Fin d’année ».")).toBeInTheDocument()
+    expect(screen.queryByText("Prête à générer")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /générer les bulletins/i })).toBeDisabled()
+  })
+
   it("affiche les rangs élèves en français dans la liste direction", async () => {
     mocks.fetchClassReportCards.mockResolvedValue([
       { id: "card-1", rank: 1, studentName: "Aya", generalAverage: 16, status: "published" },

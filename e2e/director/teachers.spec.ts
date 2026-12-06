@@ -137,7 +137,8 @@ test.describe("Gestion profs", () => {
     await expect(page.getByTestId("teacher-mobile-card").first()).toBeVisible()
   })
 
-  test("le classement mobile explique le 100 % sans cours", async ({ page }) => {
+  // Décision du 05/12 : un prof sans cours programmé n'est pas classé (ni rang ni taux, au lieu d'un 100 % trompeur).
+  test("le classement mobile n'affiche pas de 100 % pour un prof sans cours", async ({ page }) => {
     await page.route("**/api/v1/attendance/teacher-compliance?*", async (route) => {
       await route.fulfill({
         status: 200,
@@ -161,9 +162,11 @@ test.describe("Gestion profs", () => {
 
     await page.getByRole("tab", { name: "Classement" }).click()
     const row = page.getByTestId(`ranking-row-${TEACHER_ID}`)
-    await expect(row).toContainText("Aucun cours programmé ce mois")
-    await expect(row).toContainText("100%")
-    await expect(row.getByText("Présence 100%")).toHaveClass(/bg-muted/)
+    await expect(row).toContainText("Non classé : aucun cours programmé ce mois")
+    await expect(row).not.toContainText("100")
+    await expect(row.getByLabel("Rang : non classé")).toBeVisible()
+    await expect(row.getByLabel("Présence : non classé")).toBeVisible()
+    await expect(row.getByLabel("Taux de conformité : non classé")).toBeVisible()
   })
 
   test("la recherche filtre les résultats", async ({ page }) => {
@@ -188,11 +191,11 @@ test.describe("Gestion profs", () => {
     await openTeacherDetail(page)
     await expect(page.getByRole("tab", { name: "Présences" }).first()).toBeVisible()
 
-    const blockButton = page.getByRole("button", { name: "Bloquer" }).first()
-    await blockButton.scrollIntoViewIfNeeded()
-    await blockButton.click()
+    // Le blocage est passé dans le menu « Actions » de l'en-tête.
+    await page.getByRole("button", { name: "Actions", exact: true }).click()
+    await page.getByRole("menuitem", { name: "Bloquer le compte" }).click()
 
-    const confirmButton = page.getByTestId("teacher-block-confirm-button")
+    const confirmButton = page.getByRole("dialog").getByRole("button", { name: "Confirmer le blocage" })
     await expect(confirmButton).toBeDisabled()
 
     await page.getByTestId("teacher-block-reason-input").fill("Test E2E blocage")

@@ -103,7 +103,7 @@ test.describe("Directeur - module paramètres", () => {
     }
     await navigateMenu(page, "Administration", "Paramètres")
     await expect(page).toHaveURL(/\/settings/)
-    await expect(page.getByText("Paramètres école")).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Paramètres école", level: 1 })).toBeVisible()
   })
 
   test("affiche la section 'Informations école'", async ({ page }) => {
@@ -115,6 +115,8 @@ test.describe("Directeur - module paramètres", () => {
   test("affiche la section 'Postes administratifs'", async ({ page }) => {
     await loginAsDirectorUI(page)
     await page.goto("/settings")
+    // Les postes sont passés dans l'onglet « Personnel ».
+    await page.getByRole("tab", { name: "Personnel", exact: true }).click()
     await expect(page.getByText("Postes administratifs").first()).toBeVisible()
   })
 
@@ -192,8 +194,9 @@ test.describe("Directeur - module paramètres", () => {
   test("affiche le badge École dans le centre de configuration", async ({ page }) => {
     await loginAsDirectorUI(page)
     await page.goto("/settings")
-    // Le badge affiche "École: Accessible" (car permissions settings.school présentes)
-    await expect(page.getByText(/^École:/).first()).toBeVisible()
+    // L'ancien badge « École: Accessible » est remplacé par le contexte « École · <nom de l'école> ».
+    await expect(page.getByText("École", { exact: true }).first()).toBeVisible()
+    await expect(page.getByText("École Sainte-Marie", { exact: true }).first()).toBeVisible()
   })
 
   test("affiche la section 'Utilisateurs administratifs'", async ({ page }) => {

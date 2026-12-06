@@ -96,10 +96,12 @@ type SubscriptionActionsProps = {
   item: SubscriptionListItem
   canEdit: boolean
   canRenew: boolean
+  canCreate: boolean
   canCancel: boolean
   canResetPassword: boolean
   onDetails: (item: SubscriptionListItem) => void
   onRenew: (item: SubscriptionListItem) => void
+  onNewSubscription: (item: SubscriptionListItem) => void
   onEditContact: (item: SubscriptionListItem) => void
   onResetPassword: (item: SubscriptionListItem) => void
   onCancel: (item: SubscriptionListItem) => void
@@ -110,20 +112,31 @@ function SubscriptionActions({
   item,
   canEdit,
   canRenew,
+  canCreate,
   canCancel,
   canResetPassword,
   onDetails,
   onRenew,
+  onNewSubscription,
   onEditContact,
   onResetPassword,
   onCancel,
   compact = false,
 }: SubscriptionActionsProps) {
   const latest = item.latest_subscription
-  const canShowRenew = canRenew && Boolean(latest)
+  // Même règle que le serveur (isParentAlertsRenewalEligible) : seul un abonnement échu et non annulé se renouvelle.
+  // Un abonnement annulé ne se renouvelle pas : on en crée un nouveau (comme dans le dossier du parent).
+  const canShowRenew = canRenew && Boolean(latest) && latest!.status !== "cancelled" && latest!.ends_at < todayInBusinessTimezone()
+  const canShowNew = canCreate && latest?.status === "cancelled"
   const canShowCancel = canCancel && latest?.status === "active"
   const canEditContact = canEdit && latest?.status === "active"
-  const hasMenuActions = canResetPassword || canEditContact || canShowCancel || (compact && canShowRenew)
+  const hasMenuActions = canResetPassword || canEditContact || canShowCancel
+  // Le nom accessible cite le parent : « Nouvel abonnement » seul se confondrait avec le bouton de l'en-tête.
+  const primaryAction = canShowRenew
+    ? { label: "Renouveler", ariaLabel: `Renouveler l'abonnement de ${item.full_name}`, run: () => onRenew(item) }
+    : canShowNew
+      ? { label: "Nouvel abonnement", ariaLabel: `Nouvel abonnement pour ${item.full_name}`, run: () => onNewSubscription(item) }
+      : null
 
   return (
     <div className={compact ? "grid grid-cols-[1fr_auto] gap-2" : "inline-flex items-center gap-2"}>
@@ -132,10 +145,10 @@ function SubscriptionActions({
         Voir dossier
       </Button>
 
-      {!compact && canShowRenew ? (
+      {primaryAction ? (
         <OfflineGuard>
-          <Button size="sm" variant="outline" className="min-h-10" onClick={() => onRenew(item)}>
-            Renouveler
+          <Button size="sm" variant="outline" className={compact ? "order-last col-span-2 min-h-10" : "min-h-10"} aria-label={primaryAction.ariaLabel} onClick={primaryAction.run}>
+            {primaryAction.label}
           </Button>
         </OfflineGuard>
       ) : null}
@@ -154,13 +167,6 @@ function SubscriptionActions({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
-            {compact && canShowRenew ? (
-              <OfflineGuard>
-                <DropdownMenuItem onClick={() => onRenew(item)}>
-                  Renouveler
-                </DropdownMenuItem>
-              </OfflineGuard>
-            ) : null}
             {canResetPassword ? (
               <OfflineGuard>
                 <DropdownMenuItem
@@ -347,6 +353,12 @@ export default function SubscriptionsPage() {
     },
   })
 
+  // Abonnement annulé : un nouvel abonnement est créé pour ce parent, comme depuis son dossier.
+  const openNewSubscriptionFor = (item: SubscriptionListItem) => {
+    setCreateSearch(item.phone)
+    setCreateOpen(true)
+  }
+
   const openContactEditor = (item: SubscriptionListItem) => {
     setContactTarget(item)
     setContactPhone(item.phone)
@@ -527,10 +539,12 @@ export default function SubscriptionsPage() {
                   item={item}
                   canEdit={canEdit}
                   canRenew={canRenew && canSubscribeNow}
+                  canCreate={canCreate && canSubscribeNow}
                   canCancel={canCancel}
                   canResetPassword={canResetPassword}
                   onDetails={whenListReady(setDetailsTarget)}
                   onRenew={whenListReady(setRenewTarget)}
+                  onNewSubscription={whenListReady(openNewSubscriptionFor)}
                   onEditContact={whenListReady(openContactEditor)}
                   onResetPassword={whenListReady(setPasswordResetTarget)}
                   onCancel={whenListReady(setCancelTarget)}
@@ -591,10 +605,12 @@ export default function SubscriptionsPage() {
                       item={item}
                       canEdit={canEdit}
                       canRenew={canRenew && canSubscribeNow}
+                      canCreate={canCreate && canSubscribeNow}
                       canCancel={canCancel}
                       canResetPassword={canResetPassword}
                       onDetails={whenListReady(setDetailsTarget)}
                       onRenew={whenListReady(setRenewTarget)}
+                      onNewSubscription={whenListReady(openNewSubscriptionFor)}
                       onEditContact={whenListReady(openContactEditor)}
                       onResetPassword={whenListReady(setPasswordResetTarget)}
                       onCancel={whenListReady(setCancelTarget)}

@@ -59,7 +59,7 @@ test("la direction consulte les bulletins publiés d’une classe archivée et s
   await expect(page.getByRole("option", { name: "6ème A", exact: true })).toHaveCount(0)
   await page.getByRole("option", { name: "6ème Archives · archivée" }).click()
   await expect(page.getByText("Aya Koné")).toBeVisible()
-  await expect(page.getByText("14.25/20")).toBeVisible()
+  await expect(page.getByRole("row", { name: /Aya Koné/ })).toContainText("14,25/20")
   await expect(page.getByText("Publié", { exact: true })).toBeVisible()
   await expect(page.getByRole("button", { name: /générer les bulletins|publier tous|Publier$/i })).toHaveCount(0)
   const download = page.waitForEvent("download")

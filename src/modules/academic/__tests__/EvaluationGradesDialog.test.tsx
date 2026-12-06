@@ -173,7 +173,7 @@ describe("EvaluationGradesDialog", () => {
   it("prévient avant de fermer avec des notes non enregistrées", async () => {
     const { onOpenChange } = renderDialog()
     fireEvent.change(screen.getByRole("spinbutton", { name: "Note de YAO Koffi" }), { target: { value: "9" } })
-    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    fireEvent.click(screen.getByRole("button", { name: "Fermer la fenêtre" }))
 
     const alert = await screen.findByRole("alertdialog", { name: "Quitter sans enregistrer ?" })
     expect(onOpenChange).not.toHaveBeenCalled()
@@ -183,7 +183,7 @@ describe("EvaluationGradesDialog", () => {
 
   it("ferme directement quand rien n’est en attente", () => {
     const { onOpenChange } = renderDialog()
-    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    fireEvent.click(screen.getByRole("button", { name: "Fermer la fenêtre" }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 

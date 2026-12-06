@@ -113,7 +113,8 @@ export default function AdminSchoolRow({ school, onOpenConfig }: AdminSchoolRowP
       </TableCell>
 
       <TableCell>
-        <div className="flex justify-end gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        {/* Discret au survol sur souris uniquement : sur écran tactile (sans survol), le bouton reste visible. */}
+        <div className="flex justify-end gap-2 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
           <Button size="sm" onClick={() => onOpenConfig(school)}>
             Config
           </Button>

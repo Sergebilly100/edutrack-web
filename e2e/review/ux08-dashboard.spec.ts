@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-import { returningUser } from "../ui-helpers"
+import { returningUser, touchTargetSize } from "../ui-helpers"
 
 test.use({ timezoneId: "Europe/Paris" })
 
@@ -35,6 +35,8 @@ test("résumé professeur terminé lisible sur mobile en clair et sombre", async
         },
       ],
     }
+    // Depuis 170fd160, un cours passé n'est « Terminé » que si son appel a été fait (sinon « Appel non fait »).
+    else if (path.endsWith("/attendance/teacher/me")) body = [{ schedule_id: "slot-1", date: "2026-10-15", status: "present", student_rollcall_done: true }]
     else if (path.endsWith("/academic/teacher-context")) body = { classes: [], gradingPeriods: [] }
     else if (path.endsWith("/conduct/teacher-actions")) body = { teacherActions: [] }
     else if (path.endsWith("/teacher/notifications")) body = []
@@ -59,7 +61,7 @@ test("résumé professeur terminé lisible sur mobile en clair et sombre", async
       await expect(page.getByText("10:17", { exact: true })).toBeVisible()
       const button = region.getByRole("button", { name: "Voir le planning" })
       await expect(button).toBeVisible()
-      expect(await button.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(48)
+      expect((await touchTargetSize(button)).height).toBeGreaterThanOrEqual(48)
       expect(await region.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
     }
   }

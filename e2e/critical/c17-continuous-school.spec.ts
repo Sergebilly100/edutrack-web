@@ -1,6 +1,6 @@
 import { createRequire } from "node:module"
 import { expect, test } from "@playwright/test"
-import { completeFirstLogin, fillEnrollmentIdentity, navigateMenu, openRowAction, returningUser } from "../ui-helpers"
+import { completeFirstLogin, fillEnrollmentIdentity, fillSchoolPlanStep, navigateMenu, openRowAction, returningUser } from "../ui-helpers"
 
 const apiRequire = createRequire(new URL("../../../edutrack-api/package.json", import.meta.url))
 const ExcelJS: typeof import("../../../edutrack-api/node_modules/exceljs") = apiRequire("exceljs")
@@ -42,6 +42,7 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
   await dialog.getByLabel("Téléphone").fill(directorPhone)
   const year = new Date().getUTCFullYear()
   await dialog.getByLabel("Année scolaire active").fill(`09/${year} - 06/${year + 1}`)
+  await fillSchoolPlanStep(dialog)
   const created = page.waitForResponse((response) => response.url().endsWith("/admin/schools") && response.request().method() === "POST")
   await dialog.getByRole("button", { name: "Créer l'école" }).click()
   const creation = await created
@@ -86,10 +87,9 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     await director.getByRole("button", { name: "Voir les étapes" }).click()
     await director.getByRole("button", { name: "Commencer la configuration" }).click()
     await expect(director).toHaveURL(/\/onboarding/)
-    // Audit T12 (C5) : les informations saisies à la création suffisent à valider l'étape 1 ; l'assistant
-    // ouvre l'étape 2. On revient vérifier la reprise de l'adresse.
-    await expect(director.getByRole("heading", { name: "Référentiel scolaire" })).toBeVisible()
-    await director.getByRole("button", { name: "Retour" }).click()
+    // L'étape 1 n'est acquise qu'après validation par le directeur, même préremplie à la création
+    // (onboarding.progress.ts) : l'assistant ouvre l'étape 1 avec l'adresse reprise.
+    await expect(director.getByRole("heading", { name: "Informations de l'école" })).toBeVisible()
     await expect(director.getByLabel("Adresse", { exact: true })).toHaveValue("Rue C17, Cocody")
     await director.getByLabel("Téléphone", { exact: true }).fill(directorPhone)
     await director.getByRole("button", { name: "Enregistrer et continuer" }).click()

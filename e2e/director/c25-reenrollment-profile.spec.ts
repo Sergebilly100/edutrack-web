@@ -56,10 +56,17 @@ test("C42 : la campagne ouvre l’historique annuel de l’élève sur mobile", 
         lines: [{ id: "line-math", subjectName: "Mathématiques", lineType: "subject", average: 15, coefficient: 3, rank: 5 }],
       } }
       : pathname.endsWith(`/students/${studentId}/report-cards/card-2025/pdf`) ? { jobId: "job-card-2025" }
-      : pathname.endsWith(`/students/${studentId}/academic-years/${oldestYear.id}/results`) ? { studentId, schoolYearId: oldestYear.id, evaluations: [{ id: "old-evaluation", periodLabel: "Trimestre 1", subjectName: "Français", label: "Devoir ancien", score: 13, maxScore: 20, coefficient: 1 }], averages: [{ id: "old-average", periodLabel: "Trimestre 1", subjectName: null, average: 12, rank: 5 }], conduct: [{ id: "old-conduct", periodLabel: "Trimestre 1", note: 16, coefficient: 1 }] }
-      : pathname.endsWith(`/students/${studentId}/academic-years/${previousYear.id}/results`) ? { studentId, schoolYearId: previousYear.id, evaluations: [{ id: "recent-evaluation", periodLabel: "Trimestre 1", subjectName: "Mathématiques", label: "Devoir récent", score: 17, maxScore: 20, coefficient: 2 }], averages: [], conduct: [] }
+      : pathname.endsWith(`/students/${studentId}/academic-years/${oldestYear.id}/results`) ? { studentId, schoolYearId: oldestYear.id,
+        periods: [{ id: "old-period-t1", label: "Trimestre 1", startDate: "2023-09-01", endDate: "2023-12-15", isCurrent: false, isFuture: false, isValidated: true }],
+        evaluations: [{ id: "old-evaluation", gradingPeriodId: "old-period-t1", periodLabel: "Trimestre 1", subjectName: "Français", label: "Devoir ancien", evaluationDate: "2023-10-10", teacherName: null, score: 13, maxScore: 20, coefficient: 1 }], averages: [{ id: "old-average", periodLabel: "Trimestre 1", subjectName: null, average: 12, rank: 5 }], conduct: [{ id: "old-conduct", periodLabel: "Trimestre 1", note: 16, coefficient: 1 }] }
+      : pathname.endsWith(`/students/${studentId}/academic-years/${previousYear.id}/results`) ? { studentId, schoolYearId: previousYear.id,
+        periods: [
+          { id: "period-t1", label: "Trimestre 1", startDate: "2025-09-01", endDate: "2025-12-15", isCurrent: false, isFuture: false, isValidated: true },
+          { id: "period-t3", label: "Trimestre 3", startDate: "2026-04-01", endDate: "2026-06-30", isCurrent: false, isFuture: false, isValidated: true },
+        ],
+        evaluations: [{ id: "recent-evaluation", gradingPeriodId: "period-t1", periodLabel: "Trimestre 1", subjectName: "Mathématiques", label: "Devoir récent", evaluationDate: "2025-10-10", teacherName: null, score: 17, maxScore: 20, coefficient: 2 }], averages: [], conduct: [] }
       : pathname.endsWith(`/students/${studentId}/payments`) ? { payments: new URL(route.request().url()).searchParams.get("school_year_id") === oldestYear.id
-        ? [{ id: "old-payment", studentId, schoolYearId: oldestYear.id, amount: 5000, method: "cash", source: "cashier_manual", status: "waived_by_school", providerReference: null, schoolReceiptReference: null, receiptNumber: "REM-OLD", cancelledAt: null, cancellationReason: null, paymentDate: "2024-05-01", createdAt: "2024-05-01" }]
+        ? [{ id: "old-payment", studentId, schoolYearId: oldestYear.id, amount: 5000, method: "cash", source: "cashier_manual", status: "confirmed", providerReference: null, schoolReceiptReference: null, receiptNumber: "REM-OLD", cancelledAt: null, cancellationReason: null, paymentDate: "2024-05-01", createdAt: "2024-05-01" }]
         : [{ id: "recent-payment", studentId, schoolYearId: previousYear.id, amount: 30000, method: "cash", source: "cashier_manual", status: "confirmed", providerReference: null, schoolReceiptReference: null, receiptNumber: "RC-RECENT", cancelledAt: null, cancellationReason: null, paymentDate: "2025-10-01", createdAt: "2025-10-01" }] }
       : pathname.endsWith("/jobs/job-card-2025/status") ? { jobId: "job-card-2025", status: "done", downloadUrl: "data:application/pdf;base64,JVBERi0xLjQK" }
       : pathname.endsWith(`/students/${studentId}/absences`) ? [
@@ -87,13 +94,14 @@ test("C42 : la campagne ouvre l’historique annuel de l’élève sur mobile", 
   })
 
   await page.goto("/enrollments?tab=re-enrollment")
-  await expect(page.getByRole("heading", { name: `Campagne de réinscription → année ${activeYear.label}` })).toBeVisible()
+  await expect(page.getByRole("heading", { name: `Campagne de réinscription → année scolaire ${activeYear.label}` })).toBeVisible()
   await expect(page.getByRole("combobox", { name: "Année cible active" })).toHaveCount(0)
   await page.setViewportSize({ width: 320, height: 800 })
   await expect(page.getByRole("region", { name: "Tableau des candidats à la réinscription" })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expect(page.getByRole("row", { name: "Ouvrir le dossier de KONÉ Awa" })).toBeVisible()
-  await page.getByRole("row", { name: "Ouvrir le dossier de KONÉ Awa" }).click()
+  // On touche la cellule de l'élève : la cellule « Classe d’accueil » garde ses clics pour son menu.
+  await page.getByRole("row", { name: "Ouvrir le dossier de KONÉ Awa" }).getByRole("cell").first().click()
   await expect(page).toHaveURL(new RegExp(`/students/${studentId}/history\\?year=${previousYear.id}&returnTo=`))
   for (const width of [320, 360, 393]) {
     await page.setViewportSize({ width, height: 800 })
@@ -129,7 +137,7 @@ test("C42 : la campagne ouvre l’historique annuel de l’élève sur mobile", 
   await pdfStatusRequest
   await page.getByRole("combobox", { name: "Année scolaire consultée" }).click()
   await page.getByRole("option", { name: "2023-2024 · CM1 A" }).click()
-  await expect(page.locator('[data-tour="student-detail-profile"]')).toContainText("CM1 A · 2023-2024")
+  await expect(page.locator('[data-tour="student-detail-profile"]')).toContainText(new RegExp(`CM1 A\\s*${oldestYear.label}`))
   await expect(page.getByText("Trimestre 2")).toBeVisible()
   await expect(page.getByText("Trimestre 3")).toHaveCount(0)
   await page.getByRole("tab", { name: "Dossier" }).click()
@@ -139,18 +147,23 @@ test("C42 : la campagne ouvre l’historique annuel de l’élève sur mobile", 
   await page.getByRole("tab", { name: "Fil d'activité" }).click()
   await expect(page.getByText("Inscription 2023-2024")).toBeVisible()
   await page.getByRole("tab", { name: "Résultats" }).click()
-  await expect(page.getByText("Devoir ancien")).toBeVisible()
+  // Les notes sont des pastilles dans la grille « Notes par matière » : leur détail est dans le nom accessible.
+  await expect(page.getByRole("img", { name: /13 sur 20, Devoir ancien/ })).toBeVisible()
+  await expect(page.getByRole("img", { name: /Devoir récent/ })).toHaveCount(0)
   await expect(page.getByText("Devoir récent")).toHaveCount(0)
   for (const width of [320, 360, 393]) {
     await page.setViewportSize({ width, height: 800 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
-  await page.getByRole("tab", { name: "Paiements et remises" }).click()
-  await expect(page.getByText("Remise accordée")).toBeVisible()
+  await page.getByRole("tab", { name: "Paiements", exact: true }).click()
+  // Le statut « remise par l'école » n'existe plus (migration de suppression des remises en paiement) :
+  // l'onglet montre le compte et les seuls paiements de l'année consultée.
+  await expect(page.getByRole("heading", { name: `Compte de scolarité · ${oldestYear.label}` })).toBeVisible()
+  await expect(page.getByRole("list", { name: "Liste des paiements" })).toContainText("REM-OLD")
   await expect(page.getByText("RC-RECENT")).toHaveCount(0)
   await page.goto("/enrollments")
   await page.setViewportSize({ width: 320, height: 800 })
-  await expect(page.getByText(`Année active : ${activeYear.label}`)).toBeVisible()
+  await expect(page.getByText(`Dossiers de l’année scolaire ${activeYear.label}.`, { exact: true })).toBeVisible()
   await expect(page.getByRole("link", { name: "Ouvrir le dossier de KONÉ Awa" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Ouvrir le dossier de COULIBALY Aya" })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -201,10 +214,13 @@ test("C42 : une fiche active ouvre une année passée puis revient à l’année
   await page.goto(`/students/${studentId}`)
   await page.getByRole("button", { name: "Historique scolaire" }).click()
   await expect(page).toHaveURL(new RegExp(`/students/${studentId}/history$`))
-  await expect(page.getByRole("combobox", { name: "Année scolaire consultée" })).toContainText(activeYear.label)
+  // L'année en cours se consulte dans le profil courant : l'historique ne liste que les années passées
+  // (StudentDetailPage) et s'ouvre sur la dernière année confirmée.
+  await expect(page.getByRole("combobox", { name: "Année scolaire consultée" })).toContainText(`${previousYear.label} · 6e A`)
   await page.getByRole("combobox", { name: "Année scolaire consultée" }).click()
+  await expect(page.getByRole("option", { name: new RegExp(activeYear.label) })).toHaveCount(0)
   await page.getByRole("option", { name: `${previousYear.label} · 6e A` }).click()
-  await expect(page.locator('[data-tour="student-detail-profile"]')).toContainText(`6e A · ${previousYear.label}`)
+  await expect(page.locator('[data-tour="student-detail-profile"]')).toContainText(new RegExp(`6e A\\s*${previousYear.label}`))
   await expect(page.getByText("Total dû")).toHaveCount(0)
   await page.getByRole("button", { name: "Voir l’année active" }).click()
   await expect(page).toHaveURL(new RegExp(`/students/${studentId}$`))
@@ -215,7 +231,7 @@ test("C42 : une fiche active ouvre une année passée puis revient à l’année
   await page.getByRole("link", { name: "Ouvrir le dossier" }).click()
   await expect(page).toHaveURL(new RegExp(`/students/${studentId}/history`))
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/students/history")
-  await expect(page.locator('[data-tour="student-detail-profile"]')).toContainText(`5e A · ${activeYear.label}`)
+  await expect(page.locator('[data-tour="student-detail-profile"]')).toContainText(new RegExp(`6e A\\s*${previousYear.label}`))
 
   await page.goto("/records")
   await expect(page).toHaveURL(/\/students\/history$/)

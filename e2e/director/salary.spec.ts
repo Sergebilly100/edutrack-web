@@ -206,9 +206,13 @@ test.describe("Page salaires", () => {
     await markPaidButton.click()
 
     // Le dialog de paiement s'ouvre - saisir un montant et confirmer
-    await page.getByLabel("Saisissez le nombre d'heure que vous souhaitez payer").fill("18")
-    await expect(page.getByRole("button", { name: "Confirmer le paiement" })).toBeEnabled()
-    await page.getByRole("button", { name: "Confirmer le paiement" }).click()
+    // Le dialogue propose « Tout le reste » ou « Un nombre d'heures précis » ; le bouton annonce le montant.
+    const dialog = page.getByRole("dialog", { name: "Marquer comme payé" })
+    await dialog.getByRole("radio", { name: "Un nombre d'heures précis" }).click()
+    await dialog.getByLabel("Nombre d'heures à payer").fill("18")
+    const confirm = dialog.getByRole("button", { name: "Confirmer le paiement de 90 000 FCFA" })
+    await expect(confirm).toBeEnabled()
+    await confirm.click()
 
     await expect(
       page.getByTestId(`salary-vacataire-status-${teacherId as string}`)
