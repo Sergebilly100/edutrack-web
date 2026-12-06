@@ -38,7 +38,7 @@ export function NotificationsBellButton({ unreadCount, onClick, label, className
       {unreadCount > 0 && indicator === "count" ? (
         <span
           aria-hidden="true"
-          className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white"
+          className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1 text-xs font-semibold text-white"
         >
           {unreadCount}
         </span>

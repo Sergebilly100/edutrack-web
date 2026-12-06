@@ -125,7 +125,7 @@ describe("navigation de l’assistant avec API simulée par MSW", () => {
     renderWizard("/onboarding?step=1&school=school-a")
 
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer et continuer" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Le serveur ne confirme pas encore/)
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Enregistrez le nom, l’adresse et le téléphone/)
     expect(screen.getByRole("heading", { name: "Informations de l'école" })).toBeInTheDocument()
     expect(statusCalls).toBe(2)
   })

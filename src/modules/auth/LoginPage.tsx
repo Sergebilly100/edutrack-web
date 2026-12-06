@@ -13,6 +13,7 @@ import { useAuthStore } from '@/shared/store/auth.store';
 import { login } from './auth.api';
 import { PasswordInput } from "@/shared/components/PasswordInput"
 import { userMessageOf } from "@/shared/api/api-error"
+import { SUPPORT_EMAIL } from "@/shared/lib/support-contact"
 
 type LoginPageProps = {
   /** Signale à la route que la page choisit elle-même la destination : vrai dès l'envoi, faux en cas d'échec. */
@@ -132,7 +133,7 @@ export default function LoginPage({ onSigningInChange }: LoginPageProps = {}) {
                 <Input
                   id="identifier"
                   name="identifier"
-                  placeholder="username, téléphone ou email"
+                  placeholder="Téléphone, e-mail ou nom d’utilisateur"
                   value={identifier}
                   onChange={(event) => setIdentifier(event.target.value)}
                   required
@@ -158,8 +159,9 @@ export default function LoginPage({ onSigningInChange }: LoginPageProps = {}) {
                 />
               </div>
 
-              <p className="text-[11px] text-gray-500 dark:text-white/60">
-                Contactez le support IvoirEdu si vous avez oublié vos identifiants.
+              <p className="text-xs text-gray-500 dark:text-white/60">
+                Identifiants oubliés ? Professeurs et personnel : adressez-vous à la direction. Direction : écrivez à{" "}
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium underline underline-offset-4">{SUPPORT_EMAIL}</a>.
               </p>
 
               {errorMessage ? (
@@ -196,7 +198,7 @@ export default function LoginPage({ onSigningInChange }: LoginPageProps = {}) {
             </form>
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-gray-500 dark:text-white/60">
+          <p className="mt-6 text-center text-xs text-gray-500 dark:text-white/60">
             © {new Date().getFullYear()} IvoirEdu · Tous droits réservés
           </p>
         </div>

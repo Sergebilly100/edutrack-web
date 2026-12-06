@@ -18,7 +18,7 @@ export function TopBar({ onMenuClick }: TopBarProps) {
         </Button>
 
         <div className="flex items-center justify-center gap-2">
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-[11px] font-semibold text-primary">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">
             ET
           </span>
           <span className="text-sm font-semibold">IvoirEdu</span>

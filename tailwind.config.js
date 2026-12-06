@@ -78,6 +78,9 @@ module.exports = {
       },
       // Échelle typographique de l'espace professeur (maquettes mobiles) : titre d'écran, section, élément de liste, chiffre clé.
       fontSize: {
+        // Plancher de lisibilité (audit UI du 06/12, 2.3) : l'échelle mobile à 90 % (index.css) ramenait text-xs
+        // à 10,8 px. max() le garde à 12 px sur téléphone ; ailleurs 0,75rem vaut déjà 12 px.
+        xs: ["max(0.75rem, 12px)", { lineHeight: "max(1rem, 16px)" }],
         "screen-title": ["1.75rem", { lineHeight: "2.125rem", letterSpacing: "-0.02em" }],
         section: ["1.0625rem", { lineHeight: "1.5rem" }],
         item: ["0.9375rem", { lineHeight: "1.375rem" }],

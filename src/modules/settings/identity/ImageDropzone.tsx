@@ -81,6 +81,7 @@ export function ImageDropzone({ title, hint, isLoading = false, disabled = false
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
+          aria-label={title}
           disabled={inactive}
           onChange={(event) => pick(event.target.files)}
         />

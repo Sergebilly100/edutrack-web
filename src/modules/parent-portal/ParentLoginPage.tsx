@@ -126,7 +126,7 @@ export default function ParentLoginPage() {
                     className="h-11 border-gray-200 bg-white pr-11 text-gray-900 placeholder:text-gray-400 focus-visible:border-blue-500 focus-visible:ring-blue-500/20 dark:border-white/10 dark:bg-white/[0.07] dark:text-white dark:placeholder:text-white/25 dark:focus-visible:border-blue-500/70 dark:focus-visible:ring-blue-500/20"
                   toggleClassName="text-gray-400 hover:text-gray-600 dark:text-white/30 dark:hover:text-white/60"
                 />
-                <p className="text-[11px] text-gray-400 dark:text-white/25">
+                <p className="text-xs text-gray-400 dark:text-white/25">
                   Mot de passe oublié ? Contactez l'administration de l'école.
                 </p>
               </div>
@@ -165,7 +165,7 @@ export default function ParentLoginPage() {
             </form>
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-gray-400 dark:text-white/20">
+          <p className="mt-6 text-center text-xs text-gray-400 dark:text-white/20">
             © {new Date().getFullYear()} IvoirEdu · Tous droits réservés
           </p>
         </div>

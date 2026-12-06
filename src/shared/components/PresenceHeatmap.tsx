@@ -83,7 +83,7 @@ export function PresenceHeatmap({ month, rows }: PresenceHeatmapProps) {
     <div className="space-y-3">
       <p className="text-sm font-medium capitalize">{toMonthLabel(month)}</p>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted-foreground">
+      <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
         {WEEK_DAYS.map((day) => (
           <span key={day}>{day}</span>
         ))}
@@ -94,7 +94,7 @@ export function PresenceHeatmap({ month, rows }: PresenceHeatmapProps) {
           <div
             key={`${cell.date ? toDateKey(cell.date) : "empty"}-${index}`}
             className={cn(
-              "flex h-7 items-center justify-center rounded-md border text-[10px]",
+              "flex h-7 items-center justify-center rounded-md border text-xs",
               cell.date ? "border-border" : "border-transparent",
               cell.date ? statusClass[cell.status] : "bg-transparent"
             )}

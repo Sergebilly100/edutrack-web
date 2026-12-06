@@ -59,7 +59,7 @@ function StudentCell({ entry, canOpenStudent, schoolYearId }: Pick<RowProps, "en
   }
   return <>
     {canOpenStudent
-      ? <Link to={`${FINANCE_PATHS.historyDetail(entry.studentId)}?schoolYearId=${encodeURIComponent(schoolYearId)}`} className="font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{name}</Link>
+      ? <Link to={`${FINANCE_PATHS.historyDetail(entry.studentId)}?schoolYearId=${encodeURIComponent(schoolYearId)}`} className="inline-flex min-h-6 items-center font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{name}</Link>
       : <span className="font-medium">{name}</span>}
     <span className="block text-xs text-muted-foreground">{entry.studentMatricule ?? "Sans matricule"}</span>
   </>

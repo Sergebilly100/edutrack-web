@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 import { AideButton } from "@/shared/aide/AideButton"
+import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle"
 
 /** Hauteur commune de tous les contrôles de la zone d'actions. */
 export const HEADER_CONTROL_HEIGHT = "h-10 min-h-10"
@@ -29,6 +30,7 @@ type PageHeaderProps = {
  * « Aide » toujours en dernier. Les mentions « Dernier calcul » passent par <HeaderAction note>.
  */
 export function PageHeader({ title, subtitle, breadcrumb, actions, context, sticky = false, hideAide = false, tourId, className }: PageHeaderProps) {
+  useDocumentTitle(title)
   return (
     <header
       data-page-header

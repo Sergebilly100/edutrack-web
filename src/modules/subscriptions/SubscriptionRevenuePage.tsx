@@ -196,9 +196,10 @@ export default function SubscriptionRevenuePage() {
               variant="outline"
               size="icon"
               disabled={!canGoPrev}
+              aria-label="Mois précédent"
               onClick={() => setMonthCursor((prev) => new Date(Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth() - 1, 1)))}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <MonthPicker
               value={month}
@@ -213,9 +214,10 @@ export default function SubscriptionRevenuePage() {
               variant="outline"
               size="icon"
               disabled={!canGoNext}
+              aria-label="Mois suivant"
               onClick={() => setMonthCursor((prev) => new Date(Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth() + 1, 1)))}
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
           <OfflineGuard>

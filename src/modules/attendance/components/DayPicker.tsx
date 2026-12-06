@@ -89,7 +89,7 @@ export default function DayPicker({ selectedDate, onChange, highlightDates = [] 
               >
                 <span
                   className={cn(
-                    "text-[11px] font-semibold leading-none",
+                    "text-xs font-semibold leading-none",
                     selected ? "text-primary-foreground/90" : "",
                     // "Auj." en couleur primaire uniquement sur la vraie date d'aujourd'hui
                     isToday && !selected ? "text-primary font-semibold" : ""

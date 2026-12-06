@@ -127,10 +127,10 @@ export default function ParentNotificationsPanel() {
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold">{isFeed ? notification.message : notificationTypeLabel[notification.type] ?? "Notification"}</span>
-                      {isUnread ? <StatusBadge tone="warning" icon={null} className="text-[10px]">Nouveau</StatusBadge> : null}
+                      {isUnread ? <StatusBadge tone="warning" icon={null} className="text-xs">Nouveau</StatusBadge> : null}
                     </span>
                     <span className="mt-1 block text-xs leading-5 text-muted-foreground">{isFeed ? notification.body : notification.message}</span>
-                    <span className="mt-1 block text-[10px] text-muted-foreground">
+                    <span className="mt-1 block text-xs text-muted-foreground">
                       {notification.studentName ? `${notification.studentName} · ` : ""}
                       <time dateTime={notification.createdAt}>{formatRelativeTime(notification.createdAt)}</time>
                     </span>

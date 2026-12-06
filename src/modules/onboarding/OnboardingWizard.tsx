@@ -52,7 +52,21 @@ import {
 import { userMessageOf } from "@/shared/api/api-error"
 import { schoolInfoQuery, type SchoolInfoPayload as SharedSchoolInfo } from "@/shared/api/school-info.query"
 import { SUPPORT_EMAIL } from "@/shared/lib/support-contact"
+import { formatIvorianPhone, normalizeIvorianPhone, PHONE_CI_REGEX } from "@/shared/utils/phone"
 import { SCHOOL_READY_PATH } from "@/modules/welcome/welcome.paths"
+
+type SchoolInfoField = "name" | "address" | "phone"
+
+/** Erreurs par champ de l'étape 1, dans l'ordre d'affichage (le focus va sur la première). */
+function schoolInfoErrors(info: Record<SchoolInfoField, string>): Partial<Record<SchoolInfoField, string>> {
+  const errors: Partial<Record<SchoolInfoField, string>> = {}
+  if (info.name.trim().length < 2) errors.name = "Saisissez le nom de l’école."
+  if (!PHONE_CI_REGEX.test(normalizeIvorianPhone(info.phone))) errors.phone = "Saisissez un numéro à 10 chiffres, par exemple 07 01 23 45 67."
+  if (info.address.trim().length < 3) errors.address = "Saisissez l’adresse de l’école (quartier, ville)."
+  return errors
+}
+
+const schoolInfoFieldIds: Record<SchoolInfoField, string> = { name: "school-name", phone: "school-phone", address: "school-address" }
 
 const errorMessage = (error: unknown) =>
   userMessageOf(error, "Vérifiez votre connexion et réessayez.")
@@ -180,8 +194,11 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
   const [schoolInfo, setSchoolInfo] = useState({
     name: school.name ?? "",
     address: school.address ?? "",
-    phone: school.phone ?? "",
+    // Le numéro stocké (2250701234567) est montré comme sur un téléphone ; il est renormalisé à l'envoi.
+    phone: formatIvorianPhone(school.phone ?? ""),
   })
+  // Validation graduée : les erreurs de champ n'apparaissent qu'après une première tentative d'enregistrement.
+  const [showFieldErrors, setShowFieldErrors] = useState(false)
   const [saveFeedback, setSaveFeedback] = useState<string | null>(null)
   // Téléphone : la liste des étapes est repliée pour laisser le formulaire visible.
   const [isStepListOpen, setStepListOpen] = useState(false)
@@ -340,9 +357,18 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
     ? continueMessage(firstIncompleteStep(statusData), statusData)
     : null
   const currentContinueMessage = step === 1 ? continueMessage(step, statusData) : nextStepMessage
-  const canSaveSchool = schoolInfo.name.trim().length >= 2 &&
-    schoolInfo.address.trim().length >= 3 &&
-    schoolInfo.phone.trim().length >= 6
+  const fieldErrors = showFieldErrors ? schoolInfoErrors(schoolInfo) : {}
+  const submitSchoolInfo = () => {
+    setSaveFeedback(null)
+    const errors = schoolInfoErrors(schoolInfo)
+    const firstInvalid = (Object.keys(schoolInfoFieldIds) as SchoolInfoField[]).find((field) => errors[field])
+    if (firstInvalid) {
+      setShowFieldErrors(true)
+      document.getElementById(schoolInfoFieldIds[firstInvalid])?.focus()
+      return
+    }
+    saveSchool.mutate({ ...schoolInfo, phone: normalizeIvorianPhone(schoolInfo.phone) })
+  }
   const nextActions = buildNextActions(statusData)
 
   return (
@@ -484,22 +510,22 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                   <div className="grid gap-5 md:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="school-name">Nom de l’école</Label>
-                      <Input id="school-name" className="min-h-12" value={schoolInfo.name} onChange={(event) => setSchoolInfo((current) => ({ ...current, name: event.target.value }))} />
+                      <Input id="school-name" className="min-h-12" value={schoolInfo.name} aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "school-name-error" : undefined} onChange={(event) => setSchoolInfo((current) => ({ ...current, name: event.target.value }))} />
+                      {fieldErrors.name ? <p id="school-name-error" className="text-sm font-medium text-destructive">{fieldErrors.name}</p> : null}
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="school-phone">Téléphone</Label>
-                      <Input id="school-phone" type="tel" inputMode="tel" className="min-h-12" value={schoolInfo.phone} onChange={(event) => setSchoolInfo((current) => ({ ...current, phone: event.target.value }))} />
+                      <Label htmlFor="school-phone">Téléphone du directeur</Label>
+                      <Input id="school-phone" type="tel" inputMode="tel" autoComplete="tel" className="min-h-12" value={schoolInfo.phone} aria-invalid={Boolean(fieldErrors.phone)} aria-describedby={fieldErrors.phone ? "school-phone-error" : "school-phone-hint"} onChange={(event) => setSchoolInfo((current) => ({ ...current, phone: event.target.value }))} />
+                      {fieldErrors.phone
+                        ? <p id="school-phone-error" className="text-sm font-medium text-destructive">{fieldErrors.phone}</p>
+                        : <p id="school-phone-hint" className="text-sm text-muted-foreground">10 chiffres, par exemple 07 01 23 45 67. C’est aussi votre identifiant de connexion.</p>}
                     </div>
                     <div className="space-y-2 md:col-span-2">
                       <Label htmlFor="school-address">Adresse</Label>
-                      <Input id="school-address" className="min-h-12" value={schoolInfo.address} onChange={(event) => setSchoolInfo((current) => ({ ...current, address: event.target.value }))} />
+                      <Input id="school-address" className="min-h-12" value={schoolInfo.address} aria-invalid={Boolean(fieldErrors.address)} aria-describedby={fieldErrors.address ? "school-address-error" : undefined} onChange={(event) => setSchoolInfo((current) => ({ ...current, address: event.target.value }))} />
+                      {fieldErrors.address ? <p id="school-address-error" className="text-sm font-medium text-destructive">{fieldErrors.address}</p> : null}
                     </div>
                   </div>
-                  {!canSaveSchool ? (
-                    <p className="text-sm text-muted-foreground" role="status">
-                      Renseignez un nom, une adresse et un téléphone valides pour enregistrer.
-                    </p>
-                  ) : null}
                 </section>
               ) : null}
 
@@ -508,7 +534,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                   {!statusData.schoolInfoComplete ? (
                     <Alert>
                       <AlertDescription>
-                        L’année scolaire est active et vous pouvez continuer. Le serveur ne confirme pas encore le nom, l’adresse et le téléphone du directeur. Vérifiez ces informations avant de finaliser la configuration.
+                        L’année scolaire est active et vous pouvez continuer. Le nom, l’adresse ou le téléphone de l’école manque encore : complétez-les à l’étape 1 avant de finaliser la configuration.
                       </AlertDescription>
                     </Alert>
                   ) : null}
@@ -612,11 +638,8 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                   <Button
                     type="button"
                     className="min-h-12 w-full sm:w-auto"
-                    disabled={saveSchool.isPending || !canSaveSchool || status.isFetching}
-                    onClick={() => {
-                      setSaveFeedback(null)
-                      saveSchool.mutate(schoolInfo)
-                    }}
+                    disabled={saveSchool.isPending || status.isFetching}
+                    onClick={submitSchoolInfo}
                   >
                     {saveSchool.isPending ? <><Spinner size="sm" className="mr-2" />Enregistrement…</> : statusData.activeYear ? "Enregistrer et continuer" : "Enregistrer les informations"}
                   </Button>

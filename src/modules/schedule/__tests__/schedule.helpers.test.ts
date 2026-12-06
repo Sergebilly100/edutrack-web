@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { getScheduleTimeErrors, occurrenceDateFromWeek, parseScheduleTime, weekMondayAndDayFromDate } from "../schedule.helpers"
+import { formatWeekRange, getScheduleTimeErrors, occurrenceDateFromWeek, parseScheduleTime, weekMondayAndDayFromDate } from "../schedule.helpers"
 
 describe("horaires EDT", () => {
   it.each(["00:00", "23:59", "07:15", "12:20"])("accepte %s", (time) => {
@@ -46,5 +46,12 @@ describe("weekMondayAndDayFromDate", () => {
   it("est l'inverse de occurrenceDateFromWeek", () => {
     const { weekMonday, dayOfWeek } = weekMondayAndDayFromDate("2099-03-18")
     expect(occurrenceDateFromWeek(weekMonday, dayOfWeek)).toBe("2099-03-18")
+  })
+})
+
+describe("formatWeekRange", () => {
+  it("n'ajoute pas de point après le mois abrégé et précise le mois de début si la semaine chevauche deux mois", () => {
+    expect(formatWeekRange("2026-12-07")).toBe("Semaine du 07 au 12 déc.")
+    expect(formatWeekRange("2026-11-30")).toBe("Semaine du 30 nov. au 05 déc.")
   })
 })

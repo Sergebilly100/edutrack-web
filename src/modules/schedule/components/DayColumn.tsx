@@ -66,7 +66,7 @@ export default function DayColumn({
         )}
       >
         <p className="text-xs font-semibold">{day.label}</p>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {formatDate(day.date)}
           {isToday ? " • Aujourd'hui" : ""}
         </p>

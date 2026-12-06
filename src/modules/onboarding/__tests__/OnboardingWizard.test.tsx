@@ -334,7 +334,7 @@ describe("assistant de configuration", () => {
     api.status.mockResolvedValueOnce({ ...ready, schoolInfoComplete: false }).mockResolvedValue({ ...ready, schoolInfoComplete: false })
     mount("/onboarding?step=1&school=A")
     fireEvent.click(await screen.findByRole("button", { name: "Enregistrer et continuer" }))
-    await screen.findByText(/Le serveur ne confirme pas encore/)
+    await screen.findByText(/Enregistrez le nom, l’adresse et le téléphone/)
     expect(screen.getByRole("heading", { name: "Informations de l'école" })).toBeInTheDocument()
     expect(api.status).toHaveBeenCalledTimes(2)
   })
@@ -401,5 +401,35 @@ describe("assistant de configuration", () => {
     fireEvent.click(button)
     expect(await screen.findByText("Écran école prête")).toBeInTheDocument()
     expect(screen.queryByText("Écran tableau de bord")).not.toBeInTheDocument()
+  })
+})
+
+// Audit UI du 06/12 (6.1) : le numéro arrivait au format stocké, le bouton restait désactivé sans erreur
+// de champ, et un numéro tapé « comme sur un téléphone » était enregistré tel quel comme identifiant de connexion.
+describe("assistant de configuration – étape 1, téléphone", () => {
+  it("affiche le numéro stocké au format local et l’envoie au format stocké", async () => {
+    api.status
+      .mockResolvedValueOnce({ ...ready, schoolInfoComplete: false, schoolInfoConfirmed: false })
+      .mockResolvedValue(ready)
+    mount("/onboarding?step=1&school=A")
+    const phone = await screen.findByLabelText("Téléphone du directeur")
+    expect(phone).toHaveValue("07 00 00 00 00")
+    fireEvent.change(phone, { target: { value: "07 01 23 45 67" } })
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer et continuer" }))
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith({ name: "École A", address: "Abidjan", phone: "2250701234567" }))
+  })
+
+  it("garde le bouton actif et signale le champ fautif, focus compris", async () => {
+    api.status.mockResolvedValue({ ...ready, schoolInfoComplete: false, schoolInfoConfirmed: false })
+    mount("/onboarding?step=1&school=A")
+    const phone = await screen.findByLabelText("Téléphone du directeur")
+    fireEvent.change(phone, { target: { value: "07 01" } })
+    const save = screen.getByRole("button", { name: "Enregistrer et continuer" })
+    expect(save).toBeEnabled()
+    fireEvent.click(save)
+    expect(await screen.findByText(/Saisissez un numéro à 10 chiffres/)).toBeInTheDocument()
+    expect(phone).toHaveAttribute("aria-invalid", "true")
+    expect(phone).toHaveFocus()
+    expect(api.save).not.toHaveBeenCalled()
   })
 })

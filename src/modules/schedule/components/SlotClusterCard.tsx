@@ -53,7 +53,7 @@ export default function SlotClusterCard({
       </span>
       {showDetails ? (
         <>
-          <span className="text-[11px] leading-tight text-slate-600 dark:text-slate-300">{timeLabel}</span>
+          <span className="text-xs leading-tight text-slate-600 dark:text-slate-300">{timeLabel}</span>
           <span className="flex flex-wrap gap-1" aria-hidden="true">
             {subjectColors.slice(0, MAX_DOTS).map((color) => (
               <span key={color.dot} className={cn("h-2 w-2 rounded-full", color.dot)} />

@@ -103,7 +103,7 @@ export function MobileDrawer({ open, onClose, variant = "default" }: MobileDrawe
                     <Button
                       type="button"
                       variant="ghost"
-                      className="flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       {group.label}
                       <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-150 data-[state=open]:rotate-180" />
@@ -132,7 +132,7 @@ export function MobileDrawer({ open, onClose, variant = "default" }: MobileDrawe
                             <Icon size={18} strokeWidth={1.75} />
                             <span>{item.label}</span>
                             {item.href === "/academic/conduct" && conductReminderCount > 0 ? (
-                              <span aria-label={`${conductReminderCount} décision${conductReminderCount > 1 ? "s" : ""} de conduite à finaliser`} className="ml-auto inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white">
+                              <span aria-label={`${conductReminderCount} décision${conductReminderCount > 1 ? "s" : ""} de conduite à finaliser`} className="ml-auto inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-700 px-1.5 text-xs font-semibold text-white">
                                 {conductReminderCount}
                               </span>
                             ) : <ActionBadge count={actionBadges.byHref[item.href]} details={actionBadges.detailsByHref[item.href]} className="ml-auto" />}

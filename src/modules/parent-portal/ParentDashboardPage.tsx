@@ -51,6 +51,7 @@ import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { monthKeyInBusinessTimezone, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
+import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle"
 
 const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
 const SUBSCRIPTION_ALERT_SEEN_KEY = "parent_subscription_alert_seen"
@@ -103,6 +104,7 @@ function IconBox({ icon: Icon, className }: { icon: LucideIcon; className?: stri
 }
 
 export default function ParentDashboardPage() {
+  useDocumentTitle("Accueil")
   const studentLabels = useStudentLabels()
   const studentsQuery = useQuery({
     queryKey: ["parent", "students"],
@@ -261,6 +263,8 @@ export default function ParentDashboardPage() {
         onSelect={handleSelectStudent}
       />
 
+      {/* Titre de l'écran pour les lecteurs d'écran (audit UI du 06/12, 2.6) : la présence du jour est une section. */}
+      <h1 className="sr-only">Accueil</h1>
       <section className="space-y-4" data-tour="parent-today-status">
         {scheduleQuery.isError && !scheduleQuery.data ? (
           <QueryErrorState
@@ -275,7 +279,7 @@ export default function ParentDashboardPage() {
         ) : (
           <>
             <ParentHeroFigure
-              label={<h1 className="text-sm font-normal">Présence aujourd'hui · {todayLabel}</h1>}
+              label={<h2 className="text-sm font-normal">Présence aujourd'hui · {todayLabel}</h2>}
               value={todayHero.value}
               tone={todayHero.tone}
               footer={<ParentPill tone={todayHero.pill.tone} icon={todayHero.pill.icon}>{todayHero.pill.text}</ParentPill>}

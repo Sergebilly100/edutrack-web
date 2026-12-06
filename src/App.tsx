@@ -19,6 +19,7 @@ import { fetchConductTeacherActions, listTeacherReportCardClaims, TEACHER_CLAIMS
 import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
 import { ActionBadge } from "@/shared/components/ActionBadge"
 import { LoginRedirect } from "@/shared/components/LoginRedirect"
+import { NotFoundPage } from "@/shared/components/NotFoundPage"
 import { useAutoSync } from "@/shared/hooks/useAutoSync"
 import { useRestoreSession } from "@/shared/hooks/useRestoreSession"
 import { queryCacheRestorePromise } from "@/shared/api/query-client"
@@ -206,6 +207,21 @@ function DashboardRoute() {
   // masque/affiche chaque carte et section selon les permissions du staff
   // (le directeur voit tout). Voir les capacités canView* dans DashboardPage.
   return <DashboardPage />
+}
+
+/** Accueil du rôle connecté : même destination que RoleRedirect, sous forme d'adresse. */
+function homePathFor(role: AuthRole, permissions: PermissionKey[]): string {
+  if (role === "super_admin") return "/admin"
+  if (isStaffRole(role)) return getNavItemsByRole(role, permissions)[0]?.href ?? "/dashboard"
+  return "/dashboard"
+}
+
+/** Adresse inconnue : page « introuvable » pour un utilisateur connecté, sinon le parcours habituel (connexion, mot de passe). */
+function UnknownRoute() {
+  const user = useAuthStore((state) => state.user)
+  const permissions = useAuthStore((state) => state.permissions)
+  if (!user || user.mustChangePassword) return <RoleRedirect />
+  return <NotFoundPage homePath={homePathFor(user.role, permissions)} />
 }
 
 function RoleRedirect() {
@@ -914,7 +930,7 @@ export default function App() {
           <Route path="account" element={<ParentAccountPage />} />
         </Route>
 
-        <Route path="*" element={<RoleRedirect />} />
+        <Route path="*" element={<UnknownRoute />} />
       </Routes>
     </BootBoundary>
   )

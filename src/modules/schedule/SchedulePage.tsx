@@ -1099,11 +1099,11 @@ export default function SchedulePage() {
                                       <p className="font-semibold leading-tight">{withMatricule(item.teacher.name, item.teacher.matricule)}</p>
                                       <p className="opacity-80">{item.class.name}</p>
                                       <p className="opacity-80">{item.subjectDisplay || item.subject}</p>
-                                      <p className="mt-0.5 text-[10px] opacity-70">
+                                      <p className="mt-0.5 text-xs opacity-70">
                                         {item.timeSlot.startTime} – {item.timeSlot.endTime}
                                       </p>
                                       {blockedTeachers.has(item.teacher.id) ? (
-                                        <Badge variant="destructive" className="mt-1 text-[10px]">
+                                        <Badge variant="destructive" className="mt-1 text-xs">
                                           Prof bloqué
                                         </Badge>
                                       ) : null}
@@ -1462,7 +1462,7 @@ export default function SchedulePage() {
               </div>
             </Button>
             {selectedSchedule?.hasPastAttendance ? (
-              <p className="rounded-md border border-dashed bg-muted/30 px-3 py-2 text-[11px] text-muted-foreground">
+              <p className="rounded-md border border-dashed bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                 L'option « Toutes les occurrences » est verrouillée : ce cours a déjà été enseigné
                 ({selectedSchedule.pastAttendanceCount} séance{selectedSchedule.pastAttendanceCount > 1 ? "s" : ""} passée{selectedSchedule.pastAttendanceCount > 1 ? "s" : ""}). L'historique doit être préservé.
               </p>
@@ -1576,7 +1576,7 @@ export default function SchedulePage() {
                   </label>
                 </RadioGroup>
                 {formState.recurrence === "one_shot" && formState.dayOfWeek ? (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Ce créneau apparaîtra uniquement le{" "}
                     {occurrenceDateFromWeek(selectedWeekMonday, Number(formState.dayOfWeek))}.
                   </p>

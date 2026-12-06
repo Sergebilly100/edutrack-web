@@ -16,7 +16,7 @@ type ActionBadgeProps = {
   describedById?: string
 }
 
-const pillClass = "inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white"
+const pillClass = "inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-700 px-1.5 text-xs font-semibold text-white"
 
 /** Pastille « action à effectuer » (menu, groupes, onglets). N'affiche rien à 0. */
 export function ActionBadge({ count, details, label, className, describedById }: ActionBadgeProps) {

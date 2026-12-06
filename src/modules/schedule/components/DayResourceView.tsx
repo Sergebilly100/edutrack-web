@@ -123,7 +123,7 @@ export default function DayResourceView({
               <div className="h-10 border-b" aria-hidden="true" />
               <div aria-hidden="true">
                 {hours.map((hour) => (
-                  <div key={hour} className="flex h-16 items-start justify-end border-b pr-1 text-[11px] text-muted-foreground">
+                  <div key={hour} className="flex h-16 items-start justify-end border-b pr-1 text-xs text-muted-foreground">
                     {String(hour).padStart(2, "0")}h
                   </div>
                 ))}

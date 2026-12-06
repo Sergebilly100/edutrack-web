@@ -46,7 +46,7 @@ export function BottomNav() {
                 }
               >
                 <Icon size={22} className="fill-current" />
-                <span className="text-[10px]">{item.label}</span>
+                <span className="text-xs">{item.label}</span>
               </NavLink>
             </li>
           )

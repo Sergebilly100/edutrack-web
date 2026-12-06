@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { fetchConductDecisionWorkspace } from "@/modules/academic/academic.api"
 import { getConductReminderCount } from "@/modules/academic/conduct-navigation"
 import { ACTION_BADGE_TARGETS, STRUCTURE_HREF, useActionBadges } from "@/modules/dashboard/action-badges"
+import { useOnboardingContext } from "@/modules/onboarding/OnboardingReturn"
 import { getPendingValidationCount } from "@/modules/validations/validations.api"
 import { NAV_ITEMS } from "@/shared/components/layout/nav-items"
 import { isStaffRole } from "@/shared/store/auth.store"
@@ -103,7 +104,8 @@ function MenuActionBannerContent({ pathname }: { pathname: string }) {
     <Alert variant="warning" role="status" data-testid="menu-action-banner">
       <BellRing className="h-4 w-4" aria-hidden="true" />
       <div>
-        <AlertTitle>{plural(lines.length, "action attendue", "actions attendues")} dans « {label} »</AlertTitle>
+        {/* Titre de niveau 2 sous le titre de la page (audit UI du 06/12, 2.6) : AlertTitle rend un h5. */}
+        <AlertTitle aria-level={2}>{plural(lines.length, "action attendue", "actions attendues")} dans « {label} »</AlertTitle>
         <AlertDescription>
           <p>La pastille orange du menu indique ce qui attend votre intervention. Elle disparaît dès que c’est fait.</p>
           {pathname === SETTINGS_HREF
@@ -124,6 +126,8 @@ function RoutedMenuActionBanner() {
 export function MenuActionBanner() {
   const inRouter = useInRouterContext()
   const role = useAuthStore((state) => state.user?.role)
-  if (!inRouter || !(role === "director" || isStaffRole(role))) return null
+  // Écran ouvert depuis l'assistant de configuration : ni menu ni pastille, l'assistant guide lui-même (audit UI du 06/12, 6.3).
+  const { focusStep } = useOnboardingContext()
+  if (!inRouter || focusStep || !(role === "director" || isStaffRole(role))) return null
   return <RoutedMenuActionBanner />
 }

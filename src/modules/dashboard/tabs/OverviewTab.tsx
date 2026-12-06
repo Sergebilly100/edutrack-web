@@ -286,7 +286,8 @@ function PilotageKpis({
 
   return (
     <>
-      {canViewAttendance ? <KpiCard label="Présence professeurs" value={formatRate(attendance)} detail={`${teacherPresent}/${teacherExpected} cours pointés`} href={`/teachers?tab=analyse&run=1&from=${todayDate}&to=${todayDate}`} isLoading={isLoading} /> : null}
+      {/* Aucun cours attendu (école neuve, jour sans cours) : « — » plutôt qu'un faux 0 % (audit UI du 06/12, 3.5). */}
+      {canViewAttendance ? <KpiCard label="Présence professeurs" value={teacherExpected === 0 ? "—" : formatRate(attendance)} detail={teacherExpected === 0 ? "Aucun cours prévu aujourd’hui" : `${teacherPresent}/${teacherExpected} cours pointés`} href={`/teachers?tab=analyse&run=1&from=${todayDate}&to=${todayDate}`} isLoading={isLoading} /> : null}
       {canViewAttendance ? <KpiCard label="Présence élèves" value={studentAttendance.value} detail={studentAttendance.detail} href={`/students?tab=absences&run=1&from=${todayDate}&to=${todayDate}&min_absences=1`} isLoading={isLoading} /> : null}
       {canViewStudentCounts && population?.activeStudents !== null ? <KpiCard label="Élèves confirmés" value={population?.activeStudents ?? 0} detail="Effectif de l’année active" href="/students" icon={GraduationCap} isLoading={isLoading} /> : null}
       {canViewTeacherCounts && population?.activeTeachers !== null ? <KpiCard label="Professeurs" value={population?.activeTeachers ?? 0} detail={`${population?.activeClasses ?? 0} classes actives`} href="/teachers" icon={UsersRound} isLoading={isLoading} /> : null}

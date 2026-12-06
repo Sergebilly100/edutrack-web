@@ -77,7 +77,7 @@ export function NotificationButton({ count = 0, className }: NotificationButtonP
       >
         <Bell className="h-4 w-4" />
         {visibleCount > 0 ? (
-          <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
+          <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1 text-xs font-semibold text-white">
             {visibleCount}
           </span>
         ) : null}

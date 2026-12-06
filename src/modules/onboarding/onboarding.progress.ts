@@ -72,7 +72,7 @@ export function remainingStepLabel(step: OnboardingStep): string {
 export function continueMessage(step: OnboardingStep, status: OnboardingStatus): string | null {
   const missing: string[] = []
   if (step === 1 && !isStepComplete(1, status)) {
-    if (!status.schoolInfoComplete) missing.push("Le serveur ne confirme pas encore le nom, l’adresse et le téléphone du directeur. Vérifiez ces informations dans cette étape")
+    if (!status.schoolInfoComplete) missing.push("Enregistrez le nom, l’adresse et le téléphone de l’école pour continuer")
     if (!status.activeYear) missing.push("L’administration doit ouvrir l’année scolaire")
   }
   if (step === 2 && !isStepComplete(2, status)) {

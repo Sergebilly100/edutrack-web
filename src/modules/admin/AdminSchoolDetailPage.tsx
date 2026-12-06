@@ -757,7 +757,7 @@ export default function AdminSchoolDetailPage() {
               <TabsTrigger value="sms-revenus" className="min-h-12">
                 SMS
                 {overdueMonths.length > 0 && (
-                  <span className="ml-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[10px] text-destructive-foreground">
+                  <span className="ml-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-xs text-destructive-foreground">
                     {overdueMonths.length}
                   </span>
                 )}
@@ -1950,7 +1950,7 @@ export default function AdminSchoolDetailPage() {
                                     <div className="flex items-center gap-2">
                                       {row.month}
                                       {isOverdue && (
-                                        <Badge variant="destructive" className="text-[10px] px-1 py-0">
+                                        <Badge variant="destructive" className="text-xs px-1 py-0">
                                           En retard
                                         </Badge>
                                       )}

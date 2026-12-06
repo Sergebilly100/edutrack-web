@@ -168,7 +168,11 @@ export const formatWeekRange = (weekStartIso: string) => {
 
   const dayFormatter = new Intl.DateTimeFormat("fr-FR", { day: "2-digit" })
   const monthFormatter = new Intl.DateTimeFormat("fr-FR", { month: "short" })
-  return `Semaine du ${dayFormatter.format(weekStart)} au ${dayFormatter.format(weekEnd)} ${monthFormatter.format(weekEnd)}.`
+  // Pas de point final : le mois abrégé en porte déjà un (« déc. »). Mois de début précisé quand la semaine
+  // chevauche deux mois (« 30 nov. au 05 déc. »), sinon « 30 au 05 déc. » se lit mal (audit UI du 06/12, 3.4).
+  const sameMonth = weekStart.getMonth() === weekEnd.getMonth()
+  const start = sameMonth ? dayFormatter.format(weekStart) : `${dayFormatter.format(weekStart)} ${monthFormatter.format(weekStart)}`
+  return `Semaine du ${start} au ${dayFormatter.format(weekEnd)} ${monthFormatter.format(weekEnd)}`
 }
 
 export const sortSchedules = (items: ScheduleRow[]) =>

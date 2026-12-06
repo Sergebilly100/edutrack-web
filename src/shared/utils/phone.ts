@@ -18,3 +18,10 @@ export const isValidOptionalPhone = (value: string) => {
   const clean = value.trim()
   return clean.length === 0 || PHONE_CI_REGEX.test(clean)
 }
+
+/** Affiche un numéro stocké (`2250701234567`) tel qu'on le lit sur un téléphone : `07 01 23 45 67`. Toute autre valeur reste telle quelle. */
+export const formatIvorianPhone = (value: string): string => {
+  const clean = value.trim()
+  if (!PHONE_CI_REGEX.test(clean)) return clean
+  return clean.slice(3).replace(/(\d{2})(?=\d)/g, "$1 ")
+}

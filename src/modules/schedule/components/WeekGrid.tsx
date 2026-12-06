@@ -104,7 +104,7 @@ export default function WeekGrid({
                   <div
                     key={hour}
                     className={cn(
-                      "flex h-16 items-start justify-end pr-1 text-[11px] text-muted-foreground",
+                      "flex h-16 items-start justify-end pr-1 text-xs text-muted-foreground",
                       index < hours.length - 1 ? "border-b" : ""
                     )}
                   >

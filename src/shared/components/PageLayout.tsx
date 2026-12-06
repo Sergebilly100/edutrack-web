@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils"
 import { MenuActionBanner } from "@/modules/dashboard/MenuActionBanner"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { PageHeader } from "@/shared/components/PageHeader"
+import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 type PageLayoutProps = {
@@ -26,13 +27,15 @@ type PageLayoutProps = {
 
 export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassName, offlineCapable = false, tourId, menuActionBanner = true, children }: PageLayoutProps) {
   const role = useAuthStore((state) => state.user?.role)
+  useDocumentTitle(title)
   // Espace professeur (et sessions hors personnel) : en-tête historique, hors périmètre de l'en-tête standard directeur / staff.
   if (role && role !== "teacher") {
     return (
       <div className="min-h-full bg-background">
         <OfflineIndicator offlineCapable={offlineCapable} />
         <PageHeader title={title} subtitle={subtitle} breadcrumb={breadcrumb} actions={actions} tourId={tourId} />
-        <main className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}>{menuActionBanner ? <MenuActionBanner /> : null}{children}</main>
+        {/* Un seul <main> par page (audit UI du 06/12, 2.5) : la coquille de l'application porte déjà le repère. */}
+        <div className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}>{menuActionBanner ? <MenuActionBanner /> : null}{children}</div>
       </div>
     )
   }
@@ -61,7 +64,7 @@ export function PageLayout({ title, subtitle, breadcrumb, actions, contentClassN
           ) : null}
         </div>
       </header>
-      <main className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}>{children}</main>
+      <div className={cn("mx-auto space-y-5 py-5 sm:space-y-6 sm:py-6", contentClassName)}>{children}</div>
     </div>
   )
 }

@@ -161,17 +161,17 @@ export function TodayPresenceList({
             </p>
             {presentLike ? (
               <div className="mt-3 flex flex-wrap gap-1.5 sm:gap-2" data-testid="dashboard-presence-badges">
-                <Badge variant="outline" className={`max-w-full gap-1 px-2 py-1 text-[11px] leading-none ${roomStatusClassName}`}>
+                <Badge variant="outline" className={`max-w-full gap-1 px-2 py-1 text-xs leading-none ${roomStatusClassName}`}>
                   {course.roomMismatch ? <CircleX className="h-3 w-3 shrink-0" /> : <MapPin className="h-3 w-3 shrink-0" />}
                   <span className="truncate">{course.roomMismatch ? "Salle incorrecte" : "Salle correcte"}</span>
                 </Badge>
                 {showPointageBadge ? (
-                  <Badge variant="outline" className={`max-w-full gap-1 px-2 py-1 text-[11px] leading-none ${pointageStatusClassName}`}>
+                  <Badge variant="outline" className={`max-w-full gap-1 px-2 py-1 text-xs leading-none ${pointageStatusClassName}`}>
                     {course.studentRollcallDone ? <ClipboardCheck className="h-3 w-3 shrink-0" /> : <CircleX className="h-3 w-3 shrink-0" />}
                     <span className="truncate">{course.studentRollcallDone ? "Pointage effectué" : "Pointage non effectué"}</span>
                   </Badge>
                 ) : null}
-                <Badge variant="outline" className={`max-w-full gap-1 px-2 py-1 text-[11px] leading-none ${endTimeStatusClassName}`}>
+                <Badge variant="outline" className={`max-w-full gap-1 px-2 py-1 text-xs leading-none ${endTimeStatusClassName}`}>
                   {course.roomScanEndAt ? <Flag className="h-3 w-3 shrink-0" /> : <CircleX className="h-3 w-3 shrink-0" />}
                   <span className="truncate">{course.roomScanEndAt ? "Heure de fin spécifiée" : "Heure de fin non spécifiée"}</span>
                 </Badge>
@@ -614,7 +614,7 @@ export default function DashboardPage() {
               >
                 <Bell className="h-4 w-4" />
                 {activeAlertsCount > 0 ? (
-                  <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
+                  <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1 text-xs font-semibold text-white">
                     {activeAlertsCount}
                   </span>
                 ) : null}

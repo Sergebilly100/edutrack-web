@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle"
 
 /**
  * Bandeau bleu de l'espace professeur, en deux parties :
@@ -196,6 +197,7 @@ type TeacherPageBandProps = {
 /** En-tête de l'écran dans le bandeau bleu : retour, surtitre, titre, sous-titre, badge ou onglets. */
 export function TeacherPageBand({ title, eyebrow, subtitle, back, actions, children, tourId }: TeacherPageBandProps) {
   const { hasShell, slot, setPage } = useTeacherBand()
+  useDocumentTitle(title)
   const backTo = back?.to
   const backLabel = back?.label
 

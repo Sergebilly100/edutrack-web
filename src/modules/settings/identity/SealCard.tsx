@@ -52,7 +52,7 @@ function SealFrame({ children, className }: { children?: React.ReactNode; classN
   return (
     <div className={cn("relative aspect-[2/1] w-full overflow-hidden rounded-lg border border-border bg-checkerboard", className)}>
       <div className="absolute inset-2 rounded-md border border-border bg-background/80">
-        <p className="px-2 pt-1 text-[10px] font-medium leading-tight text-muted-foreground !mb-5">{CHIEF_LABEL}</p>
+        <p className="px-2 pt-1 text-xs font-medium leading-tight text-muted-foreground !mb-5">{CHIEF_LABEL}</p>
         <div className="absolute inset-x-2 bottom-2 top-6 flex items-center justify-center">{children}</div>
       </div>
     </div>

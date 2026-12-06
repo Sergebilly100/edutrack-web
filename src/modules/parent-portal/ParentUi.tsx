@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { EmptyState } from "@/shared/components/EmptyState"
 import type { ParentSlotStatus } from "./parent.api"
 import { parentSlotStatusMeta } from "./parent-slot-status"
+import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle"
 
 /**
  * Briques visuelles communes aux écrans du portail parent (refonte mobile).
@@ -73,6 +74,7 @@ type ParentPageHeaderProps = {
 
 /** Titre d'écran (28 px / 800), sous-titre et lien de retour éventuel. */
 export function ParentPageHeader({ title, subtitle, back }: ParentPageHeaderProps) {
+  useDocumentTitle(typeof title === "string" ? title : null)
   return (
     <header className="space-y-1">
       {back ? (

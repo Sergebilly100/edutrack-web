@@ -1045,7 +1045,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="new-admin-name" className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Nom complet</Label>
+                  <Label htmlFor="new-admin-name" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Nom complet</Label>
                   <Input
                     id="new-admin-name"
                     value={newUserName}
@@ -1055,7 +1055,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                 </div>
                 {!editingUserId ? (
                   <div className="space-y-2">
-                    <Label htmlFor="new-admin-password" className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Mot de passe provisoire</Label>
+                    <Label htmlFor="new-admin-password" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Mot de passe provisoire</Label>
                     <Input
                       id="new-admin-password"
                       type="password"
@@ -1066,7 +1066,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                   </div>
                 ) : null}
                 <div className="space-y-2">
-                  <Label htmlFor="new-admin-email" className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Email</Label>
+                  <Label htmlFor="new-admin-email" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Email</Label>
                   <Input
                     id="new-admin-email"
                     type="email"
@@ -1076,7 +1076,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="new-admin-phone" className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Téléphone</Label>
+                  <Label htmlFor="new-admin-phone" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Téléphone</Label>
                   <Input
                     id="new-admin-phone"
                     value={newUserPhone}
@@ -1146,7 +1146,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                               {schoolUser.assignedPositions.map((assignedPosition) => (
                                 <span
                                   key={`${schoolUser.id}-${assignedPosition.id}`}
-                                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground"
                                 >
                                   {assignedPosition.name}
                                   {canManagePositions ? (
@@ -1173,11 +1173,11 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                               ))}
                             </>
                           ) : (
-                            <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                               Aucun poste
                             </span>
                           )}
-                          {/* <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+                          {/* <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
                             {schoolUser.permissions.length} permission{schoolUser.permissions.length !== 1 ? "s" : ""}
                           </span> */}
                         </div>

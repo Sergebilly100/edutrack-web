@@ -136,7 +136,7 @@ export default function TeacherNotificationsPanel({ className, indicator }: Teac
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <StatusBadge tone={notifTypeTone[notification.type] ?? "warning"} className="text-[10px]">
+                    <StatusBadge tone={notifTypeTone[notification.type] ?? "warning"} className="text-xs">
                       {labelOf(notification)}
                     </StatusBadge>
                     {notification.readAt === null ? (
@@ -144,7 +144,7 @@ export default function TeacherNotificationsPanel({ className, indicator }: Teac
                     ) : null}
                   </div>
                   <p className="mt-1 text-xs leading-5 text-muted-foreground line-clamp-3">{notification.message}</p>
-                  <p className="mt-1 text-[10px] text-muted-foreground">{formatDate(notification.createdAt)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{formatDate(notification.createdAt)}</p>
                 </div>
               </div>
             </Button>

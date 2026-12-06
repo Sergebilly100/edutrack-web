@@ -125,6 +125,7 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed)
   const togglePinned = useSidebarStore((state) => state.togglePinned)
   const pinned = useSidebarStore((state) => state.pinned)
+  const setMobileOpen = useSidebarStore((state) => state.setMobileOpen)
   const { theme, setTheme, resolvedTheme } = useTheme()
   const studentLabels = useStudentLabels()
 
@@ -223,6 +224,8 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
     try {
       await logoutApi()
     } finally {
+      // Le tiroir mobile reste sinon « ouvert » dans le store et se rouvrirait à la reconnexion.
+      setMobileOpen(false)
       clearSession({ keepOfflineQueue })
       queryClient.clear()
       navigate(loginPath, { replace: true })
@@ -295,7 +298,7 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
                   >
                     <Icon className="h-5 w-5" />
                     {groupBadgeCount && groupBadgeCount > 0 ? (
-                      <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-semibold text-white">
+                      <span className="absolute -right-1 -top-1 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-amber-700 px-1 text-xs font-semibold text-white">
                         {groupBadgeCount}
                       </span>
                     ) : null}
@@ -322,7 +325,7 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
                   aria-describedby={group.label !== expandedGroup && group.label !== activeGroup
                     && group.items.some((item) => (badgeCountFor(item.href) ?? 0) > 0)
                     ? actionBadgeId("group", group.label) : undefined}
-                  className="flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   <span className="flex items-center gap-2">
                     {group.label}
@@ -370,10 +373,10 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
             <span className="text-xs font-medium text-muted-foreground">Thème</span>
             <div className="flex gap-0.5">
               {([
-                { value: "light", icon: Sun },
-                { value: "dark", icon: Moon },
-                { value: "system", icon: Monitor },
-              ] as const).map(({ value, icon: Icon }) => (
+                { value: "light", label: "Thème clair", icon: Sun },
+                { value: "dark", label: "Thème sombre", icon: Moon },
+                { value: "system", label: "Thème de l’appareil", icon: Monitor },
+              ] as const).map(({ value, label, icon: Icon }) => (
                 <Button variant="ghost" size="icon"
                   key={value}
                   type="button"
@@ -381,9 +384,10 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
                   className={cn(
                     "flex h-7 w-7 items-center justify-center rounded-md transition-[background-color,color,box-shadow,transform] duration-150 ease-out-quint active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100",
                     theme === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground", "hover:translate-y-0 [&_svg]:size-3.5")}
-                  aria-label={value}
+                  aria-label={label}
+                  aria-pressed={theme === value}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
               ))}
             </div>
@@ -405,7 +409,10 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
         </div>
       )}
 
-      <DropdownMenu>
+      {/* Menu non modal (audit UI du 06/12, 1.1) : dans le tiroir mobile, deux couches Radix modales
+          (tiroir + menu en animation de sortie) démontées ensemble par la navigation vers /login laissaient
+          `pointer-events: none` sur <body>. Le tiroir bloque déjà l'arrière-plan à lui seul. */}
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost"
             type="button"

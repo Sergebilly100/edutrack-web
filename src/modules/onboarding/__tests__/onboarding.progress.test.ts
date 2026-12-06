@@ -69,9 +69,9 @@ describe("progression école", () => {
     expect(continueMessage(2, status({ schoolInfoComplete: true, activeYear: true, levels: true }))).toBe("Ajoutez au moins une matière pour continuer.")
     expect(continueMessage(2, status({ activeYear: true, schoolInfoComplete: false, levels: true, subjects: true }))).toBeNull()
     expect(continueMessage(3, status({ schoolInfoComplete: true, activeYear: true, levels: true, subjects: true, fees: false }))).toBe("Ajoutez au moins une salle active et configurez les frais de l’année active pour continuer.")
-    expect(continueMessage(1, status({ activeYear: true, schoolInfoComplete: false }))).toContain("Le serveur ne confirme pas encore")
+    expect(continueMessage(1, status({ activeYear: true, schoolInfoComplete: false }))).toContain("Enregistrez le nom, l’adresse et le téléphone")
     expect(continueMessage(1, status({ activeYear: false }))).toContain("l’administration doit ouvrir l’année scolaire")
-    expect(continueMessage(5, status({ activeYear: true, schoolInfoComplete: false }))).toContain("Vérifiez ces informations dans cette étape")
+    expect(continueMessage(5, status({ activeYear: true, schoolInfoComplete: false }))).toContain("de l’école pour continuer")
     expect(continueMessage(3, status({ rooms: true, fees: true }))).toBeNull()
   })
   it.each([

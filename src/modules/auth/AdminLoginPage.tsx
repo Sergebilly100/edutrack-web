@@ -169,7 +169,7 @@ export default function AdminLoginPage() {
             </form>
           </div>
 
-          <p className="mt-6 text-center text-[11px] text-white/20">
+          <p className="mt-6 text-center text-xs text-white/20">
             © {new Date().getFullYear()} IvoirEdu · Administration
           </p>
         </div>
