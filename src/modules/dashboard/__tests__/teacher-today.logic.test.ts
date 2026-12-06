@@ -57,7 +57,7 @@ describe("getCourseStatus", () => {
   const slot = (start: string, end: string, attendance_status?: "absent") => ({ start_at: start, end_at: end, attendance_status })
   it("distingue terminé, absent, en cours, prochain et à venir", () => {
     expect(getCourseStatus(slot("2026-11-18T08:00:00Z", "2026-11-18T09:00:00Z"), now, null, "a").label).toBe("Terminé")
-    expect(getCourseStatus(slot("2026-11-18T08:00:00Z", "2026-11-18T09:00:00Z", "absent"), now, null, "a").label).toBe("Absent")
+    expect(getCourseStatus(slot("2026-11-18T08:00:00Z", "2026-11-18T09:00:00Z", "absent"), now, null, "a").label).toBe("Non pointé")
     expect(getCourseStatus(slot("2026-11-18T09:30:00Z", "2026-11-18T10:30:00Z"), now, null, "a").label).toBe("En cours")
     expect(getCourseStatus(slot("2026-11-18T11:00:00Z", "2026-11-18T12:00:00Z"), now, "a", "a").label).toBe("Prochain")
     expect(getCourseStatus(slot("2026-11-18T13:00:00Z", "2026-11-18T14:00:00Z"), now, "a", "b").label).toBe("À venir")

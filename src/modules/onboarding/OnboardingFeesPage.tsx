@@ -90,6 +90,9 @@ export default function OnboardingFeesPage() {
         && step.cumulativeAmountExpected >= previous.cumulativeAmountExpected
       ))
   })
+  // Audit F2-U2-11 (décision de Serge, 06/12/2026) : la dernière échéance couvre exactement le montant annuel.
+  const lastStep = steps[steps.length - 1]
+  const stepsComplete = !lastStep || lastStep.cumulativeAmountExpected === total
   const formMatchesSaved = planFormMatchesSaved(selectedPlan, { totalAmount, registrationAmount, steps })
   const amountsValid = Number.isFinite(total)
     && total > 0
@@ -100,6 +103,7 @@ export default function OnboardingFeesPage() {
     && Boolean(activeYear?.id && levelId)
     && amountsValid
     && stepsValid
+    && stepsComplete
     && plansQuery.isSuccess
 
   const savePlan = useMutation({
@@ -305,6 +309,11 @@ export default function OnboardingFeesPage() {
                 {steps.length > 0 && !stepsValid ? (
                   <p role="alert" className="text-sm text-destructive">
                     Vérifiez les dates croissantes et les montants cumulés, qui doivent rester compris entre 1 et le montant annuel.
+                  </p>
+                ) : null}
+                {stepsValid && lastStep && !stepsComplete && total > 0 ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    La dernière échéance ({formatFcfa(lastStep.cumulativeAmountExpected)}) doit être égale au montant annuel ({formatFcfa(total)}).
                   </p>
                 ) : null}
               </div>

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   details: vi.fn(),
   creators: vi.fn(),
   preview: vi.fn(),
+  renew: vi.fn(),
 }))
 
 vi.mock("@/modules/subscriptions/subscriptions.api", async (importOriginal) => ({
@@ -18,6 +19,7 @@ vi.mock("@/modules/subscriptions/subscriptions.api", async (importOriginal) => (
   getParentSubscriptionDetails: mocks.details,
   listSubscriptionCreators: mocks.creators,
   getRenewalPreview: mocks.preview,
+  renewSubscriptionParent: mocks.renew,
 }))
 vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true }) }))
 vi.mock("@/shared/hooks/useTourGuide", () => ({ useTourGuide: () => ({ run: false, stepIndex: 0, setStepIndex: vi.fn(), markDone: vi.fn() }) }))
@@ -159,7 +161,7 @@ describe("SubscriptionsPage – voir l'abonnement d'un parent déjà souscrit", 
       total_amount_fcfa: 500,
       children: [{
         student_id: "st-1", student_name: "Aya Koné", kind: "extension", current_ends_at: "2099-03-31",
-        starts_at: "2099-04-01", ends_at: "2099-05-01", max_duration_months: 4,
+        previous_subscription_id: "sub-actuel", starts_at: "2099-04-01", ends_at: "2099-05-01", max_duration_months: 4,
       }],
     })
     renderPage()
@@ -172,5 +174,12 @@ describe("SubscriptionsPage – voir l'abonnement d'un parent déjà souscrit", 
     expect(within(dialog).getByText(/1 à 4, jusqu’à la fin de l’année scolaire/)).toBeInTheDocument()
     expect(mocks.preview).toHaveBeenCalledWith("p-03", 1)
     expect(within(dialog).getByRole("button", { name: "Prolonger" })).toBeEnabled()
+
+    // Anti double paiement : la demande porte l'abonnement montré par l'aperçu.
+    mocks.renew.mockReset().mockResolvedValue(undefined)
+    fireEvent.click(within(dialog).getByRole("button", { name: "Prolonger" }))
+    await waitFor(() => expect(mocks.renew).toHaveBeenCalledWith("p-03", expect.objectContaining({
+      duration_months: 1, based_on_subscription_ids: ["sub-actuel"],
+    })))
   })
 })

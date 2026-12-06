@@ -31,6 +31,10 @@ export type ClassDecision = {
   nextLevelId: string | null
   nextLevelName: string | null
   validatedAt: string | null
+  /** Moyenne annuelle au moment de la décision (audit F2-U3-07). */
+  annualAverageAtDecision?: number | null
+  /** La moyenne a changé depuis la décision (réclamation) : à revoir par la direction. */
+  decisionNeedsReview?: boolean
 }
 
 export type BulkClassDecisionRule = {

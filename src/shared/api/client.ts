@@ -8,6 +8,7 @@ import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { getLoginPathForPathname } from "@/shared/lib/login-path"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { ApiError, isNetworkUnavailable, userMessageOf } from "@/shared/api/api-error"
+import { isOfflineReplayActive, OFFLINE_REPLAY_HEADER } from "@/shared/api/offline-replay"
 
 export { ApiError }
 
@@ -39,6 +40,10 @@ apiClient.interceptors.request.use((config) => {
   if (token) {
     config.headers = config.headers ?? {}
     config.headers.Authorization = `Bearer ${token}`
+  }
+  if (isOfflineReplayActive()) {
+    config.headers = config.headers ?? {}
+    config.headers[OFFLINE_REPLAY_HEADER] = "1"
   }
   return config
 })

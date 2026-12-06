@@ -118,7 +118,8 @@ export function getCourseStatus(
   rollCall: RollCallState = "upcoming",
   finished = false,
 ): CourseStatus {
-  if (schedule.attendance_status === "absent") return { label: "Absent", tone: "danger" }
+  // Audit F2-U7-07 : même libellé que « Mon planning » pour un cours sans pointage (enregistrement système « absent »).
+  if (schedule.attendance_status === "absent") return { label: "Non pointé", tone: "danger" }
   if (rollCall === "to-do" && now > new Date(schedule.end_at)) return { label: "Appel à faire", tone: "warning" }
   if (rollCall === "closed") return { label: "Appel non fait", tone: "neutral" }
   // Fin de cours enregistrée avant l'heure prévue : le cours est terminé.

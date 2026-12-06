@@ -232,6 +232,9 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
     const previous = steps[index - 1]
     return isCivilDate(step.dueDate) && step.cumulativeAmountExpected >= 0 && step.cumulativeAmountExpected <= total && (!previous || (step.dueDate > previous.dueDate && step.cumulativeAmountExpected >= previous.cumulativeAmountExpected))
   })
+  // Audit F2-U2-11 (décision de Serge, 06/12/2026) : la dernière échéance couvre exactement le montant annuel.
+  const lastStep = steps[steps.length - 1]
+  const stepsComplete = !lastStep || lastStep.cumulativeAmountExpected === total
   const negotiatedTotal = studentInstallments.reduce((sum, step) => sum + Number(step.amount || 0), 0)
   const negotiatedTotalDue = studentScheduleQuery.data?.totalTuitionAmount ?? 0
   const remainingToPlan = negotiatedTotalDue - negotiatedTotal
@@ -497,15 +500,10 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
               {stepDateMessage}
             </p>
           ) : null}
-          {!simplifiedForOnboarding && stepsValid &&
-          total > 0 &&
-          steps[steps.length - 1] &&
-          steps[steps.length - 1]!.cumulativeAmountExpected < total ? (
-            <p className="text-sm text-muted-foreground">
-              Le dernier seuil (
-              {formatFcfa(steps[steps.length - 1]!.cumulativeAmountExpected)})
-              est inférieur au montant annuel ({formatFcfa(total)}) : vérifiez
-              que c’est voulu.
+          {!simplifiedForOnboarding && stepsValid && total > 0 && lastStep && !stepsComplete ? (
+            <p role="alert" className="text-sm text-destructive">
+              Le dernier seuil ({formatFcfa(lastStep.cumulativeAmountExpected)})
+              doit être égal au montant annuel ({formatFcfa(total)}).
             </p>
           ) : null}
           {!simplifiedForOnboarding && !stepsValid && total > 0 ? (
@@ -539,7 +537,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
                   !levelId ||
                   total <= 0 ||
                   !registrationAmountValid ||
-                  (!simplifiedForOnboarding && !stepsValid) ||
+                  (!simplifiedForOnboarding && (!stepsValid || !stepsComplete)) ||
                   planMutation.isPending ||
                   (canReadLevels &&
                     (levelsQuery.isLoading || levelsQuery.isError)) ||

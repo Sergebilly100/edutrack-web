@@ -2,6 +2,7 @@ import { create } from "zustand"
 
 import { resetInstallCardDismiss } from "@/shared/pwa/install-dismiss"
 import { useOfflineStore } from "@/shared/store/offline.store"
+import { clearAllGradeDrafts } from "@/modules/academic/grade-draft.storage"
 
 export type AuthRole = "director" | "staff" | "teacher" | "super_admin"
 
@@ -228,6 +229,8 @@ export const useAuthStore = create<AuthState>()((setState) => ({
       // QR, pointage) sont perdues si sa session expire avant le retour réseau.
       if (!options?.keepOfflineQueue) {
         useOfflineStore.getState().clearQueue()
+        // Audit F2-U7-05 : sur un appareil partagé, le brouillon de notes ne passe pas au compte suivant.
+        if (isBrowser) clearAllGradeDrafts(window.localStorage)
       }
       if (isBrowser) {
         window.localStorage.removeItem(AUTH_SNAPSHOT_KEY)

@@ -26,16 +26,11 @@ import { addDaysIso, addMonthsIso, todayInBusinessTimezone } from "@/shared/lib/
 import { SchoolYearEndWarning } from "./SchoolYearEndWarning"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { userMessageOf } from "@/shared/api/api-error"
-import { getRenewalPreview } from "../subscriptions.api"
+import { getRenewalPreview, type RenewSubscriptionPayload } from "../subscriptions.api"
 
 type PaymentMethod = "cash" | "momo_mtn" | "momo_orange"
 type DurationMonths = number
 
-type RenewSubscriptionPayload = {
-  duration_months: DurationMonths
-  payment_method: PaymentMethod
-  paid_now: boolean
-}
 
 type RenewSubscriptionModalProps = {
   /** Parent visé : active l'aperçu serveur (dates de chaque enfant, plafond, montant). */
@@ -128,11 +123,13 @@ export default function RenewSubscriptionModal({
 
   const handleSubmit = async () => {
     setSubmitError(null)
+    if (!preview) return
     try {
       await onSubmit({
         duration_months: durationMonths,
         payment_method: paymentMethod,
         paid_now: paidNow,
+        based_on_subscription_ids: preview.children.map((child) => child.previous_subscription_id),
       })
       handleOpenChange(false)
     } catch (error) {
@@ -242,7 +239,7 @@ export default function RenewSubscriptionModal({
           <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
             Annuler
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={isSubmitting || nothingToExtend}>
+          <Button type="button" onClick={handleSubmit} disabled={isSubmitting || nothingToExtend || !preview}>
             {isSubmitting
               ? (isExtension ? "Prolongation..." : "Renouvellement...")
               : (isExtension ? "Prolonger" : "Renouveler")}

@@ -120,6 +120,15 @@ function DecisionControls({
 }
 
 function DecisionStatus({ decision }: { decision: ClassDecision }) {
+  // Audit F2-U3-07 : la moyenne annuelle a changé depuis la décision (réclamation) ; la décision n'est pas modifiée d'office.
+  if (decision.finalDecision && decision.decisionNeedsReview) {
+    return (
+      <Badge variant="outline" className="shrink-0 border-amber-200 bg-amber-50 text-amber-800"
+        title={decision.annualAverageAtDecision != null ? `Décision prise sur une moyenne de ${formatGeneralAverage(decision.annualAverageAtDecision)}` : undefined}>
+        À revoir · moyenne modifiée
+      </Badge>
+    )
+  }
   return decision.finalDecision ? (
     <Badge variant="outline" className="shrink-0 border-green-200 bg-green-50 text-green-700">
       Validée · {decisionLabels[decision.finalDecision]}

@@ -88,6 +88,8 @@ export type RenewSubscriptionPayload = {
   duration_months: DurationMonths
   payment_method: PaymentMethod
   paid_now: boolean
+  /** Abonnements montrés par l'aperçu : un second clic après un renouvellement réussi est refusé (pas de double paiement). */
+  based_on_subscription_ids: string[]
 }
 
 export type UpdateParentContactPayload = {
@@ -274,6 +276,8 @@ export type RenewalPreview = {
     /** extension : abonnement encore actif, prolongé au lendemain de son échéance ; renewal : échu, repris aujourd'hui. */
     kind: "extension" | "renewal"
     current_ends_at: string
+    /** Abonnement renouvelé ou prolongé : renvoyé tel quel avec la demande (based_on_subscription_ids). */
+    previous_subscription_id: string
     starts_at: string
     ends_at: string | null
     max_duration_months: number

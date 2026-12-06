@@ -50,6 +50,7 @@ import {
   listSubscriptionParents,
   renewSubscriptionParent,
   updateParentSubscriptionContact,
+  type RenewSubscriptionPayload,
   type SubscriptionListItem,
   type SubscriptionStatus,
 } from "@/modules/subscriptions/subscriptions.api"
@@ -315,7 +316,7 @@ export default function SubscriptionsPage() {
   })
 
   const renewMutation = useMutation({
-    mutationFn: ({ parentId, payload }: { parentId: string; payload: { duration_months: number; payment_method: "cash" | "momo_mtn" | "momo_orange"; paid_now: boolean } }) =>
+    mutationFn: ({ parentId, payload }: { parentId: string; payload: RenewSubscriptionPayload }) =>
       renewSubscriptionParent(parentId, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["subscriptions", "parents"] })

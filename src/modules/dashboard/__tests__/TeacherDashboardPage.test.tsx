@@ -179,7 +179,8 @@ describe("TeacherDashboardPage", () => {
     expect(await screen.findByRole("heading", { name: "Journée terminée" })).toBeInTheDocument()
     expect(screen.getByRole("region", { name: "Résumé des cours du jour" })).toHaveTextContent("Vos 2 cours prévus aujourd’hui sont terminés. Consultez leur statut ci-dessous.")
     expect(screen.getByText("Terminé")).toBeInTheDocument()
-    expect(screen.getByText("Absent")).toBeInTheDocument()
+    // Audit F2-U7-07 : même libellé que « Mon planning ».
+    expect(screen.getByText("Non pointé")).toBeInTheDocument()
     expect(screen.getByText("10:17")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Ouvrir le cours" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Préparer le cours" })).not.toBeInTheDocument()

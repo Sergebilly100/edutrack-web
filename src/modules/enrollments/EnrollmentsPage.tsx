@@ -70,6 +70,8 @@ import {
 } from "./enrollments.api";
 import { enrollmentStatusLabel } from "./enrollments.helpers";
 import { NewOverrideModal, NewScheduleModal } from "@/modules/finance/components/AgreementDialogs";
+import { WaiveClosedYearDebtDialog } from "@/modules/finance/components/WaiveClosedYearDebtDialog";
+import { useAuthStore } from "@/shared/store/auth.store";
 import { apiErrorStatus, userMessageOf } from "@/shared/api/api-error"
 
 /** « dossier_incomplete » : statut « dossier à compléter » ou pièces obligatoires manquantes (filtre côté serveur). */
@@ -163,6 +165,7 @@ export default function EnrollmentsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedTab = searchParams.get("tab") === "re-enrollment" ? "re-enrollment" : "dossiers";
   const { hasPermission } = usePermissions();
+  const isDirector = useAuthStore((state) => state.user?.role) === "director";
   const tour = useTourGuide("enrollments", hasPermission("enrollments.view"));
   const canReEnroll = hasPermission("enrollments.create");
   const canEditDraft =
@@ -894,7 +897,7 @@ export default function EnrollmentsPage() {
                             ? candidate.sourceSchoolYearStatus === "active" ? "La classe d’accueil doit être définie dans le menu Fin d’année." : "Classe d’accueil manquante pour cette décision; contactez IvoirEdu."
                             : candidate.sourceSchoolYearStatus === "active" ? "La décision de fin d’année doit être validée dans le menu Fin d’année." : "Décision de fin d’année absente pour cette année clôturée ; contactez IvoirEdu."}{candidate.sourceSchoolYearStatus === "active" && reviewStatusQuery.data?.visible && hasPermission("class_decisions.view") ? <> <Link className="font-medium text-primary underline" to="/end-of-year">Ouvrir Fin d’année</Link></> : null}</>
                             : candidate.status === "ready" ? (targetYear ? "Votre poste permet de consulter. La réinscription revient à la personne chargée des inscriptions." : "La réinscription sera possible après l’ouverture de l’année suivante par IvoirEdu.")
-                            : candidate.status === "blocked_unpaid" ? "Impayé de l’année d’origine à régulariser à la caisse."
+                            : candidate.status === "blocked_unpaid" ? <>Impayé de l’année d’origine à régulariser à la caisse.{isDirector && candidate.sourceSchoolYearStatus === "closed" && candidate.currentSchoolYearId ? <span className="mt-2 block"><WaiveClosedYearDebtDialog studentId={candidate.studentId} studentName={formatPersonName({ lastName: candidate.studentLastName, firstName: candidate.studentFirstName })} schoolYearId={candidate.currentSchoolYearId} schoolYearLabel={candidate.currentSchoolYearLabel} /></span> : null}</>
                             : candidate.status === "re_enrolled" ? "Réinscription confirmée."
                             : candidate.status === "awaiting_cashier" ? "Dossier créé, passage en caisse attendu."
                             : candidate.status === "awaiting_documents" ? "Dossier créé, pièces du dossier à compléter."

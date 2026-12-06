@@ -31,6 +31,7 @@ import { statusToneText } from "@/shared/utils/status-tone"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
 import { gradeEntryCounts, isEvaluationEditable, isGradeEntryOpen, parseGrade } from "../grade-entry.logic"
 import { loadGradeDraft, persistGradeDraft } from "../grade-draft.storage"
+import { useAuthStore } from "@/shared/store/auth.store"
 import { userMessageOf } from "@/shared/api/api-error"
 
 export const GRADE_MAX = 20
@@ -72,10 +73,12 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
   const queryClient = useQueryClient()
   const inputRefs = useRef(new Map<string, HTMLInputElement>())
   // Brouillon repris du téléphone : les notes tapées mais non enregistrées ne se perdent pas (coupure, rechargement).
-  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
-    loadGradeDraft(evaluation.id, new Map(evaluation.grades.map((grade) => [grade.studentId, String(grade.score)]))))
+  // Brouillon propre à l'école et au compte (audit F2-U7-05), jamais repris sur une note enregistrée plus récente (F2-U3-08).
+  const draftScope = useAuthStore((state) => `${state.user?.schemaName ?? "school"}:${state.user?.id ?? "anonymous"}`)
+  const savedAtOpen = useMemo(() => new Map(evaluation.grades.map((grade) => [grade.studentId, String(grade.score)])), [evaluation.grades])
+  const [drafts, setDrafts] = useState<Record<string, string>>(() => loadGradeDraft(draftScope, evaluation.id, savedAtOpen))
   const [restoredCount] = useState(() => Object.keys(drafts).length)
-  useEffect(() => { persistGradeDraft(evaluation.id, drafts) }, [evaluation.id, drafts])
+  useEffect(() => { persistGradeDraft(draftScope, evaluation.id, drafts, savedAtOpen) }, [draftScope, evaluation.id, drafts, savedAtOpen])
   const [missingOnly, setMissingOnly] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [editOpen, setEditOpen] = useState(false)

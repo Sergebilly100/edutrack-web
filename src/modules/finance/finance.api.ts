@@ -1024,3 +1024,10 @@ export async function fetchChangeHistory(subject: ChangeHistorySubject): Promise
   const response = await apiClient.get<{ events: ChangeHistoryEvent[] }>("/finance/change-history", { params })
   return response.data.events
 }
+
+/** Abandon de la dette d'une année clôturée, directeur seul (audit F2-U2-09). */
+export async function waiveClosedYearDebt(input: { studentId: string; schoolYearId: string; reason: string }): Promise<{ waivedAmount: number; reEnrollmentsUnblocked: number }> {
+  const response = await apiClient.post(`/tuition/closed-year-debts/${input.studentId}/waive`, { schoolYearId: input.schoolYearId, reason: input.reason })
+  const data = response.data as { waivedAmount?: unknown; reEnrollmentsUnblocked?: unknown }
+  return { waivedAmount: Number(data.waivedAmount ?? 0), reEnrollmentsUnblocked: Number(data.reEnrollmentsUnblocked ?? 0) }
+}

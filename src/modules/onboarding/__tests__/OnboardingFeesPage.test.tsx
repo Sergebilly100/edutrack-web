@@ -60,7 +60,7 @@ const plan = {
   totalAmount: 180000,
   registrationAmount: 25000,
   currency: "FCFA",
-  scheduleSteps: [{ dueDate: "2026-10-01", cumulativeAmountExpected: 80000 }],
+  scheduleSteps: [{ dueDate: "2026-10-01", cumulativeAmountExpected: 180000 }],
 }
 
 function mount() {
@@ -124,7 +124,7 @@ describe("page focus des frais de scolarité", () => {
     mocks.plans.mockResolvedValue([plan, { ...plan, id: "plan-2", levelId: "level-2", levelName: "5ème" }])
     mocks.preview.mockResolvedValue({
       schoolYearId: "year-1", schoolYearLabel: "2026-2027",
-      source: { levelId: "level-1", levelName: "6ème", plan: { totalAmount: 180000, registrationAmount: 25000, currency: "FCFA", scheduleSteps: [{ dueDate: "2026-10-01", cumulativeAmountExpected: 80000 }] } },
+      source: { levelId: "level-1", levelName: "6ème", plan: { totalAmount: 180000, registrationAmount: 25000, currency: "FCFA", scheduleSteps: [{ dueDate: "2026-10-01", cumulativeAmountExpected: 180000 }] } },
       targets: [{ levelId: "level-2", levelName: "5ème", existingPlan: { totalAmount: 90000, registrationAmount: 10000, currency: "FCFA", scheduleSteps: [] }, enrolledStudents: 0, studentsWithIndividualTerms: 0 }],
     })
     mocks.copy.mockResolvedValue({ results: [{ levelId: "level-2", levelName: "5ème", status: "copied" }], cacheRefreshed: true })
@@ -153,5 +153,16 @@ describe("page focus des frais de scolarité", () => {
     await waitFor(() => expect(copy).toBeEnabled())
     fireEvent.change(screen.getByLabelText("Montant annuel de scolarité (FCFA)"), { target: { value: "200000" } })
     expect(copy).toBeDisabled()
+  })
+
+  it("F2-U2-11 : refuse d’enregistrer un échéancier dont la dernière échéance n’atteint pas le montant annuel", async () => {
+    mocks.plans.mockResolvedValue([plan])
+    mount()
+
+    const save = await screen.findByRole("button", { name: "Enregistrer les frais" })
+    await waitFor(() => expect(save).toBeEnabled())
+    fireEvent.change(screen.getByLabelText("Montant annuel de scolarité (FCFA)"), { target: { value: "200000" } })
+    expect(save).toBeDisabled()
+    expect(screen.getByRole("alert")).toHaveTextContent("doit être égale au montant annuel")
   })
 })

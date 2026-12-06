@@ -121,9 +121,9 @@ describe("EvaluationGradesDialog", () => {
   it("efface le brouillon une fois les notes enregistrées", async () => {
     renderDialog()
     fireEvent.change(screen.getByRole("spinbutton", { name: "Note de YAO Koffi" }), { target: { value: "9" } })
-    expect(window.localStorage.getItem("ivoiredu:grade-draft:e1")).toContain("s-yao")
+    expect(window.localStorage.getItem("ivoiredu:grade-draft:school:anonymous:e1")).toContain("s-yao")
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer 1 note" }))
-    await waitFor(() => expect(window.localStorage.getItem("ivoiredu:grade-draft:e1")).toBeNull())
+    await waitFor(() => expect(window.localStorage.getItem("ivoiredu:grade-draft:school:anonymous:e1")).toBeNull())
   })
 
   it("décrit l’évaluation sans séparateur vide quand elle n’a pas de créneau", () => {

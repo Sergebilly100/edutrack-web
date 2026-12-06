@@ -2,6 +2,7 @@ import { del, get, set } from "idb-keyval"
 import { create } from "zustand"
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware"
 import { userMessageOf } from "@/shared/api/api-error"
+import { runAsOfflineReplay } from "@/shared/api/offline-replay"
 
 export type OfflineQueueItem<TVariables = unknown> = {
   id: string
@@ -317,11 +318,12 @@ export async function syncOfflineQueue(): Promise<number> {
         // refus et item suivant ; authentification manquante ou panne persistante
         // → arrêt de la boucle (les actions liées, ex. QR puis appel, attendent).
         try {
-          const data = await processWithRetry( // en cas d'erreur, on réessaie jusqu'à maxRetries avec un backoff exponentiel
+          // Audit F2-U4-06 : les requêtes du rejeu portent X-Offline-Replay (seul cas où l'heure déclarée compte).
+          const data = await runAsOfflineReplay(() => processWithRetry( // en cas d'erreur, on réessaie jusqu'à maxRetries avec un backoff exponentiel
             processor.mutationFn,
             item.variables,
             processor.maxRetries
-          )
+          ))
 
           processor.onSync?.(data)
           useOfflineStore.getState().removeFromQueue(item.id)

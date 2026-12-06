@@ -28,8 +28,8 @@ describe("RenewSubscriptionModal – prolongation", () => {
       max_duration_months: 5, school_year_label: "2026-2027", school_year_end_date: "2027-07-31", unit_price_fcfa: 1000,
       total_amount_fcfa: 2000,
       children: [
-        { student_id: "a", student_name: "Awa", kind: "extension", current_ends_at: "2027-02-28", starts_at: "2027-03-01", ends_at: "2027-04-01", max_duration_months: 5 },
-        { student_id: "b", student_name: "Yao", kind: "renewal", current_ends_at: "2026-11-10", starts_at: "2026-12-06", ends_at: "2027-01-06", max_duration_months: 8 },
+        { student_id: "a", student_name: "Awa", kind: "extension", current_ends_at: "2027-02-28", previous_subscription_id: "s-a", starts_at: "2027-03-01", ends_at: "2027-04-01", max_duration_months: 5 },
+        { student_id: "b", student_name: "Yao", kind: "renewal", current_ends_at: "2026-11-10", previous_subscription_id: "s-b", starts_at: "2026-12-06", ends_at: "2027-01-06", max_duration_months: 8 },
       ],
     })
     renderModal()
@@ -47,7 +47,7 @@ describe("RenewSubscriptionModal – prolongation", () => {
       max_duration_months: 0, school_year_label: "2026-2027", school_year_end_date: "2027-07-31", unit_price_fcfa: 1000,
       total_amount_fcfa: null,
       children: [
-        { student_id: "a", student_name: "Awa", kind: "extension", current_ends_at: "2027-07-31", starts_at: "2027-08-01", ends_at: null, max_duration_months: 0 },
+        { student_id: "a", student_name: "Awa", kind: "extension", current_ends_at: "2027-07-31", previous_subscription_id: "s-a", starts_at: "2027-08-01", ends_at: null, max_duration_months: 0 },
       ],
     })
     renderModal()
