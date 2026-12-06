@@ -15,6 +15,7 @@ import { getInitials } from "@/shared/utils/avatar"
 import type { CreateEnrollmentResult } from "../enrollments.api"
 import { AccessDeliveryChoice, type DeliveryOption } from "./handover/AccessDeliveryChoice"
 import { HandoverTimeline, type HandoverStep } from "./handover/HandoverTimeline"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type ParentAccess = NonNullable<CreateEnrollmentResult["parentAccess"]>
 
@@ -65,6 +66,7 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
   documentWarning: string | null
   onDone: () => void
 }) {
+  const studentLabels = useStudentLabels()
   const { hasPermission } = usePermissions()
   const { smsEnabled } = useSchoolPlan()
   const canDeliver = hasPermission("subscriptions.password.reset")
@@ -174,7 +176,7 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
                 <Banner tone="warning"><p><strong>L’ancien mot de passe cessera de fonctionner.</strong> Choisissez comment transmettre les nouveaux identifiants.</p></Banner>
                 <AccessDeliveryChoice options={options} value={delivery} onChange={setChoice} disabled={reset.pending} />
               </>
-            ) : access.hasAccess ? <Banner tone="success"><p className="font-semibold">Ce parent dispose déjà d’un accès : ses identifiants ne changent pas, l’élève apparaît dans son espace.</p></Banner>
+            ) : access.hasAccess ? <Banner tone="success"><p className="font-semibold">Ce parent dispose déjà d’un accès : ses identifiants ne changent pas, l’{studentLabels.singularLower} apparaît dans son espace.</p></Banner>
               : canDeliver ? (
                 <>
                   <Banner tone="warning"><p><strong>Ce parent n’a pas encore ses identifiants.</strong> Choisissez comment les lui transmettre.</p></Banner>

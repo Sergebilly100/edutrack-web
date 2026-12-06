@@ -33,6 +33,7 @@ import { gradeEntryCounts, isEvaluationEditable, isGradeEntryOpen, parseGrade } 
 import { loadGradeDraft, persistGradeDraft } from "../grade-draft.storage"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 export const GRADE_MAX = 20
 
@@ -69,6 +70,7 @@ export function EvaluationGradesDialog(props: Props) {
 }
 
 function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriodId, students, readOnly, onOpenChange }: Props & { evaluation: EvaluationWithGrades }) {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const inputRefs = useRef(new Map<string, HTMLInputElement>())
@@ -118,7 +120,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
         return next
       })
       await invalidate()
-      toast({ title: input.status ? `Élève marqué ${STATUS_LABEL[input.status].toLowerCase()}` : "Élève remis à saisir", duration: 2000 })
+      toast({ title: input.status ? `${studentLabels.singular} marqué ${STATUS_LABEL[input.status].toLowerCase()}` : `${studentLabels.singular} remis à saisir`, duration: 2000 })
     },
     onError: (error) => toast({ title: "Enregistrement impossible", description: errorMessage(error), variant: "destructive" }),
   })
@@ -184,7 +186,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
   const finish = () => {
     if (counts.missing > 0 && counts.dirty === 0) {
       toast({
-        title: `${counts.missing} élève${counts.missing > 1 ? "s" : ""} sans note`,
+        title: `${counts.missing} ${studentLabels.singularLower}${counts.missing > 1 ? "s" : ""} sans note`,
         description: "Saisissez la note, ou indiquez Absent / Dispensé si elle est impossible.",
       })
     }
@@ -253,7 +255,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
         </div>
         <Progress value={counts.total > 0 ? Math.round((counts.graded / counts.total) * 100) : 0} aria-label="Notes saisies" className="h-2" />
         {counts.missing > 0 && counts.graded > 0 ? (
-          <div role="group" aria-label="Élèves affichés" className="flex gap-2">
+          <div role="group" aria-label={`${studentLabels.plural} affichés`} className="flex gap-2">
             <Button type="button" variant="outline" aria-pressed={!missingOnly} className={cn("h-9 min-h-9 rounded-full px-3 text-xs font-semibold", !missingOnly && "border-foreground bg-muted text-foreground hover:bg-muted")} onClick={() => setMissingOnly(false)}>Tous · {counts.total}</Button>
             <Button type="button" variant="outline" aria-pressed={missingOnly} className={cn("h-9 min-h-9 rounded-full px-3 text-xs font-semibold", missingOnly && "border-foreground bg-muted text-foreground hover:bg-muted")} onClick={() => setMissingOnly(true)}>À saisir · {counts.missing}</Button>
           </div>
@@ -261,7 +263,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
       </div> : null}
 
       <div className="min-h-0 overflow-y-auto px-2 py-2 sm:px-6 sm:py-4">
-        {students.length === 0 ? <EmptyState title="Aucun élève confirmé" description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." classNameRendu="py-0" /> : null}
+        {students.length === 0 ? <EmptyState title={`Aucun ${studentLabels.singularLower} confirmé`} description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." classNameRendu="py-0" /> : null}
         {students.length > 0 && visibleStudents.length === 0 ? <EmptyState title="Toutes les notes sont saisies" description="Affichez « Toute la classe » pour revoir les notes." classNameRendu="py-0" icon="none" /> : null}
         <div className="space-y-2">
           {visibleStudents.map((student) => {
@@ -394,7 +396,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
               </Button>
             )}
           </div>
-          <p className="text-center text-xs text-muted-foreground">Entrée = élève suivant · enregistrez ensuite les notes saisies</p>
+          <p className="text-center text-xs text-muted-foreground">Entrée = {studentLabels.singularLower} suivant · enregistrez ensuite les notes saisies</p>
         </DialogFooter>
       ) : <div />}
     </DialogContent>
@@ -439,6 +441,7 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
 }
 
 function EditEvaluationDialog({ evaluation, classId, gradingPeriodId, onClose }: { evaluation: EvaluationWithGrades; classId: string; gradingPeriodId: string; onClose: () => void }) {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [label, setLabel] = useState(evaluation.label)
@@ -472,7 +475,7 @@ function EditEvaluationDialog({ evaluation, classId, gradingPeriodId, onClose }:
         <div className="space-y-2">
           <Label htmlFor="edit-evaluation-coefficient">Coefficient de cette évaluation</Label>
           <Input id="edit-evaluation-coefficient" className="min-h-12" type="number" inputMode="decimal" min={0.25} step={0.25} value={coefficient} onChange={(event) => setCoefficient(event.target.value)} />
-          {payload.coefficient !== undefined ? <p className="text-xs text-muted-foreground">Les moyennes des élèves déjà notés seront recalculées.</p> : null}
+          {payload.coefficient !== undefined ? <p className="text-xs text-muted-foreground">Les moyennes des {studentLabels.pluralLower} déjà notés seront recalculées.</p> : null}
         </div>
         <div className="space-y-2">
           <Label htmlFor="edit-evaluation-date">Date de l’évaluation</Label>

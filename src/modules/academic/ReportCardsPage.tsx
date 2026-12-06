@@ -64,6 +64,7 @@ import { isClassUnderCorrection } from "./period-state"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { roundHalfUp } from "@/shared/utils/rounding"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const CARDS_PAGE_SIZE = 10
 const CARD = "rounded-lg border bg-card shadow-soft"
@@ -116,6 +117,7 @@ function ProgressSteps({ steps }: { steps: Step[] }) {
 }
 
 export default function ReportCardsPage() {
+  const studentLabels = useStudentLabels()
   const tour = useTourGuide("report-cards", true)
   const { toast } = useToast()
   const { hasPermission } = usePermissions()
@@ -338,9 +340,9 @@ export default function ReportCardsPage() {
         ? `Les moyennes de ${plural(pendingSubjectsCount, "matière")} ne sont pas validées. Les professeurs doivent ${pendingSubjectsCount > 1 ? "les" : "la"} clôturer avant de générer les bulletins.`
         : "Clôturez et validez les moyennes de chaque matière avant de générer."
     }
-    if (!allStudentsAveraged) return "Calculez une moyenne générale pour tous les élèves de la classe."
-    if (!allStudentsHaveConduct) return "Arrêtez la note finale de conduite de chaque élève inscrit."
-    if (undecidedCount > 0) return `Dernière période : prenez d’abord la décision de fin d’année de ${plural(undecidedCount, "élève")} dans « Fin d’année ».`
+    if (!allStudentsAveraged) return `Calculez une moyenne générale pour tous les ${studentLabels.pluralLower} de la classe.`
+    if (!allStudentsHaveConduct) return `Arrêtez la note finale de conduite de chaque ${studentLabels.singularLower} inscrit.`
+    if (undecidedCount > 0) return `Dernière période : prenez d’abord la décision de fin d’année de ${plural(undecidedCount, studentLabels.singularLower)} dans « Fin d’année ».`
     return null
   }
 
@@ -605,7 +607,7 @@ export default function ReportCardsPage() {
 
           {!readOnlyClass && !preparationLoading && readinessForClass?.headcount === 0 ? (
             <div className={cn(CARD, "p-5")}>
-              <EmptyState title="Aucun élève confirmé" description="La préparation des bulletins commencera après la confirmation d’une inscription dans cette classe et cette année." classNameRendu="py-4" />
+              <EmptyState title={`Aucun ${studentLabels.singularLower} confirmé`} description="La préparation des bulletins commencera après la confirmation d’une inscription dans cette classe et cette année." classNameRendu="py-4" />
               {hasPermission("report_cards.publish") ? <div className="flex justify-center"><Button type="button" disabled><Sparkles className="mr-2 h-4 w-4" />Générer les bulletins</Button></div> : null}
             </div>
           ) : null}
@@ -691,7 +693,7 @@ export default function ReportCardsPage() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <div className="relative sm:w-64">
                     <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <Input value={cardSearch} onChange={(event) => setCardSearch(event.target.value)} placeholder="Élève ou matricule" aria-label="Rechercher un élève ou un matricule" className="min-h-10 pl-9" />
+                    <Input value={cardSearch} onChange={(event) => setCardSearch(event.target.value)} placeholder={`${studentLabels.singular} ou matricule`} aria-label={`Rechercher un ${studentLabels.singularLower} ou un matricule`} className="min-h-10 pl-9" />
                   </div>
                   <Select value={cardStatus} onValueChange={(value: "all" | "generated" | "published") => setCardStatus(value)}>
                     <SelectTrigger className="min-h-10 sm:w-48" aria-label="Statut des bulletins"><SelectValue /></SelectTrigger>
@@ -736,7 +738,7 @@ export default function ReportCardsPage() {
                       <TableHeader>
                         <TableRow>
                           <TableHead className="pl-5">Rang</TableHead>
-                          <TableHead>Élève</TableHead>
+                          <TableHead>{studentLabels.singular}</TableHead>
                           <TableHead>Moyenne {periodShort}</TableHead>
                           {hasAnnualAverage ? <TableHead>Moyenne annuelle</TableHead> : null}
                           {hasAnnualAverage ? <TableHead>Décision</TableHead> : null}

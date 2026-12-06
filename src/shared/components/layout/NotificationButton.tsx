@@ -11,6 +11,7 @@ import {
 } from "@/modules/dashboard/dashboard.api"
 import { actionItemToNotification } from "@/modules/dashboard/dashboard-action-notifications"
 import { NotificationsPanel, type NotificationPanelItem } from "@/shared/components/layout/NotificationsPanel"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 type NotificationButtonProps = {
@@ -19,6 +20,7 @@ type NotificationButtonProps = {
 }
 
 export function NotificationButton({ count = 0, className }: NotificationButtonProps) {
+  const studentLabels = useStudentLabels()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
@@ -36,8 +38,8 @@ export function NotificationButton({ count = 0, className }: NotificationButtonP
     enabled: queryEnabled,
   })
   const notificationItems = useMemo<NotificationPanelItem[]>(
-    () => (actionItemsQuery.data ?? []).map(actionItemToNotification),
-    [actionItemsQuery.data]
+    () => (actionItemsQuery.data ?? []).map((item) => actionItemToNotification(item, studentLabels)),
+    [actionItemsQuery.data, studentLabels]
   )
   const resolveItemMutation = useMutation({
     mutationFn: resolveDashboardActionItem,

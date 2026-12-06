@@ -31,6 +31,7 @@ import { ParentAccessHandover } from "./components/ParentAccessHandover"
 import { FieldError, fieldClass, invalidFieldClass } from "@/shared/components/form-screen/field-styles"
 import { refreshConfirmedPopulation } from "./confirmed-population-cache"
 import { confirmEnrollmentPayment, confirmEnrollmentWithoutPayment, getEnrollmentPaymentSummary, type CreateEnrollmentResult } from "./enrollments.api"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const LIST_PATH = "/enrollments"
 
@@ -50,6 +51,7 @@ function Notice({ children, returnTo }: { children: ReactNode; returnTo: string 
 }
 
 export default function EnrollmentPaymentPage() {
+  const studentLabels = useStudentLabels()
   const { enrollmentId } = useParams()
   const navigate = useNavigate()
   const returnTo = returnPathOf(useLocation().state)
@@ -231,7 +233,7 @@ export default function EnrollmentPaymentPage() {
                 <Notice returnTo={returnTo}><Alert variant="info"><CheckCircle2 className="h-4 w-4" /><AlertDescription>Le paiement de cette inscription est déjà confirmé.</AlertDescription></Alert></Notice>
               ) : withoutPayment ? (
                 <Card className="space-y-4 rounded-md p-6 shadow-card">
-                  <Alert variant="info"><CheckCircle2 className="h-4 w-4" /><AlertDescription>Il n’y a plus rien à payer pour cet élève (bourse intégrale ou scolarité déjà soldée). L’inscription se confirme sans encaissement ; aucun reçu n’est édité.</AlertDescription></Alert>
+                  <Alert variant="info"><CheckCircle2 className="h-4 w-4" /><AlertDescription>Il n’y a plus rien à payer pour cet {studentLabels.singularLower} (bourse intégrale ou scolarité déjà soldée). L’inscription se confirme sans encaissement ; aucun reçu n’est édité.</AlertDescription></Alert>
                   <Button className="min-h-12 w-full rounded-md font-bold" disabled={Boolean(missingTuition) || withoutPaymentMutation.isPending} onClick={() => withoutPaymentMutation.mutate()}>
                     {withoutPaymentMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                     {withoutPaymentMutation.isPending ? "Confirmation…" : "Confirmer l’inscription sans paiement"}

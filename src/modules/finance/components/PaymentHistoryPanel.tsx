@@ -32,6 +32,7 @@ import { FINANCE_PATHS } from "../finance.routes"
 import { buildFinancialGap, hasActiveDiscount, paymentPlural, sortPaymentsMostRecentFirst, summarizeConfirmedPayments } from "../payment-detail.helpers"
 import { cancelPayment, getFinancialStatus, getPaymentHistory, getStudentAccountStatement, requestPaymentReceipt, type FinancialCacheStatus, type Payment } from "../finance.api"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const HISTORY_PAGE_SIZE = 20
 const isoToday = () => new Date().toISOString().slice(0, 10)
@@ -53,6 +54,7 @@ export function PaymentHistoryPanel({ schoolYearId, schoolYearLabel, canCancel, 
 }
 
 function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
+  const studentLabels = useStudentLabels()
   const navigate = useNavigate()
   const [from, setFrom] = useState(firstDayOfMonth())
   const [to, setTo] = useState(isoToday())
@@ -209,7 +211,7 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead>Élève</TableHead>
+                  <TableHead>{studentLabels.singular}</TableHead>
                   <TableHead>Niveau</TableHead>
                   <TableHead>Classe</TableHead>
                   <TableHead>Reçu</TableHead>
@@ -254,7 +256,7 @@ function PaymentHistoryTable({ schoolYearId }: { schoolYearId: string }) {
                         <Badge
                           variant="outline"
                           className={statusClassNames[entry.financialStatus]}
-                          title="Situation financière actuelle de l’élève"
+                          title={`Situation financière actuelle de l’${studentLabels.singularLower}`}
                         >
                           {statusLabels[entry.financialStatus]}
                         </Badge>
@@ -322,6 +324,7 @@ function Pagination({ page, totalPages, total, pageStart, pageEnd, isFetching, o
 }
 
 function StudentPaymentDetails({ schoolYearId, schoolYearLabel, canCancel, studentId }: Required<PaymentHistoryPanelProps>) {
+  const studentLabels = useStudentLabels()
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const navigate = useNavigate()
@@ -344,7 +347,7 @@ function StudentPaymentDetails({ schoolYearId, schoolYearLabel, canCancel, stude
   const closeCancel = (open: boolean) => { if (!open) { setCancelTarget(null); setReason("") } }
 
   return <section className="space-y-5">
-    {statusQuery.isError || paymentsQuery.isError ? <QueryErrorState message="Impossible de charger le dossier financier de cet élève." onRetry={() => { void statusQuery.refetch(); void paymentsQuery.refetch() }} isRetrying={statusQuery.isFetching || paymentsQuery.isFetching} /> : null}
+    {statusQuery.isError || paymentsQuery.isError ? <QueryErrorState message={`Impossible de charger le dossier financier de cet ${studentLabels.singularLower}.`} onRetry={() => { void statusQuery.refetch(); void paymentsQuery.refetch() }} isRetrying={statusQuery.isFetching || paymentsQuery.isFetching} /> : null}
 
     <div className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-4">
@@ -397,7 +400,7 @@ function StudentPaymentDetails({ schoolYearId, schoolYearLabel, canCancel, stude
     </> : null}
 
     <ConfirmActionDialog open={cancelTarget !== null} onOpenChange={closeCancel} variant="destructive" title="Annuler le paiement" description="Cette action est définitive. Le paiement restera visible avec votre justification." confirmLabel="Confirmer l’annulation" pendingLabel="Annulation…" isPending={cancelMutation.isPending} disabled={!reason.trim()} onConfirm={() => { if (cancelTarget) cancelMutation.mutate({ id: cancelTarget, reason: reason.trim() }) }}>
-      <div className="space-y-1.5"><Label htmlFor="cancel-reason">Justification obligatoire</Label><Textarea id="cancel-reason" value={reason} maxLength={1000} onChange={(event) => setReason(event.target.value)} placeholder="Ex. paiement attribué au mauvais élève" /></div>
+      <div className="space-y-1.5"><Label htmlFor="cancel-reason">Justification obligatoire</Label><Textarea id="cancel-reason" value={reason} maxLength={1000} onChange={(event) => setReason(event.target.value)} placeholder={`Ex. paiement attribué au mauvais ${studentLabels.singularLower}`} /></div>
     </ConfirmActionDialog>
   </section>
 }

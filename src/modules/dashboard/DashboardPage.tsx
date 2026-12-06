@@ -467,8 +467,8 @@ export default function DashboardPage() {
   // La cloche et « Priorités du jour » dérivent strictement de la même liste
   // d'items ouverts. Une résolution serveur les retire des deux surfaces.
   const notificationItems = useMemo<NotificationPanelItem[]>(
-    () => (actionItemsQuery.data ?? []).map(actionItemToNotification),
-    [actionItemsQuery.data]
+    () => (actionItemsQuery.data ?? []).map((item) => actionItemToNotification(item, studentLabels)),
+    [actionItemsQuery.data, studentLabels]
   )
   const activeAlertsCount = notificationItems.length
   const dismissNotification = useCallback((id: string) => {
@@ -525,7 +525,7 @@ export default function DashboardPage() {
     // Le rappel de mise en route écartable (personnel) garde sa place dans la liste.
     .filter((item) => (item.dismissible === false || item.setupOrder != null) && (isDirector || (item.type === "validations_pending" && canViewValidations)))
     .map((item) => {
-      const notification = actionItemToNotification(item)
+      const notification = actionItemToNotification(item, studentLabels)
       return {
         id: item.id,
         type: item.type,

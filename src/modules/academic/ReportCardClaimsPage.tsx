@@ -44,6 +44,7 @@ import {
   closedLabel, describeTimeline, type ClaimQueue,
 } from "./report-card-claims"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const CLAIM_RULE = "Choisissez une classe, une période et une matière dont les moyennes sont validées."
 const optional = (value: string) => value || undefined
@@ -231,6 +232,7 @@ function ClaimDetail(props: DetailProps) {
 const CLAIMS_PREVIEW_COUNT = 15
 
 export default function ReportCardClaimsPage() {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const { hasPermission } = usePermissions()
@@ -440,7 +442,7 @@ export default function ReportCardClaimsPage() {
         dependsOn={{ field: "year", value: schoolYearId || "all" }} allLabel="Toutes les classes" onValueChange={setClassId} />
       <div className="space-y-2"><Label htmlFor="claim-student-search">Rechercher</Label>
         <div className="relative"><Search className="pointer-events-none absolute left-3 top-4 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <Input id="claim-student-search" className="min-h-10 pl-10" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Élève ou matière" /></div>
+          <Input id="claim-student-search" className="min-h-10 pl-10" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder={`${studentLabels.singular} ou matière`} /></div>
       </div>
       <ResetFiltersButton active={filtersActive}
         onReset={() => { setYearChoice(""); setPeriodChoice(""); setClassId(""); setStudentSearch("") }} />
@@ -502,16 +504,16 @@ export default function ReportCardClaimsPage() {
           </Select>{!formClassId ? <p className="text-xs text-muted-foreground">Choisissez d’abord une classe.</p> : null}
           {createAttempted && createErrors.subjectId ? <p id="claim-form-subject-error" className="text-sm text-destructive">Sélectionnez une matière.</p> : null}</div>
         <div className="space-y-3"><p className="text-sm font-medium">Concerne</p><div className="flex flex-wrap gap-2" role="group" aria-label="Cible de la réclamation">
-          <Button type="button" variant={target === "student" ? "default" : "outline"} className="min-h-10" aria-pressed={target === "student"} onClick={() => setTarget("student")}>Un élève</Button>
+          <Button type="button" variant={target === "student" ? "default" : "outline"} className="min-h-10" aria-pressed={target === "student"} onClick={() => setTarget("student")}>Un {studentLabels.singularLower}</Button>
           <Button type="button" variant={target === "class" ? "default" : "outline"} className="min-h-10" aria-pressed={target === "class"} onClick={() => { setTarget("class"); setFormStudentId("") }}>Toute la classe</Button>
-        </div>{target === "student" ? <div className="space-y-2"><Label htmlFor="claim-form-student">Élève concerné</Label>
+        </div>{target === "student" ? <div className="space-y-2"><Label htmlFor="claim-form-student">{studentLabels.singular} concerné</Label>
           <Select value={formStudentId} onValueChange={setFormStudentId} disabled={!formClassId || studentsQuery.isPending}>
             <SelectTrigger id="claim-form-student" className={cn("min-h-10", createAttempted && createErrors.studentId && "border-destructive")} aria-invalid={createAttempted && createErrors.studentId || undefined}
-              aria-describedby={createAttempted && createErrors.studentId ? "claim-form-student-error" : undefined}><SelectValue placeholder="Sélectionner un élève" /></SelectTrigger>
+              aria-describedby={createAttempted && createErrors.studentId ? "claim-form-student-error" : undefined}><SelectValue placeholder={`Sélectionner un ${studentLabels.singularLower}`} /></SelectTrigger>
             <SelectContent>{(studentsQuery.data ?? []).map((item) => <SelectItem key={item.id} value={item.id}>{item.fullName}</SelectItem>)}</SelectContent>
-          </Select>{studentsQuery.isPending && formClassId ? <p className="text-xs text-muted-foreground">Chargement des élèves…</p> : null}
-          {studentsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les élèves. <Button variant="link" className="min-h-10 p-0" onClick={() => void studentsQuery.refetch()}>Réessayer</Button></p> : null}
-          {createAttempted && createErrors.studentId ? <p id="claim-form-student-error" className="text-sm text-destructive">Sélectionnez un élève.</p> : null}
+          </Select>{studentsQuery.isPending && formClassId ? <p className="text-xs text-muted-foreground">Chargement des {studentLabels.pluralLower}…</p> : null}
+          {studentsQuery.isError ? <p className="text-sm text-destructive">Impossible de charger les {studentLabels.pluralLower}. <Button variant="link" className="min-h-10 p-0" onClick={() => void studentsQuery.refetch()}>Réessayer</Button></p> : null}
+          {createAttempted && createErrors.studentId ? <p id="claim-form-student-error" className="text-sm text-destructive">Sélectionnez un {studentLabels.singularLower}.</p> : null}
         </div> : null}</div>
         <div className="space-y-2"><Label htmlFor="claim-reason">Motif détaillé</Label>
           <Textarea id="claim-reason" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={4000} rows={5}

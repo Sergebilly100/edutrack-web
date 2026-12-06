@@ -30,6 +30,7 @@ import { StudentsIcon } from "@/shared/components/icons"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { cn } from "@/lib/utils"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const DECISIONS_KEY = ["class-decisions", "list"] as const
 const NONE_LEVEL = "none"
@@ -185,6 +186,7 @@ function BulkRuleControls({
 }
 
 export default function ClassDecisionsPage() {
+  const studentLabels = useStudentLabels()
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const { hasPermission } = usePermissions()
@@ -304,7 +306,7 @@ export default function ClassDecisionsPage() {
     {
       id: "student",
       accessorFn: (row) => `${formatPersonName({ lastName: row.studentLastName, firstName: row.studentFirstName })} ${row.studentMatricule ?? ""}`.trim(),
-      header: "Élève",
+      header: studentLabels.singular,
       cell: ({ row }) => (
         <div><p className="font-medium">{formatPersonName({ lastName: row.original.studentLastName, firstName: row.original.studentFirstName })}</p>{row.original.studentMatricule ? <p className="text-xs text-muted-foreground">{row.original.studentMatricule}</p> : null}</div>
       ),
@@ -335,7 +337,7 @@ export default function ClassDecisionsPage() {
     {
       id: "student",
       accessorFn: (row) => `${formatPersonName({ lastName: row.studentLastName, firstName: row.studentFirstName })} ${row.studentMatricule ?? ""}`.trim(),
-      header: "Élève",
+      header: studentLabels.singular,
       cell: ({ row }) => <div><p className="font-medium">{formatPersonName({ lastName: row.original.studentLastName, firstName: row.original.studentFirstName })}</p><p className="text-xs text-muted-foreground">{[row.original.studentMatricule, row.original.className].filter(Boolean).join(" · ")}</p></div>,
     },
     {
@@ -376,7 +378,7 @@ export default function ClassDecisionsPage() {
       title="Fin d’année"
       subtitle={
         query.data
-          ? `Validez les décisions des élèves pour ${query.data.schoolYear.label}.`
+          ? `Validez les décisions des ${studentLabels.pluralLower} pour ${query.data.schoolYear.label}.`
           : "Validez les décisions de passage, redoublement ou exclusion."
       }
     >
@@ -493,7 +495,7 @@ export default function ClassDecisionsPage() {
                   ) : null}
                 </DialogTitle>
                 <DialogDescription>
-                  Les règles seront appliquées aux élèves du niveau sélectionné (basé sur la moyenne générale annuelle)
+                  Les règles seront appliquées aux {studentLabels.pluralLower} du niveau sélectionné (basé sur la moyenne générale annuelle)
                   {classFilter !== ALL_FILTER ? " et de la classe filtrée" : ""}
                   .
                 </DialogDescription>
@@ -615,7 +617,7 @@ export default function ClassDecisionsPage() {
                     emptyState={
                       <EmptyState
                         icon={StudentsIcon}
-                        title="Aucun élève dans ce périmètre"
+                        title={`Aucun ${studentLabels.singularLower} dans ce périmètre`}
                         message="Modifiez le niveau ou la classe sélectionnée."
                       />
                     }
@@ -685,11 +687,11 @@ export default function ClassDecisionsPage() {
             isLoading={query.isLoading}
             busy={isScopeSwitching}
             searchKey="student"
-            searchPlaceholder="Rechercher un élève…"
+            searchPlaceholder={`Rechercher un ${studentLabels.singularLower}…`}
             emptyState={
               <EmptyState
                 icon={StudentsIcon}
-                title="Aucun élève à valider"
+                title={`Aucun ${studentLabels.singularLower} à valider`}
                 message="Aucune inscription confirmée n’est rattachée aux classes de l’année en cours."
               />
             }

@@ -369,7 +369,7 @@ export default function StudentsPage() {
               {sendPendingParentAccessMutation.isPending ? "Envoi des accès…" : "Envoyer les accès parents en attente"}
             </Button>
           ) : null}
-          {canViewStudents ? <Button asChild variant="default" className="min-h-10" data-tour="students-dossiers-btn"><Link to="/students/history">Tous les dossiers élèves</Link></Button> : null}
+          {canViewStudents ? <Button asChild variant="default" className="min-h-10" data-tour="students-dossiers-btn"><Link to="/students/history">Tous les dossiers {studentLabels.pluralLower}</Link></Button> : null}
           {canViewStudents ? (
             <StudentsExportButton iconOnly noun={studentLabels.pluralLower} levelFilter={levelFilter} classFilter={classFilter} statusFilter={statusFilter} searchTerm={searchTerm} />
           ) : null}
@@ -404,7 +404,7 @@ export default function StudentsPage() {
             <Alert aria-live="polite">
               <AlertDescription>
                 {parentDispatchResult.items.length === 0
-                  ? "Aucun compte parent éligible n’est lié à un élève confirmé."
+                  ? `Aucun compte parent éligible n’est lié à un ${studentLabels.singularLower} confirmé.`
                   : `${parentDispatchResult.queued} en file · ${parentDispatchResult.items.filter((item) => item.status === "already_sent").length} déjà transmis · ${parentDispatchResult.items.filter((item) => item.status === "not_found").length} introuvable(s) · ${parentDispatchResult.items.filter((item) => item.status === "failed").length} échec(s).`}
               </AlertDescription>
             </Alert>

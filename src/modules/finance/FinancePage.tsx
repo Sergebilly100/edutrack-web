@@ -27,6 +27,7 @@ import { fetchFinancialSummary, getStudentAccountStatement, recalculateFinancial
 import { Spinner } from "@/shared/components/Spinner"
 import { RefreshCw } from "lucide-react"
 import { AgreementsRegister } from "./components/AgreementsRegister"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const VIEW_COPY: Record<FinanceView, { title: string; subtitle: string }> = {
   dashboard: {
@@ -57,6 +58,7 @@ const FINANCE_TOURS = {
 } as const
 
 export default function FinancePage({ view, studentId, initialSchoolYearId }: { view: FinanceView; studentId?: string; initialSchoolYearId?: string }) {
+  const studentLabels = useStudentLabels()
   const { hasPermission } = usePermissions()
   const financeTour = FINANCE_TOURS[view]
   const tour = useTourGuide(financeTour.id, !(view === "history" && Boolean(studentId)))
@@ -76,7 +78,7 @@ export default function FinancePage({ view, studentId, initialSchoolYearId }: { 
     mutationFn: () => recalculateFinancialCache(schoolYearId),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["finance", "financial-summary", schoolYearId] })
-      toast({ title: "Vue financière recalculée", description: `${result.studentCount} élève${result.studentCount > 1 ? "s" : ""} mis à jour.` })
+      toast({ title: "Vue financière recalculée", description: `${result.studentCount} ${studentLabels.singularLower}${result.studentCount > 1 ? "s" : ""} mis à jour.` })
     },
     onError: () => toast({ title: "Recalcul impossible", description: "Réessayez dans quelques instants.", variant: "destructive" }),
   })
@@ -104,7 +106,7 @@ export default function FinancePage({ view, studentId, initialSchoolYearId }: { 
       <BreadcrumbList className="text-base">
         <BreadcrumbItem><BreadcrumbLink asChild><Link to={`${FINANCE_PATHS.history}?schoolYearId=${schoolYearId}`}>Historique &amp; reçus</Link></BreadcrumbLink></BreadcrumbItem>
         <BreadcrumbSeparator />
-        <BreadcrumbItem><BreadcrumbPage className="font-semibold">{detailNameQuery.data?.student.name ?? "Élève"}</BreadcrumbPage></BreadcrumbItem>
+        <BreadcrumbItem><BreadcrumbPage className="font-semibold">{detailNameQuery.data?.student.name ?? studentLabels.singular}</BreadcrumbPage></BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
   ) : undefined

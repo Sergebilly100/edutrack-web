@@ -22,6 +22,7 @@ import { describePointsAdjustment, formatScoreFr } from "@/shared/lib/grade-poin
 import { statusToneText } from "@/shared/utils/status-tone"
 import { cn } from "@/lib/utils"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const formatNote = (value: number) => value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
 
@@ -74,6 +75,7 @@ export default function ConductDecisionWorkspace() {
 
 /** Liste des élèves, dossier d'avis et décision finale d'une classe/période (direction, éducateur, prof principal). */
 export function ConductDecisionPanel({ scope, refreshing = false }: { scope: ConductDecisionScope; refreshing?: boolean }) {
+  const studentLabels = useStudentLabels()
   const classId = scope.classId
   const periodId = scope.gradingPeriodId
   const isDesktop = useMediaQuery("(min-width: 768px)")
@@ -131,7 +133,7 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
 
   const dossier = <>
         {!studentId ? (
-          <p className="text-sm text-muted-foreground">Choisissez un élève pour consulter les avis et arrêter sa note.</p>
+          <p className="text-sm text-muted-foreground">Choisissez un {studentLabels.singularLower} pour consulter les avis et arrêter sa note.</p>
         ) : overviewQuery.isLoading ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement du dossier…</p>
         ) : overviewQuery.isError ? (
@@ -217,9 +219,9 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
   const actions = overview && studentId ? (
     <div className="grid grid-cols-2 gap-3">
       {followingStudent ? (
-        <Button type="button" variant="outline" className="min-h-12 gap-1 text-sm font-semibold" aria-label={`Élève suivant${nextPendingStudent ? " à décider" : ""} : ${followingStudent.fullName}`}
+        <Button type="button" variant="outline" className="min-h-12 gap-1 text-sm font-semibold" aria-label={`${studentLabels.singular} suivant${nextPendingStudent ? " à décider" : ""} : ${followingStudent.fullName}`}
           onClick={() => { setStudentId(followingStudent.id); setNote(""); setJustSaved(false) }}>
-          Élève suivant<ChevronRight className="h-4 w-4" aria-hidden="true" />
+          {studentLabels.singular} suivant<ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       ) : (
         <Button type="button" variant="outline" className="min-h-12 text-sm font-semibold" onClick={() => setStudentId("")}>Fermer</Button>
@@ -231,13 +233,13 @@ export function ConductDecisionPanel({ scope, refreshing = false }: { scope: Con
   ) : null
   return <div className="min-w-0 space-y-4">
   <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3"><strong>{scope.className}</strong><StatusBadge tone="neutral" icon={null}>{scope.gradingPeriodLabel}</StatusBadge>{scope.isClosed ? <StatusBadge tone="neutral" icon={Lock}>Revue clôturée, lecture seule</StatusBadge> : !scope.reviewOpen ? <StatusBadge tone="neutral">Revue à venir</StatusBadge> : scope.pendingCount === 0 ? <StatusBadge tone="success">Toutes les notes sont arrêtées</StatusBadge> : <StatusBadge tone="warning">{scope.pendingCount} note{scope.pendingCount > 1 ? "s" : ""} à arrêter</StatusBadge>}</div>
-  {rosterQuery.isLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des élèves…</p> : null}
-  {rosterQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les élèves confirmés.</AlertDescription></Alert> : null}
-  {rosterQuery.isSuccess && rosterQuery.data.students.length === 0 ? <EmptyState title="Aucun élève confirmé" description="Aucune décision à prendre pour cette classe." /> : null}
+  {rosterQuery.isLoading ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des {studentLabels.pluralLower}…</p> : null}
+  {rosterQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les {studentLabels.pluralLower} confirmés.</AlertDescription></Alert> : null}
+  {rosterQuery.isSuccess && rosterQuery.data.students.length === 0 ? <EmptyState title={`Aucun ${studentLabels.singularLower} confirmé`} description="Aucune décision à prendre pour cette classe." /> : null}
   {rosterQuery.data?.students.length ? (
     <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
       {/* Retour Serge (14/11) : la liste dit qui est déjà décidé, sans ouvrir chaque dossier. */}
-      <div className="max-h-[28rem] overflow-y-auto rounded-lg border bg-card" aria-label="Élèves de la classe">
+      <div className="max-h-[28rem] overflow-y-auto rounded-lg border bg-card" aria-label={`${studentLabels.plural} de la classe`}>
         {rosterQuery.data.students.map((student) => {
           const statusId = `conduct-student-status-${student.id}`
           const decided = typeof student.finalNote === "number"

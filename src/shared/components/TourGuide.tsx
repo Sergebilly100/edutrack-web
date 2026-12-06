@@ -9,6 +9,8 @@ import type { AideStep } from "@/shared/aide/aide.types"
 import { canView } from "@/shared/aide/aide-registry"
 import { fixedBottomInset, resolveTourAnchor, stickyTopOffset } from "@/shared/aide/tour-anchor"
 import { useAideViewer } from "@/shared/aide/useAide"
+import { adaptTourStep } from "@/shared/aide/aide-wording"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 // ── Infobulle de visite (composants shadcn uniquement) ────────────────────────
 
@@ -103,6 +105,7 @@ const prefersReducedMotion = () =>
 
 export function TourGuide({ steps, run, stepIndex, onStepChange, onFinish }: TourGuideProps) {
   const viewer = useAideViewer()
+  const studentLabels = useStudentLabels()
   const [activeSteps, setActiveSteps] = useState<AideStep[]>([])
 
   // Les étapes sans cible (ou interdites pour ce profil) sont retirées AVANT le démarrage :
@@ -118,7 +121,7 @@ export function TourGuide({ steps, run, stepIndex, onStepChange, onFinish }: Tou
       onFinish()
       return
     }
-    setActiveSteps(usable.map(withAnchor))
+    setActiveSteps(usable.map((step) => withAnchor(adaptTourStep(step, studentLabels))))
     // Seul le démarrage fige la liste d'étapes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run])

@@ -14,6 +14,7 @@ import { DocumentList } from "@/shared/components/DocumentList"
 import { DocumentUpload } from "@/shared/components/DocumentUpload"
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const UPLOAD_TRIGGER_ID = "student-dossier-upload"
 
@@ -33,6 +34,7 @@ export function countMandatory(documents: StudentDocument[]) {
 }
 
 export function DossierTab({ studentId, canViewShared, canViewEnrollment, canManageShared, canManageEnrollment, historical }: DossierTabProps) {
+  const studentLabels = useStudentLabels()
   const [search, setSearch] = useState("")
   const requiredQuery = useQuery({
     queryKey: ["enrollments", "documents", studentId],
@@ -84,7 +86,7 @@ export function DossierTab({ studentId, canViewShared, canViewEnrollment, canMan
           }
         >
           {sharedQuery.isError ? (
-            <QueryErrorState title="Documents indisponibles" message="Impossible de charger les documents de l’élève." onRetry={() => void sharedQuery.refetch()} />
+            <QueryErrorState title="Documents indisponibles" message={`Impossible de charger les documents de l’${studentLabels.singularLower}.`} onRetry={() => void sharedQuery.refetch()} />
           ) : sharedCount === 0 ? (
             <EmptyState icon={FileText} title="Aucun document pour le moment" description={canManageShared ? "Ajoutez un certificat, une autorisation ou tout autre document utile." : "Aucun document n’a été ajouté à ce dossier."} classNameRendu="py-6" />
           ) : (

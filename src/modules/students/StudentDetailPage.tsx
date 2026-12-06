@@ -109,7 +109,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
   const hasNoHistory = historical && academicSummaryQuery.isSuccess && academicYears.length === 0
   const noYearTitle = hasNoHistory ? "Aucun historique" : "Choisissez une année"
   const noYearDescription = (what: string) => hasNoHistory
-    ? "Cet élève n’a aucune année scolaire antérieure dans IvoirEdu. L’année en cours se consulte dans son profil."
+    ? `Cet ${studentLabels.singularLower} n’a aucune année scolaire antérieure dans IvoirEdu. L’année en cours se consulte dans son profil.`
     : what
 
   const selectHistoricalYear = (value: string) => {
@@ -207,15 +207,15 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
     )
   }
   if (studentQuery.isPaused && !studentQuery.data) {
-    return <div className="p-4 md:p-6"><QueryErrorState className="[&_button]:min-h-12" title="Connexion indisponible" message="Reconnectez-vous pour charger la fiche de l’élève." onRetry={() => void studentQuery.refetch()} /></div>
+    return <div className="p-4 md:p-6"><QueryErrorState className="[&_button]:min-h-12" title="Connexion indisponible" message={`Reconnectez-vous pour charger la fiche de l’${studentLabels.singularLower}.`} onRetry={() => void studentQuery.refetch()} /></div>
   }
   if (studentQuery.isError && !(studentQuery.error instanceof ApiError && studentQuery.error.status === 404)) {
-    return <div className="p-4 md:p-6"><QueryErrorState className="[&_button]:min-h-12" title="Fiche indisponible" message="Impossible de charger la fiche de l’élève. Réessayez dans un instant." onRetry={() => void studentQuery.refetch()} isRetrying={studentQuery.isFetching} /></div>
+    return <div className="p-4 md:p-6"><QueryErrorState className="[&_button]:min-h-12" title="Fiche indisponible" message={`Impossible de charger la fiche de l’${studentLabels.singularLower}. Réessayez dans un instant.`} onRetry={() => void studentQuery.refetch()} isRetrying={studentQuery.isFetching} /></div>
   }
   if (studentQuery.error instanceof ApiError && studentQuery.error.code === "STUDENT_NOT_CURRENTLY_ENROLLED") {
     return (
       <PageLayout title="Fiche scolaire indisponible">
-        <Alert><AlertDescription>Ce profil ne fait pas partie des élèves scolarisés confirmés dans l’année scolaire active. Son historique scolaire reste consultable dans son dossier.</AlertDescription></Alert>
+        <Alert><AlertDescription>Ce profil ne fait pas partie des {studentLabels.pluralLower} scolarisés confirmés dans l’année scolaire active. Son historique scolaire reste consultable dans son dossier.</AlertDescription></Alert>
         <Button className="mt-4 min-h-12" onClick={() => navigate(`/students/${studentId}/history`)}>Historique scolaire</Button>
       </PageLayout>
     )
@@ -304,7 +304,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
       >
         <OfflineDisabledFieldset showNotice={false}>
           <nav aria-label="Fil d’Ariane" className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <span>Dossiers élèves</span>
+            <span>Dossiers {studentLabels.pluralLower}</span>
             <span aria-hidden="true">/</span>
             <span>{formatPersonName({ lastName: student.lastName, firstName: student.firstName })}</span>
             <span aria-hidden="true">/</span>
@@ -322,7 +322,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
                     <h2 className="text-lg font-semibold tracking-tight">Historique scolaire · lecture seule</h2>
                     <p className="mt-0.5 text-sm text-muted-foreground">
                       {student.activeSchoolYear && !("confirmedInActiveYear" in student && student.confirmedInActiveYear)
-                        ? `Cet élève n’est pas inscrit dans l’année scolaire en cours : ${student.activeSchoolYear.label}. `
+                        ? `Cet ${studentLabels.singularLower} n’est pas inscrit dans l’année scolaire en cours : ${student.activeSchoolYear.label}. `
                         : ""}
                       {latestConfirmedSchoolYear ? `Dernière année scolaire confirmée : ${latestConfirmedSchoolYear.label} · ${latestConfirmedSchoolYear.className}. Vous consultez les données ${selectedYear?.schoolYearLabel ?? latestConfirmedSchoolYear.label}.` : "Vous consultez un dossier scolaire archivé."}
                     </p>
@@ -388,7 +388,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
               <div className="space-y-3 p-4 sm:p-5">
                 {academicSummaryQuery.isLoading ? <Skeleton className="h-24 w-full" /> : null}
                 {academicSummaryQuery.isError ? <QueryErrorState title="Historique indisponible" message="Impossible de charger les années scolaires." onRetry={() => void academicSummaryQuery.refetch()} /> : null}
-                {academicSummaryQuery.data && academicYears.length === 0 ? <EmptyState title="Aucune année antérieure" description="Ce dossier n’a pas encore d’historique : l’année en cours se consulte dans le profil de l’élève." /> : null}
+                {academicSummaryQuery.data && academicYears.length === 0 ? <EmptyState title="Aucune année antérieure" description={`Ce dossier n’a pas encore d’historique : l’année en cours se consulte dans le profil de l’${studentLabels.singularLower}.`} /> : null}
                 {academicYears.filter((year) => year.schoolYearId === selectedYear?.schoolYearId).map((year) => {
                   const hasFinancialData = [year.totalDue, year.confirmedPaid, year.remainingDue].some((value) => value !== null)
                   return (

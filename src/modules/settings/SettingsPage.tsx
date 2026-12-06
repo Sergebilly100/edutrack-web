@@ -359,19 +359,19 @@ export default function SettingsPage() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold">Service Alertes Parents</h2>
-                  <p className="text-xs text-muted-foreground">Tarif mensuel par élève, obligation à l’inscription, période et reçu scolaire.</p>
+                  <p className="text-xs text-muted-foreground">Tarif mensuel par {studentLabels.singularLower}, obligation à l’inscription, période et reçu scolaire.</p>
                 </div>
                 <Badge variant="default">Activé</Badge>
               </div>
               <ChangeHistory subject={{ subject: "parent_alerts" }} label="Service Alertes Parents" />
 
-              {!(smsFeatureQuery.data?.sms_unit_price_fcfa) ? <ContextualHelp title="À configurer : fixez le tarif" tone="warning">1. Saisissez le tarif mensuel par élève. 2. Choisissez si les alertes sont obligatoires à l’inscription. 3. Cliquez sur « Enregistrer les paramètres ». Sans tarif, aucun parent ne peut être abonné.</ContextualHelp> : null}
+              {!(smsFeatureQuery.data?.sms_unit_price_fcfa) ? <ContextualHelp title="À configurer : fixez le tarif" tone="warning">1. Saisissez le tarif mensuel par {studentLabels.singularLower}. 2. Choisissez si les alertes sont obligatoires à l’inscription. 3. Cliquez sur « Enregistrer les paramètres ». Sans tarif, aucun parent ne peut être abonné.</ContextualHelp> : null}
               {smsFeatureQuery.data?.is_enabled ? (
                 <Form {...smsPriceForm}>
                   <form onSubmit={smsPriceForm.handleSubmit((values) => saveSmsPriceMutation.mutate(values))} className="space-y-4">
                     <FormField control={smsPriceForm.control} name="smsUnitPriceFcfa" render={({ field }) => (
                       <FormItem className="space-y-2">
-                        <Label htmlFor="sms-unit-price">Tarif mensuel par élève (FCFA)</Label>
+                        <Label htmlFor="sms-unit-price">Tarif mensuel par {studentLabels.singularLower} (FCFA)</Label>
                         <FormControl><Input id="sms-unit-price" inputMode="numeric" maxLength={5} placeholder="Ex: 2000" {...field} onChange={(event) => field.onChange(Number(event.target.value.replace(/\D/g, "")))} value={field.value === 0 ? "" : String(field.value)} /></FormControl>
                         <FormMessage />
                         <p className="text-xs text-muted-foreground">Entier entre 1 et 50000.</p>

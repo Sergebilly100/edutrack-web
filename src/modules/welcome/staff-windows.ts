@@ -1,6 +1,8 @@
 import { FINANCE_PATHS } from "@/modules/finance/finance.routes"
 import { navItemHrefs, type NavItem } from "@/shared/components/layout/nav-items"
 import type { PermissionKey } from "@/shared/store/auth.store"
+import type { StudentLabels } from "@/shared/hooks/useStudentLabel"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 
 /** Au-delà, un écran par groupe de menu : un compte très ouvert aurait sinon une vingtaine d'écrans. */
 export const WINDOWS_PER_SCREEN_LIMIT = 5
@@ -135,7 +137,7 @@ export type StaffWindow = {
 }
 
 /** Les fenêtres accordées, dans l'ordre du menu. Le tableau de bord, ouvert à tous, n'en fait pas partie. */
-export function describeStaffWindows(items: NavItem[], permissions: PermissionKey[]): StaffWindow[] {
+export function describeStaffWindows(items: NavItem[], permissions: PermissionKey[], labels?: StudentLabels | null): StaffWindow[] {
   const can: Can = (...keys) => keys.some((key) => permissions.includes(key))
   return items
     .filter((item) => item.href !== "/dashboard")
@@ -148,7 +150,7 @@ export function describeStaffWindows(items: NavItem[], permissions: PermissionKe
         label: item.label,
         group: item.group,
         icon: item.icon,
-        text: shown.map((guide) => guide.text(can)).join(" "),
+        text: adaptStudentWording(shown.map((guide) => guide.text(can)).join(" "), labels),
         illustration: illustrationPath(shown[0]!.illustration),
       }
     })

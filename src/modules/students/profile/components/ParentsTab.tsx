@@ -16,6 +16,7 @@ import {
 import { ParentAccessResetDialog, type ParentAccessDialogTarget } from "@/modules/subscriptions/components/ParentAccessResetDialog"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { isValidOptionalPhone, normalizePhoneInput } from "@/shared/utils/phone"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type Slot = "primary" | "secondary"
 
@@ -144,6 +145,7 @@ function ParentCard({ slot, title, studentId, values, canEdit, accessAccount }: 
 }
 
 export function ParentsTab({ studentId, student, canEdit, canManageAccess }: ParentsTabProps) {
+  const studentLabels = useStudentLabels()
   const [target, setTarget] = useState<(ParentAccessDialogTarget & { initialAccess: boolean }) | null>(null)
   const accessQuery = useQuery({
     queryKey: ["students", "parent-access", studentId],
@@ -169,12 +171,12 @@ export function ParentsTab({ studentId, student, canEdit, canManageAccess }: Par
       </Alert>
 
       {canManageAccess && accessQuery.isError ? (
-        <QueryErrorState title="Accès parent indisponibles" message="Impossible de charger les comptes parents liés à cet élève." onRetry={() => void accessQuery.refetch()} isRetrying={accessQuery.isFetching} />
+        <QueryErrorState title="Accès parent indisponibles" message={`Impossible de charger les comptes parents liés à cet ${studentLabels.singularLower}.`} onRetry={() => void accessQuery.refetch()} isRetrying={accessQuery.isFetching} />
       ) : null}
       {canManageAccess && accessQuery.data?.available ? (
-        <SectionCard title="Identifiants du portail parent" subtitle="Envoyez ou réinitialisez l’accès des comptes parents liés à cet élève.">
+        <SectionCard title="Identifiants du portail parent" subtitle={`Envoyez ou réinitialisez l’accès des comptes parents liés à cet ${studentLabels.singularLower}.`}>
           {accounts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun compte parent éligible n’est lié à un élève confirmé.</p>
+            <p className="text-sm text-muted-foreground">Aucun compte parent éligible n’est lié à un {studentLabels.singularLower} confirmé.</p>
           ) : (
             <ul className="space-y-2">
               {accounts.map((parent) => (

@@ -1,4 +1,6 @@
 import type { NotificationPanelItem } from "@/shared/components/layout/NotificationsPanel"
+import type { StudentLabels } from "@/shared/hooks/useStudentLabel"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 import { formatDateTimeFr } from "@/shared/utils/formatting"
 import type { DashboardActionItem } from "./dashboard.api"
 
@@ -79,24 +81,25 @@ export const formatActionItemDate = (generatedAt: string | null | undefined): st
   return formatDateTimeFr(iso)
 }
 
-export const actionItemToNotification = (item: DashboardActionItem): NotificationPanelItem => {
+/** `labels` : terme élève / étudiant de l'école (titres, liens et messages serveur rédigés avec « élève »). */
+export const actionItemToNotification = (item: DashboardActionItem, labels?: StudentLabels | null): NotificationPanelItem => {
   const route = DASHBOARD_ACTION_ROUTES[item.type] ?? { href: "/dashboard", label: "Consulter" }
   return {
     id: item.id,
-    title: ACTION_TITLES[item.type] ?? "Action à traiter",
-    message: item.message || "À traiter.",
+    title: adaptStudentWording(ACTION_TITLES[item.type] ?? "Action à traiter", labels),
+    message: adaptStudentWording(item.message || "À traiter.", labels),
     dateTime: formatActionItemDate(item.generatedAt),
     meta: item.priority === "high" ? "Priorité haute" : item.priority === "medium" ? "Priorité moyenne" : "Priorité basse",
     tone: item.priority === "high" ? "danger" : item.priority === "medium" ? "warning" : "info",
     // Une note spontanée renvoie directement vers son évaluation (élève, classe, matière).
     targetHref: item.href ?? route.href,
-    actionLabel: route.label,
+    actionLabel: adaptStudentWording(route.label, labels),
     dismissible: item.dismissible !== false,
   }
 }
 
 /** Ligne lisible « Titre : message » décrivant ce qu'il faut faire derrière une pastille. */
-export const describeActionItem = (item: DashboardActionItem): string => {
-  const notification = actionItemToNotification(item)
+export const describeActionItem = (item: DashboardActionItem, labels?: StudentLabels | null): string => {
+  const notification = actionItemToNotification(item, labels)
   return `${notification.title} : ${notification.message}`
 }

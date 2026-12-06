@@ -11,6 +11,7 @@ import { retrySmsNotification, type StudentDetail } from "@/modules/students/stu
 import { EmptyState } from "@/shared/components/EmptyState"
 import { ShowAllButton } from "@/shared/components/ShowAllButton"
 import { previewItems } from "@/shared/lib/preview-list"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type ParentSms = StudentDetail["parentSms"][number]
 
@@ -34,6 +35,7 @@ type NotificationsTabProps = {
 }
 
 export function NotificationsTab({ studentId, rows, canRetry }: NotificationsTabProps) {
+  const studentLabels = useStudentLabels()
   const queryClient = useQueryClient()
   const [showAll, setShowAll] = useState(false)
   const { toast } = useToast()
@@ -47,7 +49,7 @@ export function NotificationsTab({ studentId, rows, canRetry }: NotificationsTab
   })
 
   if (rows.length === 0) {
-    return <EmptyState icon={MessageSquare} title="Aucun message envoyé au parent" description="Les messages liés à cet élève apparaîtront ici dès qu’un message sera envoyé." />
+    return <EmptyState icon={MessageSquare} title="Aucun message envoyé au parent" description={`Les messages liés à cet ${studentLabels.singularLower} apparaîtront ici dès qu’un message sera envoyé.`} />
   }
 
   const sorted = [...rows].sort((left, right) => right.date.localeCompare(left.date))
@@ -62,7 +64,7 @@ export function NotificationsTab({ studentId, rows, canRetry }: NotificationsTab
         <StatTile label="Dont échoués" value={failedCount} />
         <StatTile label="Dernier envoi" value={<span className="text-2xl">{lastSent ? formatDay(lastSent.date) : "—"}</span>} />
       </div>
-      <SectionCard title="Messages envoyés au parent" subtitle="SMS liés à cet élève">
+      <SectionCard title="Messages envoyés au parent" subtitle={`SMS liés à cet ${studentLabels.singularLower}`}>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>

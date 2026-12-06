@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { adaptAidePage } from "./aide-wording"
 import type { AidePage } from "./aide.types"
 
 let cache: AidePage[] | null = null
@@ -18,9 +20,10 @@ export function loadAidePages(): Promise<AidePage[]> {
   return pending
 }
 
-/** Pages d'aide, ou `null` tant qu'elles ne sont pas chargées. */
+/** Pages d'aide (au terme élève / étudiant de l'école), ou `null` tant qu'elles ne sont pas chargées. */
 export function useAidePages(): AidePage[] | null {
   const [pages, setPages] = useState<AidePage[] | null>(cache)
+  const studentLabels = useStudentLabels()
   useEffect(() => {
     if (cache) {
       setPages(cache)
@@ -34,5 +37,5 @@ export function useAidePages(): AidePage[] | null {
       active = false
     }
   }, [])
-  return pages
+  return useMemo(() => pages?.map((page) => adaptAidePage(page, studentLabels)) ?? null, [pages, studentLabels])
 }

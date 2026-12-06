@@ -6,6 +6,8 @@
 import { birthPlaceError, cleanBirthPlace } from "@/shared/lib/identity"
 import type { EnrollmentIdentityDraft } from "@/shared/lib/enrollment-class-flow"
 import { isValidOptionalPhone } from "@/shared/utils/phone"
+import type { StudentLabels } from "@/shared/hooks/useStudentLabel"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 
 export type FieldKey = keyof EnrollmentIdentityDraft | "classId"
 export type FieldErrors = Partial<Record<FieldKey, string>>
@@ -59,6 +61,8 @@ export function enrollmentFieldErrors(form: EnrollmentIdentityDraft, context: {
   birthDateError: string | null
   /** Dossier existant dont le second contact, déjà incomplet, n'a pas été touché : il ne bloque pas. */
   keepStoredSecondParent?: boolean
+  /** Terme élève / étudiant de l'école pour les messages. */
+  studentLabels?: StudentLabels | null
 }): FieldErrors {
   const parent = pairErrors(form.parentName, form.parentPhone, "parent")
   const second = context.keepStoredSecondParent
@@ -71,7 +75,7 @@ export function enrollmentFieldErrors(form: EnrollmentIdentityDraft, context: {
     ["birthPlace", cleanBirthPlace(form.birthPlace) ? birthPlaceError(form.birthPlace) : "Renseignez le lieu de naissance."],
     ["sex", form.sex ? null : "Choisissez le sexe."],
     ["nationality", form.nationality ? null : "Choisissez la nationalité."],
-    ["isRepeating", form.isRepeating ? null : "Indiquez si l’élève est redoublant."],
+    ["isRepeating", form.isRepeating ? null : adaptStudentWording("Indiquez si l’élève est redoublant.", context.studentLabels)],
     ["classId", context.classChosen ? null : "Choisissez une classe."],
     ["parentName", parent.name],
     ["parentPhone", parent.phone],

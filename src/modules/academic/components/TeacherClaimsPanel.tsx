@@ -18,6 +18,7 @@ import {
 } from "../academic.api"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type Outcome = "corrected" | "grade_maintained"
 
@@ -110,6 +111,7 @@ function ClaimDetailDialog({ claim, onClose, onRespond, onShowNotes, notesShown 
   onShowNotes: (claim: TeacherReportCardClaim) => void
   notesShown: boolean
 }) {
+  const studentLabels = useStudentLabels()
   const detailQuery = useQuery({
     queryKey: ["academic", "teacher-claim", claim?.id],
     queryFn: () => getTeacherReportCardClaimDetail(claim!.id),
@@ -126,7 +128,7 @@ function ClaimDetailDialog({ claim, onClose, onRespond, onShowNotes, notesShown 
       </DialogHeader>
       {claim ? <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-4">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">Élève</dt><dd className="font-medium">{claim.studentName ?? "Toute la classe"}</dd>
+          <dt className="text-muted-foreground">{studentLabels.singular}</dt><dd className="font-medium">{claim.studentName ?? "Toute la classe"}</dd>
           <dt className="text-muted-foreground">Signalée le</dt><dd>{formatDay(claim.createdAt)}{claim.requestedByName ? ` par ${claim.requestedByName}` : ""}</dd>
           {claim.decidedAt ? <><dt className="text-muted-foreground">Envoyée le</dt><dd>{formatDay(claim.decidedAt)}</dd></> : null}
         </dl>

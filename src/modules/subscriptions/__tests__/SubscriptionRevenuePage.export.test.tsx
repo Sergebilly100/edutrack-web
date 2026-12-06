@@ -24,7 +24,6 @@ vi.mock("@/shared/hooks/useSchoolYearMonths", () => ({
 }))
 vi.mock("@/shared/hooks/useTourGuide", () => ({ useTourGuide: () => ({ isOpen: false, start: vi.fn(), close: vi.fn(), complete: vi.fn() }) }))
 vi.mock("@/shared/components/TourGuide", () => ({ TourGuide: () => null }))
-vi.mock("@/shared/hooks/useStudentLabel", () => ({ useStudentLabels: () => ({}) }))
 vi.mock("@/shared/components", async () => {
   const actual = await vi.importActual<Record<string, unknown>>("@/shared/components")
   return { ...actual, OfflineGuard: ({ children }: { children: React.ReactNode }) => <>{children}</> }

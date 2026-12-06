@@ -17,6 +17,7 @@ import { Metric } from "./AgreementActionDialog"
 import { EnrollmentMinimumField } from "./EnrollmentMinimumField"
 import { StudentSearch } from "./StudentSearch"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type Installment = { dueDate: string; amount: number }
 
@@ -35,12 +36,13 @@ const isPendingEnrollment = (status: AgreementRegisterEntry["enrollment_status"]
 
 /** Sélection de l'élève : celui de la ligne modifiée, celui imposé par l'écran, ou celui choisi dans la recherche. */
 function StudentField({ schoolYearId, editing, lockedStudent, student, onChange }: { schoolYearId: string; editing: AgreementRegisterEntry | null; lockedStudent?: LockedAgreementStudent | null; student: StudentItem | null; onChange: (student: StudentItem | null) => void }) {
+  const studentLabels = useStudentLabels()
   const fixedLabel = editing ? `${editing.student_name} · ${editing.matricule ?? "Sans matricule"}` : lockedStudent?.label
   return (
     <div>
-      <Label id="agreement-student-label">Élève</Label>
+      <Label id="agreement-student-label">{studentLabels.singular}</Label>
       <div className="mt-2">
-        {fixedLabel ? <p aria-labelledby="agreement-student-label" className="rounded-md border bg-muted/40 px-3 py-2 text-sm font-medium">{fixedLabel}</p> : <StudentSearch schoolYearId={schoolYearId} includePendingEnrollments value={student} onChange={onChange} ariaLabel="Élève (nom ou matricule)" />}
+        {fixedLabel ? <p aria-labelledby="agreement-student-label" className="rounded-md border bg-muted/40 px-3 py-2 text-sm font-medium">{fixedLabel}</p> : <StudentSearch schoolYearId={schoolYearId} includePendingEnrollments value={student} onChange={onChange} ariaLabel={`${studentLabels.singular} (nom ou matricule)`} />}
       </div>
     </div>
   )
@@ -56,6 +58,7 @@ function useAgreementContext(schoolYearId: string, studentId: string | undefined
 }
 
 export function NewOverrideModal({ schoolYearId, editing, open, onChange, lockedStudent = null }: AgreementModalProps) {
+  const studentLabels = useStudentLabels()
   const client = useQueryClient()
   const { toast } = useToast()
   const [student, setStudent] = useState<StudentItem | null>(null)
@@ -102,7 +105,7 @@ export function NewOverrideModal({ schoolYearId, editing, open, onChange, locked
       <DialogContent className="max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{editing ? "Modifier l’ajustement individuel" : "Nouvel ajustement individuel"}</DialogTitle>
-          <DialogDescription>{editing ? "Le nouvel ajustement remplacera l’accord actif, sans effacer son historique." : "Cette décision est tracée et recalcule le montant dû de l’élève."}</DialogDescription>
+          <DialogDescription>{editing ? "Le nouvel ajustement remplacera l’accord actif, sans effacer son historique." : `Cette décision est tracée et recalcule le montant dû de l’${studentLabels.singularLower}.`}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <StudentField schoolYearId={schoolYearId} editing={editing} lockedStudent={lockedStudent} student={student} onChange={chooseStudent} />

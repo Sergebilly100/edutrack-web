@@ -5,6 +5,7 @@ import { getInitials } from "@/shared/utils/avatar"
 import type { StudentDocument } from "../../enrollments.api"
 import { countMissingMandatoryDocuments } from "../../enrollments.helpers"
 import { joinInFrench, missingRequiredFields, REQUIRED_FIELDS, type FieldErrors, type SectionState } from "./enrollment-form.helpers"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type Row = { key?: string; title: string } & SectionState
 
@@ -54,6 +55,7 @@ export function DossierRecap({ name, context, documents }: {
   context: string
   documents: { state: DotState; detail: string }
 }) {
+  const studentLabels = useStudentLabels()
   return (
     <div className="space-y-4">
       <Card className="rounded-md p-6 shadow-md" aria-live="polite">
@@ -67,7 +69,7 @@ export function DossierRecap({ name, context, documents }: {
           </div>
         </div>
         <Rows rows={[
-          { title: "Élève et classe", state: "done", detail: "Informations enregistrées" },
+          { title: `${studentLabels.singular} et classe`, state: "done", detail: "Informations enregistrées" },
           { title: "Documents", ...documents },
         ]} />
       </Card>

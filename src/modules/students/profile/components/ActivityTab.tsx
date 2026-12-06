@@ -12,6 +12,7 @@ import { formatDay, formatMonthTitle, groupByMonth } from "@/modules/students/pr
 import { EmptyState } from "@/shared/components/EmptyState"
 import { ShowAllButton } from "@/shared/components/ShowAllButton"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const FILTERS: Array<{ value: "all" | ActivityCategory; label: string }> = [
   { value: "all", label: "Tout" },
@@ -67,6 +68,7 @@ function ActivityRow({ item, availableTabs, onOpenTab, onReceipt, isReceiptRunni
 }
 
 export function ActivityTab({ items, todos, isLoading, isError, onRetry, availableTabs, onOpenTab, onReceipt, isReceiptRunning }: ActivityTabProps) {
+  const studentLabels = useStudentLabels()
   const [filter, setFilter] = useState<"all" | ActivityCategory>("all")
   const [showAll, setShowAll] = useState(false)
   const [month, setMonth] = useState("all")
@@ -82,7 +84,7 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
   const reachableTodos = todos.filter((todo) => availableTabs.has(todo.tab))
 
   if (isLoading) return <TabSkeleton rows={5} />
-  if (isError) return <QueryErrorState title="Fil d’activité indisponible" message="Impossible de charger l’historique de cet élève." onRetry={onRetry} />
+  if (isError) return <QueryErrorState title="Fil d’activité indisponible" message={`Impossible de charger l’historique de cet ${studentLabels.singularLower}.`} onRetry={onRetry} />
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_30rem] xl:items-start">
@@ -128,11 +130,11 @@ export function ActivityTab({ items, todos, isLoading, isError, onRetry, availab
 
       <SectionCard
         className="self-start"
-        title="À traiter pour cet élève"
+        title={`À traiter pour cet ${studentLabels.singularLower}`}
         subtitle={reachableTodos.length > 0 ? `${reachableTodos.length} point${reachableTodos.length > 1 ? "s" : ""} demandant une action` : undefined}
       >
         {reachableTodos.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleCheck className="h-4 w-4 text-green-700" aria-hidden="true" />Rien à traiter pour cet élève.</p>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><CircleCheck className="h-4 w-4 text-green-700" aria-hidden="true" />Rien à traiter pour cet {studentLabels.singularLower}.</p>
         ) : (
           <ul className="space-y-2">
             {reachableTodos.map((todo) => (

@@ -23,6 +23,7 @@ import { useSchoolYearMonths } from "@/shared/hooks/useSchoolYearMonths"
 import { formatMonthLabel, getCurrentMonth, getRecentMonthOptions } from "@/shared/utils/month"
 
 import { PageHeader, HEADER_CONTROL_HEIGHT } from "@/shared/components/PageHeader"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const PAGE_SIZE = 10
 const levelLabel: Record<RiskLevel, string> = { none: "Aucun signal", attention: "À suivre", warning: "Vigilance", critical: "Prioritaire" }
@@ -33,6 +34,7 @@ type Tab = "students" | "teachers"
 type RiskFilterLevel = Exclude<RiskLevel, "none">
 
 export default function RiskDetailsPage() {
+  const studentLabels = useStudentLabels()
   const { hasPermission } = usePermissions()
   const [searchParams, setSearchParams] = useSearchParams()
   const canViewTeachers = hasPermission("teachers.view") || hasPermission("attendance.view")
@@ -103,20 +105,20 @@ export default function RiskDetailsPage() {
 
   return <div className="route-surface space-y-5 pb-5 sm:pb-6">
     <PageHeader
-      title="Élèves et professeurs à suivre"
+      title={`${studentLabels.plural} et professeurs à suivre`}
       subtitle="Consultez les signaux d’alerte et ouvrez la fiche concernée pour agir."
       actions={<Button asChild variant="outline" className={HEADER_CONTROL_HEIGHT}><Link to="/dashboard"><ArrowLeft aria-hidden="true" className="mr-1.5 h-4 w-4" />Retour au tableau de bord</Link></Button>}
     />
     <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-      <TabsList className="h-auto min-h-12 w-full sm:w-auto">{canViewStudents ? <TabsTrigger value="students" className="min-h-12 flex-1 sm:min-w-40">Élèves</TabsTrigger> : null}{canViewTeachers ? <TabsTrigger value="teachers" className="min-h-12 flex-1 sm:min-w-40">Professeurs</TabsTrigger> : null}</TabsList>
+      <TabsList className="h-auto min-h-12 w-full sm:w-auto">{canViewStudents ? <TabsTrigger value="students" className="min-h-12 flex-1 sm:min-w-40">{studentLabels.plural}</TabsTrigger> : null}{canViewTeachers ? <TabsTrigger value="teachers" className="min-h-12 flex-1 sm:min-w-40">Professeurs</TabsTrigger> : null}</TabsList>
       <TabsContent value="students" className="mt-5 space-y-5">
         <StudentFilters schoolLevelId={schoolLevelId} classId={classId} category={category} riskLevel={riskLevel} onSchoolLevelChange={setSchoolLevelId} onClassChange={setClassId} onCategoryChange={(value) => setCategory(value as StudentRiskCategory | "all")} onRiskLevelChange={(value) => setRiskLevel(value as RiskFilterLevel | "all")} levels={(levelsQuery.data ?? []).map((level) => ({ id: level.id, name: level.name }))} classes={availableClasses.map((schoolClass) => ({ id: schoolClass.id, name: schoolClass.name }))} canViewPayments={canViewPayments} />
         <ResetFiltersButton active={schoolLevelId !== "all" || classId !== "all" || category !== "all" || riskLevel !== "all"} onReset={resetStudentFilters} />
-        <RiskCard title="Élèves à suivre" description="Les baisses de moyenne sont comparées à la période précédente et ne sont retenues que si les deux périodes sont clôturées." icon={<GraduationCap className="h-5 w-5" />} busy={studentsQuery.isPlaceholderData}>
+        <RiskCard title={`${studentLabels.plural} à suivre`} description="Les baisses de moyenne sont comparées à la période précédente et ne sont retenues que si les deux périodes sont clôturées." icon={<GraduationCap className="h-5 w-5" />} busy={studentsQuery.isPlaceholderData}>
           {studentsQuery.isLoading ? <TableSkeleton /> : null}
-          {studentsQuery.isError ? <QueryErrorState message="Impossible de charger les élèves à suivre." onRetry={() => void studentsQuery.refetch()} /> : null}
-          {studentsQuery.data && studentsQuery.data.students.length === 0 ? <EmptyState headingLevel={2} icon={AlertTriangle} title="Aucun élève à suivre" message="Aucun élève ne correspond aux filtres sélectionnés." /> : null}
-          {studentsQuery.data && studentsQuery.data.students.length > 0 ? <><div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Élève</TableHead><TableHead>Niveau</TableHead><TableHead>Classe</TableHead><TableHead>Catégories</TableHead><TableHead>Priorité</TableHead></TableRow></TableHeader><TableBody>{studentsQuery.data.students.map((student) => <TableRow key={student.studentId}><TableCell><Link to={`/students/${student.studentId}?returnTo=${encodeURIComponent("/dashboard/risks")}`} className="inline-flex min-h-12 items-center font-medium text-primary underline-offset-4 hover:underline">{student.studentName}</Link>{student.studentMatricule ? <p className="text-xs text-muted-foreground">{student.studentMatricule}</p> : null}</TableCell><TableCell>{student.schoolLevelName ?? "Non renseigné"}</TableCell><TableCell>{student.className ?? "Non renseignée"}</TableCell><TableCell><div className="flex min-w-44 flex-wrap gap-1">{student.absencesSignal ? <SignalBadge label={categoryLabel.absences} /> : null}{student.gradesSignal ? <SignalBadge label={categoryLabel.grades} /> : null}{student.paymentSignal ? <SignalBadge label={categoryLabel.payments} /> : null}</div></TableCell><TableCell><Badge variant="outline" className={levelClass[student.level]}>{levelLabel[student.level]}</Badge></TableCell></TableRow>)}</TableBody></Table></div><Pagination pagination={studentsQuery.data.pagination} label="élève" isFetching={studentsQuery.isFetching} onPrevious={() => setStudentPage((page) => Math.max(1, page - 1))} onNext={() => setStudentPage((page) => Math.min(studentsQuery.data!.pagination.totalPages, page + 1))} /></> : null}
+          {studentsQuery.isError ? <QueryErrorState message={`Impossible de charger les ${studentLabels.pluralLower} à suivre.`} onRetry={() => void studentsQuery.refetch()} /> : null}
+          {studentsQuery.data && studentsQuery.data.students.length === 0 ? <EmptyState headingLevel={2} icon={AlertTriangle} title={`Aucun ${studentLabels.singularLower} à suivre`} message={`Aucun ${studentLabels.singularLower} ne correspond aux filtres sélectionnés.`} /> : null}
+          {studentsQuery.data && studentsQuery.data.students.length > 0 ? <><div className="overflow-x-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>{studentLabels.singular}</TableHead><TableHead>Niveau</TableHead><TableHead>Classe</TableHead><TableHead>Catégories</TableHead><TableHead>Priorité</TableHead></TableRow></TableHeader><TableBody>{studentsQuery.data.students.map((student) => <TableRow key={student.studentId}><TableCell><Link to={`/students/${student.studentId}?returnTo=${encodeURIComponent("/dashboard/risks")}`} className="inline-flex min-h-12 items-center font-medium text-primary underline-offset-4 hover:underline">{student.studentName}</Link>{student.studentMatricule ? <p className="text-xs text-muted-foreground">{student.studentMatricule}</p> : null}</TableCell><TableCell>{student.schoolLevelName ?? "Non renseigné"}</TableCell><TableCell>{student.className ?? "Non renseignée"}</TableCell><TableCell><div className="flex min-w-44 flex-wrap gap-1">{student.absencesSignal ? <SignalBadge label={categoryLabel.absences} /> : null}{student.gradesSignal ? <SignalBadge label={categoryLabel.grades} /> : null}{student.paymentSignal ? <SignalBadge label={categoryLabel.payments} /> : null}</div></TableCell><TableCell><Badge variant="outline" className={levelClass[student.level]}>{levelLabel[student.level]}</Badge></TableCell></TableRow>)}</TableBody></Table></div><Pagination pagination={studentsQuery.data.pagination} label={studentLabels.singularLower} isFetching={studentsQuery.isFetching} onPrevious={() => setStudentPage((page) => Math.max(1, page - 1))} onNext={() => setStudentPage((page) => Math.min(studentsQuery.data!.pagination.totalPages, page + 1))} /></> : null}
         </RiskCard>
       </TabsContent>
       {canViewTeachers ? <TabsContent value="teachers" className="mt-5 space-y-5">

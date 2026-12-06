@@ -18,6 +18,7 @@ import {
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type CardEntry =
   | { kind: "published"; key: string; periodLabel: string; card: StudentReportCardSummary }
@@ -32,6 +33,7 @@ type ReportCardsTabProps = {
 }
 
 export function ReportCardsTab({ studentId, schoolYearId, className, canViewResults }: ReportCardsTabProps) {
+  const studentLabels = useStudentLabels()
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
   const cardsQuery = usePublishedReportCards(studentId, true)
   const resultsQuery = useQuery({
@@ -89,7 +91,7 @@ export function ReportCardsTab({ studentId, schoolYearId, className, canViewResu
         <ProfileEmptyState
           icon={FileText}
           title="Aucun bulletin publié"
-          message={`${schoolYearId ? "Aucun bulletin n’est encore publié pour l’année scolaire sélectionnée." : "Aucun bulletin n’est encore publié pour cet élève."} Un bulletin apparaît ici après la clôture de la période et sa publication.`}
+          message={`${schoolYearId ? "Aucun bulletin n’est encore publié pour l’année scolaire sélectionnée." : `Aucun bulletin n’est encore publié pour cet ${studentLabels.singularLower}.`} Un bulletin apparaît ici après la clôture de la période et sa publication.`}
         >
           {openRows.length > 0 ? <PeriodStatusList label="Bulletins attendus" rows={openRows} /> : null}
         </ProfileEmptyState>

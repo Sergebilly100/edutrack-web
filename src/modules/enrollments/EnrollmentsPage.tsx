@@ -73,6 +73,8 @@ import { NewOverrideModal, NewScheduleModal } from "@/modules/finance/components
 import { WaiveClosedYearDebtDialog } from "@/modules/finance/components/WaiveClosedYearDebtDialog";
 import { useAuthStore } from "@/shared/store/auth.store";
 import { apiErrorStatus, userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel";
+import { adaptStudentWording } from "@/shared/utils/student-label";
 
 /** « dossier_incomplete » : statut « dossier à compléter » ou pièces obligatoires manquantes (filtre côté serveur). */
 type DossierStatusFilter = Enrollment["status"] | "dossier_incomplete" | "all";
@@ -161,6 +163,7 @@ function EnrollmentDate({ value }: { value: string }) {
 }
 
 export default function EnrollmentsPage() {
+  const studentLabels = useStudentLabels()
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedTab = searchParams.get("tab") === "re-enrollment" ? "re-enrollment" : "dossiers";
@@ -487,7 +490,7 @@ export default function EnrollmentsPage() {
     <TourGuide steps={enrollmentsTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
     <PageLayout
       title="Inscriptions"
-      subtitle={selectedTab === "re-enrollment" ? "Suivez les élèves à traiter et ceux déjà réinscrits." : selectedYear ? `Dossiers de l’année scolaire ${selectedYear.label}.` : "Consultez les inscriptions de l’année en cours."}
+      subtitle={selectedTab === "re-enrollment" ? `Suivez les ${studentLabels.pluralLower} à traiter et ceux déjà réinscrits.` : selectedYear ? `Dossiers de l’année scolaire ${selectedYear.label}.` : "Consultez les inscriptions de l’année en cours."}
       actions={
         hasPermission("enrollments.create") ? (
           <Button asChild data-tour="enrollments-new-btn">
@@ -511,7 +514,7 @@ export default function EnrollmentsPage() {
         </TabsList>
         <TabsContent value="dossiers" className="space-y-4">
           {yearsQuery.isSuccess && activeYears.length === 0 ? <Alert><AlertDescription>
-            Aucune année scolaire active : les dossiers d’inscription de l’année en cours s’afficheront dès qu’IvoirEdu aura ouvert l’année. Les dossiers des années passées se consultent depuis l’historique des élèves.
+            Aucune année scolaire active : les dossiers d’inscription de l’année en cours s’afficheront dès qu’IvoirEdu aura ouvert l’année. Les dossiers des années passées se consultent depuis l’historique des {studentLabels.pluralLower}.
           </AlertDescription></Alert> : null}
           {yearsQuery.isSuccess && activeYears.length > 1 ? <Alert variant="destructive"><AlertDescription>
             Plusieurs années scolaires sont actives : corrigez ce conflit pour afficher les dossiers d’inscription.
@@ -547,7 +550,7 @@ export default function EnrollmentsPage() {
             </div>
             <FilterBar className="lg:grid-cols-4">
             <div className="space-y-2">
-              <Label htmlFor="enrollment-dossier-search">Élève, nom ou matricule</Label>
+              <Label htmlFor="enrollment-dossier-search">{studentLabels.singular}, nom ou matricule</Label>
               <div className="relative">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input id="enrollment-dossier-search" type="search" maxLength={100} className="min-h-10 pl-10" placeholder="Ex. Koné Aya ou MAT-42" value={dossierSearch} onChange={(event) => updateDossierSearch(event.target.value)} />
@@ -636,7 +639,7 @@ export default function EnrollmentsPage() {
               <Table className="min-w-[60rem]">
                 <TableHeader><TableRow>
                   <TableHead aria-sort={dossierSort === "student" ? dossierSortDescending ? "descending" : "ascending" : "none"}>
-                    <Button variant="ghost" onClick={() => toggleDossierSort("student")} className="min-h-12 px-0">Élève</Button>
+                    <Button variant="ghost" onClick={() => toggleDossierSort("student")} className="min-h-12 px-0">{studentLabels.singular}</Button>
                   </TableHead>
                   <TableHead aria-sort={dossierSort === "class" ? dossierSortDescending ? "descending" : "ascending" : "none"}>
                     <Button variant="ghost" onClick={() => toggleDossierSort("class")} className="min-h-12 px-0">Classe visée</Button>
@@ -722,7 +725,7 @@ export default function EnrollmentsPage() {
               <EmptyState
                 icon={FileCheck2}
                 title="Aucune année terminée"
-                description="La réinscription n’est possible qu’une fois une année scolaire terminée (clôturée). Tant que l’année en cours n’est pas terminée, aucun élève ne peut être réinscrit."
+                description={`La réinscription n’est possible qu’une fois une année scolaire terminée (clôturée). Tant que l’année en cours n’est pas terminée, aucun ${studentLabels.singularLower} ne peut être réinscrit.`}
               />
               {reviewStatusQuery.data?.visible && hasPermission("class_decisions.view") ? (
                 <p className="text-center text-sm text-muted-foreground">
@@ -739,19 +742,19 @@ export default function EnrollmentsPage() {
                   <h2 className="text-lg font-semibold">Campagne de réinscription → année scolaire {campaignTargetLabel}</h2>
                   <p className="text-xs text-muted-foreground">Depuis l’année {originYear.label} · chiffres selon les filtres sélectionnés</p>
                 </div>
-                {campaignCounts ? <p className="text-sm font-semibold tabular-nums">{campaignCounts.reEnrolled} {campaignCounts.reEnrolled === 1 ? "réinscrit" : "réinscrits"} sur {expectedCount} {expectedCount === 1 ? "élève attendu" : "élèves attendus"}</p> : null}
+                {campaignCounts ? <p className="text-sm font-semibold tabular-nums">{campaignCounts.reEnrolled} {campaignCounts.reEnrolled === 1 ? "réinscrit" : "réinscrits"} sur {expectedCount} {expectedCount === 1 ? `${studentLabels.singularLower} attendu` : `${studentLabels.pluralLower} attendus`}</p> : null}
               </div>
               {campaignCounts ? <Progress value={campaignPercentage} aria-valuenow={campaignPercentage}
                 aria-label="Progression de la campagne de réinscription" /> : null}
               {isHistoricalSourceYear ? <Alert><AlertDescription>
-                Les élèves importés pour {historicalSourceYearLabel} n’ont pas d’impayé antérieur enregistré. Choisissez manuellement leur classe d’accueil. Leur inscription reste soumise au paiement de l’année active.
+                Les {studentLabels.pluralLower} importés pour {historicalSourceYearLabel} n’ont pas d’impayé antérieur enregistré. Choisissez manuellement leur classe d’accueil. Leur inscription reste soumise au paiement de l’année active.
               </AlertDescription></Alert> : null}
-              <div className="flex flex-wrap items-center gap-2 border-t pt-4" role="group" aria-label={`Filtrer les élèves de la campagne ${campaignTargetLabel} par état`}>
+              <div className="flex flex-wrap items-center gap-2 border-t pt-4" role="group" aria-label={`Filtrer les ${studentLabels.pluralLower} de la campagne ${campaignTargetLabel} par état`}>
                 {visibleCampaignCounters.map(({ status, count }) => (
                   <Button key={status} type="button" variant="outline" aria-pressed={campaignStatus === status}
                     className={`min-h-8 py-1 max-w-full rounded-2xl whitespace-normal border text-left ${campaignStatusClassName[status]} ${campaignStatus === status ? "ring-1 ring-ring " : ""}`}
                     onClick={() => { setCampaignStatus(status); setCandidatePage(1) }}>
-                    {campaignStatusLabels[status]} : {candidatesQuery.isLoading ? "…" : count}
+                    {adaptStudentWording(campaignStatusLabels[status], studentLabels)} : {candidatesQuery.isLoading ? "…" : count}
                   </Button>
                 ))}
               </div>
@@ -777,10 +780,10 @@ export default function EnrollmentsPage() {
               onValueChange={(value) => { setRecentClassId(value); setCandidateSearch(""); setCandidatePage(1) }} />
             </>}
             <div className="space-y-2">
-              <Label htmlFor="candidate-search">Élève, nom ou matricule</Label>
+              <Label htmlFor="candidate-search">{studentLabels.singular}, nom ou matricule</Label>
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input id="candidate-search" aria-label="Filtrer les élèves" className="min-h-10 pl-9" value={candidateSearch}
+                <Input id="candidate-search" aria-label={`Filtrer les ${studentLabels.pluralLower}`} className="min-h-10 pl-9" value={candidateSearch}
                   onChange={(event) => { setCandidateSearch(event.target.value); setCandidatePage(1) }} placeholder="Filtrer par nom ou matricule" />
               </div>
             </div>
@@ -791,7 +794,7 @@ export default function EnrollmentsPage() {
           {candidatesForbidden ? <Alert variant="destructive"><AlertDescription>Vous n’avez pas accès aux candidats à la réinscription.</AlertDescription></Alert> : null}
           {candidatesQuery.isError && !candidatesForbidden ? (
             <QueryErrorState
-              message="Impossible de charger les élèves."
+              message={`Impossible de charger les ${studentLabels.pluralLower}.`}
               onRetry={() => void candidatesQuery.refetch()}
               isRetrying={candidatesQuery.isFetching}
             />
@@ -810,7 +813,7 @@ export default function EnrollmentsPage() {
           !candidatesQuery.isError &&
           candidates.length === 0 ? (
             <EmptyState
-              title="Aucun élève pour cet état"
+              title={`Aucun ${studentLabels.singularLower} pour cet état`}
               description="Modifiez l’état, la recherche ou les filtres. Les années clôturées sont consultables dans Dossiers."
             />
           ) : null}
@@ -819,7 +822,7 @@ export default function EnrollmentsPage() {
               className={`overflow-x-auto rounded-lg border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${busyZoneClass(isCandidatesSwitching)}`} aria-busy={isCandidatesSwitching}>
               <Table className="min-w-[76rem]">
                 <TableHeader><TableRow>
-                  <TableHead>Élève</TableHead>
+                  <TableHead>{studentLabels.singular}</TableHead>
                   <TableHead>Classe d’origine</TableHead>
                   <TableHead>Décision de fin d’année</TableHead>
                   <TableHead>Classe d’accueil</TableHead>
@@ -851,7 +854,7 @@ export default function EnrollmentsPage() {
                       </div></TableCell>
                       <TableCell>{candidate.currentClassName}<span className="block text-xs text-muted-foreground">{candidate.currentSchoolYearLabel}</span></TableCell>
                       <TableCell>{candidate.finalDecision ? decisionLabel[candidate.finalDecision] : candidate.isHistoricalSource
-                        ? <span className="text-muted-foreground" title="Élève repris d’un import : aucune décision de fin d’année n’existe dans IvoirEdu">Sans objet (import)</span>
+                        ? <span className="text-muted-foreground" title={`${studentLabels.singular} repris d’un import : aucune décision de fin d’année n’existe dans IvoirEdu`}>Sans objet (import)</span>
                         : candidate.status === "re_enrolled"
                         ? <span className="text-muted-foreground" title="Aucune décision enregistrée pour l’année d’origine">Non renseignée</span>
                         : "Non disponible"}</TableCell>
@@ -880,7 +883,7 @@ export default function EnrollmentsPage() {
                           {candidate.finalDecision === "repeat" ? <span className="text-xs text-muted-foreground">Décision de fin d’année : redoublement. À confirmer ci-dessus.</span> : null}
                         </div> : candidate.isHistoricalSource ? (targetYear ? "Classe à choisir à la réinscription" : "Classe à choisir après ouverture") : !candidate.finalDecision ? "À déterminer" : candidate.finalDecision === "expelled" ? "Sans classe d’accueil" : <span>{candidate.nextLevelName ?? "Niveau à définir"}<span className="block text-xs text-muted-foreground">{candidate.status === "blocked_unpaid" ? "Classe à choisir après régularisation" : candidate.status === "financial_unavailable" ? "Classe à choisir après vérification du solde" : candidate.status === "decision_pending" ? "Classe à définir dans Fin d’année" : targetYear ? "Classe à choisir à la réinscription" : "Classe à choisir après ouverture"}</span></span>}
                       </TableCell>
-                      <TableCell><Badge variant="outline" className={campaignStatusClassName[candidate.status]}>{campaignStatusLabels[candidate.status]}</Badge></TableCell>
+                      <TableCell><Badge variant="outline" className={campaignStatusClassName[candidate.status]}>{adaptStudentWording(campaignStatusLabels[candidate.status], studentLabels)}</Badge></TableCell>
                       <TableCell onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
                         {candidate.status === "ready" && targetYear && canReEnroll ? <Button className="min-h-10"
                           disabled={!classSelections[candidate.studentId] || reEnrollmentMutation.isPending || isCandidatesSwitching}
@@ -902,7 +905,7 @@ export default function EnrollmentsPage() {
                             : candidate.status === "awaiting_cashier" ? "Dossier créé, passage en caisse attendu."
                             : candidate.status === "awaiting_documents" ? "Dossier créé, pièces du dossier à compléter."
                             : candidate.status === "financial_unavailable" ? "Solde de l’année d’origine indisponible : vérifiez le plan de scolarité."
-                            : "Élève exclu : réinscription impossible."}
+                            : `${studentLabels.singular} exclu : réinscription impossible.`}
                         </span>}
                       </TableCell>
                     </TableRow>;
@@ -917,7 +920,7 @@ export default function EnrollmentsPage() {
               <p className="text-sm text-muted-foreground">
                 Page {candidatesQuery.data.pagination.page} sur{" "}
                 {candidatesQuery.data.pagination.totalPages},{" "}
-                {candidatesQuery.data.pagination.total} élèves
+                {candidatesQuery.data.pagination.total} {studentLabels.pluralLower}
               </p>
               <div className="flex gap-2">
                 <Button

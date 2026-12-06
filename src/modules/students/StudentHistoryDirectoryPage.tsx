@@ -16,10 +16,12 @@ import { useDebounce } from "@/shared/hooks/useDebounce"
 import { listLevels, listSchoolYears } from "@/modules/academic/academic.api"
 import { listHistoryProfiles, listStudents } from "@/modules/students/students.api"
 import { BackIcon } from "@/shared/components/icons"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const pageSize = 20
 
 export default function StudentHistoryDirectoryPage() {
+  const studentLabels = useStudentLabels()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [search, setSearch] = useState(searchParams.get("search") ?? "")
@@ -84,13 +86,13 @@ export default function StudentHistoryDirectoryPage() {
   }
 
   return (
-    <PageLayout title="Tous les dossiers élèves" subtitle="Retrouvez un élève par nom ou matricule, même sans inscription active." actions={<Button asChild variant="outline" className="min-h-10"><Link to="/students"><BackIcon className="mr-2 h-4 w-4" />Retour aux élèves</Link></Button>}>
+    <PageLayout title={`Tous les dossiers ${studentLabels.pluralLower}`} subtitle={`Retrouvez un ${studentLabels.singularLower} par nom ou matricule, même sans inscription active.`} actions={<Button asChild variant="outline" className="min-h-10"><Link to="/students"><BackIcon className="mr-2 h-4 w-4" />Retour aux {studentLabels.pluralLower}</Link></Button>}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-2  h-auto w-full rounded-xl border border-border bg-muted/50 p-1" aria-label="Périmètre des dossiers">
           <Button type="button" variant={scope === "all" ? "outline" : "secondary"} className="min-h-12 rounded-lg text-sm font-medium" aria-pressed={scope === "all"} onClick={() => setScope("all")}>Tous les dossiers</Button>
           <Button type="button" variant={scope === "current" ? "outline" : "secondary"} className="min-h-12 rounded-lg text-sm font-medium" aria-pressed={scope === "current"} onClick={() => setScope("current")}>Inscrits cette année</Button>
         </div>
-        <section aria-label="Trouver un dossier élève" className="space-y-4 rounded-lg border bg-card p-4 sm:p-4">
+        <section aria-label={`Trouver un dossier ${studentLabels.singularLower}`} className="space-y-4 rounded-lg border bg-card p-4 sm:p-4">
           <div className="grid gap-4 sm:grid-cols-3">
             {scope === "all" ? <div className="space-y-2">
               <Label htmlFor="records-year-filter">Année scolaire</Label>
@@ -132,8 +134,8 @@ export default function StudentHistoryDirectoryPage() {
           {yearsQuery.isError || levelsQuery.isError ? <QueryErrorState title="Filtres indisponibles" message="Impossible de charger les années scolaires ou les niveaux." onRetry={() => { void yearsQuery.refetch(); void levelsQuery.refetch() }} /> : null}
         </section>
         {query.isPending || isListSwitching ? <p className="text-sm text-muted-foreground" role="status">Recherche des dossiers…</p> : null}
-        {!isListSwitching && query.isError ? <QueryErrorState title="Dossiers indisponibles" message="Impossible de charger les dossiers élèves." onRetry={() => void query.refetch()} /> : null}
-        {!isListSwitching && query.isSuccess && query.data.data.length === 0 ? <EmptyState title="Aucun dossier trouvé" description={search || schoolYearId || levelId ? "Aucun élève ne correspond à la recherche et aux filtres sélectionnés." : scope === "current" ? "Aucun élève confirmé cette année. Essayez Tous les dossiers." : "Aucun profil élève disponible."} /> : null}
+        {!isListSwitching && query.isError ? <QueryErrorState title="Dossiers indisponibles" message={`Impossible de charger les dossiers ${studentLabels.pluralLower}.`} onRetry={() => void query.refetch()} /> : null}
+        {!isListSwitching && query.isSuccess && query.data.data.length === 0 ? <EmptyState title="Aucun dossier trouvé" description={search || schoolYearId || levelId ? `Aucun ${studentLabels.singularLower} ne correspond à la recherche et aux filtres sélectionnés.` : scope === "current" ? `Aucun ${studentLabels.singularLower} confirmé cette année. Essayez Tous les dossiers.` : `Aucun profil ${studentLabels.singularLower} disponible.`} /> : null}
         {query.isSuccess && query.data.data.length > 0 ? <div className={`space-y-5 ${busyZoneClass(isListSwitching)}`} aria-busy={isListSwitching}>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
             <p>{query.data.pagination.total} dossier{query.data.pagination.total > 1 ? "s" : ""} trouvé{query.data.pagination.total > 1 ? "s" : ""}</p>

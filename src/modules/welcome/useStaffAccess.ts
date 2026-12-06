@@ -72,5 +72,5 @@ export function useStaffAccess(): StaffAccess {
     subscriptionsEnabled: subscriptionsQuery.data?.monetize_parent_alerts === true,
     endOfYearReviewVisible: endOfYearQuery.data?.visible === true,
   }).filter((item) => item.href !== "/academic/conduct" || isConductOpen)
-  return { state: "ready", windows: describeStaffWindows(items, permissions) }
+  return { state: "ready", windows: describeStaffWindows(items, permissions, studentLabels) }
 }

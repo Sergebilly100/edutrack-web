@@ -351,7 +351,7 @@ export default function CreateSubscriptionModal({
                   {parentMode === "existing" ? (
                     <div className="space-y-3">
                       <div className="space-y-2">
-                        <Label htmlFor="existing-parent-search" className="block text-sm">Rechercher un parent lié à un élève</Label>
+                        <Label htmlFor="existing-parent-search" className="block text-sm">Rechercher un parent lié à un {studentLabels.singularLower}</Label>
                         <div className="relative">
                           <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                           <Input
@@ -561,7 +561,7 @@ export default function CreateSubscriptionModal({
 
                   {showStudentPicker ? (
                     <>
-                      <div className="space-y-4 grid gap-4 sm:grid-cols-2" aria-label="Choix des élèves">
+                      <div className="space-y-4 grid gap-4 sm:grid-cols-2" aria-label={`Choix des ${studentLabels.pluralLower}`}>
                         <div className="space-y-2 !m-0">
                           <Label className="block text-sm">Classe (vous pouvez changer à tout moment)</Label>
                           <Select

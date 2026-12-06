@@ -18,6 +18,7 @@ import { getFinancialStatus, recordPayment, type PaymentMethod } from "../financ
 import { StudentSearch } from "./StudentSearch"
 import { userMessageOf } from "@/shared/api/api-error"
 import { readPaymentDuplicate } from "../payment-duplicate"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type EntryRow = {
   id: string
@@ -53,6 +54,7 @@ type QuickPaymentEntryProps = {
 }
 
 export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearStartDate, initialStudent = null }: QuickPaymentEntryProps) {
+  const studentLabels = useStudentLabels()
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const [method, setMethod] = useState<PaymentMethod>("cash")
@@ -131,7 +133,7 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
       return
     }
     if (!row.student || !Number.isFinite(amount) || amount <= 0) {
-      updateRow(row.id, { status: "error", error: "Sélectionnez un élève et saisissez un montant positif." })
+      updateRow(row.id, { status: "error", error: `Sélectionnez un ${studentLabels.singularLower} et saisissez un montant positif.` })
       focusField(row.id, row.student ? "amount" : "student")
       return
     }
@@ -279,9 +281,9 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="w-10 text-center">État</TableHead>
-              <TableHead className="w-[42%]">Élève</TableHead>
+              <TableHead className="w-[42%]">{studentLabels.singular}</TableHead>
               <TableHead className="w-[20%]">Montant</TableHead>
-              <TableHead>Référence école</TableHead>
+              <TableHead>Référence paiement</TableHead>
               <TableHead className="w-28"><span className="sr-only">Action</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -356,8 +358,10 @@ export function QuickPaymentEntry({ schoolYearId, schoolYearLabel, schoolYearSta
           </div>
         ))}
       </div>
+      <div className="flex justify-end">
+        <Button type="button" variant="default" className="min-h-10" onClick={() => addRowAfter()}><Plus className="mr-2 h-4 w-4" />Ajouter une ligne</Button>
+      </div>
 
-      <Button type="button" variant="default" className="min-h-10" onClick={() => addRowAfter()}><Plus className="mr-2 h-4 w-4" />Ajouter une ligne</Button>
     </section>
   )
 }

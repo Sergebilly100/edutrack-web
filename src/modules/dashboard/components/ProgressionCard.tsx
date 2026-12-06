@@ -14,6 +14,7 @@ import { ShowAllButton } from "@/shared/components/ShowAllButton"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { selectProgressionLevels } from "../dashboard.helpers"
 import { getDashboardProgression, type DashboardProgression, type ProgressionLevel } from "../dashboard.api"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const decimal = (value: number) => value.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : "±"}${decimal(Math.abs(value))}`
@@ -101,6 +102,7 @@ function LevelCells({ level }: { level: ProgressionLevel }) {
 }
 
 function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgression; canViewLessonLog: boolean }) {
+  const studentLabels = useStudentLabels()
   const { totals } = data
   const previousLabel = data.previousPeriod?.label
   const [showAll, setShowAll] = useState(false)
@@ -113,7 +115,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
             <CircleAlert className="h-4 w-4" aria-hidden="true" />Provisoire : moyennes non clôturées
           </span>
         ) : null}
-        <span className="text-xs text-muted-foreground">{data.period?.label ?? "Période"} · {plural(totals.studentsGraded, "élève")} noté{totals.studentsGraded > 1 ? "s" : ""}</span>
+        <span className="text-xs text-muted-foreground">{data.period?.label ?? "Période"} · {plural(totals.studentsGraded, studentLabels.singularLower)} noté{totals.studentsGraded > 1 ? "s" : ""}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-4">
@@ -152,7 +154,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
               <tr key={level.levelId} className="border-b last:border-0">
                 <th scope="row" className="py-2 pr-4 text-left align-top font-normal">
                   <span className="block truncate text-base font-semibold" title={level.levelName}>{level.levelName}</span>
-                  <span className="block text-xs text-muted-foreground mt-0.5">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, studentLabels.singularLower)}</span>
                 </th>
                 <LevelCells level={level} />
               </tr>
@@ -173,7 +175,7 @@ function ProgressionContent({ data, canViewLessonLog }: { data: DashboardProgres
             <li key={level.levelId} className="flex items-center justify-between gap-3 py-2">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{level.levelName}</p>
-                <p className="text-xs text-muted-foreground">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, "élève")}</p>
+                <p className="text-xs text-muted-foreground">{plural(level.classCount, "classe")} · {plural(level.studentsGraded, studentLabels.singularLower)}</p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className={cn("text-base font-semibold tabular-nums", averageTone(level.average))}>{level.average === null ? "—" : decimal(level.average)}<span className="text-xs font-bold text-muted-foreground">/20</span></span>

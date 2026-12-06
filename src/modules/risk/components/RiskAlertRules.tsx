@@ -13,6 +13,8 @@ import { useToast } from "@/components/ui/use-toast"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { fetchRiskAlertRules, saveRiskAlertRule, type RiskAlertRule } from "../risk.api"
 import { createRuleDraftSchema, draftFields, draftFrom, draftsEqual, RULES, ruleInputFrom, type RuleDefinition, type RuleDraft } from "./risk-rule-form"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 
 const RULES_QUERY_KEY = ["risk", "rules"] as const
 
@@ -203,6 +205,7 @@ function RuleEditor({ definition, existing }: { definition: RuleDefinition; exis
 }
 
 export function RiskAlertRules() {
+  const studentLabels = useStudentLabels()
   const rulesQuery = useQuery({ queryKey: RULES_QUERY_KEY, queryFn: fetchRiskAlertRules })
 
   if (rulesQuery.isLoading) {
@@ -231,11 +234,11 @@ export function RiskAlertRules() {
       {(["student", "teacher"] as const).map((subjectType) => (
         <section key={subjectType} data-tour={subjectType === "student" ? "settings-risk-student" : "settings-risk-teacher"} aria-labelledby={`risk-${subjectType}-title`} className="rounded-lg border border-border bg-card p-4 text-card-foreground">
           <div className="mb-5 space-y-1 border-b border-border pb-4">
-            <h3 id={`risk-${subjectType}-title`} className="text-xl font-semibold">{subjectType === "student" ? "Élèves" : "Professeurs"}</h3>
+            <h3 id={`risk-${subjectType}-title`} className="text-xl font-semibold">{subjectType === "student" ? studentLabels.plural : "Professeurs"}</h3>
             <p className="text-sm">{subjectType === "student" ? "Assiduité, résultats scolaires et paiements." : "Ces signaux alimentent l'action « Professeurs à suivre »."}</p>
           </div>
           <div className="divide-y divide-border">
-            {RULES.filter((rule) => rule.subjectType === subjectType).map((definition) => (
+            {RULES.filter((rule) => rule.subjectType === subjectType).map((rule) => ({ ...rule, label: adaptStudentWording(rule.label, studentLabels), description: adaptStudentWording(rule.description, studentLabels) })).map((definition) => (
               <RuleEditor key={definition.signalType} definition={definition} existing={rulesQuery.data?.find((rule) => rule.subjectType === subjectType && rule.signalType === definition.signalType)} />
             ))}
           </div>

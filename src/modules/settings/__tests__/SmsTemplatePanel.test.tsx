@@ -7,7 +7,6 @@ import SmsTemplatePanel from "../components/SmsTemplatePanel"
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock("@/shared/api/client", () => ({ apiClient: { get: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast }) }))
-vi.mock("@/shared/hooks/useStudentLabel", () => ({ useStudentLabels: () => ({ singularLower: "élève" }) }))
 
 const defaultTemplate = {
   enabledBySuperAdmin: true,

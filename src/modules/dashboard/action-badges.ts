@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
+import { useStudentLabels, type StudentLabels } from "@/shared/hooks/useStudentLabel"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { describeActionItem } from "./dashboard-action-notifications"
 import { getDashboardActionItems, type DashboardActionItem } from "./dashboard.api"
@@ -50,12 +51,12 @@ export type ActionBadges = {
   detailsByPageTab: Record<string, string[]>
 }
 
-export const summarizeActionBadges = (items: ReadonlyArray<DashboardActionItem>): ActionBadges => {
+export const summarizeActionBadges = (items: ReadonlyArray<DashboardActionItem>, labels?: StudentLabels | null): ActionBadges => {
   const result: ActionBadges = { byHref: {}, bySettingsTab: {}, detailsByHref: {}, detailsBySettingsTab: {}, detailsByPageTab: {} }
   for (const item of items) {
     const target = ACTION_BADGE_TARGETS[item.type]
     if (!target) continue
-    const line = describeActionItem(item)
+    const line = describeActionItem(item, labels)
     result.byHref[target.href] = (result.byHref[target.href] ?? 0) + 1
     result.detailsByHref[target.href] = [...(result.detailsByHref[target.href] ?? []), line]
     if (target.pageTab) result.detailsByPageTab[target.pageTab] = [...(result.detailsByPageTab[target.pageTab] ?? []), line]
@@ -72,6 +73,7 @@ const NO_BADGES: ActionBadges = { byHref: {}, bySettingsTab: {}, detailsByHref: 
 /** Pastilles du menu et des onglets : dérivées de la même liste d'actions que le tableau de bord et la cloche. */
 export function useActionBadges(): ActionBadges {
   const role = useAuthStore((state) => state.user?.role)
+  const studentLabels = useStudentLabels()
   const query = useQuery({
     queryKey: ["dashboard", "action-items"],
     queryFn: () => getDashboardActionItems(),
@@ -90,7 +92,7 @@ export function useActionBadges(): ActionBadges {
     retry: false,
     enabled: canViewLessonLog && (role === "director" || role === "staff"),
   })
-  const badges = query.data ? summarizeActionBadges(query.data) : NO_BADGES
+  const badges = query.data ? summarizeActionBadges(query.data, studentLabels) : NO_BADGES
   const late = lessonLogQuery.data?.late ?? 0
   if (late === 0) return badges
   return {

@@ -27,11 +27,20 @@ function files(dir: string): string[] {
   })
 }
 
+/**
+ * L'interface écrit le terme de l'école (`${studentLabels.plural}`…) ; l'aide est rédigée avec
+ * « élève » et adaptée à l'affichage. On relit donc ces expressions sous leur forme « élève ».
+ */
+const withPupilTerm = (code: string) =>
+  code
+    .replace(/\$?\{\s*studentLabels\.(singular|singularLower)\s*\}/g, "élève")
+    .replace(/\$?\{\s*studentLabels\.(plural|pluralLower)\s*\}/g, "élèves")
+
 const all = files(SRC)
 const contentFiles = all.filter((file) => file.endsWith(".aide.ts") || file.endsWith("tour-steps.ts"))
 const interfaceCorpus = all
   .filter((file) => !contentFiles.includes(file))
-  .map((file) => normalize(readFileSync(file, "utf8")))
+  .map((file) => normalize(withPupilTerm(readFileSync(file, "utf8"))))
   .join("\n")
 
 describe("libellés cités dans l'aide et les visites", () => {

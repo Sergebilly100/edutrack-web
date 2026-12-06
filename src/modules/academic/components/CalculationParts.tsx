@@ -12,6 +12,7 @@ import { StatusBadge } from "@/shared/components/StatusBadge"
 import { formatScoreFr } from "@/shared/lib/grade-points"
 import { roundHalfUp } from "@/shared/utils/rounding"
 import { averageDistribution, formatRank, PASS_MARK, type AverageFilter, trendDelta, type ClassStats, type EvaluationPoint, type PeriodTrendPoint } from "../averages-overview.logic"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 export const formatAverage = (average: number | null | undefined) =>
   average === null || average === undefined ? "–" : roundHalfUp(average, 2).toFixed(2).replace(".", ",")
@@ -20,9 +21,10 @@ const initialsOf = (fullName: string) => fullName.split(/\s+/).filter(Boolean).s
 
 /** Trois segments dans une carte : Notes saisies, Notes par élève, Moyennes. Étapes faites : coche verte ; étape courante : en gras. */
 export function CalculationSteps({ current }: { current: 2 | 3 }) {
+  const studentLabels = useStudentLabels()
   const steps = [
     { label: "Notes saisies", done: true, active: false },
-    { label: "Notes par élève", done: current === 3, active: current === 2 },
+    { label: `Notes par ${studentLabels.singularLower}`, done: current === 3, active: current === 2 },
     { label: "Moyennes", done: false, active: current === 3 },
   ]
   return (
@@ -55,6 +57,7 @@ const MAX_BAR_PX = 96
 
 /** Résumé de la classe : chiffres clés, répartition par tranche, taux d'admis. */
 export function ClassStatsCard({ stats, values }: { stats: ClassStats; values: number[] }) {
+  const studentLabels = useStudentLabels()
   const buckets = averageDistribution(values)
   const peak = Math.max(1, ...buckets.map((bucket) => bucket.count))
   return (
@@ -85,19 +88,20 @@ export function ClassStatsCard({ stats, values }: { stats: ClassStats; values: n
       <p className="text-sm text-muted-foreground">
         Moyenne (≥ {PASS_MARK}) : <span className="font-extrabold text-foreground">{stats.passCount} / {stats.count}</span> · {stats.passPercent} %
       </p>
-      <Progress value={stats.passPercent} aria-label="Part des élèves admis" className="h-2 bg-border" />
+      <Progress value={stats.passPercent} aria-label={`Part des ${studentLabels.pluralLower} admis`} className="h-2 bg-border" />
     </section>
   )
 }
 
 export function AverageFilters({ filter, onChange, counts }: { filter: AverageFilter; onChange: (filter: AverageFilter) => void; counts: { all: number; below: number; missing: number } }) {
+  const studentLabels = useStudentLabels()
   const chips: Array<{ id: AverageFilter; label: string }> = [
     { id: "all", label: `Tous · ${counts.all}` },
     { id: "below", label: `< ${PASS_MARK} · ${counts.below}` },
     { id: "missing", label: `Sans note · ${counts.missing}` },
   ]
   return (
-    <div role="group" aria-label="Filtrer les élèves" className="grid grid-cols-3 gap-2">
+    <div role="group" aria-label={`Filtrer les ${studentLabels.pluralLower}`} className="grid grid-cols-3 gap-2">
       {chips.map((chip) => (
         <Button
           key={chip.id}
@@ -155,20 +159,21 @@ export function ValidationSheet({ open, onOpenChange, subjectName, studentCount,
   isPending: boolean
   onConfirm: () => void
 }) {
+  const studentLabels = useStudentLabels()
   const [reviewed, setReviewed] = useState(false)
   return (
     <Sheet open={open} onOpenChange={(next) => { if (!next) setReviewed(false); onOpenChange(next) }}>
       <SheetContent side="bottom" className="max-h-[92dvh] space-y-3 overflow-y-auto rounded-t-2xl p-4">
         <SheetHeader className="text-left">
           <SheetTitle className="text-base">Valider définitivement les moyennes de {subjectName} ?</SheetTitle>
-          <SheetDescription className="text-xs">{studentCount} élève{studentCount > 1 ? "s" : ""}, transmis à l’administration.</SheetDescription>
+          <SheetDescription className="text-xs">{studentCount} {studentLabels.singularLower}{studentCount > 1 ? "s" : ""}, transmis à l’administration.</SheetDescription>
         </SheetHeader>
         <ul className="divide-y rounded-lg bg-muted/50 px-3 text-sm">
           <li className="flex items-center gap-2 py-2.5"><Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /><span className="font-semibold">{withAverage} moyenne{withAverage > 1 ? "s" : ""} calculée{withAverage > 1 ? "s" : ""}</span></li>
           <li className="flex items-center gap-2 py-2.5"><Check className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" /><span className="font-semibold">Toutes les notes sont saisies</span></li>
           {missingStudents.length > 0 ? (
             <li className="space-y-1 py-2.5">
-              <span className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />{missingStudents.length} élève{missingStudents.length > 1 ? "s" : ""} sans moyenne</span>
+              <span className="flex items-center gap-2 font-semibold"><AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />{missingStudents.length} {studentLabels.singularLower}{missingStudents.length > 1 ? "s" : ""} sans moyenne</span>
               <span className="block pl-6 text-xs text-muted-foreground">{missingStudents.join(", ")}</span>
             </li>
           ) : null}
@@ -179,7 +184,7 @@ export function ValidationSheet({ open, onOpenChange, subjectName, studentCount,
         </div>
         <div className="flex min-h-12 items-center gap-3">
           <Checkbox id="validation-reviewed" checked={reviewed} onCheckedChange={(checked) => setReviewed(checked === true)} />
-          <Label htmlFor="validation-reviewed" className="text-sm font-normal">J’ai relu les moyennes{missingStudents.length > 0 ? " et les élèves sans moyenne" : ""}.</Label>
+          <Label htmlFor="validation-reviewed" className="text-sm font-normal">J’ai relu les moyennes{missingStudents.length > 0 ? ` et les ${studentLabels.pluralLower} sans moyenne` : ""}.</Label>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Button type="button" variant="outline" className="min-h-12 text-sm font-semibold" onClick={() => onOpenChange(false)}>Vérifier encore</Button>
@@ -196,6 +201,7 @@ const shortDay = (value: string) => (value ? new Intl.DateTimeFormat("fr-FR", { 
 
 /** Les notes de l'élève devoir après devoir, face à la moyenne de la classe au même devoir. */
 function EvaluationChart({ series }: { series: EvaluationPoint[] }) {
+  const studentLabels = useStudentLabels()
   if (series.length === 0) return null
   const data = series.map((point) => ({ ...point, day: shortDay(point.date), classAverage: point.classAverage ?? 0 }))
   return (
@@ -203,11 +209,11 @@ function EvaluationChart({ series }: { series: EvaluationPoint[] }) {
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Notes par devoir</h3>
         <p className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-600" aria-hidden="true" />Élève</span>
+          <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-600" aria-hidden="true" />{studentLabels.singular}</span>
           {/* <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-200" aria-hidden="true" />Classe</span> */}
         </p>
       </div>
-      <div className="h-32" role="img" aria-label={`Notes de l'élève : ${series.map((point) => `${formatScoreFr(point.student)} le ${shortDay(point.date)}`).join(", ")}`}>
+      <div className="h-32" role="img" aria-label={`Notes de l'${studentLabels.singularLower} : ${series.map((point) => `${formatScoreFr(point.student)} le ${shortDay(point.date)}`).join(", ")}`}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 16, right: 4, bottom: 0, left: 4 }}>
             <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} className="fill-muted-foreground" />
@@ -226,6 +232,7 @@ function EvaluationChart({ series }: { series: EvaluationPoint[] }) {
 
 /** Moyennes de l'élève période après période (T1, puis T1 et T2, …) face à la moyenne de la classe. */
 function PeriodTrendChart({ trend }: { trend: PeriodTrendPoint[] }) {
+  const studentLabels = useStudentLabels()
   if (trend.length < 2) return null
   const delta = trendDelta(trend)
   const data = trend.map((point) => ({ ...point, student: point.student ?? 0, classMean: point.classMean ?? 0 }))
@@ -238,7 +245,7 @@ function PeriodTrendChart({ trend }: { trend: PeriodTrendPoint[] }) {
         ) : null}
       </div>
       <p className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-600" aria-hidden="true" />Élève</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-600" aria-hidden="true" />{studentLabels.singular}</span>
         <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-blue-200" aria-hidden="true" />Classe</span>
       </p>
       <div className="h-32" role="img" aria-label={`Moyennes par période : ${trend.map((point) => `${point.label} ${point.student === null ? "sans moyenne" : formatScoreFr(point.student)}`).join(", ")}`}>
@@ -275,6 +282,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, classHe
   trend?: PeriodTrendPoint[]
   children: ReactNode
 }) {
+  const studentLabels = useStudentLabels()
   const isLast = position >= total - 1
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -282,7 +290,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, classHe
       <SheetContent side="bottom" className="flex max-h-[92dvh] flex-col gap-0 rounded-t-2xl p-0 [&>[data-sheet-close]]:z-20">
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
           <SheetHeader className="sticky top-0 z-10 pr-4 space-y-0 border-b border-border bg-background pb-3 text-left">
-            <SheetTitle className="text-lg">Notes de {row?.fullName ?? "l’élève"}</SheetTitle>
+            <SheetTitle className="text-lg">Notes de {row?.fullName ?? `l’${studentLabels.singularLower}`}</SheetTitle>
             <SheetDescription className="text-sm">{row?.matricule ? `${row.matricule} · ` : ""}{showResults ? "Moyenne, rang et détail des notes." : "Détail des notes retenues."}</SheetDescription>
           </SheetHeader>
           {showResults && row && row.average !== null ? (
@@ -298,7 +306,7 @@ export function StudentSheet({ open, onOpenChange, row, position, total, classHe
         <div className="grid grid-cols-2 gap-3 border-t bg-background p-4">
           <Button type="button" variant="outline" className="min-h-12 text-sm font-semibold" onClick={() => onOpenChange(false)}>Fermer</Button>
           <Button type="button" className="min-h-12 gap-1 text-sm font-semibold" onClick={() => (isLast ? onOpenChange(false) : onStep(1))}>
-            {isLast ? "Terminer" : <>Élève suivant<ChevronRight className="h-4 w-4" aria-hidden="true" /></>}
+            {isLast ? "Terminer" : <>{studentLabels.singular} suivant<ChevronRight className="h-4 w-4" aria-hidden="true" /></>}
           </Button>
         </div>
       </SheetContent>

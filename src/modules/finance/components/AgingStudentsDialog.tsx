@@ -17,6 +17,7 @@ import { useDebounce } from "@/shared/hooks/useDebounce"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { fetchAgingStudents, type AgingStudent, type FinancialAgingBucket } from "../finance.api"
 import { FINANCE_PATHS } from "../finance.routes"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const PAGE_LIMIT = 10
 
@@ -41,6 +42,7 @@ type Props = {
 
 /** Détail d'une tranche d'ancienneté : fenêtre centrée, chiffres identiques à ceux de la tranche sur le tableau de bord. */
 export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStudent }: Props) {
+  const studentLabels = useStudentLabels()
   const [search, setSearch] = useState("")
   const [classId, setClassId] = useState("all")
   const [page, setPage] = useState(1)
@@ -85,14 +87,14 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
         <DialogHeader className="border-b p-6 pr-12 text-left">
           <DialogTitle className="text-xl">Impayés de {label}</DialogTitle>
           <DialogDescription>
-            {data ? `${formatFcfa(Number(data.total_amount))} restant dû · ${data.student_count} élève${data.student_count === 1 ? "" : "s"}` : "Chargement de la tranche…"}
+            {data ? `${formatFcfa(Number(data.total_amount))} restant dû · ${data.student_count} ${studentLabels.singularLower}${data.student_count === 1 ? "" : "s"}` : "Chargement de la tranche…"}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 border-b px-6 py-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative w-full sm:max-w-[16rem]">
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input aria-label="Rechercher un élève ou un matricule" placeholder="Élève ou matricule" value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-10 pl-9" />
+              <Input aria-label={`Rechercher un ${studentLabels.singularLower} ou un matricule`} placeholder={`${studentLabels.singular} ou matricule`} value={search} onChange={(event) => setSearch(event.target.value)} className="min-h-10 pl-9" />
             </div>
             <div className="w-full sm:w-48">
               <Select value={classId} onValueChange={setClassId} disabled={(data?.classes.length ?? 0) === 0}>
@@ -113,16 +115,16 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
             ref={setListElement}
             onScroll={refreshScrollHint}
             tabIndex={0}
-            aria-label={`Liste des élèves en retard (${label}), défilante`}
+            aria-label={`Liste des ${studentLabels.pluralLower} en retard (${label}), défilante`}
             className="max-h-[48dvh] min-h-[12rem] overflow-y-scroll px-6 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            {query.isLoading ? <div aria-label="Chargement des élèves" className="space-y-3">{Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-14 w-full" />)}</div> : null}
-            {query.isError ? <QueryErrorState message="Impossible de charger les élèves de cette tranche." onRetry={() => void query.refetch()} /> : null}
+            {query.isLoading ? <div aria-label={`Chargement des ${studentLabels.pluralLower}`} className="space-y-3">{Array.from({ length: 5 }).map((_, index) => <Skeleton key={index} className="h-14 w-full" />)}</div> : null}
+            {query.isError ? <QueryErrorState message={`Impossible de charger les ${studentLabels.pluralLower} de cette tranche.`} onRetry={() => void query.refetch()} /> : null}
             {!query.isLoading && !query.isError && students.length === 0 ? (
-              <EmptyState icon={Users} title={debouncedSearch || classId !== "all" ? "Aucun élève trouvé" : "Aucun impayé dans cette tranche"} message={debouncedSearch || classId !== "all" ? "Essayez un autre nom ou matricule, ou changez de classe." : "Aucun élève n’a de solde échu sur cette période."} />
+              <EmptyState icon={Users} title={debouncedSearch || classId !== "all" ? `Aucun ${studentLabels.singularLower} trouvé` : "Aucun impayé dans cette tranche"} message={debouncedSearch || classId !== "all" ? "Essayez un autre nom ou matricule, ou changez de classe." : `Aucun ${studentLabels.singularLower} n’a de solde échu sur cette période.`} />
             ) : null}
             {students.length > 0 ? (
-              <ul aria-label={`Élèves en retard : ${label}`} className={busyZoneClass(query.isPlaceholderData)} aria-busy={query.isPlaceholderData}>
+              <ul aria-label={`${studentLabels.plural} en retard : ${label}`} className={busyZoneClass(query.isPlaceholderData)} aria-busy={query.isPlaceholderData}>
                 {students.map((student) => {
                   const href = hrefFor(student.student_id)
                   const content = (
@@ -166,7 +168,7 @@ export function AgingStudentsDialog({ bucket, schoolYearId, onClose, canOpenStud
           {data && data.pagination.total > 0 ? (
           <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-3 text-sm bg-white">
             <p className="text-muted-foreground" aria-live="polite">
-              {(data.pagination.page - 1) * data.pagination.limit + 1}–{Math.min(data.pagination.page * data.pagination.limit, data.pagination.total)} sur {data.pagination.total} élève{data.pagination.total === 1 ? "" : "s"}
+              {(data.pagination.page - 1) * data.pagination.limit + 1}–{Math.min(data.pagination.page * data.pagination.limit, data.pagination.total)} sur {data.pagination.total} {studentLabels.singularLower}{data.pagination.total === 1 ? "" : "s"}
             </p>
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" className="min-h-10" disabled={data.pagination.page <= 1 || query.isFetching} onClick={() => setPage((current) => Math.max(1, current - 1))}>Précédent</Button>

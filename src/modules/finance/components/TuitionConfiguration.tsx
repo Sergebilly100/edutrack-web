@@ -27,6 +27,7 @@ import { StudentSearch } from "./StudentSearch"
 import { CopyTuitionPlanDialog } from "./CopyTuitionPlanDialog"
 import { planFormMatchesSaved } from "../tuition-copy"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type TuitionConfigurationProps = {
   schoolYearId: string
@@ -56,6 +57,7 @@ const changeStepDate = (steps: TuitionScheduleStep[], index: number, value: stri
 }
 
 export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, canManageStudentSchedule, simplifiedForOnboarding = false, recovery, onPlanSaved }: TuitionConfigurationProps) {
+  const studentLabels = useStudentLabels()
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const { hasPermission } = usePermissions()
@@ -220,7 +222,7 @@ export function TuitionConfiguration({ schoolYearId, canEdit, canGrantDiscount, 
         queryClient.invalidateQueries({ queryKey: ["finance", "student-tuition-schedule", schoolYearId, scheduleStudent?.id] }),
         queryClient.invalidateQueries({ queryKey: ["finance", "financial-summary"] }),
       ])
-      toast({ title: "Échéancier négocié supprimé", description: "L’élève suit de nouveau le plan de son niveau." })
+      toast({ title: "Échéancier négocié supprimé", description: `L’${studentLabels.singularLower} suit de nouveau le plan de son niveau.` })
     },
     onError: (error) => toast({ title: "Réinitialisation impossible", description: userMessageOf(error, "Réessayez dans quelques instants."), variant: "destructive" }),
   })

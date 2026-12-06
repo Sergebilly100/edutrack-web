@@ -15,6 +15,7 @@ import type { EnrollmentIdentityDraft } from "@/shared/lib/enrollment-class-flow
 import { BIRTH_PLACE_MAX, SEX_LABELS, type Sex } from "@/shared/lib/identity"
 import { normalizePhoneInput } from "@/shared/utils/phone"
 import type { FieldKey } from "./enrollment-form.helpers"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 /** Ce que chaque carte attend de la page : la saisie, et l'état d'affichage de chaque champ. */
 export type FormBinding = {
@@ -93,6 +94,7 @@ export function AssignmentCard({ binding, levels, classes, levelId, classId, onL
   /** Création de classe et effectif de la classe choisie. */
   children?: ReactNode
 }) {
+  const studentLabels = useStudentLabels()
   const skeleton = (label: string) => <div role="status" aria-label={label}><Skeleton className="h-[3.25rem] rounded-md" /></div>
   return (
     <FormCard titleId="target-class-title" title="Affectation" data-tour="enrollment-new-class">
@@ -112,7 +114,7 @@ export function AssignmentCard({ binding, levels, classes, levelId, classId, onL
               <SelectContent>
                 {classes.map((item) => (
                   <SelectItem key={item.id} value={item.id} className="min-h-11">
-                    {item.name} · {item.level.name} · {item.studentCount} {item.studentCount === 1 ? "élève confirmé" : "élèves confirmés"}
+                    {item.name} · {item.level.name} · {item.studentCount} {item.studentCount === 1 ? `${studentLabels.singularLower} confirmé` : `${studentLabels.pluralLower} confirmés`}
                   </SelectItem>
                 ))}
               </SelectContent>

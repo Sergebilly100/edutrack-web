@@ -4,7 +4,6 @@ import type { SchoolSmsMode } from "@/shared/lib/school-plan"
 /** Réponse brute de GET /school/info (champs lus par les hooks partagés). */
 export type SchoolInfoPayload = {
   name?: string | null
-  student_label?: string | null
   teaching_type?: "primaire" | "secondaire" | "superieur" | "mixte" | null
   can_export_data?: boolean | null
   /** Plan personnalisé de l'école : mode SMS et quotas (professeurs = max_users). */
@@ -18,7 +17,7 @@ export type SchoolInfoPayload = {
 }
 
 /**
- * Requête partagée de GET /school/info pour les hooks transverses (libellé élève, droit
+ * Requête partagée de GET /school/info pour les hooks transverses (terme élève/étudiant d'après teaching_type, droit
  * d'export). Audit F-T11-04 : deux clés distinctes déclenchaient deux appels identiques sur
  * chaque écran ; chaque hook lit maintenant son champ via `select` sur la même entrée de cache.
  */

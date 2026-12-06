@@ -13,6 +13,8 @@ import { formatFcfa } from "@/shared/utils/formatting"
 import { copyTuitionPlan, getTuitionCopyPreview, type TuitionCopyResponse, type TuitionCopyTarget, type TuitionPlanSummary } from "../finance.api"
 import { isoToFr } from "../cash-journal.helpers"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 
 type CopyTuitionPlanDialogProps = {
   open: boolean
@@ -32,6 +34,7 @@ type Choice = { overwrite: boolean; confirmEnrolled: boolean }
 
 /** Copie le plan de frais d'un niveau vers d'autres niveaux de la même année ; rien n'est écrasé sans confirmation explicite par niveau. */
 export function CopyTuitionPlanDialog({ open, onOpenChange, schoolYearId, sourceLevelId, onCopied }: CopyTuitionPlanDialogProps) {
+  const studentLabels = useStudentLabels()
   const queryClient = useQueryClient()
   const [choices, setChoices] = useState<Record<string, Choice>>({})
   const [response, setResponse] = useState<TuitionCopyResponse | null>(null)
@@ -87,7 +90,7 @@ export function CopyTuitionPlanDialog({ open, onOpenChange, schoolYearId, source
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{preview ? `Copier les frais de ${preview.source.levelName}` : "Copier les frais"}</DialogTitle>
-          <DialogDescription>{preview ? `Année scolaire ${preview.schoolYearLabel}. Les remises et échéanciers négociés des élèves ne sont jamais modifiés.` : "Choisissez les niveaux qui recevront ces frais."}</DialogDescription>
+          <DialogDescription>{preview ? `Année scolaire ${preview.schoolYearLabel}. Les remises et échéanciers négociés des ${studentLabels.pluralLower} ne sont jamais modifiés.` : "Choisissez les niveaux qui recevront ces frais."}</DialogDescription>
         </DialogHeader>
 
         {previewQuery.isLoading ? (
@@ -107,7 +110,7 @@ export function CopyTuitionPlanDialog({ open, onOpenChange, schoolYearId, source
                     : <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
                   <div className="space-y-0.5">
                     <p className="font-medium">{levelName(item.levelId)} · {item.status === "copied" ? "Copié" : item.status === "skipped" ? "Ignoré" : "Erreur"}</p>
-                    {item.message ? <p className="text-muted-foreground">{item.message}</p> : null}
+                    {item.message ? <p className="text-muted-foreground">{adaptStudentWording(item.message, studentLabels)}</p> : null}
                   </div>
                 </li>
               ))}
@@ -141,7 +144,7 @@ export function CopyTuitionPlanDialog({ open, onOpenChange, schoolYearId, source
                           <span className="flex flex-wrap items-center gap-2 font-medium">
                             {target.levelName}
                             {target.existingPlan ? <Badge variant="outline">A déjà des frais</Badge> : <Badge variant="secondary">Pas encore de frais</Badge>}
-                            {target.enrolledStudents > 0 ? <Badge variant="outline">{target.enrolledStudents} {plural(target.enrolledStudents, "élève inscrit", "élèves inscrits")}</Badge> : null}
+                            {target.enrolledStudents > 0 ? <Badge variant="outline">{target.enrolledStudents} {plural(target.enrolledStudents, `${studentLabels.singularLower} inscrit`, `${studentLabels.pluralLower} inscrits`)}</Badge> : null}
                           </span>
                           {target.existingPlan ? <span className="block text-xs text-muted-foreground">Actuellement : {planLine(target.existingPlan)}</span> : null}
                         </Label>
@@ -156,7 +159,7 @@ export function CopyTuitionPlanDialog({ open, onOpenChange, schoolYearId, source
                         <div className="ml-7 flex items-start gap-3">
                           <Checkbox id={`${checkboxId}-enrolled`} checked={choice.confirmEnrolled} onCheckedChange={(checked) => setChoice(target.levelId, { confirmEnrolled: checked === true })} className="mt-1" />
                           <Label htmlFor={`${checkboxId}-enrolled`} className="text-sm font-normal">
-                            Je confirme : {target.enrolledStudents} {plural(target.enrolledStudents, "élève inscrit", "élèves inscrits")} sur {target.levelName} {plural(target.enrolledStudents, "verra", "verront")} ces frais s’appliquer.
+                            Je confirme : {target.enrolledStudents} {plural(target.enrolledStudents, `${studentLabels.singularLower} inscrit`, `${studentLabels.pluralLower} inscrits`)} sur {target.levelName} {plural(target.enrolledStudents, "verra", "verront")} ces frais s’appliquer.
                             {target.studentsWithIndividualTerms > 0 ? ` ${target.studentsWithIndividualTerms} ${plural(target.studentsWithIndividualTerms, "garde", "gardent")} leur remise ou échéancier négocié.` : ""}
                           </Label>
                         </div>

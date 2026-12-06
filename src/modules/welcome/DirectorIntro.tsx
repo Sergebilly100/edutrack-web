@@ -7,6 +7,7 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { StepTimeline } from "./components/StepTimeline"
 import { WelcomeSlide } from "./components/WelcomeSlide"
 import { useDirectorSchool } from "./useDirectorSchool"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const stepDetails = [
   "Nom, adresse, téléphone",
@@ -20,6 +21,7 @@ const steps = onboardingStepLabels.map((title, index) => ({ title, text: stepDet
 
 /** Avant l'assistant : bienvenue, puis les étapes qui attendent le directeur. */
 export default function DirectorIntro() {
+  const studentLabels = useStudentLabels()
   const navigate = useNavigate()
   const userName = useAuthStore((state) => state.user?.name)
   const school = useDirectorSchool()
@@ -55,7 +57,7 @@ export default function DirectorIntro() {
     >
       <StepTimeline steps={steps} />
       <p className="rounded-lg bg-primary/10 px-4 py-3 text-xs text-foreground lg:mx-auto lg:max-w-2xl lg:text-sm">
-        L’année scolaire est ouverte par l’équipe IvoirEdu. <br /> Les anciens élèves s’importent avant la dernière étape.
+        L’année scolaire est ouverte par l’équipe IvoirEdu. <br /> Les anciens {studentLabels.pluralLower} s’importent avant la dernière étape.
       </p>
     </WelcomeSlide>
   )

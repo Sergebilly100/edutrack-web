@@ -33,6 +33,7 @@ import {
 import { invalidateAcademicReportScope } from "../academic-report-cache"
 import { adjustmentStatus } from "../spontaneous-grade.logic"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type Props = {
   classId: string
@@ -59,6 +60,7 @@ const errorMessage = (error: unknown) => (userMessageOf(error))
  * passent en premier, car ils bloquent le calcul des moyennes.
  */
 export function SpontaneousNotesPanel({ classId, gradingPeriodId, evaluations, adjustments, subjects, students, isSubjectClosed }: Props) {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [showAll, setShowAll] = useState(false)
@@ -68,8 +70,8 @@ export function SpontaneousNotesPanel({ classId, gradingPeriodId, evaluations, a
 
   const nameOf = useMemo(() => {
     const names = new Map(students.map((student) => [student.id, formatPersonName({ lastName: student.lastName, firstName: student.firstName })]))
-    return (studentId: string) => names.get(studentId) ?? "Élève parti"
-  }, [students])
+    return (studentId: string) => names.get(studentId) ?? `${studentLabels.singular} parti`
+  }, [students, studentLabels])
   const evaluationLabel = useMemo(() => new Map(evaluations.map((evaluation) => [evaluation.id, evaluation.label])), [evaluations])
   const subjectName = useMemo(() => new Map(subjects.map((subject) => [subject.id, subject.name])), [subjects])
 
@@ -98,7 +100,7 @@ export function SpontaneousNotesPanel({ classId, gradingPeriodId, evaluations, a
     onSuccess: async (_result, row) => {
       await invalidate()
       setRemoving(null)
-      toast({ title: row.kind === "bonus" ? "Bonus / malus annulé" : "Note spontanée supprimée", description: "La moyenne de l’élève a été recalculée." })
+      toast({ title: row.kind === "bonus" ? "Bonus / malus annulé" : "Note spontanée supprimée", description: `La moyenne de l’${studentLabels.singularLower} a été recalculée.` })
     },
     onError: (error) => toast({ title: "Suppression impossible", description: errorMessage(error), variant: "destructive" }),
   })
@@ -191,7 +193,7 @@ export function SpontaneousNotesPanel({ classId, gradingPeriodId, evaluations, a
             <AlertDialogTitle>{removing?.kind === "grade" ? "Supprimer cette note sur 20 ?" : "Annuler ce bonus / malus ?"}</AlertDialogTitle>
             <AlertDialogDescription>
               {removing ? `${nameOf(removing.studentId)} · ${removing.kind === "grade" ? `${formatScoreFr(removing.score)}/${removing.maxScore}` : describePointsAdjustment(removing.adjustment.points).text} · ${removing.reason}. ` : ""}
-              La moyenne de l’élève sera recalculée. L’action reste inscrite dans le journal des notes.
+              La moyenne de l’{studentLabels.singularLower} sera recalculée. L’action reste inscrite dans le journal des notes.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -238,6 +240,7 @@ function AttachAdjustmentSheet({ adjustment, studentName, evaluations, onClose, 
   onClose: () => void
   onAttached: () => Promise<void>
 }) {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const [choice, setChoice] = useState<string>("")
   const candidates = adjustment
@@ -252,7 +255,7 @@ function AttachAdjustmentSheet({ adjustment, studentName, evaluations, onClose, 
       await onAttached()
       toast({
         title: result.target ? `Rattaché à « ${result.target.label} »` : "En attente du prochain devoir",
-        description: result.target ? "La moyenne de l’élève a été recalculée." : undefined,
+        description: result.target ? `La moyenne de l’${studentLabels.singularLower} a été recalculée.` : undefined,
       })
       setChoice("")
       onClose()

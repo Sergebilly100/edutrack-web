@@ -12,6 +12,7 @@ import { SEX_LABELS, formatNationality } from "@/shared/lib/identity"
 import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
 import { StatusPill, type StatusTone } from "@/shared/components/StatusPill"
 import type { StudentDetail } from "@/modules/students/students.api"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type HeaderStudent = Pick<
   StudentDetail,
@@ -45,10 +46,11 @@ export function FinanceBanner({ finance, lastPaymentDate, yearLabel }: {
   lastPaymentDate?: string | null
   yearLabel?: string | null
 }) {
+  const studentLabels = useStudentLabels()
   const late = finance.standing === "late"
   const ratio = percent(finance.confirmedPaid, finance.totalDue)
   return (
-    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]" aria-label="Situation financière de l’élève" data-tour="student-detail-finance">
+    <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]" aria-label={`Situation financière de l’${studentLabels.singularLower}`} data-tour="student-detail-finance">
       <div className={cn("flex items-center gap-3 rounded-lg border p-4 sm:p-5", late ? "border-amber-300 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100" : "border-green-300 bg-green-50 text-green-950 dark:bg-green-950/40 dark:text-green-100")}>
         <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full", late ? "bg-amber-100 text-amber-900" : "bg-green-100 text-green-900")}>
           {late ? <CircleAlert className="h-5 w-5" aria-hidden="true" /> : <CircleCheck className="h-5 w-5" aria-hidden="true" />}
@@ -83,6 +85,7 @@ export function FinanceBanner({ finance, lastPaymentDate, yearLabel }: {
 }
 
 export function StudentProfileHeader({ student, className, yearLabel, isRepeating, finance, financeLoading, lastPaymentDate }: StudentProfileHeaderProps) {
+  const studentLabels = useStudentLabels()
   const age = computeAge(student.birthDate)
   const bornLabel = student.sex === "F" ? "née" : student.sex === "M" ? "né" : "né(e)"
   const fullName = formatPersonName({ lastName: student.lastName, firstName: student.firstName })
@@ -97,7 +100,7 @@ export function StudentProfileHeader({ student, className, yearLabel, isRepeatin
 
   return (
     <>
-      <section className="rounded-lg border bg-card shadow-sm" data-tour="student-detail-profile" aria-label="Identité de l’élève">
+      <section className="rounded-lg border bg-card shadow-sm" data-tour="student-detail-profile" aria-label={`Identité de l’${studentLabels.singularLower}`}>
         <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,1fr)_20rem] md:p-6">
           <div className="flex min-w-0 items-start gap-4">
             <Avatar className="h-14 w-14 sm:h-16 sm:w-16" aria-hidden="true">

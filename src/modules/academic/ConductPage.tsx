@@ -23,6 +23,7 @@ import {
   submitConductInput,
 } from "./academic.api"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const CONDUCT_MAX = 20
 /** Raccourcis de saisie en masse : ils remplissent le champ, le professeur reste libre d'une autre note. */
@@ -36,6 +37,7 @@ type ConductClassChoice = { classId: string; className: string; decides: boolean
  * (classes dont il est le professeur principal décideur).
  */
 export default function ConductPage({ openScopes, decisionScopes = [] }: { openScopes: ConductReviewAction[]; decisionScopes?: ConductDecisionScope[] }) {
+  const studentLabels = useStudentLabels()
   const [searchParams] = useSearchParams()
   const [classId, setClassId] = useState(searchParams.get("classId") ?? "")
   const [gradingPeriodId, setGradingPeriodId] = useState(searchParams.get("gradingPeriodId") ?? "")
@@ -56,7 +58,7 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
     ? "Donnez votre avis dans vos classes et arrêtez la note finale de la classe dont vous êtes professeur principal."
     : decisionScopes.length > 0
       ? "Arrêtez la note de conduite finale de la classe dont vous êtes professeur principal."
-      : "Donnez votre avis de conduite pour chaque élève de vos classes."
+      : `Donnez votre avis de conduite pour chaque ${studentLabels.singularLower} de vos classes.`
 
   return (
     <div className="space-y-3">
@@ -112,6 +114,7 @@ const parseConductNote = (value: string): number | null => {
 }
 
 function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
+  const studentLabels = useStudentLabels()
   const [searchParams] = useSearchParams()
   const { toast } = useToast()
   const queryClient = useQueryClient()
@@ -236,9 +239,9 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
           </div>
         </section>
         {selectedClassId && selectedPeriodId ? scopeQuery.isLoading ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Chargement des élèves…</p>
+          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Chargement des {studentLabels.pluralLower}…</p>
         ) : scopeQuery.isError ? (
-          <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>Impossible de charger les élèves de cette classe.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void scopeQuery.refetch()}>Réessayer</Button></div>
+          <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>Impossible de charger les {studentLabels.pluralLower} de cette classe.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void scopeQuery.refetch()}>Réessayer</Button></div>
         ) : scopeQuery.data?.isAvailable === false ? (
           <EmptyState
             title="Revue de conduite indisponible"
@@ -251,18 +254,18 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Checkbox
-                      aria-label={studentsWithoutInput.length > 0 ? "Sélectionner les élèves sans avis" : "Sélectionner tous les élèves"}
+                      aria-label={studentsWithoutInput.length > 0 ? `Sélectionner les ${studentLabels.pluralLower} sans avis` : `Sélectionner tous les ${studentLabels.pluralLower}`}
                       checked={bulkTargets.every((student) => selectedStudentIds.includes(student.studentId))}
                       onCheckedChange={(checked) => setSelectedStudentIds(checked === true
                         ? bulkTargets.map((student) => student.studentId)
                         : [])}
                     />
-                    <p className="text-sm font-semibold">Même note pour plusieurs élèves</p>
+                    <p className="text-sm font-semibold">Même note pour plusieurs {studentLabels.pluralLower}</p>
                     <StatusBadge tone={selectedStudentIds.length > 0 ? "info" : "neutral"} icon={null}>{selectedStudentIds.length} sélectionné{selectedStudentIds.length > 1 ? "s" : ""}</StatusBadge>
                   </div>
                   {selectedStudentIds.length === 0 ? <p className="text-xs text-muted-foreground">{studentsWithoutInput.length > 0
-                    ? `Cochez la case pour sélectionner les ${studentsWithoutInput.length} élève(s) sans avis.`
-                    : "Tous les élèves ont un avis : cochez la case pour les corriger tous."}</p> : null}
+                    ? `Cochez la case pour sélectionner les ${studentsWithoutInput.length} ${studentLabels.singularLower}(s) sans avis.`
+                    : `Tous les ${studentLabels.pluralLower} ont un avis : cochez la case pour les corriger tous.`}</p> : null}
                   {overwrittenCount > 0 ? <p className="text-sm font-medium text-amber-900">{overwrittenCount} avis déjà donné{overwrittenCount > 1 ? "s seront remplacés" : " sera remplacé"}.</p> : null}
                   {selectedStudentIds.length > 0 ? <p className="text-xs text-muted-foreground">Les notes sont reportées dans les lignes; enregistrez ensuite avec le bouton du bas.</p> : null}
                 </div>
@@ -285,7 +288,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
               </div>
             ) : null}
             {students.length > 0 ? (
-              <div role="group" aria-label="Filtrer les élèves" className="grid grid-cols-3 gap-2">
+              <div role="group" aria-label={`Filtrer les ${studentLabels.pluralLower}`} className="grid grid-cols-3 gap-2">
                 {([["all", `Tous · ${students.length}`], ["todo", `À renseigner · ${todoCount}`], ["locked", `Arrêtées · ${lockedCount}`]] as const).map(([id, label]) => (
                   <Button key={id} type="button" variant="outline" aria-pressed={rowFilter === id}
                     className={cn("h-10 min-h-10 min-w-0 shrink rounded-full bg-card px-2 text-[13px] font-bold shadow-none hover:translate-y-0 min-[400px]:text-sm", rowFilter === id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}
@@ -313,7 +316,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
               />
             })}
             {students.length === 0 ? (
-              <EmptyState title="Aucun élève confirmé" description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." />
+              <EmptyState title={`Aucun ${studentLabels.singularLower} confirmé`} description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." />
             ) : null}
           </div>
         ) : null}

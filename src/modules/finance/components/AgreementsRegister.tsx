@@ -26,6 +26,7 @@ import { AgreementActionDialog } from "./AgreementActionDialog"
 import { AgreementDetailDialog } from "./AgreementDetailDialog"
 import { OverridesSummary } from "./OverridesSummary"
 import { NewOverrideModal, NewScheduleModal } from "./AgreementDialogs"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type AgreementKind = "overrides" | "schedules"
 
@@ -35,6 +36,7 @@ const NO_FILTERS: AgreementFilters = { status: "", payment: "", q: "" }
 const formatDate = (value: string | null) => value ? new Intl.DateTimeFormat("fr-CI", { dateStyle: "medium" }).format(new Date(`${value.slice(0, 10)}T12:00:00`)) : "Non planifiée"
 
 export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
+  const studentLabels = useStudentLabels()
   const [params, setParams] = useSearchParams();
   const { hasPermission } = usePermissions();
   const kind: AgreementKind =
@@ -177,7 +179,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             data-tour="finance-agreements-search"
-            placeholder="Élève, matricule, classe ou niveau"
+            placeholder={`${studentLabels.singular}, matricule, classe ou niveau`}
             aria-label="Rechercher un accord"
           />
           <div className="absolute inset-y-0 right-1 flex items-center gap-1">
@@ -247,7 +249,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Élève</TableHead>
+                  <TableHead>{studentLabels.singular}</TableHead>
                   <TableHead>
                     {kind === "overrides"
                       ? "Remise ou ajustement"

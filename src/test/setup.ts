@@ -17,7 +17,7 @@ vi.mock("idb-keyval", () => ({
   createStore: vi.fn(() => ({})),
 }))
 
-vi.mock("@/shared/hooks/useStudentLabel", () => {
+vi.mock("@/shared/hooks/useStudentLabel", async (importOriginal) => {
   const defaultLabels = {
     singular: "Élève",
     plural: "Élèves",
@@ -25,6 +25,8 @@ vi.mock("@/shared/hooks/useStudentLabel", () => {
     pluralLower: "élèves",
   }
   return {
+    // La règle pure (studentLabelsFor) reste la vraie ; seuls les hooks réseau sont simulés.
+    ...(await importOriginal<typeof import("@/shared/hooks/useStudentLabel")>()),
     useStudentLabel: () => defaultLabels.singular,
     useStudentLabels: () => defaultLabels,
   }

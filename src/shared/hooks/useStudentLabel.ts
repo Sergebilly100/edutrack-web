@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 
-import { schoolInfoQuery } from "@/shared/api/school-info.query"
+import { schoolInfoQuery, type SchoolInfoPayload } from "@/shared/api/school-info.query"
 
 export type StudentLabels = {
   singular: string
@@ -11,18 +11,24 @@ export type StudentLabels = {
   pluralLower: string
 }
 
-const labelsFromSingular = (singular: string): StudentLabels => {
-  const trimmed = singular.trim()
-  const plural = /étudiant/i.test(trimmed) ? "Étudiants" : "Élèves"
-  return {
-    singular: trimmed,
-    plural,
-    singularLower: trimmed.toLowerCase(),
-    pluralLower: plural.toLowerCase(),
-  }
+export type TeachingType = NonNullable<SchoolInfoPayload["teaching_type"]>
+
+const PUPIL_LABELS: StudentLabels = { singular: "Élève", plural: "Élèves", singularLower: "élève", pluralLower: "élèves" }
+const HIGHER_EDUCATION_LABELS: StudentLabels = {
+  singular: "Étudiant",
+  plural: "Étudiants",
+  singularLower: "étudiant",
+  pluralLower: "étudiants",
 }
 
-const DEFAULT_LABELS: StudentLabels = labelsFromSingular("Élève")
+/**
+ * Règle unique (miroir de edutrack-api/src/shared/utils/student-term.ts) : le terme découle du type
+ * d'enseignement réglé par le super admin. Supérieur → « Étudiant », sinon (primaire, secondaire,
+ * mixte, non renseigné) → « Élève ».
+ */
+export function studentLabelsFor(teachingType: TeachingType | null | undefined): StudentLabels {
+  return teachingType === "superieur" ? HIGHER_EDUCATION_LABELS : PUPIL_LABELS
+}
 
 /**
  * Returns the active student label (singular only).
@@ -32,23 +38,12 @@ export function useStudentLabel(): string {
   return useStudentLabels().singular
 }
 
-/**
- * Returns both singular and plural variants of the student label as configured
- * on the tenant. Falls back to "Élève / Élèves" if the school hasn't customized it,
- * or "Étudiant(e) / Étudiants" for higher-education tenants.
- */
+/** Libellés singulier et pluriel de l'école connectée (« Élève(s) » ou « Étudiant(s) »). */
 export function useStudentLabels(): StudentLabels {
   const query = useQuery({
     ...schoolInfoQuery,
-    select: (data): StudentLabels => {
-      if (typeof data.student_label === "string" && data.student_label.trim().length > 0) {
-        return labelsFromSingular(data.student_label)
-      }
-      return data.teaching_type === "superieur"
-        ? labelsFromSingular("Étudiant(e)")
-        : DEFAULT_LABELS
-    },
+    select: (data): StudentLabels => studentLabelsFor(data.teaching_type),
   })
 
-  return query.data ?? DEFAULT_LABELS
+  return query.data ?? PUPIL_LABELS
 }

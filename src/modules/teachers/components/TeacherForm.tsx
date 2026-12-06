@@ -41,6 +41,7 @@ import { groupTeachingAssignments, resolveAssignmentBlocks } from "../teaching-a
 import { cn } from "@/lib/utils"
 import { listClasses, listSubjects } from "@/modules/academic/academic.api"
 import type { TeacherType, TeacherUpsertPayload } from "@/modules/teachers/teachers.api"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const PHONE_CI_REGEX = /^225\d{10}$/
 
@@ -324,6 +325,7 @@ export default function TeacherForm({
   resolveServerError,
   autoFocusField,
 }: TeacherFormProps) {
+  const studentLabels = useStudentLabels()
   const form = useForm<TeacherFormValues>({
     resolver: zodResolver(teacherFormSchema),
     defaultValues: {
@@ -654,7 +656,7 @@ export default function TeacherForm({
                 </FormItem>} />
                 <FormField control={form.control} name={`assignmentBlocks.${index}.classIds`} render={({ field }) => <FormItem className="min-w-0">
                   <FormLabel>Classes<span className="sr-only"> du bloc {index + 1}</span></FormLabel>
-                  <MultiSelectCombobox title={`Classes du bloc ${index + 1}`} description="Classes de l’année active. La matière doit être configurée pour leur niveau." selectedValues={field.value} options={activeClasses.map((schoolClass) => ({ value: schoolClass.id, label: schoolClass.name, description: `${schoolClass.level.name} · ${schoolClass.studentCount} élèves` }))} disabled={assignmentsLocked || isPending} onChange={field.onChange} />
+                  <MultiSelectCombobox title={`Classes du bloc ${index + 1}`} description="Classes de l’année active. La matière doit être configurée pour leur niveau." selectedValues={field.value} options={activeClasses.map((schoolClass) => ({ value: schoolClass.id, label: schoolClass.name, description: `${schoolClass.level.name} · ${schoolClass.studentCount} ${studentLabels.pluralLower}` }))} disabled={assignmentsLocked || isPending} onChange={field.onChange} />
                   <FormMessage />
                 </FormItem>} />
                 <Button type="button" variant="outline" className="mt-[calc(1rem+1rem)] min-h-10 self-start border-destructive/40 text-destructive hover:text-destructive" disabled={lockSubjects || isPending} onClick={() => { setBlockRemoved(true); remove(index) }} aria-label={`Retirer le bloc ${index + 1}`}><Trash2 className="mr-2 h-4 w-4 sm:hidden" aria-hidden="true" /><span className="hidden sm:inline">Retirer</span><span className="sm:hidden">Retirer</span></Button>

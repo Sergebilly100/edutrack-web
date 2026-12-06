@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils"
 import { queryClient } from "@/shared/api/query-client"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { syncOfflineQueue, useOfflineStore } from "@/shared/store/offline.store"
+import { adaptStudentWording } from "@/shared/utils/student-label"
+import { useStudentLabels, type StudentLabels } from "@/shared/hooks/useStudentLabel"
 
 // Étiquettes lisibles par les utilisateurs pour chaque type d'action en queue.
 // Les clés viennent de OFFLINE_QUEUE_KEYS (offline-processors.ts) + celles
@@ -37,11 +39,12 @@ const QUEUE_KEY_LABELS: Record<string, string> = {
   "student-absence-excuse": "Justification d'absence",
 }
 
-const labelFor = (queueKey: string): string =>
-  QUEUE_KEY_LABELS[queueKey] ?? queueKey
+const labelFor = (queueKey: string, labels: StudentLabels): string =>
+  adaptStudentWording(QUEUE_KEY_LABELS[queueKey] ?? queueKey, labels)
 
 // 
 export function OfflineQueueBadge() {
+  const studentLabels = useStudentLabels()
   const queue = useOfflineStore((state) => state.queue)
   const allRejected = useOfflineStore((state) => state.rejected)
   const dismissRejected = useOfflineStore((state) => state.dismissRejected)
@@ -175,7 +178,7 @@ export function OfflineQueueBadge() {
                   >
                     <div className="min-w-0">
                       <p className="font-medium text-red-900">
-                        {labelFor(item.queueKey)} du{" "}
+                        {labelFor(item.queueKey, studentLabels)} du{" "}
                         {new Date(item.timestamp).toLocaleString("fr-FR", {
                           day: "2-digit",
                           month: "2-digit",
@@ -209,7 +212,7 @@ export function OfflineQueueBadge() {
                 key={item.id}
                 className="flex items-center justify-between rounded-md border bg-muted/30 px-3 py-2 text-sm"
               >
-                <span>{labelFor(item.queueKey)}</span>
+                <span>{labelFor(item.queueKey, studentLabels)}</span>
                 <span className="text-xs text-muted-foreground">
                   {new Date(item.timestamp).toLocaleTimeString("fr-FR", {
                     hour: "2-digit",

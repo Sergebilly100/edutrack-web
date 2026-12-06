@@ -42,6 +42,7 @@ import {
   type SpontaneousMode,
 } from "../spontaneous-grade.logic"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type Props = {
   open: boolean
@@ -78,6 +79,7 @@ export function SpontaneousGradeSheet({ open, slot, attendance, onOpenChange }: 
 }
 
 function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: TeacherAttendance }) {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const classId = slot.class_id
@@ -147,7 +149,7 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
       : entryPeriodQuery.data?.code === "SCHOOL_YEAR_NOT_STARTED"
         ? "Cette année scolaire n’a pas encore commencé."
         : "Aucune période de saisie n’est ouverte pour cette date. Demandez à la direction de vérifier le calendrier."
-    if (studentsQuery.isError) return "Impossible de charger les élèves de cette classe. Réessayez."
+    if (studentsQuery.isError) return `Impossible de charger les ${studentLabels.pluralLower} de cette classe. Réessayez.`
     if (!subjectId) return "La matière officielle de ce créneau doit être confirmée par la direction."
     return null
   })()
@@ -160,7 +162,7 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
 
   const mutation = useMutation({
     mutationFn: () => {
-      if (!gradingPeriod || !selectedStudent) throw new Error("Cours ou élève indisponible")
+      if (!gradingPeriod || !selectedStudent) throw new Error(`Cours ou ${studentLabels.singularLower} indisponible`)
       const context = {
         lessonSlotId: slot.id,
         subjectId,
@@ -177,7 +179,7 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
     },
     onSuccess: async (result) => {
       if (gradingPeriod) await invalidateAcademicReportScope(queryClient, classId, gradingPeriod.id)
-      const name = selectedStudent ? studentName(selectedStudent) : "l’élève"
+      const name = selectedStudent ? studentName(selectedStudent) : `l’${studentLabels.singularLower}`
       const detail = result.kind === "bonus"
         ? result.target ? `Appliqué à « ${result.target.label} ».` : "En attente du prochain devoir."
         : "Compte dans la moyenne comme un devoir."
@@ -202,7 +204,7 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
   }, [search, students])
 
   const summary = (() => {
-    if (!selectedStudent) return "Choisissez un élève."
+    if (!selectedStudent) return `Choisissez un ${studentLabels.singularLower}.`
     const name = studentName(selectedStudent)
     if (mode === "grade") {
       return parsedScore === null ? `${name} : saisissez une note entre 0 et 20.`
@@ -267,7 +269,7 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
         ) : null}
 
         <section aria-labelledby="spontaneous-student" className="space-y-2">
-          <h3 id="spontaneous-student" className="text-sm font-medium">Élève</h3>
+          <h3 id="spontaneous-student" className="text-sm font-medium">{studentLabels.singular}</h3>
           {selectedStudent ? (
             <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border bg-muted/40 px-3 py-2">
               <div className="min-w-0">
@@ -282,7 +284,7 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
                 <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input
                   type="search"
-                  aria-label="Rechercher un élève"
+                  aria-label={`Rechercher un ${studentLabels.singularLower}`}
                   placeholder="Nom, prénom ou matricule"
                   className="min-h-12 pl-9"
                   disabled={locked}
@@ -295,8 +297,8 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
                   <EmptyState
                     icon="none"
                     classNameRendu="py-6"
-                    title={students.length === 0 ? "Aucun élève confirmé" : "Aucun élève trouvé"}
-                    description={students.length === 0 ? "La classe n’a pas encore d’élève inscrit." : "Vérifiez l’orthographe ou le matricule."}
+                    title={students.length === 0 ? `Aucun ${studentLabels.singularLower} confirmé` : `Aucun ${studentLabels.singularLower} trouvé`}
+                    description={students.length === 0 ? `La classe n’a pas encore d’${studentLabels.singularLower} inscrit.` : "Vérifiez l’orthographe ou le matricule."}
                   />
                 ) : (
                   <ul className="divide-y">

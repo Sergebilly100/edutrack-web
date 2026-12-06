@@ -8,7 +8,8 @@ import { fetchOnboardingStatus } from "@/modules/onboarding/onboarding.api"
 import { schoolInfoQuery } from "@/shared/api/school-info.query"
 import { FeatureList } from "./components/FeatureList"
 import { WelcomeSlide } from "./components/WelcomeSlide"
-import { directorDiscoverySlides } from "./director-discovery"
+import { adaptDiscoverySlide, directorDiscoverySlides } from "./director-discovery"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { useDirectorSchool } from "./useDirectorSchool"
 
 type DirectorDiscoveryProps = {
@@ -21,6 +22,7 @@ export default function DirectorDiscovery({ mode }: DirectorDiscoveryProps) {
   const [index, setIndex] = useState(0)
   const isReady = mode === "ready"
   const school = useDirectorSchool()
+  const studentLabels = useStudentLabels()
   const smsMode = useQuery({ ...schoolInfoQuery, retry: false, select: (data) => data.sms_mode ?? null }).data
   const status = useQuery({ queryKey: ["onboarding-status", "welcome"], queryFn: () => fetchOnboardingStatus(), enabled: isReady, retry: false })
 
@@ -30,7 +32,7 @@ export default function DirectorDiscovery({ mode }: DirectorDiscoveryProps) {
   // « Votre école est prête » ne s'affiche jamais pour une configuration restée ouverte.
   if (isReady && school.data?.onboarding_completed === false) return <Navigate to="/onboarding" replace />
 
-  const slides = directorDiscoverySlides(smsMode)
+  const slides = directorDiscoverySlides(smsMode).map((slide) => adaptDiscoverySlide(slide, studentLabels))
   const offset = isReady ? 1 : 0
   const total = slides.length + offset
   const leave = () => navigate(isReady ? "/dashboard" : "/aide", { replace: true })

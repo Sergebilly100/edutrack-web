@@ -1,12 +1,15 @@
 import { Check } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { adaptStudentWording } from "@/shared/utils/student-label"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const STEPS = ["Élève et classe", "Documents"]
 
 export function EnrollmentProgress({ currentStep }: { currentStep: number }) {
+  const studentLabels = useStudentLabels()
   return (
     <ol className="grid grid-cols-2 gap-4 sm:gap-6" aria-label="Progression de l’inscription">
-      {STEPS.map((label, index) => {
+      {STEPS.map((step) => adaptStudentWording(step, studentLabels)).map((label, index) => {
         const step = index + 1
         const complete = step < currentStep
         const active = step === currentStep

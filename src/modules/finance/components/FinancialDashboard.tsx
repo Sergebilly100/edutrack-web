@@ -52,6 +52,7 @@ import {
   type PaymentMethod,
 } from "../finance.api"
 import { FINANCE_PATHS } from "../finance.routes"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const methodLabels: Record<PaymentMethod, string> = {
   cash: "Espèces",
@@ -400,6 +401,7 @@ function UpcomingInstallments({
   rows: FinancialUpcomingInstallment[]
   scheduleComplete: boolean
 }) {
+  const studentLabels = useStudentLabels()
   return (
     <Card data-tour="finance-upcoming" className="rounded-lg shadow-sm p-3">
       <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3 border-none">
@@ -442,7 +444,7 @@ function UpcomingInstallments({
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium">{formatFcfa(Number(row.expected_amount))}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {row.student_count} élève{row.student_count > 1 ? "s" : ""} concerné{row.student_count > 1 ? "s" : ""}
+                      {row.student_count} {studentLabels.singularLower}{row.student_count > 1 ? "s" : ""} concerné{row.student_count > 1 ? "s" : ""}
                     </span>
                   </span>
                   <Badge variant="outline" className={`col-span-2 w-fit sm:col-span-1 ${tone}`}>
@@ -468,6 +470,7 @@ function UpcomingInstallments({
 }
 
 function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBucket[] | null; schoolYearId: string }) {
+  const studentLabels = useStudentLabels()
   const { hasPermission } = usePermissions()
   const [openBucket, setOpenBucket] = useState<FinancialAgingBucket["bucket"] | null>(null)
   const labels: Record<FinancialAgingBucket["bucket"], string> = {
@@ -490,7 +493,7 @@ function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBu
     <Card className="rounded-lg shadow-sm" data-tour="finance-aging">
       <CardHeader className="p-4">
         <CardTitle className="text-lg">Ancienneté des impayés</CardTitle>
-        <CardDescription>Montants restant à payer, classés du plus ancien au plus récent. Cliquez sur une tranche pour voir les élèves concernés.</CardDescription>
+        <CardDescription>Montants restant à payer, classés du plus ancien au plus récent. Cliquez sur une tranche pour voir les {studentLabels.pluralLower} concernés.</CardDescription>
       </CardHeader>
       <CardContent className="p-3">
         {buckets !== null && completeBuckets.length === 3 ? (
@@ -504,7 +507,7 @@ function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBu
                   type="button"
                   onClick={() => setOpenBucket(bucket.bucket)}
                   aria-haspopup="dialog"
-                  aria-label={`Voir les élèves : ${labels[bucket.bucket]}, ${formatFcfa(amount)}, ${bucket.student_count} élève${bucket.student_count === 1 ? "" : "s"}`}
+                  aria-label={`Voir les ${studentLabels.pluralLower} : ${labels[bucket.bucket]}, ${formatFcfa(amount)}, ${bucket.student_count} ${studentLabels.singularLower}${bucket.student_count === 1 ? "" : "s"}`}
                   className="group block min-h-12 w-full cursor-pointer space-y-2 rounded-lg border bg-card p-3 text-left shadow-sm transition-colors hover:border-primary/40 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring h-auto whitespace-normal font-normal hover:text-current hover:translate-y-0"
                 >
                   <div className="flex items-baseline justify-between gap-3">
@@ -521,7 +524,7 @@ function InstallmentAging({ buckets, schoolYearId }: { buckets: FinancialAgingBu
                       className={`h-2 flex-1 bg-muted ${colors[bucket.bucket]}`}
                     />
                     <span className="w-24 shrink-0 text-right text-xs text-muted-foreground">
-                      {bucket.student_count === 0 ? "Aucun" : bucket.student_count === 1 ? "1" : `${bucket.student_count}`} élève{bucket.student_count === 1 ? "" : "s"}
+                      {bucket.student_count === 0 ? "Aucun" : bucket.student_count === 1 ? "1" : `${bucket.student_count}`} {studentLabels.singularLower}{bucket.student_count === 1 ? "" : "s"}
                     </span>
                   </div>
                 </Button>
@@ -546,6 +549,7 @@ function RecentPayments({
   rows: FinancialRecentPayment[]
   schoolYearId: string
 }) {
+  const studentLabels = useStudentLabels()
   return (
     <Card data-tour="finance-latest" className="rounded-lg shadow-sm">
       <CardHeader className="flex flex-row items-center justify-between gap-3 p-4 border-none">
@@ -564,7 +568,7 @@ function RecentPayments({
               <TableHeader>
                 <TableRow>
                   <TableHead>Date de paiement</TableHead>
-                  <TableHead>Élève</TableHead>
+                  <TableHead>{studentLabels.singular}</TableHead>
                   <TableHead>Classe · mode</TableHead>
                   <TableHead>Reçu</TableHead>
                   <TableHead>Statut</TableHead>
@@ -618,6 +622,7 @@ function LevelRecovery({
   levels: LevelFinancialSummaryRow[]
   classes: ClassFinancialSummaryRow[]
 }) {
+  const studentLabels = useStudentLabels()
   const [openLevelId, setOpenLevelId] = useState<string | null>(null)
   const rankedLevels = useMemo(
     () => [...levels].sort((a, b) => {
@@ -670,7 +675,7 @@ function LevelRecovery({
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{level.level_name}</span>
                     <span className="mt-1 block text-xs text-muted-foreground">
-                      {levelClasses.length} classe{levelClasses.length > 1 ? "s" : ""} · {level.students_late_count} élève{level.students_late_count > 1 ? "s" : ""} en retard
+                      {levelClasses.length} classe{levelClasses.length > 1 ? "s" : ""} · {level.students_late_count} {studentLabels.singularLower}{level.students_late_count > 1 ? "s" : ""} en retard
                     </span>
                   </span>
                   <span className="space-y-1.5">
@@ -746,19 +751,20 @@ function LevelClasses({ classes }: { classes: ClassFinancialSummaryRow[] }) {
 }
 
 function ClassStudentsDrillDown({ classId }: { classId: string }) {
+  const studentLabels = useStudentLabels()
   const studentsQuery = useQuery({
     queryKey: ["finance", "class-students-status", classId],
     queryFn: () => fetchClassStudentsStatus(classId),
   })
 
   if (studentsQuery.isLoading) {
-    return <div className="flex items-center gap-2 border-t px-3 py-4 text-sm text-muted-foreground">Chargement des élèves…</div>
+    return <div className="flex items-center gap-2 border-t px-3 py-4 text-sm text-muted-foreground">Chargement des {studentLabels.pluralLower}…</div>
   }
   if (studentsQuery.isError) {
     return (
       <div className="border-t p-3">
         <QueryErrorState
-          message="Impossible de charger les élèves de cette classe."
+          message={`Impossible de charger les ${studentLabels.pluralLower} de cette classe.`}
           onRetry={() => void studentsQuery.refetch()}
           isRetrying={studentsQuery.isFetching}
         />
@@ -766,7 +772,7 @@ function ClassStudentsDrillDown({ classId }: { classId: string }) {
     )
   }
   if ((studentsQuery.data?.length ?? 0) === 0) {
-    return <div className="border-t px-3 py-4 text-sm text-muted-foreground">Aucun élève avec un statut financier calculé.</div>
+    return <div className="border-t px-3 py-4 text-sm text-muted-foreground">Aucun {studentLabels.singularLower} avec un statut financier calculé.</div>
   }
 
   return (
@@ -774,7 +780,7 @@ function ClassStudentsDrillDown({ classId }: { classId: string }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Élève</TableHead>
+            <TableHead>{studentLabels.singular}</TableHead>
             <TableHead>Statut à l’échéance</TableHead>
             <TableHead className="text-right">Impayé à date</TableHead>
           </TableRow>

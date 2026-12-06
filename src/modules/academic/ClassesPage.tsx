@@ -41,6 +41,7 @@ import { useAuthStore } from "@/shared/store/auth.store"
 import { readEnrollmentClassDraft } from "@/shared/lib/enrollment-class-flow"
 import { userMessageOf } from "@/shared/api/api-error"
 import { Archive, ArrowLeft } from "lucide-react"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const SCHOOL_YEARS_KEY = ["academic", "school-years"] as const
 const LEVELS_KEY = ["academic", "levels"] as const
@@ -53,6 +54,7 @@ export default function ClassesPage() {
 }
 
 function ClassesContent() {
+  const studentLabels = useStudentLabels()
   const location = useLocation()
   const navigate = useNavigate()
   const [enrollmentContext] = useState(() => readEnrollmentClassDraft(location.state)?.context)
@@ -154,7 +156,7 @@ function ClassesContent() {
     { accessorKey: "name", header: "Classe", cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
     { id: "level", header: "Niveau", cell: ({ row }) => row.original.level.name },
     { id: "teacher", header: "Professeur principal", cell: ({ row }) => row.original.homeroomTeacher?.name ?? <span className="text-muted-foreground">Non attribué</span> },
-    { accessorKey: "studentCount", header: "Nbr. Élèves confirmés" },
+    { accessorKey: "studentCount", header: `Nbr. ${studentLabels.plural} confirmés` },
     {
       id: "actions",
       header: "Actions",
@@ -165,7 +167,7 @@ function ClassesContent() {
         </div>
       ) : <Badge variant="outline">Lecture seule</Badge>,
     },
-  ], [activeSchoolYearId, canArchive, canEdit])
+  ], [activeSchoolYearId, canArchive, canEdit, studentLabels])
 
   const pageError = (canViewSchoolYears && schoolYearsQuery.isError) || levelsQuery.isError
   const selectedYear =
@@ -219,7 +221,7 @@ function ClassesContent() {
           emptyState={<EmptyState icon={ClassIcon} title="Aucune classe" message={activeSchoolYear ? "Ouvrez au moins une classe : elle est nécessaire pour les inscriptions, les affectations des professeurs et l’emploi du temps." : "Activez une année scolaire avant d’ajouter des classes."} action={canCreate && activeSchoolYear ? { label: "Ajouter une classe", onClick: openCreate, icon: AddIcon } : undefined} />}
           mobileCard={(schoolClass) => (
             <div className="space-y-3 rounded-lg border bg-card p-4">
-              <div><p className="font-medium">{schoolClass.name}</p><p className="text-sm text-muted-foreground">{schoolClass.level.name} · {schoolClass.studentCount} {schoolClass.studentCount > 1 ? "élèves confirmés" : "élève confirmé"}</p></div>
+              <div><p className="font-medium">{schoolClass.name}</p><p className="text-sm text-muted-foreground">{schoolClass.level.name} · {schoolClass.studentCount} {schoolClass.studentCount > 1 ? `${studentLabels.pluralLower} confirmés` : `${studentLabels.singularLower} confirmé`}</p></div>
               <p className="text-sm">Professeur principal : <span className="text-muted-foreground">{schoolClass.homeroomTeacher?.name ?? "Non attribué"}</span></p>
               {isActiveClass(schoolClass) && (canEdit || canArchive) ? <div className="grid grid-cols-2 gap-2">{canEdit ? <Button type="button" variant="outline" size="sm" onClick={() => openEdit(schoolClass)}><EditIcon className="mr-2 h-4 w-4" />Modifier</Button> : null}{canArchive ? <Button type="button" variant="outline" size="sm" className="text-destructive" onClick={() => setClassPendingArchive(schoolClass)}><DeleteIcon className="mr-2 h-4 w-4" />Archiver</Button> : null}</div> : <Badge variant="outline">Lecture seule</Badge>}
             </div>

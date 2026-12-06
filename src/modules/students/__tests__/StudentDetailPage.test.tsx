@@ -27,10 +27,6 @@ vi.mock("@/modules/finance/finance.api", () => ({
 }))
 vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (permission: string) => mocks.permissions.has(permission) }) }))
 vi.mock("@/shared/hooks/useTourGuide", () => ({ useTourGuide: () => ({ run: false }) }))
-vi.mock("@/shared/hooks/useStudentLabel", () => ({
-  useStudentLabel: () => "Élève",
-  useStudentLabels: () => ({ singular: "Élève", singularLower: "élève" }),
-}))
 vi.mock("@/components/ui/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }))
 import StudentDetailPage from "../StudentDetailPage"
 

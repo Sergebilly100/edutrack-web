@@ -79,6 +79,7 @@ import {
   type SchoolPlanDraft,
 } from "./school-plan-draft"
 import { BILLING_CYCLE_LABELS, BILLING_CYCLE_PER, SMS_MODE_DESCRIPTIONS, planLabel } from "@/shared/lib/school-plan"
+import { studentLabelsFor } from "@/shared/hooks/useStudentLabel"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { generateId } from "@/shared/utils/generateId"
 
@@ -211,7 +212,6 @@ export default function AdminSchoolDetailPage() {
     city: "",
     address: "",
     teachingType: "secondaire" as TeachingType,
-    studentLabel: "Élève",
     directorTitle: "Directeur",
     activeSchoolYear: "",
     maxSmsPerMonth: 0,
@@ -314,7 +314,6 @@ export default function AdminSchoolDetailPage() {
       city: metadata.city ?? "",
       address: metadata.address ?? "",
       teachingType: metadata.teachingType ?? "secondaire",
-      studentLabel: metadata.studentLabel ?? (metadata.teachingType === "superieur" ? "Étudiant(e)" : "Élève"),
       directorTitle: metadata.directorTitle ?? "Directeur",
       activeSchoolYear: metadata.activeSchoolYear ?? "",
       maxSmsPerMonth: metadata.maxSmsPerMonth,
@@ -353,7 +352,6 @@ export default function AdminSchoolDetailPage() {
         city: config.city,
         ...(config.address.trim() ? { address: config.address.trim() } : {}),
         teaching_type: config.teachingType,
-        student_label: config.studentLabel,
         director_title: config.directorTitle,
         active_school_year: config.activeSchoolYear.trim() || undefined,
         max_sms_per_month: config.maxSmsPerMonth,
@@ -807,10 +805,7 @@ export default function AdminSchoolDetailPage() {
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>{TEACHING_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
                       </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Terme apprenants</Label>
-                      <Input value={config.studentLabel} onChange={(e) => setConfig((p) => ({ ...p, studentLabel: e.target.value }))} />
+                      <p className="text-xs text-muted-foreground">{`Terme affiché dans l’école : « ${studentLabelsFor(config.teachingType).plural} ».`}</p>
                     </div>
                     <div className="space-y-2">
                       <Label>Titre responsable</Label>

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { listCashierCandidates, listFinancialProfiles, type StudentItem } from "@/modules/students/students.api"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type StudentSearchProps = {
   schoolYearId: string
@@ -43,6 +44,7 @@ export function StudentSearch({
   compact = false,
   onSelected,
 }: StudentSearchProps) {
+  const studentLabels = useStudentLabels()
   const listId = useId()
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState(value ? studentLabel(value) : "")
@@ -124,7 +126,7 @@ export function StudentSearch({
           variant="ghost"
           size="icon"
           className={cn("absolute right-0 top-1/2 -translate-y-1/2", compact ? "h-10 w-10" : "h-12 w-12")}
-          aria-label="Effacer l’élève sélectionné"
+          aria-label={`Effacer l’${studentLabels.singularLower} sélectionné`}
           // Hors de l'ordre de tabulation : Tab va directement de l'élève au montant
           // (modifier le texte du champ efface aussi l'élève choisi).
           tabIndex={-1}

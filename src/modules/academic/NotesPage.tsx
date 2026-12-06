@@ -35,6 +35,7 @@ import { useTeacherClassProgress } from "./useTeacherClassProgress"
 import { formatScoreFr } from "@/shared/lib/grade-points"
 import { cn } from "@/lib/utils"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const isForbidden = (error: unknown) => typeof error === "object" && error !== null && "status" in error && error.status === 403
 
@@ -46,6 +47,7 @@ function NotesLoadError({ message, retryLabel, onRetry }: { message: string; ret
 }
 
 export default function NotesPage() {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -175,7 +177,7 @@ export default function NotesPage() {
         {!scopeEnabled ? (
           <EmptyState
             title="Choisissez une classe et une période"
-            description="Vos évaluations et vos élèves s’afficheront ici."
+            description={`Vos évaluations et vos ${studentLabels.pluralLower} s’afficheront ici.`}
             classNameRendu="py-0"
           />
         ) : scopeQuery.isLoading || studentsQuery.isLoading ? (
@@ -190,8 +192,8 @@ export default function NotesPage() {
               onRetry={() => void scopeQuery.refetch()}
             /> : null}
             {studentsQuery.isError ? <NotesLoadError
-              message={isForbidden(studentsQuery.error) ? "L’accès aux élèves de cette classe est refusé. Vérifiez vos affectations ou votre EDT." : "Impossible de charger les élèves de cette classe."}
-              retryLabel="Réessayer les élèves"
+              message={isForbidden(studentsQuery.error) ? `L’accès aux ${studentLabels.pluralLower} de cette classe est refusé. Vérifiez vos affectations ou votre EDT.` : `Impossible de charger les ${studentLabels.pluralLower} de cette classe.`}
+              retryLabel={`Réessayer les ${studentLabels.pluralLower}`}
               onRetry={() => void studentsQuery.refetch()}
             /> : null}
           </div>

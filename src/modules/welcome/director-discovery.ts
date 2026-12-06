@@ -4,7 +4,9 @@ import {
   UserCog, Wallet,
 } from "lucide-react"
 
+import type { StudentLabels } from "@/shared/hooks/useStudentLabel"
 import type { SchoolSmsMode } from "@/shared/lib/school-plan"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 import type { Feature } from "./components/FeatureList"
 
 export type DiscoverySlide = {
@@ -22,6 +24,19 @@ export const parentAlertsText = (smsMode: SchoolSmsMode | null | undefined): str
   if (smsMode === "subscription") return "SMS/e-mails par abonnement des parents."
   if (smsMode === "disabled") return "Pas de SMS : portail et notifications."
   return "Selon l’offre de votre école."
+}
+
+/** Textes d'une diapositive au terme élève / étudiant de l'école. */
+export const adaptDiscoverySlide = (slide: DiscoverySlide, labels: StudentLabels): DiscoverySlide => {
+  const adapt = (text: string) => adaptStudentWording(text, labels)
+  return {
+    ...slide,
+    title: adapt(slide.title),
+    description: adapt(slide.description),
+    preview: slide.preview ? { ...slide.preview, alt: adapt(slide.preview.alt), caption: adapt(slide.preview.caption) } : undefined,
+    features: slide.features.map((feature) => ({ ...feature, title: adapt(feature.title), text: adapt(feature.text) })),
+    note: slide.note === undefined ? undefined : adapt(slide.note),
+  }
 }
 
 /** Hauteur de l'aperçu du tableau de bord pour 1200 px de large (montage de captures, données d'exemple ; à refaire si l'écran change). */

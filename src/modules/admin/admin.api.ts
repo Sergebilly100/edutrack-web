@@ -143,7 +143,6 @@ export type UpdateSchoolConfigPayload = {
   city?: string
   address?: string
   teaching_type?: TeachingType
-  student_label?: string
   director_title?: string
   can_edit_sms_template?: boolean
   can_export_data?: boolean

@@ -42,6 +42,7 @@ import { useStudentLabels, type StudentLabels } from "@/shared/hooks/useStudentL
 import { ImportLoadingOverlay } from "./ImportLoadingOverlay"
 import { useImportDraft } from "./hooks/useImportDraft"
 import { userMessageOf } from "@/shared/api/api-error"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 
 type WizardStep = 1 | 2 | 3
 
@@ -108,6 +109,7 @@ function getRequestErrorMessage(error: unknown, fallback: string) {
 }
 
 function ErrorList({ issues }: { issues: ImportIssue[] }) {
+  const studentLabels = useStudentLabels()
   if (!issues.length) {
     return null
   }
@@ -130,7 +132,7 @@ function ErrorList({ issues }: { issues: ImportIssue[] }) {
             <p className="break-words font-medium">
               {issue.sheet ? `Feuille ${issue.sheet} · ` : ""}Ligne {issue.row} · {issue.column}
             </p>
-            <p className="break-words">{issue.message}</p>
+            <p className="break-words">{adaptStudentWording(issue.message, studentLabels)}</p>
           </div>
         )
       })}
@@ -1234,7 +1236,7 @@ export default function ImportWizard({
                                       >
                                         <p className="break-words text-sm">{String(value)}</p>
                                         {matchingIssue ? (
-                                          <p className="text-xs text-muted-foreground">{matchingIssue.message}</p>
+                                          <p className="text-xs text-muted-foreground">{adaptStudentWording(matchingIssue.message, studentLabels)}</p>
                                         ) : null}
                                       </TableCell>
                                     )

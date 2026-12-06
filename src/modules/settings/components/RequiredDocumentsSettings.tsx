@@ -30,6 +30,7 @@ import {
 import { userMessageOf } from "@/shared/api/api-error"
 import { DOCUMENT_SUGGESTIONS, isAlreadyNamed } from "../setup-suggestions"
 import { SuggestionChips } from "./SuggestionChips"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const documentSchema = z.object({
   name: z.string().trim().min(2, "Saisissez au moins 2 caractères.").max(150),
@@ -52,6 +53,7 @@ const errorDescription = (error: unknown): string =>
   userMessageOf(error, "L’opération n’a pas pu être effectuée.")
 
 export function RequiredDocumentsSettings({ canEdit }: { canEdit: boolean }) {
+  const studentLabels = useStudentLabels()
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const [editing, setEditing] = useState<DocumentGroup | null>(null)
@@ -249,7 +251,7 @@ export function RequiredDocumentsSettings({ canEdit }: { canEdit: boolean }) {
       </div>
 
       <AlertDialog open={Boolean(archiveTarget)} onOpenChange={(open) => { if (!open) setArchiveTarget(null) }}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Archiver ce document ?</AlertDialogTitle><AlertDialogDescription>« {archiveTarget?.name} » ne sera plus demandé pour {archiveTarget?.levelNames.join(", ")}. Les fichiers déjà fournis restent conservés dans l’historique des élèves.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={archiveMutation.isPending}>Annuler</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={archiveMutation.isPending} onClick={(event) => { event.preventDefault(); if (archiveTarget) archiveMutation.mutate(archiveTarget.documents) }}>{archiveMutation.isPending ? "Archivage…" : "Archiver"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Archiver ce document ?</AlertDialogTitle><AlertDialogDescription>« {archiveTarget?.name} » ne sera plus demandé pour {archiveTarget?.levelNames.join(", ")}. Les fichiers déjà fournis restent conservés dans l’historique des {studentLabels.pluralLower}.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={archiveMutation.isPending}>Annuler</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" disabled={archiveMutation.isPending} onClick={(event) => { event.preventDefault(); if (archiveTarget) archiveMutation.mutate(archiveTarget.documents) }}>{archiveMutation.isPending ? "Archivage…" : "Archiver"}</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
       </AlertDialog>
     </section>
   )

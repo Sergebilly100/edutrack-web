@@ -173,7 +173,7 @@ export default function ImportPage() {
           subtitle={
             <>
               {isHistoricalStudentsImport
-                ? "Profils élèves et contacts parents pour les réinscriptions."
+                ? `Profils ${studentLabels.pluralLower} et contacts parents pour les réinscriptions.`
                 : isInitialTeacherImport
                   ? "Importez les profils et contrats des professeurs. Les affectations viendront après les inscriptions."
                   : "Importez l’emploi du temps et consultez les opérations déjà effectuées."}
@@ -215,7 +215,7 @@ export default function ImportPage() {
                   {user?.tenantId ? (
                     <div className="space-y-3">
                       <p>
-                        Les élèves et les professeurs peuvent être importés en
+                        Les {studentLabels.pluralLower} et les professeurs peuvent être importés en
                         plusieurs lots avant la finalisation de la configuration
                         initiale.
                       </p>

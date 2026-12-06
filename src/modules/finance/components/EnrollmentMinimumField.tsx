@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { formatFcfa } from "@/shared/utils/formatting"
 import type { EnrollmentMinimumDraft } from "../enrollment-minimum"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type EnrollmentMinimumFieldProps = {
   value: EnrollmentMinimumDraft
@@ -19,6 +20,7 @@ type EnrollmentMinimumFieldProps = {
 
 /** Option « Montant personnalisé à l'inscription » : proposée seulement pour un élève dont l'inscription attend la caisse. */
 export function EnrollmentMinimumField({ value, onChange, max, editing = false, current }: EnrollmentMinimumFieldProps) {
+  const studentLabels = useStudentLabels()
   const id = useId()
   const amount = Number(value.amount)
   const exceeds = value.enabled && max !== undefined && amount > max
@@ -28,7 +30,7 @@ export function EnrollmentMinimumField({ value, onChange, max, editing = false, 
     <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-blue-950 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
       {alreadySet ? (
         <p role="status" className="rounded-md border border-blue-300 bg-background px-3 py-2 text-sm text-foreground dark:border-blue-800">
-          Un montant personnalisé à l’inscription est déjà accordé à cet élève : <strong className="whitespace-nowrap tabular-nums">{formatFcfa(current)}</strong>.
+          Un montant personnalisé à l’inscription est déjà accordé à cet {studentLabels.singularLower} : <strong className="whitespace-nowrap tabular-nums">{formatFcfa(current)}</strong>.
         </p>
       ) : null}
       <div className="flex items-start gap-3">

@@ -1076,7 +1076,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
             <section className="space-y-4 rounded-xl border p-2" data-testid="teacher-checkin-step-4">
               <div className="space-y-2 rounded-lg border border-green-200 bg-green-50 px-3 py-3">
                 <p className="text-sm font-medium text-green-800">
-                  {isReadyToFinishWithoutRollCall ? "Cours sans pointage élèves" : "Cours en cours"} : {slot.subject_name} {slot.class_name}
+                  {isReadyToFinishWithoutRollCall ? `Cours sans pointage ${studentLabels.pluralLower}` : "Cours en cours"} : {slot.subject_name} {slot.class_name}
                 </p>
                 <p className="text-xs text-green-700">
                   Début : {formatTime(slot.start_time)} - Salle {slot.room_name}

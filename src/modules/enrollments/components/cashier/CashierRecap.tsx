@@ -7,6 +7,7 @@ import { StateDot } from "@/shared/components/form-screen/StateDot"
 import { formatFcfa } from "@/shared/utils/formatting"
 import type { EnrollmentPaymentSummary } from "../../enrollments.api"
 import { formatAmount, remainingTuitionAfterPayment, tariffBeforeAgreement, tuitionAgreementBadges } from "../../cash-payment.helpers"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 export type CashierRecapInput = {
   /** Montant saisi, ou null tant que le champ est vide. */
@@ -33,6 +34,7 @@ const CheckLine = ({ done, label }: { done: boolean; label: string }) => (
 )
 
 export function CashierRecap({ summary, input }: { summary: EnrollmentPaymentSummary; input: CashierRecapInput | null }) {
+  const studentLabels = useStudentLabels()
   const { parentAlerts, minimumToConfirm } = summary
   const alertsAmount = parentAlerts.required ? parentAlerts.amountFcfa : 0
   const amount = input?.amount ?? null
@@ -95,7 +97,7 @@ export function CashierRecap({ summary, input }: { summary: EnrollmentPaymentSum
           {parentAlerts.required && parentAlerts.parentContactMissing ? (
             <Alert variant="error">
               <AlertDescription>
-                Le service Alertes Parents est obligatoire, mais le parent titulaire ou son numéro valide manque dans la fiche élève. Complétez les coordonnées du parent avant de confirmer l’inscription.
+                Le service Alertes Parents est obligatoire, mais le parent titulaire ou son numéro valide manque dans la fiche {studentLabels.singularLower}. Complétez les coordonnées du parent avant de confirmer l’inscription.
               </AlertDescription>
             </Alert>
           ) : null}

@@ -570,7 +570,7 @@ export const getStudentAbsenceStats = (query: StudentAbsenceStatsQuery) =>
  * /jobs/:id/status puis télécharge le PDF brandé.
  */
 export const exportStudentAbsences = async (
-  query: StudentAbsenceStatsQuery & { student_label?: string }
+  query: StudentAbsenceStatsQuery
 ): Promise<{ jobId: string }> => {
   const response = await api.get("/students/absence-stats/export", {
     params: {
@@ -581,7 +581,6 @@ export const exportStudentAbsences = async (
       subject: query.subject,
       sms_status: query.smsStatus,
       min_absences: query.minAbsences ?? 1,
-      student_label: query.student_label,
     },
   })
   const payload = (response.data ?? {}) as { jobId?: string | number }

@@ -54,6 +54,7 @@ import { schoolInfoQuery, type SchoolInfoPayload as SharedSchoolInfo } from "@/s
 import { SUPPORT_EMAIL } from "@/shared/lib/support-contact"
 import { formatIvorianPhone, normalizeIvorianPhone, PHONE_CI_REGEX } from "@/shared/utils/phone"
 import { SCHOOL_READY_PATH } from "@/modules/welcome/welcome.paths"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 type SchoolInfoField = "name" | "address" | "phone"
 
@@ -186,6 +187,7 @@ function buildNextActions(status: OnboardingStatus): Array<Omit<Parameters<typeo
 }
 
 function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; schoolId: string }) {
+  const studentLabels = useStudentLabels()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
@@ -577,7 +579,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                   {historicalStudentsImportQuery.isError ? (
                     <Alert variant="destructive">
                       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-                        Impossible de vérifier si des profils élèves historiques ont déjà été importés.
+                        Impossible de vérifier si des profils {studentLabels.pluralLower} historiques ont déjà été importés.
                         <Button type="button" variant="outline" className="min-h-12" onClick={() => void historicalStudentsImportQuery.refetch()}>
                           Réessayer
                         </Button>
@@ -588,7 +590,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                     <StepAction icon={Users} title="Profils des professeurs" description="Importez le fichier des enseignants de l’école." ready={statusData.teachers} statusLabel={statusData.teachers ? "Profils disponibles" : "Facultatif"} href={configurationLink("/import?type=teachers", schoolId, 4)} actionLabel="Importer les professeurs" />
                     <StepAction
                       icon={BookOpen}
-                      title="Profils élèves historiques"
+                      title={`Profils ${studentLabels.pluralLower} historiques`}
                       description={historicalStudentsImport
                         ? `Import historique ${historicalStudentsImport.historicalSchoolYearLabel} effectué · ${historicalStudentsImport.importedCount} profil(s) créé(s).`
                         : "Préparez les profils et l’année scolaire de leur historique."}
@@ -601,7 +603,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                             ? "Statut indisponible"
                             : "Facultatif"}
                       href={configurationLink("/import?type=students", schoolId, 4)}
-                      actionLabel={historicalStudentsImport ? "Importer d’autres élèves" : "Importer les élèves"}
+                      actionLabel={historicalStudentsImport ? `Importer d’autres ${studentLabels.pluralLower}` : `Importer les ${studentLabels.pluralLower}`}
                     />
                   </div>
                 </section>

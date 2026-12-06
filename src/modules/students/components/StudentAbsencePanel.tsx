@@ -121,7 +121,8 @@ export default function StudentAbsencePanel() {
   }, [statsTotalPages])
 
   const absencesExport = usePdfExportJob({
-    fallbackFileName: `absences-eleves-${filters.from}-${filters.to}.pdf`,
+    // Nom de fichier sans accent : « absences-eleves-… » ou « absences-etudiants-… ».
+    fallbackFileName: `absences-${studentLabels.pluralLower.normalize("NFD").replace(/[\u0300-\u036f]/g, "")}-${filters.from}-${filters.to}.pdf`,
     startedMessage: "Le bilan des absences (PDF) est en cours de génération.",
     successMessage: "Bilan des absences téléchargé",
     errorMessage: "Impossible d'exporter le bilan des absences.",
@@ -129,7 +130,7 @@ export default function StudentAbsencePanel() {
 
   const handleExportPdf = () =>
     isStatsSwitching ? undefined : absencesExport.launch(() =>
-      exportStudentAbsences({ ...filters, student_label: studentLabels.singular })
+      exportStudentAbsences(filters)
     )
 
   const detailSubject = useMemo(() => filters.subject, [filters.subject])

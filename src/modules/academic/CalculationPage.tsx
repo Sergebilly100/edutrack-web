@@ -42,8 +42,10 @@ import { OfflineIndicator } from "@/shared/components/OfflineIndicator";
 import { AverageFilters, AverageRow, CalculationSteps, ClassStatsCard, StudentSheet, ValidationSheet, type AverageRowData } from "./components/CalculationParts";
 import { computeClassStats, filterAverages, rankAverages, studentEvaluationSeries, studentPeriodTrend, type AverageFilter } from "./averages-overview.logic";
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel";
 
 export default function CalculationPage() {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -240,7 +242,7 @@ export default function CalculationPage() {
           <section data-tour="calc-notes" className="space-y-3">
             <div>
               <h2 className="text-section font-bold">Notes de {subject.name}</h2>
-              <p className="text-xs text-muted-foreground">Touchez un élève pour voir le détail de ses notes.</p>
+              <p className="text-xs text-muted-foreground">Touchez un {studentLabels.singularLower} pour voir le détail de ses notes.</p>
             </div>
             <div className="divide-y overflow-hidden rounded-card bg-card shadow-soft">
               {students.map((student) => {
@@ -282,7 +284,7 @@ export default function CalculationPage() {
               counts={{ all: rankedRows.length, below: filterAverages(rankedRows, "below").length, missing: missingStudents.length }}
             />
             {visibleRows.length === 0 ? (
-              <EmptyState title="Aucun élève dans ce filtre" description="Choisissez « Tous » pour revoir la classe." classNameRendu="py-6" icon="none" />
+              <EmptyState title={`Aucun ${studentLabels.singularLower} dans ce filtre`} description="Choisissez « Tous » pour revoir la classe." classNameRendu="py-6" icon="none" />
             ) : (
               <div className="divide-y overflow-hidden rounded-card bg-card shadow-soft">
                 {visibleRows.map((row) => <AverageRow key={row.studentId} row={row} onOpen={() => setDetailsStudentId(row.studentId)} />)}
@@ -293,14 +295,14 @@ export default function CalculationPage() {
         {editable && currentStep === 2 ? (
           <div className={footerClass}>
             <Button type="button" className="min-h-10 w-full rounded-button text-item font-bold" onClick={() => setCurrentStep(3)}>
-              Voir les moyennes par élève
+              Voir les moyennes par {studentLabels.singularLower}
             </Button>
           </div>
         ) : null}
         {editable && currentStep === 3 ? (
           <div className={cn(footerClass, "space-y-1")}>
             <div className="grid grid-cols-[auto_1fr] gap-3">
-              <Button type="button" variant="outline" className="min-h-12 rounded-button px-4 text-sm" aria-label="Revenir aux notes par élève" onClick={() => setCurrentStep(2)}>
+              <Button type="button" variant="outline" className="min-h-12 rounded-button px-4 text-sm" aria-label={`Revenir aux notes par ${studentLabels.singularLower}`} onClick={() => setCurrentStep(2)}>
                 <ArrowLeft className="h-4 w-4" />
               </Button>
               <Button

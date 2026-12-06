@@ -14,6 +14,8 @@ import {
   listSchoolYears, updateConductPolicy, type ConductPolicyMode, type SchoolYearStatus,
 } from "@/modules/academic/academic.api"
 import { userMessageOf } from "@/shared/api/api-error"
+import { adaptStudentWording } from "@/shared/utils/student-label"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 const modes: Array<{ value: ConductPolicyMode; label: string }> = [
   { value: "homeroom", label: "Professeur principal de chaque classe" },
@@ -143,6 +145,7 @@ function EducatorAssignments({ activeYearId }: { activeYearId: string }) {
 }
 
 export function ConductSettings({ canEditPolicy, canManageAssignments }: { canEditPolicy: boolean; canManageAssignments: boolean }) {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [selectedYearId, setSelectedYearId] = useState("")
@@ -192,7 +195,7 @@ export function ConductSettings({ canEditPolicy, canManageAssignments }: { canEd
         <StatusBadge tone={selectedYear.status === "active" ? "info" : "neutral"}>{schoolYearStatusLabel[selectedYear.status]}</StatusBadge>
         {selectedYear.status !== "active" ? <p className="text-sm text-muted-foreground">{readOnlyNotice[selectedYear.status]}</p> : null}
       </div> : null}
-      {policyQuery.isSuccess ? <p className="text-sm text-muted-foreground">{modeHelp[chosenMode]}</p> : null}
+      {policyQuery.isSuccess ? <p className="text-sm text-muted-foreground">{adaptStudentWording(modeHelp[chosenMode], studentLabels)}</p> : null}
       {chosenMode === "delegated" && canManageAssignments && policyQuery.isSuccess ? (
         activeYear && !isReadOnlyYear ? <EducatorAssignments activeYearId={activeYear.id} />
           : <p className="border-t pt-4 text-sm text-muted-foreground">Les affectations d’éducateurs se gèrent sur l’année en cours.</p>

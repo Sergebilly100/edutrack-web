@@ -15,6 +15,8 @@ import { ColumnMappingFields } from "@/shared/components/ColumnMappingFields"
 import { formatFcfa } from "@/shared/utils/formatting"
 import { analyzePaymentImport, confirmPaymentImport, getPaymentMappingProfile, previewPaymentImport, savePaymentMappingProfile, type PaymentImportAnalysis, type PaymentImportPreview, type PaymentMappingField, type PaymentMethod } from "../finance.api"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 
 const targets = ["matricule", "montant", "date", "reference", "method"] as const
 const targetLabels: Record<typeof targets[number], string> = { matricule: "Matricule", montant: "Montant", date: "Date du paiement", reference: "Référence du paiement", method: "Mode de paiement" }
@@ -25,6 +27,7 @@ const profileFields = (profile: Awaited<ReturnType<typeof getPaymentMappingProfi
   targets.map((target) => profile?.fields.find((field) => field.targetField === target) ?? { sourceColumnLabel: "", targetField: target, isRequired: true, translations: [] })
 
 export function PaymentImportPanel() {
+  const studentLabels = useStudentLabels()
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const profileQuery = useQuery({ queryKey: ["finance", "payment-import", "profile"], queryFn: getPaymentMappingProfile })
@@ -399,7 +402,7 @@ export function PaymentImportPanel() {
                 <ul className="space-y-1">
                   {preview.errors.map((error) => (
                     <li key={`${error.rowNumber}-${error.reason}`}>
-                      Ligne {error.rowNumber} : {error.reason}
+                      Ligne {error.rowNumber} : {adaptStudentWording(error.reason, studentLabels)}
                     </li>
                   ))}
                 </ul>
@@ -412,7 +415,7 @@ export function PaymentImportPanel() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Ligne</TableHead>
-                    <TableHead>Élève</TableHead>
+                    <TableHead>{studentLabels.singular}</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead>Référence du paiement</TableHead>
                     <TableHead className="text-right">Montant</TableHead>
@@ -458,7 +461,7 @@ export function PaymentImportPanel() {
                       />
                       <span className="min-w-0 space-y-1">
                         <span className="block font-medium">Ligne {row.rowNumber} · {row.studentName} · {formatFcfa(row.amount)} · réf. {row.reference}</span>
-                        <span className="block text-sm font-normal text-muted-foreground">{row.reason}</span>
+                        <span className="block text-sm font-normal text-muted-foreground">{adaptStudentWording(row.reason, studentLabels)}</span>
                       </span>
                     </Label>
                   </li>

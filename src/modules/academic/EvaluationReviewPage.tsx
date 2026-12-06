@@ -33,6 +33,8 @@ import { fetchEvaluationReview, fetchReviewOptions, fetchSpontaneousReview, remi
 import { describePointsAdjustment, formatScoreFr } from "@/shared/lib/grade-points"
 import { statusToneText } from "@/shared/utils/status-tone"
 import { userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { adaptStudentWording } from "@/shared/utils/student-label"
 
 const displayDate = (date: string | null) => date ? new Date(`${date}T00:00:00`).toLocaleDateString("fr-FR") : "Sans date"
 type SpontaneousNote = SpontaneousReviewResult["students"][number]["subjects"][number]["notes"][number]
@@ -56,6 +58,7 @@ function ReviewPagination({ label, plural, total, page, pageSize, onPageChange, 
   label: string; plural: string; total: number; page: number; pageSize: number
   onPageChange: (page: number) => void; onPageSizeChange?: (size: number) => void
 }) {
+  const studentLabels = useStudentLabels()
   const [targetPage, setTargetPage] = useState(String(page))
   useEffect(() => setTargetPage(String(page)), [page])
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
@@ -64,7 +67,7 @@ function ReviewPagination({ label, plural, total, page, pageSize, onPageChange, 
   return <nav aria-label={`Pagination des ${plural}`} className="space-y-3 border-t pt-4">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <p className="text-sm text-muted-foreground">{first.toLocaleString("fr-FR")}–{last.toLocaleString("fr-FR")} sur {total.toLocaleString("fr-FR")} {total === 1 ? label : plural}</p>
-      {onPageSizeChange ? <div className="space-y-1"><Label htmlFor="spontaneous-page-size">Élèves par page</Label>
+      {onPageSizeChange ? <div className="space-y-1"><Label htmlFor="spontaneous-page-size">{studentLabels.plural} par page</Label>
         <Select value={String(pageSize)} onValueChange={(value) => onPageSizeChange(Number(value))}>
           <SelectTrigger id="spontaneous-page-size" className="h-10 w-24"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="20">20</SelectItem><SelectItem value="50">50</SelectItem></SelectContent>
@@ -87,6 +90,7 @@ function ReviewPagination({ label, plural, total, page, pageSize, onPageChange, 
 }
 
 export default function EvaluationReviewPage() {
+  const studentLabels = useStudentLabels()
   const tour = useTourGuide("evaluations", true)
   const [renderedAt, setRenderedAt] = useState(() => Date.now())
   useEffect(() => {
@@ -204,7 +208,7 @@ export default function EvaluationReviewPage() {
 
   return <>
   <TourGuide steps={evaluationsTourSteps} run={tour.run} stepIndex={tour.stepIndex} onStepChange={tour.setStepIndex} onFinish={tour.markDone} />
-  <PageLayout title="Suivi des évaluations et notes" subtitle="Consultez les évaluations saisies et les notes des élèves." >
+  <PageLayout title="Suivi des évaluations et notes" subtitle={`Consultez les évaluations saisies et les notes des ${studentLabels.pluralLower}.`} >
     <section aria-label="Filtres" data-tour="evaluations-filters" className="space-y-4 rounded-lg border bg-card p-4">
       <AcademicContextFilters yearIdPrefix="review" showPeriod allowAllYears={false}
         years={(yearsQuery.data?.schoolYears ?? []).map((item) => ({ ...item, status: item.active ? "active" as const : "closed" as const }))}
@@ -315,7 +319,7 @@ export default function EvaluationReviewPage() {
             <div className="flex flex-wrap items-center gap-2">
               {selectMode && status.canRemind ? <Checkbox aria-label={`Sélectionner ${evaluation.label?.trim() || evaluation.subject.name} pour relance`}
                 checked={selectedIds.includes(evaluation.id)} onCheckedChange={(checked) => toggleSelected(evaluation.id, checked === true)} /> : null}
-              <Badge variant="outline" className={badgeClass}>{status.label}</Badge>
+              <Badge variant="outline" className={badgeClass}>{adaptStudentWording(status.label, studentLabels)}</Badge>
               {lastReminder && !Number.isNaN(lastReminder.getTime()) ? <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">Relancé le {lastReminder.toLocaleDateString("fr-FR", { timeZone: "Africa/Abidjan" })}</Badge> : null}
               {status.canRemind ? <Button type="button" variant="outline" className="min-h-10" disabled={remindMutation.isPending}
                 onClick={() => { if (!isReviewSwitching) setRemindTarget(evaluation) }}>Relancer</Button> : null}
@@ -325,7 +329,7 @@ export default function EvaluationReviewPage() {
               <span className="shrink-0 text-sm font-medium tabular-nums">{entered}/{expected} notes</span></div>
             {lastReminder && !Number.isNaN(lastReminder.getTime()) ? <p className="mt-2 text-xs text-muted-foreground">Dernière relance : {lastReminder.toLocaleString("fr-FR", { timeZone: "Africa/Abidjan", dateStyle: "short", timeStyle: "short" })}{remindedRecently ? " · relance récente" : ""}</p> : null}
             {open ? <div id={`notes-${evaluation.id}`} className="mt-4 border-t pt-3">
-              {evaluation.notes.length === 0 ? <EmptyState title="Aucun élève dans cette classe" description="Aucun élève rattaché à cette classe pour l’année sélectionnée." classNameRendu="py-6" /> :
+              {evaluation.notes.length === 0 ? <EmptyState title={`Aucun ${studentLabels.singularLower} dans cette classe`} description={`Aucun ${studentLabels.singularLower} rattaché à cette classe pour l’année sélectionnée.`} classNameRendu="py-6" /> :
                 <div className="divide-y">{evaluation.notes.map((note) => <div key={note.studentId} className="grid gap-1 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
                   <div className="min-w-0"><span className="font-medium">{note.studentName}</span>{note.studentMatricule ? <span className="block text-xs text-muted-foreground">{note.studentMatricule}</span> : null}{note.comment ? <p className="mt-1 text-muted-foreground">{note.comment}</p> : null}</div>
                   <span className="tabular-nums sm:text-right">{note.score === null ? "Note manquante" : `${note.score} / ${note.maxScore}`}</span>
@@ -340,9 +344,9 @@ export default function EvaluationReviewPage() {
       <TabsContent value="spontaneous" className="space-y-4">
     {gradingPeriodId ? <section ref={spontaneousSectionRef} aria-label="Notes spontanées" className="space-y-4">
       {showSpontaneousTools ? <><div><h2 className="text-xl font-medium">Notes spontanées</h2>
-        {spontaneous && !spontaneousQuery.isPlaceholderData ? <p className="mt-1 text-sm text-muted-foreground">{spontaneous.totalNotes} note{spontaneous.totalNotes > 1 ? "s" : ""} spontanée{spontaneous.totalNotes > 1 ? "s" : ""} pour {spontaneous.totalStudents} élève{spontaneous.totalStudents > 1 ? "s" : ""}</p> : null}</div>
+        {spontaneous && !spontaneousQuery.isPlaceholderData ? <p className="mt-1 text-sm text-muted-foreground">{spontaneous.totalNotes} note{spontaneous.totalNotes > 1 ? "s" : ""} spontanée{spontaneous.totalNotes > 1 ? "s" : ""} pour {spontaneous.totalStudents} {studentLabels.singularLower}{spontaneous.totalStudents > 1 ? "s" : ""}</p> : null}</div>
       <form role="search" aria-label="Rechercher dans les notes spontanées" className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); applyStudentSearch(studentSearchInput) }}>
-        <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="spontaneous-student-search">Rechercher un élève</Label>
+        <div className="min-w-0 flex-1 space-y-2"><Label htmlFor="spontaneous-student-search">Rechercher un {studentLabels.singularLower}</Label>
           <Input id="spontaneous-student-search" value={studentSearchInput} maxLength={80} placeholder="Nom, prénom ou matricule" onChange={(event) => setStudentSearchInput(event.target.value)} />
         </div>
         <div className="flex gap-2"><Button type="submit" className="min-h-10">Rechercher</Button>
@@ -350,8 +354,8 @@ export default function EvaluationReviewPage() {
       </form></> : null}
       {spontaneousQuery.isLoading ? <div aria-label="Chargement des notes spontanées" className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div> : null}
       {spontaneous ? <div className={`space-y-4 ${busyZoneClass(spontaneousQuery.isPlaceholderData)}`} aria-busy={spontaneousQuery.isPlaceholderData}>
-      {spontaneous.students.length === 0 ? <EmptyState title={studentSearch ? "Aucun élève trouvé" : "Aucune note spontanée"}
-        description={studentSearch ? "Essayez un autre nom ou matricule, ou effacez la recherche." : "Aucun élève n’a reçu de note spontanée pour cette sélection."} /> :
+      {spontaneous.students.length === 0 ? <EmptyState title={studentSearch ? `Aucun ${studentLabels.singularLower} trouvé` : "Aucune note spontanée"}
+        description={studentSearch ? "Essayez un autre nom ou matricule, ou effacez la recherche." : `Aucun ${studentLabels.singularLower} n’a reçu de note spontanée pour cette sélection.`} /> :
         <div className="divide-y rounded-lg border bg-card">{spontaneous.students.map((student) => {
           const open = openStudentId === student.id
           const noteCount = student.subjects.reduce((count, item) => count + item.notes.length, 0)
@@ -373,7 +377,7 @@ export default function EvaluationReviewPage() {
             </div>)}</div>
           </div>)}</div> : null}
         </article>})}</div>}
-      {spontaneous.totalStudents > 0 ? <ReviewPagination label="élève" plural="élèves" total={spontaneous.totalStudents} page={spontaneousPage} pageSize={spontaneous.pageSize}
+      {spontaneous.totalStudents > 0 ? <ReviewPagination label={studentLabels.singularLower} plural={studentLabels.pluralLower} total={spontaneous.totalStudents} page={spontaneousPage} pageSize={spontaneous.pageSize}
         onPageChange={goToSpontaneousPage}
         onPageSizeChange={(size) => { setSpontaneousPageSize(size); goToSpontaneousPage(1) }} /> : null}
       </div> : null}

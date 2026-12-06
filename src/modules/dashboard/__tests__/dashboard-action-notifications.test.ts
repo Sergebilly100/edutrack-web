@@ -45,3 +45,18 @@ describe("actions prioritaires : routes et titres", () => {
     expect(actionItemToNotification(item("teacher_absences_high")).dismissible).toBe(true)
   })
 })
+
+describe("actions prioritaires : terme de l’école", () => {
+  const univ = { singular: "Étudiant", plural: "Étudiants", singularLower: "étudiant", pluralLower: "étudiants" }
+
+  it("une école du supérieur lit « étudiant » dans le titre, le message et le bouton", () => {
+    const notification = actionItemToNotification({ ...item("student_at_risk"), message: "3 élèves à risque cette semaine." }, univ)
+    expect(notification.message).toBe("3 étudiants à risque cette semaine.")
+    expect(notification.title).toBe("Étudiants à risque")
+    expect(notification.actionLabel).toBe("Voir les étudiants à suivre")
+  })
+
+  it("sans terme fourni, le texte reste celui du serveur", () => {
+    expect(actionItemToNotification({ ...item("student_at_risk"), message: "3 élèves à risque." }).message).toBe("3 élèves à risque.")
+  })
+})

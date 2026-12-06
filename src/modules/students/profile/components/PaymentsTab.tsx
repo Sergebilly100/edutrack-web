@@ -24,6 +24,7 @@ import { ShowAllButton } from "@/shared/components/ShowAllButton"
 import { previewItems } from "@/shared/lib/preview-list"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
 import { formatFcfa } from "@/shared/utils/formatting"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 /** Paiements affichés d'emblée (les plus récents). */
 const PAYMENTS_PREVIEW_COUNT = 6
@@ -133,6 +134,7 @@ function InstallmentDot({ status, isNext }: { status: InstallmentStatus; isNext:
 }
 
 export function PaymentsTab({ studentId, classId, schoolYearId, schoolYearLabel, finance, financeLoading, financeError, onRetryFinance, canViewTuition }: PaymentsTabProps) {
+  const studentLabels = useStudentLabels()
   const paymentsQuery = useYearPayments(studentId, schoolYearId, true)
   const [showAllPayments, setShowAllPayments] = useState(false)
   const source = useInstallmentSource({ studentId, classId, schoolYearId, enabled: canViewTuition })
@@ -250,7 +252,7 @@ export function PaymentsTab({ studentId, classId, schoolYearId, schoolYearLabel,
         <PaymentCard
           icon={CalendarClock}
           title="Échéances"
-          subtitle={source.agreement ? "Échéancier négocié pour cet élève : il remplace le plan de la classe." : "Plan de la classe"}
+          subtitle={source.agreement ? `Échéancier négocié pour cet ${studentLabels.singularLower} : il remplace le plan de la classe.` : "Plan de la classe"}
           footer={nextInstallment ? (
             <p className="text-sm text-muted-foreground">Prochaine échéance : <strong className="font-semibold text-foreground">{formatShortDate(nextInstallment.dueDate)}</strong> · {formatFcfa(nextInstallment.amount - nextInstallment.paid)}</p>
           ) : undefined}

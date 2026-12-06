@@ -15,8 +15,10 @@ import { StudentIdentityCard } from "./components/StudentIdentityCard"
 import { getStudentDocumentsOverview } from "./enrollments.api"
 import { useDocumentRenewal } from "./useDocumentRenewal"
 import { useDocumentUpload } from "./useDocumentUpload"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 function StudentDocuments({ studentId }: { studentId: string }) {
+  const studentLabels = useStudentLabels()
   const { hasPermission } = usePermissions()
   const { isOnline } = useNetworkStatus()
   const overview = {
@@ -32,7 +34,7 @@ function StudentDocuments({ studentId }: { studentId: string }) {
   return (
     <div className={formLayout}>
       <div className={formColumn}>
-        {studentQuery.isLoading ? <div role="status" aria-label="Chargement de l’élève"><Skeleton className="h-28 rounded-md" /></div> : null}
+        {studentQuery.isLoading ? <div role="status" aria-label={`Chargement de l’${studentLabels.singularLower}`}><Skeleton className="h-28 rounded-md" /></div> : null}
         {student ? (
           <StudentIdentityCard
             lastName={student.lastName}
@@ -62,6 +64,7 @@ function StudentDocuments({ studentId }: { studentId: string }) {
 }
 
 export default function EnrollmentDocumentsPage() {
+  const studentLabels = useStudentLabels()
   const { studentId } = useParams()
   return (
     <PageLayout
@@ -69,7 +72,7 @@ export default function EnrollmentDocumentsPage() {
       subtitle="Ajoutez les pièces reçues ou marquez celles qui doivent être renouvelées."
       actions={<Button variant="outline" asChild className="min-h-10"><Link to="/enrollments"><ArrowLeft className="h-4 w-4" />Retour</Link></Button>}
     >
-      {studentId ? <StudentDocuments key={studentId} studentId={studentId} /> : <Alert variant="destructive"><AlertDescription>Dossier élève introuvable.</AlertDescription></Alert>}
+      {studentId ? <StudentDocuments key={studentId} studentId={studentId} /> : <Alert variant="destructive"><AlertDescription>Dossier {studentLabels.singularLower} introuvable.</AlertDescription></Alert>}
     </PageLayout>
   )
 }

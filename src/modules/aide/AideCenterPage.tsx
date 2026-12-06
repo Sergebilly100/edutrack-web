@@ -12,8 +12,10 @@ import { useAidePages } from "@/shared/aide/useAidePages"
 import { useAideViewer } from "@/shared/aide/useAide"
 import { TeacherPageBand, useTeacherBand } from "@/shared/components/layout/TeacherBand"
 import { cn } from "@/lib/utils"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 
 export default function AideCenterPage() {
+  const studentLabels = useStudentLabels()
   const viewer = useAideViewer()
   const allPages = useAidePages()
   const [query, setQuery] = useState("")
@@ -46,7 +48,7 @@ export default function AideCenterPage() {
         <EmptyState
           icon={HelpCircle}
           title="Aucune aide trouvée"
-          description={query ? "Essayez un autre mot, par exemple « élève » ou « absence »." : "Aucune aide n'est disponible pour votre profil pour le moment."}
+          description={query ? `Essayez un autre mot, par exemple « ${studentLabels.singularLower} » ou « absence ».` : "Aucune aide n'est disponible pour votre profil pour le moment."}
         />
       ) : (
         groups.map(([espace, pages]) => (

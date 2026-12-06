@@ -246,7 +246,7 @@ function EnrollmentForm() {
   const keepStoredSecondParent = Boolean(enrollment && storedStudent
     && form.parentName2 === (storedStudent.parentName2 ?? "") && form.parentPhone2 === (storedStudent.parentPhone2 ?? ""))
   const errors: FieldErrors = {
-    ...enrollmentFieldErrors(form, { classChosen: Boolean(classId && selectedClass), birthDateError, keepStoredSecondParent }),
+    ...enrollmentFieldErrors(form, { classChosen: Boolean(classId && selectedClass), birthDateError, keepStoredSecondParent, studentLabels }),
     ...(serverError.matricule ? { matricule: serverError.matricule } : {}),
   }
   const yearLabel = yearsQuery.data?.find((year) => year.id === schoolYearId)?.label
@@ -332,7 +332,7 @@ function EnrollmentForm() {
       subtitle={
         enrollmentId
           ? "Corrigez l’identité, les contacts du parent ou la classe tant que l’inscription n’est pas finalisée."
-          : "Renseignez l’élève et ses documents. Le passage en caisse se fait ensuite depuis la liste des inscriptions."
+          : `Renseignez l’${studentLabels.singularLower} et ses documents. Le passage en caisse se fait ensuite depuis la liste des inscriptions.`
       }
       actions={<Button variant="outline" asChild className="min-h-10"><Link to="/enrollments"><ArrowLeft className="h-4 w-4" />Retour</Link></Button>}
     >
@@ -344,12 +344,12 @@ function EnrollmentForm() {
       ) : null}
       {historicalError ? (
         <QueryErrorState
-          message="Impossible de charger l’inscription et les informations de l’élève."
+          message={`Impossible de charger l’inscription et les informations de l’${studentLabels.singularLower}.`}
           onRetry={() => { void historicalEnrollmentQuery.refetch(); void historicalStudentQuery.refetch() }}
           isRetrying={historicalEnrollmentQuery.isFetching || historicalStudentQuery.isFetching}
         />
       ) : null}
-      {historicalForbidden ? <Alert variant="destructive"><AlertDescription>Votre poste doit autoriser la modification des inscriptions et des élèves pour ouvrir ce formulaire.</AlertDescription></Alert> : null}
+      {historicalForbidden ? <Alert variant="destructive"><AlertDescription>Votre poste doit autoriser la modification des inscriptions et des {studentLabels.pluralLower} pour ouvrir ce formulaire.</AlertDescription></Alert> : null}
       {historicalConfirmed ? <Alert><AlertDescription>Cette inscription est finalisée. Ses informations ne peuvent plus être modifiées depuis ce parcours.</AlertDescription></Alert> : null}
       {returnMessage ? <Alert><AlertDescription>{returnMessage}</AlertDescription></Alert> : null}
       {referencesError ? (
@@ -384,7 +384,7 @@ function EnrollmentForm() {
           <aside aria-label="Récapitulatif du dossier" className={asideColumn}>
             <FormRecap identityTitle={`Identité de l’${studentLabels.singularLower}`} sections={sections} errors={errors} />
           </aside>
-          <form noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} aria-label="Élève et classe" className={formColumn}>
+          <form noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} aria-label={`${studentLabels.singular} et classe`} className={formColumn}>
             {serverError.banner ? (
               <div role="alert" className="flex items-start gap-2 rounded-md border border-danger-border bg-danger-soft p-4 text-sm font-medium text-danger-strong">
                 <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>{serverError.banner}</span>
@@ -424,7 +424,7 @@ function EnrollmentForm() {
               ) : null}
               {selectedClass ? (
                 <p className="text-[0.8125rem] text-muted-foreground">
-                  Effectif actuel confirmé : <span className="font-bold text-foreground">{selectedClass.studentCount} {selectedClass.studentCount === 1 ? "élève" : "élèves"}</span>. Les dossiers en attente de paiement ne sont pas comptés.
+                  Effectif actuel confirmé : <span className="font-bold text-foreground">{selectedClass.studentCount} {selectedClass.studentCount === 1 ? studentLabels.singularLower : studentLabels.pluralLower}</span>. Les dossiers en attente de paiement ne sont pas comptés.
                 </p>
               ) : null}
               {canCreateClass && levelId && selectedYearActive && availableClasses.length > 0 ? (

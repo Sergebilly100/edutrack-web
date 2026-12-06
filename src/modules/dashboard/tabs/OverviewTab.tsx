@@ -279,6 +279,7 @@ function PilotageKpis({
   todayDate: string
   isLoading: boolean
 }) {
+  const studentLabels = useStudentLabels()
   const attendance = stats?.teacherAttendance.globalRate ?? 0
   const teacherPresent = (stats?.teacherAttendance.fullTime.present ?? 0) + (stats?.teacherAttendance.partTime.present ?? 0)
   const teacherExpected = (stats?.teacherAttendance.fullTime.expected ?? 0) + (stats?.teacherAttendance.partTime.expected ?? 0)
@@ -288,8 +289,8 @@ function PilotageKpis({
     <>
       {/* Aucun cours attendu (école neuve, jour sans cours) : « — » plutôt qu'un faux 0 % (audit UI du 06/12, 3.5). */}
       {canViewAttendance ? <KpiCard label="Présence professeurs" value={teacherExpected === 0 ? "—" : formatRate(attendance)} detail={teacherExpected === 0 ? "Aucun cours prévu aujourd’hui" : `${teacherPresent}/${teacherExpected} cours pointés`} href={`/teachers?tab=analyse&run=1&from=${todayDate}&to=${todayDate}`} isLoading={isLoading} /> : null}
-      {canViewAttendance ? <KpiCard label="Présence élèves" value={studentAttendance.value} detail={studentAttendance.detail} href={`/students?tab=absences&run=1&from=${todayDate}&to=${todayDate}&min_absences=1`} isLoading={isLoading} /> : null}
-      {canViewStudentCounts && population?.activeStudents !== null ? <KpiCard label="Élèves confirmés" value={population?.activeStudents ?? 0} detail="Effectif de l’année active" href="/students" icon={GraduationCap} isLoading={isLoading} /> : null}
+      {canViewAttendance ? <KpiCard label={`Présence ${studentLabels.pluralLower}`} value={studentAttendance.value} detail={studentAttendance.detail} href={`/students?tab=absences&run=1&from=${todayDate}&to=${todayDate}&min_absences=1`} isLoading={isLoading} /> : null}
+      {canViewStudentCounts && population?.activeStudents !== null ? <KpiCard label={`${studentLabels.plural} confirmés`} value={population?.activeStudents ?? 0} detail="Effectif de l’année active" href="/students" icon={GraduationCap} isLoading={isLoading} /> : null}
       {canViewTeacherCounts && population?.activeTeachers !== null ? <KpiCard label="Professeurs" value={population?.activeTeachers ?? 0} detail={`${population?.activeClasses ?? 0} classes actives`} href="/teachers" icon={UsersRound} isLoading={isLoading} /> : null}
     </>
   )
@@ -422,6 +423,7 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
   schoolYearId?: string
   gradingPeriodId?: string
 }) {
+  const studentLabels = useStudentLabels()
   const studentRows = [
     { label: "Absentéisme à surveiller", value: risks?.studentAbsences, href: studentRisksHref(schoolYearId, gradingPeriodId, "absences") },
     { label: "Baisse de moyenne", value: risks?.studentGrades, href: studentRisksHref(schoolYearId, gradingPeriodId, "grades") },
@@ -436,7 +438,7 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
       <CardHeader className="flex flex-row items-start justify-between gap-3 border-none p-4 pb-2 sm:p-5 sm:pb-3">
         <div>
           <CardTitle className="text-lg">
-            Risques élèves et professeurs
+            Risques {studentLabels.pluralLower} et professeurs
           </CardTitle>
           <CardDescription>
             Signaux calculés selon les règles de l’établissement
@@ -453,9 +455,10 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
         </Button>
       </CardHeader>
       <CardContent className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
-        {studentRows.length > 0 ? <RiskGroup title="Élèves" total={studentTotal} rows={studentRows} /> : null}
+        {studentRows.length > 0 ? <RiskGroup kind="students" title={studentLabels.plural} total={studentTotal} rows={studentRows} /> : null}
         {showTeachers ? (
           <RiskGroup
+            kind="teachers"
             title="Professeurs"
             total={risks?.teachersAtRisk ?? risks?.teacherAbsences ?? 0}
             rows={[
@@ -477,8 +480,9 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
   );
 }
 
-function RiskGroup({ title, total, rows }: { title: string; total: number; rows: Array<{ label: string; value: number; href: string }> }) {
-  return <div><div className="flex items-center justify-between gap-3 pb-2"><div><p className="font-medium">{title}</p>{title === "Élèves" ? <p className="mt-1 text-xs text-muted-foreground">Un élève peut cumuler plusieurs signaux.</p> : null}</div><Badge variant="outline">{title === "Élèves" ? `${total} signaux de risque` : `${total} à risque`}</Badge></div>{rows.map((row) => <Link key={row.label} to={row.href} className="flex min-h-10 items-center gap-2 border-b px-1 text-sm last:border-b-0 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"><Badge variant="outline" className={row.value > 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-border bg-muted text-foreground"}>{row.value}</Badge><span className="flex-1">{row.label}</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>)}</div>
+function RiskGroup({ kind, title, total, rows }: { kind: "students" | "teachers"; title: string; total: number; rows: Array<{ label: string; value: number; href: string }> }) {
+  const studentLabels = useStudentLabels()
+  return <div><div className="flex items-center justify-between gap-3 pb-2"><div><p className="font-medium">{title}</p>{kind === "students" ? <p className="mt-1 text-xs text-muted-foreground">Un {studentLabels.singularLower} peut cumuler plusieurs signaux.</p> : null}</div><Badge variant="outline">{kind === "students" ? `${total} signaux de risque` : `${total} à risque`}</Badge></div>{rows.map((row) => <Link key={row.label} to={row.href} className="flex min-h-10 items-center gap-2 border-b px-1 text-sm last:border-b-0 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"><Badge variant="outline" className={row.value > 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-border bg-muted text-foreground"}>{row.value}</Badge><span className="flex-1">{row.label}</span><ChevronRight className="h-4 w-4 text-muted-foreground" /></Link>)}</div>
 }
 
 function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date: string }) {
@@ -593,6 +597,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
 }
 
 function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: Awaited<ReturnType<typeof fetchFinancialSummary>>["school"]; levels: Awaited<ReturnType<typeof fetchFinancialSummary>>["levels"]; isLoading: boolean; isError: boolean }) {
+  const studentLabels = useStudentLabels()
   const expectedToDate = parseFinancialAmount(summary?.total_expected_to_date)
   const collected = parseFinancialAmount(summary?.total_paid)
   const annualTotalDue = parseFinancialAmount(summary?.annual_total_due)
@@ -641,7 +646,7 @@ function FinancialSnapshot({ summary, levels, isLoading, isError }: { summary: A
                       <TableHead>Niveau</TableHead>
                       <TableHead>Taux à date</TableHead>
                       <TableHead className="text-right">Impayés à date</TableHead>
-                      <TableHead className="text-right">Élèves en retard</TableHead>
+                      <TableHead className="text-right">{studentLabels.plural} en retard</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
