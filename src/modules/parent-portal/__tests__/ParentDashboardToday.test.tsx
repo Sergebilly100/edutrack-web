@@ -16,7 +16,6 @@ vi.mock("../parent.api", () => ({
   getParentSchedule: api.schedule,
   getParentAbsences: vi.fn().mockResolvedValue([]),
 }))
-vi.mock("@/shared/pwa/InstallPwaCard", () => ({ InstallPwaCard: () => null }))
 
 import ParentDashboardPage from "../ParentDashboardPage"
 

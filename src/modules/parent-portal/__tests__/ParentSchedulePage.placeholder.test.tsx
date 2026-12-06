@@ -13,7 +13,6 @@ vi.mock("@/modules/parent-portal/parent.api", () => ({
   listParentStudents: listStudentsMock,
   getParentSchedule: getScheduleMock,
 }))
-vi.mock("@/shared/pwa/InstallPwaCard", () => ({ InstallPwaCard: () => null }))
 
 const week = (subject: string, day: string) => ({
   week_label: "Semaine",

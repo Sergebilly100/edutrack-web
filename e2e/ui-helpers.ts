@@ -1,8 +1,15 @@
 import { expect, type Locator, type Page } from "@playwright/test"
 
 // Les visites guidées ne démarrent plus jamais seules : il n'y a plus de clé à forcer.
-// La fonction est conservée pour les parcours qui l'appellent encore (no-op volontaire).
-export async function returningUser(_page: Page) {}
+// En revanche l'invitation « installer l'application et activer les notifications » s'ouvre seule
+// sur l'accueil prof et parent après quelques secondes : un habitué l'a déjà reportée.
+export async function returningUser(page: Page) {
+  await page.addInitScript(() => {
+    const later = JSON.stringify({ snoozedUntil: Date.now() + 365 * 24 * 60 * 60 * 1000, snoozeCount: 1 })
+    window.localStorage.setItem("ivoiredu-device-invite-user", later)
+    window.localStorage.setItem("ivoiredu-device-invite-parent", later)
+  })
+}
 
 /**
  * Connecte le parent de la fixture QA dans ce test. Une session enregistrée partagée ne suffit plus :
@@ -12,6 +19,7 @@ export async function loginParentUI(page: Page) {
   const phone = process.env.E2E_PARENT_PHONE
   const password = process.env.E2E_PARENT_PASSWORD
   if (!phone || !password) throw new Error("Set E2E_PARENT_PHONE / E2E_PARENT_PASSWORD, or use npm run e2e:qa")
+  await returningUser(page)
   await page.goto("/parent/login")
   await page.getByLabel("Numéro de téléphone").fill(phone)
   await page.getByLabel("Mot de passe", { exact: true }).fill(password)

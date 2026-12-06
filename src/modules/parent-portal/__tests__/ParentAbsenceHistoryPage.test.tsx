@@ -17,7 +17,6 @@ vi.mock("@/modules/parent-portal/parent.api", () => ({
 vi.mock("@/modules/parent-portal/useParentSchoolYearMonths", () => ({
   useParentSchoolYearMonths: () => ({ months: [] }),
 }))
-vi.mock("@/shared/pwa/InstallPwaCard", () => ({ InstallPwaCard: () => null }))
 
 const renderPage = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })

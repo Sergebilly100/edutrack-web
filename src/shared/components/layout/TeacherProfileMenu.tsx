@@ -9,10 +9,12 @@ import { useAuthStore } from "@/shared/store/auth.store"
 type TeacherProfileMenuProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Ouvre la fenêtre « Application et notifications ». */
+  onDeviceSetup: () => void
   onLogout: () => void
 }
 
-/** Délai laissé au panneau du bas pour se refermer avant d'ouvrir le panneau d'aide (évite deux volets superposés). */
+/** Délai laissé au panneau du bas pour se refermer avant d'ouvrir l'aide ou une fenêtre (évite deux volets superposés). */
 const HELP_OPEN_DELAY_MS = 150
 
 /**
@@ -20,7 +22,7 @@ const HELP_OPEN_DELAY_MS = 150
  * « Aide et support » est le seul point d'entrée de l'aide : il ouvre l'aide de l'écran courant (qui renvoie vers
  * « Toute l'aide »), ou le centre d'aide quand l'écran n'a pas d'aide propre.
  */
-export function TeacherProfileMenu({ open, onOpenChange, onLogout }: TeacherProfileMenuProps) {
+export function TeacherProfileMenu({ open, onOpenChange, onDeviceSetup, onLogout }: TeacherProfileMenuProps) {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const user = useAuthStore((state) => state.user)
@@ -55,6 +57,10 @@ export function TeacherProfileMenu({ open, onOpenChange, onLogout }: TeacherProf
       photoUrl={user?.profilePhotoUrl}
       onHelp={openHelp}
       onPresentation={openPresentation}
+      onDeviceSetup={() => {
+        onOpenChange(false)
+        window.setTimeout(onDeviceSetup, HELP_OPEN_DELAY_MS)
+      }}
       onLogout={onLogout}
     />
   )

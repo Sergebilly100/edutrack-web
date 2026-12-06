@@ -27,7 +27,6 @@ import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { teacherDashboardTourSteps } from "@/shared/lib/tour-steps"
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
-import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { fetchTeacherLessonLogSummary } from "@/modules/lesson-log/lesson-log.api"
 import { LessonLogTodayRow } from "@/modules/lesson-log/components/LessonLogTodayRow"
 import { usePermissions } from "@/shared/hooks/usePermissions"
@@ -148,7 +147,6 @@ export default function TeacherDashboardPage() {
         ) : null}
         {showSummary && dayState.kind === "finished" ? <DayDoneCard className={TEACHER_BAND_OVERLAP} total={dayState.count} absences={absences} onOpenPlanning={goPlanning} /> : null}
         {showSummary && dayState.kind === "free" ? <FreeDayCard className={TEACHER_BAND_OVERLAP} onOpenPlanning={goPlanning} /> : null}
-        <InstallPwaCard audience="user" headline="Installez IvoirEdu pour pointer plus vite" className="!my-2" />
 
         {lessonLogQuery.data && (lessonLogQuery.data.held ?? lessonLogQuery.data.toWrite) > 0 ? <LessonLogTodayRow toWrite={lessonLogQuery.data.toWrite} late={lessonLogQuery.data.late} /> : null}
 

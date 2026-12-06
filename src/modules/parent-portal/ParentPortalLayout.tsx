@@ -15,6 +15,7 @@ import { LogoutOfflineGuardDialog } from "@/shared/components/LogoutOfflineGuard
 import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { ProfileMenuSheet } from "@/shared/components/layout/ProfileMenuSheet"
+import { DeviceInviteDialog } from "@/shared/pwa/DeviceInviteDialog"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { parentPortalTourSteps } from "@/shared/lib/tour-steps"
 
@@ -25,6 +26,7 @@ export default function ParentPortalLayout() {
   const logout = useParentAuthStore((state) => state.logout)
   const [menuOpen, setMenuOpen] = useState(false)
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
+  const [deviceInviteOpen, setDeviceInviteOpen] = useState(false)
   const { available: helpAvailable, markOpened: markHelpOpened } = useAide()
   const setHelpPanelOpen = useAideStore((state) => state.setPanelOpen)
   useQuery({
@@ -97,10 +99,21 @@ export default function ParentPortalLayout() {
             setMenuOpen(false)
             navigate(PARENT_PRESENTATION_PATH)
           }}
+          onDeviceSetup={user.mustChangePassword ? undefined : () => {
+            setMenuOpen(false)
+            window.setTimeout(() => setDeviceInviteOpen(true), 150)
+          }}
           onLogout={() => {
             setMenuOpen(false)
             setLogoutConfirmOpen(true)
           }}
+        />
+        {/* Invitation à installer l'application et activer les notifications : seule sur l'accueil, à la demande ailleurs. */}
+        <DeviceInviteDialog
+          audience="parent"
+          open={deviceInviteOpen}
+          onOpenChange={setDeviceInviteOpen}
+          autoOpen={!user.mustChangePassword && location.pathname === "/parent/dashboard"}
         />
         <LogoutOfflineGuardDialog
           open={logoutConfirmOpen}

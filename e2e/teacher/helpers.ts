@@ -252,6 +252,7 @@ export const mockTeacherFlowApis = async (
 }
 
 export const loginAsTeacherUI = async (page: Page) => {
+  await returningUser(page)
   await page.goto("/login")
   await page.waitForURL(/\/(dashboard|login)(\/|\?|$)/, { timeout: 15000 })
 

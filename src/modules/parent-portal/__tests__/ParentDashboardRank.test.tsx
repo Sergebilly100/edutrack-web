@@ -19,7 +19,6 @@ vi.mock("../parent.api", () => ({
   getParentSchedule: vi.fn().mockResolvedValue({ days: [] }),
   getParentAbsences: vi.fn().mockResolvedValue([]),
 }))
-vi.mock("@/shared/pwa/InstallPwaCard", () => ({ InstallPwaCard: () => null }))
 vi.mock("@/shared/components", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/shared/components")>(),
   OfflineIndicator: () => null,

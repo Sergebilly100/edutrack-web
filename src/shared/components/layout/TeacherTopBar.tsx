@@ -13,6 +13,7 @@ import { OfflineQueueBadge } from "@/shared/components/OfflineQueueBadge"
 import { TEACHER_HEADER_OVERLAP, useTeacherBand } from "@/shared/components/layout/TeacherBand"
 import { TeacherNotificationBell } from "@/shared/components/layout/TeacherNotificationBell"
 import { TeacherProfileMenu } from "@/shared/components/layout/TeacherProfileMenu"
+import { DeviceInviteDialog } from "@/shared/pwa/DeviceInviteDialog"
 import {
   useLogoutWithOfflineGuard,
   type LogoutExecutorOptions,
@@ -42,6 +43,7 @@ export function TeacherTopBar({ children }: { children?: ReactNode } = {}) {
   // L'ombre n'apparaît que lorsque la ligne 1 flotte au-dessus du contenu (pas devant le bandeau bleu).
   const floating = scrolled && (!page || compact)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [deviceInviteOpen, setDeviceInviteOpen] = useState(false)
 
   const performLogout = useCallback(
     async ({ keepOfflineQueue }: LogoutExecutorOptions) => {
@@ -127,11 +129,14 @@ export function TeacherTopBar({ children }: { children?: ReactNode } = {}) {
       <TeacherProfileMenu
         open={menuOpen}
         onOpenChange={setMenuOpen}
+        onDeviceSetup={() => setDeviceInviteOpen(true)}
         onLogout={() => {
           setMenuOpen(false)
           requestLogout()
         }}
       />
+      {/* Invitation à installer l'application et activer les notifications : seule sur l'accueil, à la demande ailleurs. */}
+      <DeviceInviteDialog audience="user" open={deviceInviteOpen} onOpenChange={setDeviceInviteOpen} autoOpen={pathname === "/dashboard"} />
       <LogoutOfflineGuardDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

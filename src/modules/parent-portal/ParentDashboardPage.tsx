@@ -47,7 +47,6 @@ import { isExcusedAbsence, isRecordedSlotStatus, parentSlotStatusMeta, resolveTo
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { fetchParentLessonLog } from "@/modules/lesson-log/lesson-log.api"
 import { formatShortDate as formatLessonLogDate } from "@/modules/lesson-log/lesson-log.logic"
-import { InstallPwaCard } from "@/shared/pwa/InstallPwaCard"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { monthKeyInBusinessTimezone, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { formatStudentRank, formatStudentRankWithHeadcount } from "@/shared/lib/format-student-rank"
@@ -252,11 +251,6 @@ export default function ParentDashboardPage() {
 
   return (
     <div className="space-y-3 text-base">
-      <InstallPwaCard
-        audience="parent"
-        headline="Installez IvoirEdu pour suivre votre enfant"
-        className="rounded-card shadow-none"
-      />
       <ParentStudentSelector
         students={studentsQuery.data ?? []}
         selectedStudentId={selectedStudentId}

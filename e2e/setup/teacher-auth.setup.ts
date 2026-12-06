@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises"
 import path from "node:path"
 
 import { expect, test, type Page } from "@playwright/test"
+import { returningUser } from "../ui-helpers"
 
 const AUTH_DIR = path.resolve(process.cwd(), "e2e/.auth")
 
@@ -12,6 +13,7 @@ const loginAndSaveState = async (input: {
   expectedPath: string
   storagePath: string
 }, page: Page) => {
+  await returningUser(page)
   await page.goto("/login")
   await page.getByLabel("Identifiant").fill(input.identifier)
   await page.getByLabel("Mot de passe").fill(input.password)
