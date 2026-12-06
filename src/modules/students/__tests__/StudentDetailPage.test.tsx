@@ -21,6 +21,9 @@ vi.mock("@/modules/finance/finance.api", () => ({
   requestPaymentReceipt: vi.fn(),
   getStudentTuitionSchedule: vi.fn(),
   listTuitionPlans: vi.fn().mockResolvedValue([]),
+  // Historique des ajustements (pied du compte de scolarité, onglet Paiements).
+  changeHistoryQueryKey: (subject: unknown) => ["change-history", subject],
+  fetchChangeHistory: vi.fn().mockResolvedValue([]),
 }))
 vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (permission: string) => mocks.permissions.has(permission) }) }))
 vi.mock("@/shared/hooks/useTourGuide", () => ({ useTourGuide: () => ({ run: false }) }))
@@ -218,6 +221,10 @@ describe("StudentDetailPage loading errors", () => {
     expect(screen.getByRole("tab", { name: "Fil d'activité" })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "Infos parents" })).toBeInTheDocument()
     expect(mocks.getCurrentProfile).not.toHaveBeenCalled()
+    // Défaut du 06/12 : la remise d'une année passée n'était jamais affichée dans Paiements (forcée à null).
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Paiements" }), { button: 0 })
+    expect(await screen.findByText(/Remise accordée : −5\s*000 FCFA/)).toBeInTheDocument()
+    expect(screen.getByText("Tarif")).toBeInTheDocument()
   })
 
   it("explique clairement qu'un élève sans année antérieure n'a pas encore d'historique", async () => {

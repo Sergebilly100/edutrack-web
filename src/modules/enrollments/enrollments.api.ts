@@ -135,6 +135,8 @@ export type StudentAcademicSummary = {
     remainingDue: number | null
     totalDue: number | null
     confirmedPaid: number | null
+    /** Remise accordée sur l'année (null : finances non visibles ou indisponibles). */
+    discountAmount?: number | null
     currency: string
   }>
 }

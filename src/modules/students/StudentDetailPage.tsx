@@ -249,7 +249,8 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
   const resultsYearLabel = yearLabel ?? ""
 
   const historicalFinance: PaymentsFinance | undefined = selectedYear && selectedYear.totalDue !== null && selectedYear.confirmedPaid !== null && selectedYear.remainingDue !== null
-    ? { totalDue: selectedYear.totalDue, confirmedPaid: selectedYear.confirmedPaid, remainingDue: selectedYear.remainingDue, discountAmount: null }
+    // La remise de l'année consultée vient du résumé annuel (avant le 06/12 elle était forcée à null : jamais affichée).
+    ? { totalDue: selectedYear.totalDue, confirmedPaid: selectedYear.confirmedPaid, remainingDue: selectedYear.remainingDue, discountAmount: selectedYear.discountAmount ?? null }
     : undefined
   const paymentsFinance: PaymentsFinance | undefined = historical ? historicalFinance : finance
 
