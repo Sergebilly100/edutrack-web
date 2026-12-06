@@ -91,7 +91,6 @@ export default function RecoveryPage() {
       <p className="text-sm text-muted-foreground sm:ml-auto">Situation au {schoolToday()}</p>
     </section>
 
-
     {loading ? <div aria-label="Chargement du recouvrement" className="space-y-4"><Skeleton className="h-36 w-full" /><Skeleton className="h-64 w-full" /></div> : null}
     {!years.isLoading && !schoolYearId ? <EmptyState icon={WalletCards} title="Aucune année scolaire" message="Créez une année scolaire pour consulter le recouvrement." /> : null}
     {summary.isError || base.isError ? <QueryErrorState message="Impossible de charger le recouvrement." onRetry={() => { void summary.refetch(); void base.refetch() }} /> : null}

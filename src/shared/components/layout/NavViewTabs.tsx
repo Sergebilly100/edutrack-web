@@ -34,12 +34,12 @@ function ViewTabs({ label, views, current, onSelect }: { label: string; views: N
     // Activation manuelle : au toucher, Radix activait l'onglet au mousedown PUIS au focus, soit deux entrées
     // d'historique et un retour arrière sans effet. Au clavier : flèches puis Entrée.
     <Tabs value={current} onValueChange={onSelect} activationMode="manual">
-      <TabsList aria-label={label} className="flex h-auto w-full justify-start overflow-x-auto rounded-xl border border-border sm:w-fit">
-        {views.map((view) => {
+      <TabsList aria-label={label} className="grid h-auto w-full rounded-xl border border-border bg-muted/50 p-1 sm:w-full grid-cols-2 md:w-[420px]">
+        {views.map((view) => { 
           const details = detailsByHref[view.href]
           const badgeId = actionBadgeId("view-tab", view.href)
           return (
-            <TabsTrigger key={view.href} value={view.href} className="min-h-12 shrink-0 gap-2 px-4" aria-describedby={details ? badgeId : undefined}>
+            <TabsTrigger key={view.href} value={view.href} className="min-h-12 rounded-lg text-sm font-medium shrink-0 gap-2 px-4" aria-describedby={details ? badgeId : undefined}>
               {view.label}
               <ActionBadge count={details?.length} details={details} describedById={badgeId} />
             </TabsTrigger>

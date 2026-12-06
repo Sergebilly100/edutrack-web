@@ -6,7 +6,7 @@ const { isMainPublicDomainMock } = vi.hoisted(() => ({ isMainPublicDomainMock: v
 vi.mock("@/shared/lib/public-site", () => ({ isMainPublicDomain: isMainPublicDomainMock }))
 
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
-import { BootBoundary, SLOW_AFTER_MS, UNREACHABLE_AFTER_MS } from "@/shared/boot/BootBoundary"
+import { BootBoundary, SLOW_AFTER_MS, STALLED_AFTER_MS, UNREACHABLE_AFTER_MS } from "@/shared/boot/BootBoundary"
 import { BOOT_ANIMATION_TIMEOUT_MS, BOOT_MIN_VISIBLE_MS } from "@/shared/boot/boot-shell"
 import { useBootStore } from "@/shared/boot/boot.store"
 import { useAuthStore, type AuthUser } from "@/shared/store/auth.store"
@@ -106,6 +106,47 @@ describe("ouverture de l’application", () => {
     renderBoot(true, <Pending />)
     await wait(0)
     expect(document.getElementById("boot")).not.toBeNull()
+  })
+
+  it("premier écran jamais chargé (réseau au repos) : « Réessayer » au lieu d’un logo sans fin", async () => {
+    installShell()
+    useAuthStore.setState({ user: director })
+    const Pending = lazy(() => new Promise<never>(() => undefined))
+    renderBoot(true, <Pending />)
+    await wait(STALLED_AFTER_MS - 1)
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument()
+    await wait(1)
+    expect(screen.getByRole("status")).toHaveTextContent("L’ouverture prend plus de temps que prévu.")
+    expect(screen.getByRole("button", { name: "Réessayer" })).toHaveClass("min-h-[48px]")
+    expect(document.getElementById("boot")).not.toBeNull()
+  })
+
+  it("premier écran qui finit par charger après l’alerte : l’alerte disparaît", async () => {
+    installShell()
+    useAuthStore.setState({ user: director })
+    let release: (module: { default: () => ReactElement }) => void = () => undefined
+    const Late = lazy(() => new Promise<{ default: () => ReactElement }>((resolve) => { release = resolve }))
+    renderBoot(true, <Late />)
+    await wait(STALLED_AFTER_MS)
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument()
+    release({ default: () => <p>Premier écran</p> })
+    await wait(0)
+    await wait(BOOT_ANIMATION_TIMEOUT_MS)
+    expect(screen.queryByRole("button", { name: "Réessayer" })).not.toBeInTheDocument()
+    expect(screen.getByText("Premier écran")).toBeInTheDocument()
+    expect(document.getElementById("boot")).toBeNull()
+  })
+
+  it("code du premier écran introuvable (version remplacée) : « Réessayer » tout de suite", async () => {
+    installShell()
+    useAuthStore.setState({ user: director })
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    const Broken = lazy(() => Promise.reject(new Error("Failed to fetch dynamically imported module")))
+    renderBoot(true, <Broken />)
+    await wait(0)
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeInTheDocument()
+    expect(document.getElementById("boot")).not.toBeNull()
+    consoleError.mockRestore()
   })
 
   it("site public : ni attente du logo ni état de connexion", async () => {

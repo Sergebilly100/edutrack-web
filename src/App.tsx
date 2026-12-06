@@ -22,7 +22,7 @@ import { LoginRedirect } from "@/shared/components/LoginRedirect"
 import { NotFoundPage } from "@/shared/components/NotFoundPage"
 import { useAutoSync } from "@/shared/hooks/useAutoSync"
 import { useRestoreSession } from "@/shared/hooks/useRestoreSession"
-import { queryCacheRestorePromise } from "@/shared/api/query-client"
+import { whenQueryCacheReady } from "@/shared/api/query-client"
 import { isStaffRole, useAuthStore, type AuthRole, type PermissionKey } from "@/shared/store/auth.store"
 import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { BootBoundary } from "@/shared/boot/BootBoundary"
@@ -813,9 +813,11 @@ export default function App() {
   // n'a pas fini d'écrire les setQueryData. Sans ce gate, les useQuery
   // démarrent avant l'hydratation → pages vides en offline alors que
   // les données sont disponibles dans IndexedDB.
+  // L'attente est plafonnée : un IndexedDB muet (réveil après une longue absence) garderait sinon
+  // le logo à l'écran, même après « Continuer hors ligne ».
   useEffect(() => {
     let cancelled = false
-    void queryCacheRestorePromise.finally(() => {
+    void whenQueryCacheReady().then(() => {
       if (!cancelled) {
         setQueryCacheReady(true)
       }

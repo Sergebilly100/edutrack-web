@@ -8,12 +8,14 @@ import "@fontsource-variable/plus-jakarta-sans"
 import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { queryCacheRestorePromise, queryClient } from "@/shared/api/query-client"
+import { installChunkErrorRecovery } from "@/shared/boot/chunk-recovery"
 import { ThemeProvider } from "@/shared/providers/ThemeProvider"
 import { installOfflineProcessors } from "@/shared/store/offline-processors"
 import App from "./App"
 import "./index.css"
 
 registerSW({ immediate: true })
+installChunkErrorRecovery()
 
 // Enregistrement global des processors offline pour les mutations critiques.
 // Doit s'exécuter avant le premier sync (useAutoSync dans App).

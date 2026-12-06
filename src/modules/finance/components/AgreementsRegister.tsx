@@ -122,11 +122,11 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
           data-tour="finance-agreements-tabs"
           role="tablist"
           aria-label="Types d’accord"
-          className="flex w-full gap-1 rounded-lg bg-muted p-1 sm:w-auto"
+          className="grid w-full gap-1 rounded-xl h-auto border border-border bg-muted/50 p-1 grid-cols-2 md:w-[420px]"
         >
           <Button
             role="tab"
-            className="min-h-12"
+            className="min-h-12 rounded-lg text-sm font-medium border-none"
             aria-selected={kind === "overrides"}
             variant={kind === "overrides" ? "outline" : "ghost"}
             onClick={() => switchKind("overrides")}
@@ -135,7 +135,7 @@ export function AgreementsRegister({ schoolYearId }: { schoolYearId: string }) {
           </Button>
           <Button
             role="tab"
-            className="min-h-12"
+            className="min-h-12 rounded-lg text-sm font-medium border-none"
             aria-selected={kind === "schedules"}
             variant={kind === "schedules" ? "outline" : "ghost"}
             onClick={() => switchKind("schedules")}

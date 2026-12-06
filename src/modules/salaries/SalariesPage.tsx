@@ -1078,7 +1078,7 @@ export default function SalariesPage() {
         <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-6" data-testid="salaries-vacataire-section">
           <div className="mb-4 flex items-center justify-between gap-2" data-tour="salaries-vacataire-section">
             <h2 className="text-lg font-semibold">Salaires vacataires • {formatMonthLabel(selectedMonth)}</h2>
-            <Badge variant="outline">{vacataireRows.length} vacataire{vacataireRows.length > 1 ? "s" : ""}</Badge>
+            <Badge variant="default">{vacataireRows.length} vacataire{vacataireRows.length > 1 ? "s" : ""}</Badge>
           </div>
 
           {vacataireRows.length === 0 ? (
@@ -1202,7 +1202,7 @@ export default function SalariesPage() {
         <section className="rounded-lg border border-border bg-card p-4 shadow-sm md:p-6">
           <div className="mb-4 flex items-center justify-between gap-2" data-tour="salaries-fixed-section">
             <h2 className="text-lg font-semibold">Salaires fixes • {formatMonthLabel(selectedMonth)}</h2>
-            <Badge variant="outline">{permanentRows.length} permanent{permanentRows.length > 1 ? "s" : ""}</Badge>
+            <Badge variant="default">{permanentRows.length} permanent{permanentRows.length > 1 ? "s" : ""}</Badge>
           </div>
 
           {permanentRows.length === 0 ? (

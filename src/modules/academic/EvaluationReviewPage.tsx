@@ -240,7 +240,7 @@ export default function EvaluationReviewPage() {
       </TabsList>
       <TabsContent ref={scheduledSectionRef} value="scheduled" className="space-y-4">
     {yearsQuery.isLoading || calendarQuery.isLoading || optionsQuery.isLoading || resultQuery.isLoading ? <div aria-label="Chargement des évaluations" className="space-y-3"><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" /></div> : null}
-    {result ? <div className={`space-y-4 ${busyZoneClass(resultQuery.isPlaceholderData)}`} aria-busy={resultQuery.isPlaceholderData}>
+    {result && result.items.length > 0 ? <div className={`space-y-4 ${busyZoneClass(resultQuery.isPlaceholderData)}`} aria-busy={resultQuery.isPlaceholderData}>
       <section aria-label="Synthèse" data-tour="evaluations-summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card><CardContent className="p-4 sm:p-5">
           <strong className="block text-3xl font-semibold tabular-nums">{result.summary.evaluations}</strong>
@@ -263,24 +263,27 @@ export default function EvaluationReviewPage() {
             aria-label="Complétion des notes" aria-valuenow={completionPercent(result.summary.grades, result.summary.grades + result.summary.missing)} aria-valuemin={0} aria-valuemax={100} />
         </CardContent></Card>
       </section>
-      <div data-tour="evaluations-sort" className="flex flex-col gap-3 rounded-lg border bg-muted/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <ListFilter aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-          <div><Label htmlFor="evaluation-sort" className="text-sm font-semibold text-foreground">Trier et regrouper</Label>
-            <p className="mt-0.5 text-sm text-muted-foreground">{sort === "delay" ? "Les saisies les plus en retard apparaissent en premier." : `Évaluations regroupées par ${sort === "teacher" ? "professeur" : "classe"}.`}</p>
+      {result.items.length > 1 ? 
+        <div data-tour="evaluations-sort" className="flex flex-col gap-3 rounded-lg border bg-muted/60 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <ListFilter aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <div><Label htmlFor="evaluation-sort" className="text-sm font-semibold text-foreground">Trier et regrouper</Label>
+              <p className="mt-0.5 text-sm text-muted-foreground">{sort === "delay" ? "Les saisies les plus en retard apparaissent en premier." : `Évaluations regroupées par ${sort === "teacher" ? "professeur" : "classe"}.`}</p>
+            </div>
+          </div>
+          <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+            {remindableItems.length > 0 ? <Button type="button" variant="ghost" size="sm" className="min-h-10 text-muted-foreground" aria-pressed={selectMode}
+              onClick={() => { setSelectMode((on) => !on); setSelectedIds([]) }}>{selectMode ? "Quitter la sélection" : "Relance groupée"}</Button> : null}
+            <div className="w-full sm:w-52">
+            <Select value={sort} onValueChange={(value: "delay" | "teacher" | "class") => { setSort(value); setPage(1); setOpenId(null) }}>
+              <SelectTrigger id="evaluation-sort" className="min-h-10 border-blue-300 bg-background font-semibold text-foreground shadow-sm transition-colors hover:border-blue-500 hover:bg-blue-50 focus:ring-2 focus:ring-primary dark:hover:bg-blue-950/40"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="delay">Retard</SelectItem><SelectItem value="teacher">Professeur</SelectItem><SelectItem value="class">Classe</SelectItem></SelectContent>
+            </Select>
+            </div>
           </div>
         </div>
-        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-          {remindableItems.length > 0 ? <Button type="button" variant="ghost" size="sm" className="min-h-10 text-muted-foreground" aria-pressed={selectMode}
-            onClick={() => { setSelectMode((on) => !on); setSelectedIds([]) }}>{selectMode ? "Quitter la sélection" : "Relance groupée"}</Button> : null}
-          <div className="w-full sm:w-52">
-          <Select value={sort} onValueChange={(value: "delay" | "teacher" | "class") => { setSort(value); setPage(1); setOpenId(null) }}>
-            <SelectTrigger id="evaluation-sort" className="min-h-10 border-blue-300 bg-background font-semibold text-foreground shadow-sm transition-colors hover:border-blue-500 hover:bg-blue-50 focus:ring-2 focus:ring-primary dark:hover:bg-blue-950/40"><SelectValue /></SelectTrigger>
-            <SelectContent><SelectItem value="delay">Retard</SelectItem><SelectItem value="teacher">Professeur</SelectItem><SelectItem value="class">Classe</SelectItem></SelectContent>
-          </Select>
-          </div>
-        </div>
-      </div>
+        : null
+      }
       {result.items.length === 0 ? <EmptyState title="Aucune évaluation" description="Aucune évaluation ne correspond aux filtres sélectionnés." /> :
         <section aria-label="Évaluations" data-tour="evaluations-list" className="space-y-3">{result.items.map((evaluation, index) => {
           const open = openId === evaluation.id
@@ -332,7 +335,7 @@ export default function EvaluationReviewPage() {
         })}</section>}
       <ReviewPagination label="évaluation" plural="évaluations" total={result.total} page={page} pageSize={result.pageSize}
         onPageChange={goToScheduledPage} />
-    </div> : null}
+    </div> : <EmptyState title="Aucune évaluation" description="Aucune évaluation ne correspond aux filtres sélectionnés." />}
       </TabsContent>
       <TabsContent value="spontaneous" className="space-y-4">
     {gradingPeriodId ? <section ref={spontaneousSectionRef} aria-label="Notes spontanées" className="space-y-4">

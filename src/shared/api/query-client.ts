@@ -142,6 +142,8 @@ export async function restoreQueryCache(): Promise<void> {
 
     for (const query of cache.queries) {
       if (!shouldPersistQuery(query.queryKey)) continue
+      // Réponse tardive d'IndexedDB : une donnée plus récente déjà chargée du serveur est conservée.
+      if ((queryClient.getQueryState(query.queryKey)?.dataUpdatedAt ?? 0) >= query.updatedAt) continue
       queryClient.setQueryData(query.queryKey, query.data, { updatedAt: query.updatedAt })
       // L'instantané peut précéder la dernière action (écriture différée, page rechargée aussitôt) :
       // il s'affiche tout de suite, y compris hors ligne, mais reste à revérifier auprès du serveur
@@ -156,6 +158,20 @@ export async function restoreQueryCache(): Promise<void> {
     // avant que setQueryData ait écrit le cache hydraté.
     cacheRestoreCompleted = true
   }
+}
+
+/** IndexedDB peut ne jamais répondre (appareil réveillé après une longue absence) : le cache est facultatif. */
+export const QUERY_CACHE_MAX_WAIT_MS = 3_000
+
+/** Résolue quand le cache est relu, ou après QUERY_CACHE_MAX_WAIT_MS : l'ouverture n'attend pas plus. */
+export function whenQueryCacheReady(maxWaitMs: number = QUERY_CACHE_MAX_WAIT_MS): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(resolve, maxWaitMs)
+    void queryCacheRestorePromise.finally(() => {
+      window.clearTimeout(timer)
+      resolve()
+    })
+  })
 }
 
 let pendingCacheWrite: Promise<void> = Promise.resolve()
