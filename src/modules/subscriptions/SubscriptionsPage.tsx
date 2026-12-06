@@ -92,6 +92,10 @@ const monthLabel = (month: string) => {
   )
 }
 
+/** Abonnement encore actif (échéance du jour comprise) : se prolonge au lendemain de son échéance. */
+const isExtendable = (latest: SubscriptionListItem["latest_subscription"]): boolean =>
+  latest?.status === "active" && latest.ends_at >= todayInBusinessTimezone()
+
 type SubscriptionActionsProps = {
   item: SubscriptionListItem
   canEdit: boolean
@@ -127,6 +131,8 @@ function SubscriptionActions({
   // Même règle que le serveur (isParentAlertsRenewalEligible) : seul un abonnement échu et non annulé se renouvelle.
   // Un abonnement annulé ne se renouvelle pas : on en crée un nouveau (comme dans le dossier du parent).
   const canShowRenew = canRenew && Boolean(latest) && latest!.status !== "cancelled" && latest!.ends_at < todayInBusinessTimezone()
+  // Décision du 06/12 : un abonnement encore actif se prolonge à tout moment (isParentAlertsExtensionEligible).
+  const canShowExtend = canRenew && isExtendable(latest)
   const canShowNew = canCreate && latest?.status === "cancelled"
   const canShowCancel = canCancel && latest?.status === "active"
   const canEditContact = canEdit && latest?.status === "active"
@@ -134,7 +140,9 @@ function SubscriptionActions({
   // Le nom accessible cite le parent : « Nouvel abonnement » seul se confondrait avec le bouton de l'en-tête.
   const primaryAction = canShowRenew
     ? { label: "Renouveler", ariaLabel: `Renouveler l'abonnement de ${item.full_name}`, run: () => onRenew(item) }
-    : canShowNew
+    : canShowExtend
+      ? { label: "Prolonger", ariaLabel: `Prolonger l'abonnement de ${item.full_name}`, run: () => onRenew(item) }
+      : canShowNew
       ? { label: "Nouvel abonnement", ariaLabel: `Nouvel abonnement pour ${item.full_name}`, run: () => onNewSubscription(item) }
       : null
 
@@ -311,6 +319,7 @@ export default function SubscriptionsPage() {
       renewSubscriptionParent(parentId, payload),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["subscriptions", "parents"] })
+      await queryClient.invalidateQueries({ queryKey: ["subscriptions", "renewal-preview"] })
       toast({
         title: "Abonnement prolongé",
         description: "L'accès parent reste actif pour la nouvelle période.",
@@ -705,6 +714,8 @@ export default function SubscriptionsPage() {
       />
 
       <RenewSubscriptionModal
+        parentId={renewTarget?.parent_id}
+        mode={isExtendable(renewTarget?.latest_subscription ?? null) ? "extend" : "renew"}
         maxDurationMonths={availability?.canSubscribe ? availability.remainingMonths : undefined}
         schoolYearEndDate={availability?.canSubscribe ? availability.schoolYearEndDate : undefined}
         schoolYearLabel={availability?.canSubscribe ? availability.schoolYearLabel : undefined}

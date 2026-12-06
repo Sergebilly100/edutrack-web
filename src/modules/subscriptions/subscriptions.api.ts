@@ -260,6 +260,37 @@ export const renewSubscriptionParent = async (
   }
 }
 
+/** Aperçu serveur avant « Renouveler » / « Prolonger » : dates de chaque enfant, plafond de durée, montant. */
+export type RenewalPreview = {
+  max_duration_months: number
+  school_year_label: string
+  school_year_end_date: string
+  unit_price_fcfa: number
+  /** null si la durée demandée dépasse le plafond. */
+  total_amount_fcfa: number | null
+  children: Array<{
+    student_id: string
+    student_name: string
+    /** extension : abonnement encore actif, prolongé au lendemain de son échéance ; renewal : échu, repris aujourd'hui. */
+    kind: "extension" | "renewal"
+    current_ends_at: string
+    starts_at: string
+    ends_at: string | null
+    max_duration_months: number
+  }>
+}
+
+export const getRenewalPreview = async (parentId: string, durationMonths?: number): Promise<RenewalPreview> => {
+  try {
+    const response = await apiClient.get<RenewalPreview>(`/subscriptions/parents/${parentId}/renewal-preview`, {
+      params: durationMonths ? { duration_months: durationMonths } : undefined,
+    })
+    return response.data
+  } catch (error) {
+    throw new Error(parseApiError(error, "Impossible de calculer les dates de l'abonnement."))
+  }
+}
+
 export const updateParentSubscriptionContact = async (
   parentId: string,
   payload: UpdateParentContactPayload

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,7 @@ import { addDaysIso, addMonthsIso, todayInBusinessTimezone } from "@/shared/lib/
 import { SchoolYearEndWarning } from "./SchoolYearEndWarning"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { userMessageOf } from "@/shared/api/api-error"
+import { getRenewalPreview } from "../subscriptions.api"
 
 type PaymentMethod = "cash" | "momo_mtn" | "momo_orange"
 type DurationMonths = number
@@ -36,6 +38,10 @@ type RenewSubscriptionPayload = {
 }
 
 type RenewSubscriptionModalProps = {
+  /** Parent visé : active l'aperçu serveur (dates de chaque enfant, plafond, montant). */
+  parentId?: string
+  /** « extend » : abonnement encore actif, prolongé au lendemain de son échéance (décision du 06/12). */
+  mode?: "renew" | "extend"
   /** Mois restants de l'année scolaire active (plafond de durée) ; indéfini tant que non chargé. */
   maxDurationMonths?: number
   /** Fin de l'année scolaire active : un renouvellement qui la dépasse est signalé (décision du 16/11). */
@@ -69,6 +75,8 @@ const computeNextEndsAt = (currentEndsAt: string, months: number) => {
 }
 
 export default function RenewSubscriptionModal({
+  parentId,
+  mode = "renew",
   maxDurationMonths,
   schoolYearEndDate,
   schoolYearLabel,
@@ -87,8 +95,22 @@ export default function RenewSubscriptionModal({
   const [paidNow, setPaidNow] = useState(true)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
-  const nextEndsAt = useMemo(() => computeNextEndsAt(currentEndsAt, durationMonths), [currentEndsAt, durationMonths])
-  const amount = unitPriceFcfa * studentsCount * durationMonths
+  const isExtension = mode === "extend"
+  // Aperçu serveur : chaque enfant repart du lendemain de sa propre échéance, la durée est bornée par
+  // les mois restants depuis le mois de début (même règle que l'enregistrement).
+  const previewQuery = useQuery({
+    queryKey: ["subscriptions", "renewal-preview", parentId, durationMonths],
+    queryFn: () => getRenewalPreview(parentId!, durationMonths),
+    enabled: open && Boolean(parentId),
+    placeholderData: keepPreviousData,
+  })
+  const preview = previewQuery.data
+  const maxDuration = preview ? preview.max_duration_months : maxDurationMonths
+  const nothingToExtend = preview?.max_duration_months === 0
+  const fallbackEndsAt = useMemo(() => computeNextEndsAt(currentEndsAt, durationMonths), [currentEndsAt, durationMonths])
+  const previewEnds = preview?.children.map((child) => child.ends_at).filter((value): value is string => Boolean(value)) ?? []
+  const nextEndsAt = previewEnds.length > 0 ? previewEnds.reduce((max, value) => (value > max ? value : max)) : fallbackEndsAt
+  const amount = preview?.total_amount_fcfa ?? unitPriceFcfa * studentsCount * durationMonths
 
   const resetLocalState = () => {
     setDurationMonths(1)
@@ -114,7 +136,7 @@ export default function RenewSubscriptionModal({
       })
       handleOpenChange(false)
     } catch (error) {
-      setSubmitError(userMessageOf(error, "Impossible de renouveler l'abonnement"))
+      setSubmitError(userMessageOf(error, isExtension ? "Impossible de prolonger l'abonnement" : "Impossible de renouveler l'abonnement"))
     }
   }
 
@@ -122,31 +144,37 @@ export default function RenewSubscriptionModal({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Renouveler l'abonnement</DialogTitle>
-          <DialogDescription>{`Renouvelez la souscription sans modifier les ${studentLabels.pluralLower} rattachés.`}</DialogDescription>
+          <DialogTitle>{isExtension ? "Prolonger l'abonnement" : "Renouveler l'abonnement"}</DialogTitle>
+          <DialogDescription>
+            {isExtension
+              ? "La prolongation commence au lendemain de l'échéance actuelle : le parent reste couvert sans interruption."
+              : `Renouvelez la souscription sans modifier les ${studentLabels.pluralLower} rattachés.`}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
             <p>Parent : <span className="font-medium">{parentFullName}</span></p>
             <p>{`${studentLabels.plural} rattachés : `}<span className="font-medium">{studentsCount}</span></p>
-            <p>Expiration actuelle : <span className="font-medium">{formatDateFr(currentEndsAt)}</span></p>
+            <p>{isExtension ? "Échéance actuelle" : "Expiration actuelle"} : <span className="font-medium">{formatDateFr(currentEndsAt)}</span></p>
           </div>
 
           <div className="space-y-2">
-            <Label>Durée</Label>
+            <Label htmlFor="renew-duration">Durée</Label>
             <Input
+              id="renew-duration"
               type="number"
               min={1}
-              max={maxDurationMonths ?? 120}
+              max={maxDuration || 120}
               value={String(durationMonths)}
+              disabled={nothingToExtend}
               onChange={(event) => {
                 const value = Number(event.target.value)
-                setDurationMonths(Number.isInteger(value) && value >= 1 ? Math.min(value, maxDurationMonths ?? 120) : 1)
+                setDurationMonths(Number.isInteger(value) && value >= 1 ? Math.min(value, maxDuration || 120) : 1)
               }}
             />
             <p className="text-xs text-muted-foreground">
-              {maxDurationMonths ? `Saisissez le nombre de mois (1 à ${maxDurationMonths}, jusqu’à la fin de l’année scolaire).` : "Saisissez le nombre de mois (1 à 120)."}
+              {maxDuration ? `Saisissez le nombre de mois (1 à ${maxDuration}, jusqu’à la fin de l’année scolaire).` : "Saisissez le nombre de mois (1 à 120)."}
             </p>
           </div>
 
@@ -173,8 +201,34 @@ export default function RenewSubscriptionModal({
             <p className="font-medium">Projection</p>
             <Separator />
             <p>Montant total : <span className="font-semibold">{formatFcfa(amount)}</span></p>
-            <p>Nouvel abonnement jusqu'au <span className="font-semibold">{formatDateFr(nextEndsAt)}</span></p>
+            {preview && preview.children.length > 0 ? (
+              <ul className="space-y-1" aria-label="Période de chaque enfant">
+                {preview.children.map((child) => (
+                  <li key={child.student_id}>
+                    <span className="font-medium">{child.student_name}</span>
+                    {" : "}
+                    {child.ends_at
+                      ? `${child.kind === "extension" ? "prolongé" : "renouvelé"} du ${formatDateFr(child.starts_at)} au ${formatDateFr(child.ends_at)}`
+                      : `à partir du ${formatDateFr(child.starts_at)}`}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{isExtension ? "Prolongé" : "Nouvel abonnement"} jusqu'au <span className="font-semibold">{formatDateFr(nextEndsAt)}</span></p>
+            )}
           </div>
+          {nothingToExtend ? (
+            <Alert>
+              <AlertDescription>
+                {`Déjà couvert jusqu’à la fin de l’année scolaire ${preview?.school_year_label ?? ""} : rien à prolonger.`}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+          {previewQuery.isError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{userMessageOf(previewQuery.error, "Impossible de calculer les dates de l'abonnement.")}</AlertDescription>
+            </Alert>
+          ) : null}
           <SchoolYearEndWarning endsAt={nextEndsAt} schoolYearEndDate={schoolYearEndDate} schoolYearLabel={schoolYearLabel} />
 
           {submitError ? (
@@ -188,8 +242,10 @@ export default function RenewSubscriptionModal({
           <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
             Annuler
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? "Renouvellement..." : "Renouveler"}
+          <Button type="button" onClick={handleSubmit} disabled={isSubmitting || nothingToExtend}>
+            {isSubmitting
+              ? (isExtension ? "Prolongation..." : "Renouvellement...")
+              : (isExtension ? "Prolonger" : "Renouveler")}
           </Button>
         </DialogFooter>
       </DialogContent>

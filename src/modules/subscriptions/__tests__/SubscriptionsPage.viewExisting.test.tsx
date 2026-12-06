@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   details: vi.fn(),
   creators: vi.fn(),
+  preview: vi.fn(),
 }))
 
 vi.mock("@/modules/subscriptions/subscriptions.api", async (importOriginal) => ({
@@ -16,6 +17,7 @@ vi.mock("@/modules/subscriptions/subscriptions.api", async (importOriginal) => (
   listSubscriptionParents: mocks.list,
   getParentSubscriptionDetails: mocks.details,
   listSubscriptionCreators: mocks.creators,
+  getRenewalPreview: mocks.preview,
 }))
 vi.mock("@/shared/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true }) }))
 vi.mock("@/shared/hooks/useTourGuide", () => ({ useTourGuide: () => ({ run: false, stepIndex: 0, setStepIndex: vi.fn(), markDone: vi.fn() }) }))
@@ -107,7 +109,8 @@ describe("SubscriptionsPage – voir l'abonnement d'un parent déjà souscrit", 
 
   // Défaut du 05/12 : chaque ligne proposait « Renouveler », que le serveur refusait (409) pour un abonnement
   // annulé ou encore actif. Règle du serveur : seul un abonnement échu et non annulé se renouvelle.
-  it("la ligne propose Renouveler (échu), Nouvel abonnement (annulé), rien pour un abonnement actif", async () => {
+  // Décision du 06/12 : un abonnement encore actif se prolonge (« Prolonger »), au lendemain de son échéance.
+  it("la ligne propose Renouveler (échu), Nouvel abonnement (annulé), Prolonger (actif)", async () => {
     const row = (id: string, name: string, status: "active" | "expired" | "cancelled", endsAt: string) => ({
       parent_id: id, full_name: name, phone: `22507000000${id.slice(-2)}`, email: null, access_sent_at: null, created_by: null, created_by_name: null,
       latest_subscription: {
@@ -134,5 +137,40 @@ describe("SubscriptionsPage – voir l'abonnement d'un parent déjà souscrit", 
     const active = await tableRow("Parent Actif")
     expect(active.queryByRole("button", { name: /^Renouveler/ })).toBeNull()
     expect(active.queryByRole("button", { name: /^Nouvel abonnement/ })).toBeNull()
+    expect(active.getByRole("button", { name: "Prolonger l'abonnement de Parent Actif" })).toBeInTheDocument()
+    expect(expired.queryByRole("button", { name: /^Prolonger/ })).toBeNull()
+    expect(cancelled.queryByRole("button", { name: /^Prolonger/ })).toBeNull()
+  })
+
+  it("Prolonger ouvre la fenêtre de prolongation avec les dates de début et de fin calculées par le serveur", async () => {
+    mocks.list.mockResolvedValue({
+      data: [{
+        parent_id: "p-03", full_name: "Parent Actif", phone: "2250700000003", email: null, access_sent_at: null, created_by: null, created_by_name: null,
+        latest_subscription: {
+          id: "sub-p-03", status: "active", starts_at: "2026-01-01", ends_at: "2099-03-31", created_at: "2026-01-01", duration_months: 1,
+          total_amount_fcfa: 500, monthly_amount_fcfa: 500, expires_soon: false, days_remaining: 30, created_by: null, created_by_name: null,
+        },
+        students: [{ id: "st-1", full_name: "Aya Koné" }],
+      }],
+      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    })
+    mocks.preview.mockReset().mockResolvedValue({
+      max_duration_months: 4, school_year_label: "2098-2099", school_year_end_date: "2099-07-31", unit_price_fcfa: 500,
+      total_amount_fcfa: 500,
+      children: [{
+        student_id: "st-1", student_name: "Aya Koné", kind: "extension", current_ends_at: "2099-03-31",
+        starts_at: "2099-04-01", ends_at: "2099-05-01", max_duration_months: 4,
+      }],
+    })
+    renderPage()
+    const row = within(await screen.findByRole("row", { name: /Parent Actif/ }))
+    fireEvent.click(row.getByRole("button", { name: "Prolonger l'abonnement de Parent Actif" }))
+
+    const dialog = await screen.findByRole("dialog", { name: "Prolonger l'abonnement" })
+    expect(within(dialog).getByText(/le parent reste couvert sans interruption/)).toBeInTheDocument()
+    expect(await within(dialog).findByText(/prolongé du 01\/04\/2099 au 01\/05\/2099/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/1 à 4, jusqu’à la fin de l’année scolaire/)).toBeInTheDocument()
+    expect(mocks.preview).toHaveBeenCalledWith("p-03", 1)
+    expect(within(dialog).getByRole("button", { name: "Prolonger" })).toBeEnabled()
   })
 })

@@ -71,3 +71,52 @@ test("F31 : ferme puis réinitialise le formulaire", async ({ page }) => {
   await page.getByRole("button", { name: "Ajouter un autre parent" }).click()
   await expect(page.getByLabel("Nom complet")).toHaveValue("")
 })
+
+// Décision du 06/12 : un abonnement encore actif se prolonge ; la prolongation commence au lendemain de
+// l'échéance, le parent reste couvert sans interruption.
+test("F31 : prolonge un abonnement actif à partir du lendemain de son échéance", async ({ page }) => {
+  const phone = "2250700008879"
+  const dialog = page.getByRole("dialog", { name: "Nouvel abonnement parent" })
+  await dialog.getByLabel("Nom complet").fill("Parent Prolongation QA")
+  await dialog.getByLabel("Téléphone", { exact: true }).fill(phone)
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
+  await dialog.getByRole("combobox").click()
+  await page.getByRole("option", { name: /^Classe QA/ }).click()
+  await dialog.getByRole("checkbox", { name: /^RECETTE Aya/ }).check()
+  await dialog.getByRole("spinbutton").fill("1")
+  await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
+  const created = page.waitForResponse((r) => r.url().endsWith("/subscriptions/parents") && r.request().method() === "POST")
+  await dialog.getByRole("button", { name: "Créer l'abonnement" }).click()
+  const createdBody = await (await created).json()
+  const currentEndsAt: string = createdBody.subscription.ends_at
+  await dialog.getByRole("button", { name: "Fermer", exact: true }).click()
+  await page.reload()
+
+  const row = page.getByRole("row", { name: /Parent Prolongation QA/ })
+  await expect(row).toContainText("Actif")
+  await expect(row.getByRole("button", { name: /^Renouveler/ })).toHaveCount(0)
+  await row.getByRole("button", { name: "Prolonger l'abonnement de Parent Prolongation QA" }).click()
+
+  const extend = page.getByRole("dialog", { name: "Prolonger l'abonnement" })
+  await expect(extend.getByText(/le parent reste couvert sans interruption/)).toBeVisible()
+  const previewed = page.waitForResponse((r) => r.url().includes("/renewal-preview") && r.url().includes("duration_months=2"))
+  await extend.getByLabel("Durée").fill("2")
+  const preview = await (await previewed).json()
+  const [child] = preview.children
+  const dayAfter = new Date(`${currentEndsAt}T00:00:00.000Z`)
+  dayAfter.setUTCDate(dayAfter.getUTCDate() + 1)
+  expect(child.kind).toBe("extension")
+  expect(child.starts_at).toBe(dayAfter.toISOString().slice(0, 10))
+  const frDate = (iso: string) => iso.split("-").reverse().join("/")
+  await expect(extend.getByRole("list", { name: "Période de chaque enfant" }))
+    .toContainText(`prolongé du ${frDate(child.starts_at)} au ${frDate(child.ends_at)}`)
+
+  const renewed = page.waitForResponse((r) => r.url().endsWith("/renew") && r.request().method() === "POST")
+  await extend.getByRole("button", { name: "Prolonger", exact: true }).click()
+  const result = await renewed
+  expect(result.status()).toBe(201)
+  expect((await result.json()).children[0]).toMatchObject({ kind: "extension", starts_at: child.starts_at, ends_at: child.ends_at })
+  await expect(extend).toBeHidden()
+  await page.reload()
+  await expect(row).toContainText("Actif")
+})

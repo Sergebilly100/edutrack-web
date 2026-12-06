@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/shared/hooks/useStudentLabel", () => ({
@@ -26,10 +27,13 @@ describe("RenewSubscriptionModal - fin d'année", () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2027-05-14T10:00:00Z")) })
   afterEach(() => vi.useRealTimers())
 
+  // Sans parentId, la modale n'appelle pas l'aperçu serveur : elle garde le calcul local.
   const renderModal = (schoolYearEndDate: string) => render(
-    <RenewSubscriptionModal open onOpenChange={vi.fn()} parentFullName="KONÉ Mariam" studentsCount={1}
-      currentEndsAt="2027-05-01" unitPriceFcfa={1000} maxDurationMonths={2}
-      schoolYearEndDate={schoolYearEndDate} schoolYearLabel="2026-2027" onSubmit={vi.fn()} />,
+    <QueryClientProvider client={new QueryClient()}>
+      <RenewSubscriptionModal open onOpenChange={vi.fn()} parentFullName="KONÉ Mariam" studentsCount={1}
+        currentEndsAt="2027-05-01" unitPriceFcfa={1000} maxDurationMonths={2}
+        schoolYearEndDate={schoolYearEndDate} schoolYearLabel="2026-2027" onSubmit={vi.fn()} />
+    </QueryClientProvider>,
   )
 
   it("prévient quand le renouvellement se termine après la fin de l'année", () => {
