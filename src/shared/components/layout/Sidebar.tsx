@@ -241,7 +241,8 @@ function SidebarContent({ collapsed }: { collapsed: boolean }) {
   }
 
   const { confirmOpen, setConfirmOpen, pendingCount, requestLogout, confirmLogout } =
-    useLogoutWithOfflineGuard((options) => void performLogout(options))
+    // Toujours confirmée, comme dans les espaces professeur et parent (audit UI du 06/12, 3.9).
+    useLogoutWithOfflineGuard((options) => void performLogout(options), { alwaysConfirm: true })
 
   return (
     <div className="flex h-full flex-col gap-1 p-2">

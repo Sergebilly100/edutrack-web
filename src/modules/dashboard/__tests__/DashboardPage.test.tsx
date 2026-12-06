@@ -531,7 +531,7 @@ describe("DashboardPage", () => {
     expect(within(access).getByRole("link", { name: /Emploi du temps/ })).toHaveAttribute("href", "/schedule")
     expect(within(access).queryByRole("link", { name: /Salaires/ })).not.toBeInTheDocument()
     expect(screen.queryByText("Présence des professeurs, 7 derniers jours")).not.toBeInTheDocument()
-    expect(screen.queryByText("Aucune tendance de présence")).not.toBeInTheDocument()
+    expect(screen.queryByText("Aucune présence enregistrée")).not.toBeInTheDocument()
   })
 
   it("à l'ouverture, demande un calcul frais des actions prioritaires (pas de décalage d'une à trois minutes)", async () => {

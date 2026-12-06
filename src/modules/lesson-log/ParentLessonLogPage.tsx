@@ -234,7 +234,7 @@ export default function ParentLessonLogPage() {
               {listQuery.isFetching && !listQuery.isLoading ? <span className="sr-only" role="status">Mise à jour…</span> : null}
               <div className={`space-y-4 ${busyZoneClass(listQuery.isPlaceholderData)}`} aria-busy={listQuery.isPlaceholderData}>
               {data.entries.length === 0 ? (
-                <ParentEmpty title={filter === "homework" ? "Aucun devoir" : filter === "attachments" ? "Aucune pièce jointe" : "Aucune séance publiée"} message={period || month ? "Aucune séance publiée sur cette période. Essayez une autre période ou un autre mois." : "Les séances apparaissent ici dès que l’école les publie."} />
+                <ParentEmpty headingLevel={2} title={filter === "homework" ? "Aucun devoir" : filter === "attachments" ? "Aucune pièce jointe" : "Aucune séance publiée"} message={period || month ? "Aucune séance publiée sur cette période. Essayez une autre période ou un autre mois." : "Les séances apparaissent ici dès que l’école les publie."} />
               ) : groupByDay(data.entries).map((group) => (
                 <section key={group.date} className="space-y-3" aria-labelledby={`parent-ll-${group.date}`} data-tour="parent-lesson-log-list">
                   <h2 id={`parent-ll-${group.date}`} className="text-section font-semibold">{formatDayHeading(group.date)}</h2>

@@ -353,7 +353,7 @@ export default function NotesPage() {
               <div className="space-y-2">
                 <Label>Matière</Label>
                 {selectedDraftSlot && !selectedDraftSlot.subjectId ? (
-                  <p className="text-sm text-amber-800">La direction doit corriger la matière officielle de ce créneau dans l’emploi du temps.</p>
+                  <p className="text-sm text-warning-strong">La direction doit corriger la matière officielle de ce créneau dans l’emploi du temps.</p>
                 ) : null}
                 <Select
                   value={draft.subjectId || "none"}

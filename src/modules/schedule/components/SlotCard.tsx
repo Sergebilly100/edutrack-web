@@ -74,11 +74,12 @@ export default function SlotCard({
 
       <p className="truncate font-semibold leading-tight">{slot.subjectDisplay || slot.subject}</p>
 
-      {height >= 36 ? <p className="truncate opacity-75">{slot.timeSlot.startTime}–{slot.timeSlot.endTime}</p> : null}
+      {/* 90 % au plus pâle : au-delà, le texte secondaire passe sous 4,5:1 sur les teintes claires (jaune, citron, ambre). */}
+      {height >= 36 ? <p className="truncate opacity-90">{slot.timeSlot.startTime}–{slot.timeSlot.endTime}</p> : null}
 
-      {showClass ? <p className="truncate opacity-75">{slot.class.name}</p> : null}
+      {showClass ? <p className="truncate opacity-90">{slot.class.name}</p> : null}
 
-      {showTeacher ? <p className="truncate opacity-60">{withMatricule(slot.teacher.name, slot.teacher.matricule)}</p> : null}
+      {showTeacher ? <p className="truncate opacity-90">{withMatricule(slot.teacher.name, slot.teacher.matricule)}</p> : null}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { RefreshCw } from "lucide-react"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 
@@ -9,7 +9,9 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { OfflineQueueBadge } from "@/shared/components/OfflineQueueBadge"
 import { NotificationButton } from "@/shared/components/layout/NotificationButton"
 import { DesktopSidebar, MobileMenuButton, MobileSidebar } from "@/shared/components/layout/Sidebar"
+import { SkipLink } from "@/shared/components/SkipLink"
 import { SubscriptionStatusBanner } from "@/shared/components/SubscriptionStatusBanner"
+import { MAIN_CONTENT_ID, useRouteFocus } from "@/shared/hooks/useRouteFocus"
 import { useAuthStore } from "@/shared/store/auth.store"
 
 interface AppShellProps {
@@ -33,6 +35,8 @@ export function AppShell({ children }: AppShellProps) {
   const [mobileAlertsCount, setMobileAlertsCount] = useState(0)
   const [mobileIsRefreshing, setMobileIsRefreshing] = useState(false)
   const isDashboardRoute = location.pathname === "/dashboard"
+  const mainRef = useRef<HTMLElement>(null)
+  useRouteFocus(mainRef)
 
   useEffect(() => {
     if (!isDashboardRoute) {
@@ -70,6 +74,7 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <TooltipProvider delayDuration={0}>
+      <SkipLink />
       {/* relative : contient les éléments absolus (ex. tableaux sr-only) pour qu'ils ne rallongent pas le document (second défilement + zone blanche). */}
       <div className="relative flex h-screen h-dvh overflow-hidden bg-[var(--surface-base)]">
         <DesktopSidebar />
@@ -99,7 +104,7 @@ export function AppShell({ children }: AppShellProps) {
           </header>
 
           <SubscriptionStatusBanner />
-          <main className="flex-1 overflow-y-auto px-4 pb-4 pt-0 md:px-6 md:pb-6 md:pt-0">
+          <main ref={mainRef} id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 overflow-y-auto px-4 pb-4 pt-0 outline-none md:px-6 md:pb-6 md:pt-0">
             <div key={location.pathname} className="route-surface min-h-full">
               {children ?? <Outlet />}
             </div>

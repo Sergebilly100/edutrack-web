@@ -64,7 +64,7 @@ export function SalaryExportSection({
       ) : null}
 
       {exportJobState === "failed" ? (
-        <span className="text-xs text-red-700">{failedReason ?? "Erreur inconnue"}</span>
+        <span className="text-xs text-danger-strong">{failedReason ?? "Erreur inconnue"}</span>
       ) : null}
     </div>
   )

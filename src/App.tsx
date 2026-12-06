@@ -29,6 +29,7 @@ import { BootBoundary } from "@/shared/boot/BootBoundary"
 import { PARENT_PRESENTATION_PATH, PARENT_WELCOME_PATH, PRESENTATION_PATH, SCHOOL_READY_PATH, STAFF_WELCOME_PATH, TEACHER_WELCOME_PATH, WELCOME_PATH } from "@/modules/welcome/welcome.paths"
 import { ADMIN_LOGIN_PATH, PARENT_LOGIN_PATH } from "@/shared/lib/login-path"
 import { isMainPublicDomain } from "@/shared/lib/public-site"
+import { SkipLink } from "@/shared/components/SkipLink"
 
 const AdminPage = lazy(() => import("@/modules/admin/AdminPage"))
 const AdminAccountPage = lazy(() => import("@/modules/admin/AdminAccountPage"))
@@ -348,6 +349,7 @@ function TeacherShell({ element }: { element: ReactElement }) {
     <TeacherBandProvider>
       <div className="relative flex h-dvh min-w-0 flex-col overflow-hidden bg-background">
         {/* Panneau d'aide de la page, ouvert par « Aide et support » (menu profil) ou par « ? » : plus de bouton dans les pages. */}
+        <SkipLink />
         <AideButton hideTrigger />
         <TeacherTopBar>{!isStudentNotesRoute ? <TeacherNavigation variant="desktop" /> : null}</TeacherTopBar>
         {/* pb-24 : place réservée sous le contenu pour la barre flottante (mobile) ; les barres d'action collantes (bottom-0) se calent au-dessus. */}

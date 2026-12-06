@@ -13,7 +13,7 @@ export function ShowAllButton({ showAll, hiddenCount, onToggle, className }: Sho
   if (!showAll && hiddenCount === 0) return null
   return (
     <div className={cn("flex justify-center", className)}>
-      <Button type="button" variant="ghost" size="sm" className="min-h-12 text-blue-700" aria-expanded={showAll} onClick={onToggle}>
+      <Button type="button" variant="ghost" size="sm" className="min-h-12 text-brand-strong" aria-expanded={showAll} onClick={onToggle}>
         {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} autres)`}
       </Button>
     </div>

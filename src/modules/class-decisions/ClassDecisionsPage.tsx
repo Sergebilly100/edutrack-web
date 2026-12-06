@@ -81,7 +81,7 @@ function DecisionControls({
   if (decision.annualAverage === null || decision.annualAverage === undefined) {
     return decision.finalDecision
       ? <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">{decisionLabels[decision.finalDecision]}</Badge>
-      : <span className="text-sm text-amber-800">Moyenne annuelle indisponible</span>
+      : <span className="text-sm text-warning-strong">Moyenne annuelle indisponible</span>
   }
 
   const studentName = formatPersonName({ lastName: decision.studentLastName, firstName: decision.studentFirstName })
@@ -314,7 +314,7 @@ export default function ClassDecisionsPage() {
       accessorKey: "annualAverage",
       header: "Moyenne annuelle",
       cell: ({ row }) => row.original.annualAverage === null || row.original.annualAverage === undefined
-        ? <div><span className="text-sm text-muted-foreground">Non disponible</span>{row.original.annualAverageMissingReason ? <p className="text-xs text-amber-800">{row.original.annualAverageMissingReason}</p> : null}</div>
+        ? <div><span className="text-sm text-muted-foreground">Non disponible</span>{row.original.annualAverageMissingReason ? <p className="text-xs text-warning-strong">{row.original.annualAverageMissingReason}</p> : null}</div>
         : <span className="font-medium tabular-nums">{formatGeneralAverage(row.original.annualAverage)}</span>,
     },
     // {
@@ -641,7 +641,7 @@ export default function ClassDecisionsPage() {
                     )}
                   />
                   {!bulkPreview.canApply ? (
-                    <p className="text-sm text-amber-800">
+                    <p className="text-sm text-warning-strong">
                       La validation reste bloquée tant que toutes les moyennes
                       annuelles du périmètre ne sont pas disponibles.
                     </p>

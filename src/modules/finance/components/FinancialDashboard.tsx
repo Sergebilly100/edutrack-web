@@ -23,6 +23,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState } from "@/shared/components/EmptyState"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
 import { businessToday, daysUntil, formatAcademicDate } from "@/shared/lib/academic-calendar"
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { formatCompactFcfa, formatFcfa, formatFcfaBalance } from "@/shared/utils/formatting"
 import { formatPaymentMoment, formatReceiptNumber } from "@/shared/utils/receipt"
@@ -71,12 +72,12 @@ const recoveryToneClasses: Record<RecoveryTone, { text: string; badge: string; p
     progress: "[&>div]:bg-green-700",
   },
   warning: {
-    text: "text-amber-800",
+    text: "text-warning-strong",
     badge: "border-amber-200 bg-amber-50 text-amber-900",
     progress: "[&>div]:bg-amber-700",
   },
   danger: {
-    text: "text-red-700",
+    text: "text-danger-strong",
     badge: "border-red-200 bg-red-50 text-red-800",
     progress: "[&>div]:bg-red-700",
   },
@@ -151,7 +152,7 @@ export function FinancialDashboard({ schoolYearId }: { schoolYearId: string }) {
                   label="Impayé à date"
                   value={formatFcfa(balances.overdueToDate)}
                   emphasis
-                  emphasisColor={balances.overdueToDate > 0 ? "text-red-700" : undefined}
+                  emphasisColor={balances.overdueToDate > 0 ? "text-danger-strong" : undefined}
                   signe="="
                 />
                 {balances.advancePaid > 0 ? (
@@ -247,6 +248,8 @@ function FinancialVisuals({
   collections: FinancialCollectionPoint[]
   paymentMethods: FinancialPaymentMethodSummary[]
 }) {
+  // Téléphone : mois à plat (un sur deux si la place manque) et montants sans l'unité, rappelée sous le titre.
+  const isNarrow = !useMediaQuery("(min-width: 640px)", true)
   const collectionData = collections.map((item) => ({
     ...item,
     month: formatMonth(item.month_key),
@@ -262,7 +265,7 @@ function FinancialVisuals({
       <Card data-tour="finance-monthly" className="rounded-lg shadow-sm">
         <CardHeader className="p-4">
           <CardTitle className="text-lg font-semibold">Montants encaissés</CardTitle>
-          <CardDescription>Encaissements confirmés, mois par mois sur l’année scolaire</CardDescription>
+          <CardDescription>Encaissements confirmés en FCFA, mois par mois sur l’année scolaire</CardDescription>
         </CardHeader>
         <CardContent>
           {collectionData.some((item) => item.amount > 0) ? (
@@ -275,24 +278,23 @@ function FinancialVisuals({
                   minHeight={1}
                   initialDimension={{ width: 1, height: 1 }}
                 >
-                  <BarChart data={collectionData} margin={{ top: 12, right: 16, left: 8, bottom: 12 }} accessibilityLayer>
+                  <BarChart data={collectionData} margin={{ top: 12, right: isNarrow ? 4 : 16, left: isNarrow ? 0 : 8, bottom: 4 }} accessibilityLayer>
                     <CartesianGrid vertical={false} strokeDasharray="3 3" />
                     <XAxis
                       dataKey="month"
-                      interval={0}
-                      angle={-30}
-                      textAnchor="end"
-                      height={52}
-                      tickMargin={10}
+                      interval={isNarrow ? "preserveStartEnd" : 0}
+                      minTickGap={4}
+                      height={28}
+                      tickMargin={8}
                       tickLine={false}
                       axisLine={false}
                       tick={{ fontSize: 11 }}
                     />
                     <YAxis
-                      tickFormatter={(value) => formatCompactFcfa(Number(value))}
+                      tickFormatter={(value) => isNarrow ? formatCompactFcfa(Number(value)).replace(/\s*FCFA$/, "") : formatCompactFcfa(Number(value))}
                       tickLine={false}
                       axisLine={false}
-                      width={82}
+                      width={isNarrow ? 44 : 82}
                       tick={{ fontSize: 12 }}
                     />
                     <Tooltip

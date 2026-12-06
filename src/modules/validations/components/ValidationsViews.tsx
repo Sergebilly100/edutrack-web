@@ -57,7 +57,8 @@ export function ValidationsCompactEmpty({ title, message }: { title: string; mes
       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
         <CheckCircle2 aria-hidden="true" className="h-5 w-5" />
       </span>
-      <h3 className="text-base font-semibold">{title}</h3>
+      {/* h2 : posé directement sous le titre de la page. */}
+      <h2 className="text-base font-semibold">{title}</h2>
       <p className="max-w-md text-sm text-muted-foreground">{message}</p>
     </div>
   )

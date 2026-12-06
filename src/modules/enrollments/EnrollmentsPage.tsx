@@ -533,7 +533,7 @@ export default function EnrollmentsPage() {
           {requiredDocumentsQuery.isSuccess && !documentsConfigured ? <Alert className="border-amber-200 bg-amber-50 text-amber-800">
             <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
               <span>Les documents requis ne sont pas configurés.</span>
-              <Button asChild variant="outline" className="min-h-10"><Link to="/settings?tab=scolarite">Configurer</Link></Button>
+              <Button asChild variant="outline" className="min-h-10 text-foreground"><Link to="/settings?tab=scolarite">Configurer</Link></Button>
             </AlertDescription>
           </Alert> : null}
           <div className="space-y-4 rounded-lg border bg-card p-4" data-tour="enrollments-filters">

@@ -340,6 +340,7 @@ export default function ImportPage() {
               !historyQuery.isError &&
               historyItems.length === 0 ? (
                 <EmptyState
+                  headingLevel={2}
                   title="Aucun import trouvé"
                   description={
                     (historyMonth ?? historyType)

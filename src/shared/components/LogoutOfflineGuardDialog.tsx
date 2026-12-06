@@ -20,7 +20,7 @@ type LogoutOfflineGuardDialogProps = {
  * Dialog de confirmation de déconnexion.
  * - `pendingCount > 0` : le prof a des actions offline non synchronisées ; la file est
  *   conservée (rejouée à la prochaine connexion du même prof) plutôt que perdue.
- * - `pendingCount === 0` : simple confirmation (espaces prof et parent).
+ * - `pendingCount === 0` : simple confirmation (direction, professeur, parent).
  *
  * Partagé par les points de logout (TeacherTopBar, Sidebar, UserMenu, ParentPortalLayout)
  * pour éviter de dupliquer le markup et le wording.

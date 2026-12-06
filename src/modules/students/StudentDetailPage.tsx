@@ -370,7 +370,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
                 <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">{student.historicalSources.map((source) => <li key={source.schoolYearLabel}><span className="font-medium text-foreground">{source.schoolYearLabel}</span> · Ancienne classe : {source.oldClassName ?? "non renseignée"}</li>)}</ul>
               </div>
               <div className="flex gap-3 border-t pt-3 text-sm text-muted-foreground sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-                <Archive className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" aria-hidden="true" />
+                <Archive className="mt-0.5 h-4 w-4 shrink-0 text-brand-strong" aria-hidden="true" />
                 <p>Ces références complètent le dossier, mais ne constituent pas des inscriptions.</p>
               </div>
             </section>
@@ -380,7 +380,7 @@ export default function StudentDetailPage({ mode = "current" }: { mode?: "curren
             <section className="mt-4 overflow-hidden rounded-lg border bg-card" aria-label={canViewFinance ? "Parcours scolaire et situation financière" : "Parcours scolaire"}>
               <header className="border-b bg-muted/20 px-4 py-4 sm:px-5">
                 <div className="flex items-center gap-2">
-                  <GraduationCap className="h-5 w-5 text-blue-700" aria-hidden="true" />
+                  <GraduationCap className="h-5 w-5 text-brand-strong" aria-hidden="true" />
                   <CardTitle className="text-base">{canViewFinance ? "Parcours scolaire et situation financière" : "Parcours scolaire"}</CardTitle>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">Les données affichées correspondent à l’année sélectionnée dans le dossier historique.</p>

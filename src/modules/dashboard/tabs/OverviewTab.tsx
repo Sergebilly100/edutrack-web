@@ -82,8 +82,8 @@ const ATTENDANCE_SERIES = [
 
 const RECOVERY_TONE_TEXT_CLASS = {
   success: "text-green-700",
-  warning: "text-amber-800",
-  danger: "text-red-700",
+  warning: "text-warning-strong",
+  danger: "text-danger-strong",
 } as const
 
 type AttendanceSeriesKey = (typeof ATTENDANCE_SERIES)[number]["key"]
@@ -296,7 +296,7 @@ function PilotageKpis({
 }
 
 function KpiCard({ label, value, detail, href, icon: Icon, isLoading, secondaryHref, secondaryLabel }: { label: string; value: string | number; detail: string; href?: string; icon?: typeof GraduationCap; isLoading: boolean; secondaryHref?: string; secondaryLabel?: string }) {
-  const card = <Card className="h-full rounded-lg shadow-sm transition-colors hover:bg-muted/30 sm:min-h-30"><CardContent className="flex h-full flex-col p-3 sm:p-5"><div className="flex items-start justify-between gap-2 sm:gap-3"><p className="text-sm font-medium text-muted-foreground">{label}</p>{Icon ? <Icon className="hidden h-5 w-5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" /> : null}</div>{isLoading ? <Skeleton className="mt-2 h-8 w-20 sm:mt-4 sm:h-10 sm:w-24" /> : <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums sm:mt-3 sm:text-3xl">{value}</p>}<p className="mt-auto pt-1 text-xs text-muted-foreground sm:pt-3 sm:text-sm">{detail}</p>{href && secondaryHref ? <Link to={href} className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-blue-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">Voir {label.toLowerCase()}</Link> : null}{secondaryHref && secondaryLabel ? <Link to={secondaryHref} className="mt-1 inline-flex min-h-10 items-center text-sm font-medium text-blue-700 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{secondaryLabel}</Link> : null}</CardContent></Card>
+  const card = <Card className="h-full rounded-lg shadow-sm transition-colors hover:bg-muted/30 sm:min-h-30"><CardContent className="flex h-full flex-col p-3 sm:p-5"><div className="flex items-start justify-between gap-2 sm:gap-3"><p className="text-sm font-medium text-muted-foreground">{label}</p>{Icon ? <Icon className="hidden h-5 w-5 shrink-0 text-muted-foreground sm:block" aria-hidden="true" /> : null}</div>{isLoading ? <Skeleton className="mt-2 h-8 w-20 sm:mt-4 sm:h-10 sm:w-24" /> : <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums sm:mt-3 sm:text-3xl">{value}</p>}<p className="mt-auto pt-1 text-xs text-muted-foreground sm:pt-3 sm:text-sm">{detail}</p>{href && secondaryHref ? <Link to={href} className="mt-2 inline-flex min-h-10 items-center text-sm font-medium text-brand-strong underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">Voir {label.toLowerCase()}</Link> : null}{secondaryHref && secondaryLabel ? <Link to={secondaryHref} className="mt-1 inline-flex min-h-10 items-center text-sm font-medium text-brand-strong underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">{secondaryLabel}</Link> : null}</CardContent></Card>
   return href && !secondaryHref ? <Link to={href} className="block h-full rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" aria-label={`${label} : ${value}. ${detail}`}>{card}</Link> : card
 }
 
@@ -306,6 +306,8 @@ function AttendanceHistoryChart({ history }: { history: DashboardHistoryPoint[] 
     [history],
   )
   const legend = ATTENDANCE_SERIES.filter((series) => trend.some((point) => point[series.key as AttendanceSeriesKey] > 0))
+  // Une école neuve reçoit sept jours à zéro : un graphique vide n'apprend rien, le message explique.
+  const hasData = legend.length > 0
 
   return (
     <Card data-tour="dashboard-chart" className="min-w-0 rounded-lg shadow-sm">
@@ -317,7 +319,7 @@ function AttendanceHistoryChart({ history }: { history: DashboardHistoryPoint[] 
         <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-800">Temps réel</Badge>
       </CardHeader>
       <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
-        {trend.length > 0 ? <>
+        {hasData ? <>
           <div className="h-44 min-w-0 sm:h-64" role="img" aria-label="Graphique empilé des présences professeurs sur sept jours">
             <ResponsiveContainer
               width="100%"
@@ -337,11 +339,11 @@ function AttendanceHistoryChart({ history }: { history: DashboardHistoryPoint[] 
               </BarChart>
             </ResponsiveContainer>
           </div>
-          {legend.length > 0 ? <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs" aria-label="Légende du graphique">
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs" aria-label="Légende du graphique">
             {legend.map((item) => <span key={item.key} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-sm ${item.swatchClass}`} aria-hidden="true" />{item.label}</span>)}
-          </div> : null}
+          </div>
           <p className="sr-only">Utilisez les flèches du clavier sur le graphique pour consulter les valeurs de chaque jour. L’infobulle donne les présents, retards et absents.</p>
-        </> : <EmptyState title="Aucune tendance de présence" message="Les données des sept derniers jours apparaîtront ici dès que des cours seront planifiés." classNameRendu="py-8" />}
+        </> : <EmptyState headingLevel={2} title="Aucune présence enregistrée" message="Le graphique se remplit dès que les professeurs pointent leurs cours. Il couvre les sept derniers jours." classNameRendu="py-8" />}
       </CardContent>
     </Card>
   )
@@ -388,7 +390,7 @@ function WatchList({ items, isLoading, isError, onRetry }: { items: DashboardPri
             <li key={item.id}>
               <Link to={item.href} className="-mx-2 flex min-h-14 items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
                 {step
-                  ? <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-blue-700 text-sm font-bold tabular-nums text-blue-700" aria-hidden="true">{step}</span>
+                  ? <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-brand-strong text-sm font-bold tabular-nums text-brand-strong" aria-hidden="true">{step}</span>
                   : <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${marker.className}`} aria-hidden="true"><MarkerIcon className="h-4 w-4" /></span>}
                 <span className="min-w-0 flex-1"><span className="sr-only">{step ? `Étape ${step} : ` : `${marker.label} : `}</span><span className="block text-sm font-semibold">{item.title}</span><span className="block text-xs text-muted-foreground">{item.message}</span></span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -397,7 +399,7 @@ function WatchList({ items, isLoading, isError, onRetry }: { items: DashboardPri
           )
         })}</ul> : !isLoading && !isError ? <div className="rounded-lg bg-green-50 p-4 text-sm text-green-800">Aucun sujet prioritaire pour le moment.</div> : null}
         {orderedItems.length > WATCH_LIST_VISIBLE ? (
-          <Button type="button" variant="ghost" className="min-h-10 w-full text-blue-700" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
+          <Button type="button" variant="ghost" className="min-h-10 w-full text-brand-strong" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
             {showAll ? "Voir moins" : `Voir tout (${hiddenCount} de plus)`}
           </Button>
         ) : null}
@@ -445,7 +447,7 @@ function RiskSummary({ risks, canViewTeachers, schoolYearId, gradingPeriodId }: 
           type="button"
           variant="ghost"
           size="sm"
-          className="min-h-10 text-blue-700"
+          className="min-h-10 text-brand-strong"
         >
           <Link to={studentHref}>Voir plus</Link>
         </Button>
@@ -511,14 +513,14 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-10 text-blue-700"
+              className="min-h-10 text-brand-strong"
               aria-expanded={showAll}
               onClick={() => setShowAll((current) => !current)}
             >
               {showAll ? "Afficher moins" : `Afficher tout (${hiddenCount} autres)`}
             </Button>
           ) : null}
-          <Button asChild type="button" variant="ghost" size="sm" className="min-h-10 text-blue-700">
+          <Button asChild type="button" variant="ghost" size="sm" className="min-h-10 text-brand-strong">
             <Link to={`/teachers?tab=analyse&run=1&from=${date}&to=${date}`}>Analyser</Link>
           </Button>
         </div>
@@ -577,6 +579,7 @@ function TodaySchedule({ courses, date }: { courses: DashboardCourseItem[]; date
         ) : (
           <EmptyState
             classNameRendu="py-6 sm:py-12"
+            headingLevel={2}
             icon={UsersRound}
             title={courses.length > 0 ? "Aucun cours en ce moment" : "Aucun créneau aujourd’hui"}
             message={courses.length > 0

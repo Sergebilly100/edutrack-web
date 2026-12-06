@@ -224,7 +224,7 @@ export function ProgressionCard({ schoolYearId, gradingPeriodId, canViewLessonLo
           type="button"
           variant="ghost"
           size="sm"
-          className="min-h-10 text-blue-700"
+          className="min-h-10 text-brand-strong"
         >
           <Link to="/academic/evaluations">Détails</Link>
         </Button>

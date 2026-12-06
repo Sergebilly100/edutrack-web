@@ -583,7 +583,7 @@ export default function ReportCardsPage() {
           ? <EmptyState title={`Aucune classe pour ${selectedYear?.label ?? "cette année"}`} description="Cette année ne contient ni classe exploitable pour les bulletins ni bulletin historique." />
           : !classId
             ? <div className={cn(CARD, "p-5")}>
-                <EmptyState icon={FileText} title="Choisissez une classe pour continuer" description="La classe est obligatoire : la préparation, la génération et les bulletins s’affichent après ce choix." classNameRendu="py-6" />
+                <EmptyState headingLevel={2} icon={FileText} title="Choisissez une classe pour continuer" description="La classe est obligatoire : la préparation, la génération et les bulletins s’affichent après ce choix." classNameRendu="py-6" />
                 {hasPermission("report_cards.publish") ? <div className="flex flex-wrap items-center justify-center gap-3 border-t pt-4">
                   <p id="report-cards-generate-reason" className="text-sm text-muted-foreground">Choisissez une classe pour générer les bulletins.</p>
                   <Button type="button" disabled aria-describedby="report-cards-generate-reason"><Sparkles className="mr-2 h-4 w-4" />Générer les bulletins</Button>

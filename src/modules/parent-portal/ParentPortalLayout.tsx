@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
 import { logout as logoutRequest } from "@/modules/auth/auth.api"
@@ -16,6 +16,8 @@ import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { TourGuide } from "@/shared/components/TourGuide"
 import { ProfileMenuSheet } from "@/shared/components/layout/ProfileMenuSheet"
 import { DeviceInviteDialog } from "@/shared/pwa/DeviceInviteDialog"
+import { SkipLink } from "@/shared/components/SkipLink"
+import { MAIN_CONTENT_ID, useRouteFocus } from "@/shared/hooks/useRouteFocus"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { parentPortalTourSteps } from "@/shared/lib/tour-steps"
 
@@ -35,6 +37,8 @@ export default function ParentPortalLayout() {
     enabled: Boolean(user),
   })
   const tour = useTourGuide("parent-portal", true)
+  const mainRef = useRef<HTMLElement>(null)
+  useRouteFocus(mainRef)
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
@@ -83,6 +87,7 @@ export default function ParentPortalLayout() {
         onStepChange={tour.setStepIndex}
         onFinish={tour.markDone}
       />
+      <SkipLink />
       <AideButton hideTrigger />
       {/* h-dvh + overflow-y-auto : le body a overflow:hidden, c'est donc ce
           conteneur qui porte le défilement. L'en-tête reste collé en haut. */}
@@ -126,7 +131,7 @@ export default function ParentPortalLayout() {
         />
 
         {/* pb-32 : place réservée sous le contenu pour la barre flottante (64 px + marge de 20 px). */}
-        <main className="mx-auto w-full max-w-2xl space-y-2 px-3 pb-32 pt-2">
+        <main ref={mainRef} id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto w-full max-w-2xl space-y-2 px-3 pb-32 pt-2 outline-none">
           <OfflineIndicator appearance="card" />
           {/* Suspense local : charger l'écran suivant ne remplace pas toute la page (barre du haut, menu du bas) par le chargeur de session. */}
           <Suspense fallback={<ParentCardsSkeleton label="Chargement de l'écran" count={3} cardClassName="h-24" />}>

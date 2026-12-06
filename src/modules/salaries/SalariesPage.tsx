@@ -1613,7 +1613,7 @@ export default function SalariesPage() {
               />
             ) : null}
             {payDialogDetails?.summary.status === "paid" ? (
-              <p className="text-xs text-red-700">
+              <p className="text-xs text-danger-strong">
                 Ce mois est déjà payé. Le système bloque les doublons de paiement mensuel.
               </p>
             ) : null}

@@ -195,6 +195,11 @@
     height: 100%;
   }
 
+  /* Titre d'écran qui reçoit le focus au changement de page (useRouteFocus) : annoncé, pas encadré. */
+  h1[tabindex="-1"]:focus {
+    outline: none;
+  }
+
   /* Échelle mobile unique : les tailles Tailwind sont en rem, donc tout le rendu des
      téléphones (≤ 480 px) se réduit d'un cran (≈ zoom Chrome 90 %) ici et nulle part ailleurs.
      Tablette et ordinateur gardent 100 %. -webkit-text-size-adjust empêche iOS de regonfler le texte. */

@@ -154,7 +154,7 @@ export default function SchoolBillingYearPanel({ data, isLoading, isError, isRet
                       <TableRow key={month.month} className={month.isCurrent ? "bg-blue-50/50" : ""}>
                         <TableCell className="whitespace-nowrap text-sm font-medium capitalize">
                           {monthLabel(month.month)}
-                          {month.isCurrent ? <span className="ml-1.5 text-xs font-normal normal-case text-blue-700">(en cours)</span> : null}
+                          {month.isCurrent ? <span className="ml-1.5 text-xs font-normal normal-case text-brand-strong">(en cours)</span> : null}
                         </TableCell>
                         <TableCell className="text-right text-sm">{month.dueFcfa > 0 ? formatFcfa(month.dueFcfa) : "-"}</TableCell>
                         <TableCell className={`text-right text-sm font-medium ${month.coveredFcfa > 0 ? "text-green-700" : "text-muted-foreground"}`}>

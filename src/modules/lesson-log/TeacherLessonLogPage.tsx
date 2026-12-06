@@ -149,7 +149,7 @@ export default function TeacherLessonLogPage() {
             ) : null}
 
             {data.entries.length === 0 && data.pending.length === 0 ? (
-              <EmptyState title="Aucune séance pour ces filtres" message="Les séances apparaissent ici dès qu’un cours est pointé comme assuré." />
+              <EmptyState headingLevel={2} title="Aucune séance pour ces filtres" message="Les séances apparaissent ici dès qu’un cours est pointé comme assuré." />
             ) : null}
 
             {groupByDay(data.entries).map((group) => (

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
@@ -38,6 +38,9 @@ describe("MobileSidebar – déconnexion", () => {
     act(() => useSidebarStore.getState().setMobileOpen(true))
     fireEvent.keyDown(screen.getByRole("button", { name: /Directeur/ }), { key: "Enter" })
     fireEvent.click(await screen.findByRole("menuitem", { name: /Se déconnecter/ }))
+    // Confirmation, comme dans les espaces professeur et parent (audit 3.9).
+    const confirm = await screen.findByRole("alertdialog", { name: "Se déconnecter ?" })
+    fireEvent.click(within(confirm).getByRole("button", { name: "Se déconnecter" }))
 
     await screen.findByText("Page de connexion")
     await waitFor(() => expect(document.body.style.pointerEvents).not.toBe("none"))

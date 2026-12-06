@@ -15,7 +15,7 @@ type LogoutGuardOptions = {
   /**
    * `true` : demande toujours confirmation (espaces prof et parent), même sans action
    * offline en attente. `false` (défaut) : confirmation seulement s'il reste des actions
-   * à synchroniser (comportement de l'espace direction).
+   * à synchroniser.
    */
   alwaysConfirm?: boolean
 }

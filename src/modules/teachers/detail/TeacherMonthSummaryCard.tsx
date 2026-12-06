@@ -102,7 +102,7 @@ export function TeacherMonthSummaryCard({ teacherId, teacherType, canViewAttenda
               {breakdown.isConsistent ? <DistributionBar breakdown={breakdown} /> : null}
               <div className="mt-2">
                 <Line label="Faites (hors heures à valider)" dot="bg-green-600" value={formatDecimalHours(breakdown.done)} />
-                <Line label="Absence" dot="bg-red-600" value={formatDecimalHours(breakdown.absence)} valueClassName="text-red-700" />
+                <Line label="Absence" dot="bg-red-600" value={formatDecimalHours(breakdown.absence)} valueClassName="text-danger-strong" />
                 {breakdown.pending > 0 ? (
                   <Line label="À valider / en cours" dot="bg-amber-500" value={formatDecimalHours(breakdown.pending)} />
                 ) : null}

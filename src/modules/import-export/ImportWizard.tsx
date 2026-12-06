@@ -1181,7 +1181,7 @@ export default function ImportWizard({
                   <div className="space-y-4">
                     {blockingIssues.length ? (
                       <div className="space-y-2">
-                        <p className="text-sm font-medium text-red-700">Erreurs bloquantes</p>
+                        <p className="text-sm font-medium text-danger-strong">Erreurs bloquantes</p>
                         <ErrorList issues={blockingIssues} />
                       </div>
                     ) : null}

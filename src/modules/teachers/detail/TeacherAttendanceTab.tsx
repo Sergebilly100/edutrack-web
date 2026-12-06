@@ -139,7 +139,7 @@ export function TeacherAttendanceTab({ teacherId, teacherType, canViewAttendance
   const summaryCards = [
     { label: "Heures prévues", value: breakdown.planned, className: "" },
     { label: "Heures faites (heures à valider non incluses)", value: breakdown.done, className: "" },
-    { label: "Heures d'absence", value: breakdown.absence, className: "text-red-700" },
+    { label: "Heures d'absence", value: breakdown.absence, className: "text-danger-strong" },
     { label: "Heures restantes", value: breakdown.remaining, className: "text-amber-900" },
   ]
 

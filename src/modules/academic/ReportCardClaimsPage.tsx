@@ -421,7 +421,7 @@ export default function ReportCardClaimsPage() {
       </li>
     })}
   </ul>
-  <ShowAllButton showAll={showAllClaims || selectedHidden} hiddenCount={hiddenClaims} onToggle={() => { if (showAllClaims || selectedHidden) { setShowAllClaims(false); if (selectedHidden) setSelectedId(null) } else setShowAllClaims(true) }} className="border-t" /></> : <EmptyState title={(claimsQuery.data ?? []).length ? "Rien dans cette file" : "Aucune réclamation"}
+  <ShowAllButton showAll={showAllClaims || selectedHidden} hiddenCount={hiddenClaims} onToggle={() => { if (showAllClaims || selectedHidden) { setShowAllClaims(false); if (selectedHidden) setSelectedId(null) } else setShowAllClaims(true) }} className="border-t" /></> : <EmptyState headingLevel={2} title={(claimsQuery.data ?? []).length ? "Rien dans cette file" : "Aucune réclamation"}
     description={CLAIM_QUEUES.find((item) => item.key === queue)!.empty}
     action={(claimsQuery.data ?? []).length ? undefined : { label: "Nouvelle réclamation", onClick: openCreate }}
     classNameRendu="py-10 [&>button]:min-h-10" />

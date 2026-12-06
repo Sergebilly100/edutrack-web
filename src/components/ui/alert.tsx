@@ -36,10 +36,12 @@ const Alert = React.forwardRef<
 Alert.displayName = "Alert"
 
 const AlertTitle = React.forwardRef<
-  HTMLParagraphElement,
-  React.HTMLAttributes<HTMLHeadingElement>
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <h5
+  // div et non h5 (comme la version actuelle de shadcn/ui) : un titre d'encadré n'ouvre pas une section
+  // et un h5 faisait sauter des niveaux (h1 → h5) dans la hiérarchie des pages.
+  <div
     ref={ref}
     className={cn("mb-1 font-medium leading-none tracking-tight", className)}
     {...props}

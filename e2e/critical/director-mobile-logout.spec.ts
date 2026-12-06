@@ -25,6 +25,10 @@ test("directeur mobile : déconnexion depuis le tiroir, page de connexion utilis
   const drawer = page.getByRole("dialog")
   await drawer.getByRole("button", { name: /Directeur|Direction/ }).last().click()
   await page.getByRole("menuitem", { name: "Se déconnecter" }).click()
+  // La déconnexion est confirmée, comme dans les espaces professeur et parent.
+  const confirm = page.getByRole("alertdialog", { name: "Se déconnecter ?" })
+  await expect(confirm).toBeVisible()
+  await confirm.getByRole("button", { name: "Se déconnecter" }).click()
   await expect(page).toHaveURL(/\/login/)
 
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).pointerEvents)).not.toBe("none")

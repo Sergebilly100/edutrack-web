@@ -301,7 +301,7 @@ export default function LessonLogPage() {
             ) : listQuery.isError ? (
               <QueryErrorState title="Séances indisponibles" message={errorMessageOf(listQuery.error, "Impossible de charger les séances.")} onRetry={() => void listQuery.refetch()} isRetrying={listQuery.isFetching} />
             ) : items.length === 0 ? (
-              <EmptyState title={tab === "late" ? "Aucune séance en retard" : tab === "to_write" ? "Aucune séance à rédiger" : tab === "to_validate" ? "Rien à valider" : "Aucune séance publiée"}
+              <EmptyState headingLevel={2} title={tab === "late" ? "Aucune séance en retard" : tab === "to_write" ? "Aucune séance à rédiger" : tab === "to_validate" ? "Rien à valider" : "Aucune séance publiée"}
                 message={tab === "published" ? "Les séances validées apparaîtront ici." : "Tout est à jour pour ces filtres."} />
             ) : (
               <ul className={cn("divide-y", busyZoneClass(isListSwitching))} aria-busy={isListSwitching} aria-label={`Séances : ${TABS.find((item) => item.id === tab)?.label}`}>

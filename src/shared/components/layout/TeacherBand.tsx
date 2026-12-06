@@ -6,6 +6,7 @@ import { Link, useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle"
+import { MAIN_CONTENT_ID, useRouteFocus } from "@/shared/hooks/useRouteFocus"
 
 /**
  * Bandeau bleu de l'espace professeur, en deux parties :
@@ -133,6 +134,7 @@ export function TeacherScrollArea({ className, children }: { className?: string;
   const ref = useRef<HTMLElement>(null)
   const bandRef = useRef<HTMLDivElement>(null)
   const overlapRef = useRef(TEACHER_BAND_OVERLAP_FALLBACK_PX)
+  useRouteFocus(ref)
 
   useEffect(() => {
     if (!ref.current) return
@@ -159,7 +161,7 @@ export function TeacherScrollArea({ className, children }: { className?: string;
   )
 
   return (
-    <main ref={ref} className={className} onScroll={onScroll}>
+    <main ref={ref} id={MAIN_CONTENT_ID} tabIndex={-1} className={cn("outline-none", className)} onScroll={onScroll}>
       <div
         ref={bandRef}
         className={cn(

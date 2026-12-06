@@ -138,10 +138,11 @@ export function ParentCardsSkeleton({ label, count = 3, cardClassName = "h-24" }
 }
 
 /** État vide : carte avec le message de l'application. */
-export function ParentEmpty({ title, message }: { title: string; message?: string }) {
+/** headingLevel 2 : état vide posé directement sous le titre de l'écran (voir EmptyState). */
+export function ParentEmpty({ title, message, headingLevel }: { title: string; message?: string; headingLevel?: 2 | 3 }) {
   return (
     <ParentCard>
-      <EmptyState title={title} message={message} classNameRendu="py-4" />
+      <EmptyState title={title} message={message} classNameRendu="py-4" headingLevel={headingLevel} />
     </ParentCard>
   )
 }

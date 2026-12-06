@@ -168,6 +168,7 @@ export default function ParentReportCardsPage() {
 
       {!studentId && students.length > 1 ? (
         <ParentEmpty
+          headingLevel={2}
           title="Choisissez un enfant"
           message="Sélectionnez l'enfant dont vous voulez consulter les bulletins."
         />

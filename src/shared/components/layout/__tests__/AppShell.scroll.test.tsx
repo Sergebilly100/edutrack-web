@@ -15,7 +15,8 @@ import { AppShell } from "../AppShell"
 describe("AppShell – un seul défilement", () => {
   it("la coque est positionnée, de hauteur fixe et rogne son contenu ; seul <main> défile", () => {
     const { container } = render(<MemoryRouter><AppShell><p>contenu</p></AppShell></MemoryRouter>)
-    const shell = container.firstElementChild as HTMLElement
+    // Le lien « Aller au contenu » précède la coque.
+    const shell = container.querySelector('a[href="#contenu"] + div') as HTMLElement
     // relative : contient les éléments absolus (sr-only) pour qu'ils n'allongent pas le document.
     expect(shell.className).toMatch(/\brelative\b/)
     expect(shell.className).toMatch(/\bh-screen\b/)

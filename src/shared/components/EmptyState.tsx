@@ -24,6 +24,11 @@ type EmptyStateProps = {
   description?: string
   action?: EmptyStateAction
   classNameRendu?: string
+  /**
+   * Niveau du titre : 3 par défaut (état vide dans une section titrée). 2 quand l'état vide est
+   * posé directement sous le titre de la page, pour ne pas sauter de niveau (h1 → h3).
+   */
+  headingLevel?: 2 | 3
 }
 
 export const emptyStateIcons = {
@@ -54,9 +59,10 @@ const renderIconNode = (
   return <AppIcon icon={SearchIcon} size="md" className={className} />
 }
 
-export function EmptyState({ icon, title, message, description, action, classNameRendu }: EmptyStateProps) {
+export function EmptyState({ icon, title, message, description, action, classNameRendu, headingLevel = 3 }: EmptyStateProps) {
   const contentMessage = message ?? description
   const className = classNameRendu ?? "py-12"
+  const Heading = headingLevel === 2 ? "h2" : "h3"
 
   return (
     <div className={`flex flex-col items-center gap-3 text-center ${className}`}>
@@ -65,7 +71,7 @@ export function EmptyState({ icon, title, message, description, action, classNam
        {renderIconNode(icon)}
       </div>
       ) : null}
-      <h3 className="text-sm font-medium">{title}</h3>
+      <Heading className="text-sm font-medium">{title}</Heading>
       {contentMessage ? <p className="max-w-xs text-sm text-muted-foreground">{contentMessage}</p> : null}
       {action ? (
         <Button variant="default" size="sm" onClick={action.onClick}>

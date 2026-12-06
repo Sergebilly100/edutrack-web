@@ -164,7 +164,7 @@ export function OfflineQueueBadge() {
 
           {rejected.length > 0 ? (
             <section className="space-y-2" aria-labelledby="offline-rejected-title">
-              <h3 id="offline-rejected-title" className="text-sm font-semibold text-red-700">
+              <h3 id="offline-rejected-title" className="text-sm font-semibold text-danger-strong">
                 Refusées par le serveur : non enregistrées
               </h3>
               <ul className="max-h-48 space-y-2 overflow-y-auto">
