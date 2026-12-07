@@ -1,6 +1,7 @@
 import { apiClient } from "@/shared/api/client"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
-import type { HomeworkType, LessonLogEntryStatus, LessonLogSession, LessonLogSessionStatus, ReminderTemplate } from "./lesson-log.api"
+import { describePointsAdjustment, formatScoreFr } from "@/shared/lib/grade-points"
+import type { HomeworkType, LessonLogDetail, LessonLogEntryStatus, LessonLogSession, LessonLogSessionStatus, LessonSpontaneousGrade, ReminderTemplate } from "./lesson-log.api"
 
 /**
  * Cahier de textes : règles d'affichage pures (libellés, tons, dates, modèles de rappel).
@@ -233,4 +234,37 @@ export const dictationErrorMessage = (code: string | undefined): string | null =
     case "language-not-supported": return "La dictée en français n’est pas disponible sur ce navigateur."
     default: return "La dictée s’est arrêtée. Réessayez ou tapez le texte."
   }
+}
+
+/**
+ * Étapes d'avancement d'une séance (direction). « Rappel envoyé » n'est montré que s'il a eu lieu, ou tant que
+ * la séance n'est pas rédigée (il reste alors une suite possible) : un professeur à jour n'a pas d'étape vide.
+ */
+export function sessionSteps(steps: LessonLogDetail["steps"]): Array<{ label: string; done: boolean }> {
+  return [
+    { label: "Séance tenue", done: steps.held },
+    ...(steps.reminderSent || !steps.written ? [{ label: "Rappel envoyé", done: steps.reminderSent }] : []),
+    { label: "Rédigée", done: steps.written },
+    { label: "Publiée", done: steps.published },
+  ]
+}
+
+/** Note spontanée lisible : « 15/20 » ou « +1 pt », « −2 pts ». */
+export function spontaneousGradeLabel(grade: Pick<LessonSpontaneousGrade, "kind" | "score" | "maxScore" | "points">): string {
+  if (grade.kind === "bonus") return describePointsAdjustment(grade.points ?? 0).text
+  return `${formatScoreFr(grade.score ?? 0)}/${formatScoreFr(grade.maxScore ?? 20)}`
+}
+
+/**
+ * Ligne « Cahier de textes » de l'espace professeur : ce qui reste à faire (séances à rédiger, corrections
+ * demandées par la direction). `null` quand tout est à jour : l'accueil n'affiche alors pas d'alerte.
+ */
+export function teacherLessonLogAlert(summary: { toWrite: number; late: number; corrections?: number }): { label: string; tone: "danger" | "warning" } | null {
+  const corrections = summary.corrections ?? 0
+  if (summary.toWrite === 0 && corrections === 0) return null
+  const parts = [
+    summary.toWrite > 0 ? `${summary.toWrite} à rédiger` : null,
+    corrections > 0 ? `${corrections} correction${corrections > 1 ? "s" : ""} demandée${corrections > 1 ? "s" : ""}` : null,
+  ].filter((part): part is string => part !== null)
+  return { label: parts.join(" · "), tone: summary.late > 0 || corrections > 0 ? "danger" : "warning" }
 }

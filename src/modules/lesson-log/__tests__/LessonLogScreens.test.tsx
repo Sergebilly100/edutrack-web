@@ -95,6 +95,36 @@ describe("suivi direction", () => {
     expect(screen.getByRole("button", { name: "Envoyer un rappel" })).toBeInTheDocument()
   })
 
+  it("séance rédigée sans rappel : pas d'étape « Rappel envoyé » vide ; notes spontanées du cours affichées", async () => {
+    setPermissions(["cahier_textes.consulter", "cahier_textes.valider"])
+    const entry = { id: "e1", status: "submitted" as const, content: "Révisions", homework: null, attachments: [], correctionRequested: false, correctionComment: null, correctionRequestedAt: null, modifiedAfterPublication: false, publishedAt: null, submittedAt: "2026-11-23T07:06:00.000Z", teacherName: "Koffi N’Guessan" }
+    api.detail.mockResolvedValue({
+      session: session({ status: "to_validate" }), entry, history: [], steps: { held: true, reminderSent: false, written: true, published: false },
+      lastReminder: null, reminderCount: 0, teacherRecentEntries: [], validationRequired: true,
+      spontaneousGrades: [
+        { studentId: "st1", studentName: "Aya Koné", kind: "grade", score: 15, maxScore: 20, points: null, comment: "Exposé oral" },
+        { studentId: "st2", studentName: "Yao Kouassi", kind: "bonus", score: null, maxScore: null, points: -2, comment: "Bavardage" },
+      ],
+    })
+    wrap(<LessonLogPage />, "/academic/cahier-de-textes")
+    const steps = await screen.findByRole("list", { name: "Avancement de la séance" })
+    expect(within(steps).getAllByRole("listitem").map((item) => item.textContent?.replace(/ : (fait|à venir)/, ""))).toEqual(["Séance tenue", "Rédigée", "Publiée"])
+    const grades = screen.getByRole("region", { name: "Notes spontanées · 2" })
+    expect(within(grades).getByText("Aya Koné")).toBeInTheDocument()
+    expect(within(grades).getByText("15/20")).toBeInTheDocument()
+    expect(within(grades).getByText("−2 pts")).toBeInTheDocument()
+    expect(within(grades).getByText(/Bavardage/)).toBeInTheDocument()
+  })
+
+  it("sans note spontanée pendant le cours : aucune section vide", async () => {
+    setPermissions(["cahier_textes.consulter"])
+    wrap(<LessonLogPage />, "/academic/cahier-de-textes")
+    expect(await screen.findByText("Aucune entrée au cahier de textes")).toBeInTheDocument()
+    expect(screen.queryByText(/Notes spontanées/)).not.toBeInTheDocument()
+    // Séance non rédigée : le rappel reste une étape possible.
+    expect(within(screen.getByRole("list", { name: "Avancement de la séance" })).getAllByRole("listitem")).toHaveLength(4)
+  })
+
   it("sans le droit de relancer : ni bouton de relance ni sélection multiple", async () => {
     setPermissions(["cahier_textes.consulter"])
     wrap(<LessonLogPage />, "/academic/cahier-de-textes")

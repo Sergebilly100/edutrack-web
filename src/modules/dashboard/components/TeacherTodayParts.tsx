@@ -33,12 +33,14 @@ export const classStateTone: Record<ClassProgressState, StatusTone> = {
 }
 
 /** Carte du cours en cours ou du prochain cours : elle chevauche le bas du bandeau bleu de l'accueil. */
-export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnterNotes, className, evaluationReminder }: {
+export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnterNotes, canEnterNotes = true, className, evaluationReminder }: {
   kind: "current" | "next"
   schedule: TeacherSchedule
   startsIn: string
   onOpenCourse: () => void
   onEnterNotes: () => void
+  /** La classe a des notes en attente de saisie : sinon « Saisir les notes » n'a rien à proposer et disparaît. */
+  canEnterNotes?: boolean
   className?: string
   /** Rappel d'un devoir prévu sur ce cours (« Évaluation prévue »). */
   evaluationReminder?: string
@@ -67,16 +69,18 @@ export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnte
             <dd className="truncate text-item font-bold">{schedule.room_name || "—"}</dd>
           </div>
         </dl>
-        <div className="grid grid-cols-2 gap-3">
+        <div className={cn("grid gap-3", canEnterNotes ? "grid-cols-2" : "grid-cols-1")}>
           <Button type="button" className="h-auto min-h-12 min-w-0 justify-center gap-1.5 whitespace-normal rounded-button px-3 text-sm font-bold" onClick={onOpenCourse}>
             {kind === "current" ? "Ouvrir le cours" : "Préparer le cours"}
             {/* Sous 400 px la flèche céderait la place au libellé (retour à la ligne) : on la retire. */}
             <ArrowRight className="h-4 w-4 shrink-0 max-[399px]:hidden" aria-hidden="true" />
           </Button>
-          <Button type="button" variant="outline" className="h-auto min-h-12 min-w-0 justify-center gap-1.5 whitespace-normal rounded-button border-input bg-card px-3 text-sm font-bold text-brand-strong shadow-none hover:translate-y-0 hover:text-brand-strong" onClick={onEnterNotes}>
-            <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Saisir les notes
-          </Button>
+          {canEnterNotes ? (
+            <Button type="button" variant="outline" className="h-auto min-h-12 min-w-0 justify-center gap-1.5 whitespace-normal rounded-button border-input bg-card px-3 text-sm font-bold text-brand-strong shadow-none hover:translate-y-0 hover:text-brand-strong" onClick={onEnterNotes}>
+              <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Saisir les notes
+            </Button>
+          ) : null}
         </div>
       </CardContent>
     </Card>
@@ -179,8 +183,11 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
   statusOf: (schedule: TeacherSchedule) => CourseStatus
   highlightId: string | null
   onOpenPlanning: () => void
-  /** Cahier de textes du cours : « pending » = à rédiger (icône mise en évidence), « open » = déjà rédigé, null = cours non assuré. */
-  lessonLogOf?: (schedule: TeacherSchedule) => "pending" | "open" | null
+  /**
+   * Cahier de textes du cours : « pending » = à rédiger et « correction » = correction demandée par la direction
+   * (icône mise en évidence), « open » = déjà rédigé, null = cours non assuré.
+   */
+  lessonLogOf?: (schedule: TeacherSchedule) => "pending" | "correction" | "open" | null
   onOpenLessonLog?: (schedule: TeacherSchedule) => void
 }) {
   return (
@@ -218,8 +225,8 @@ export function PlanningSection({ schedules, statusOf, highlightId, onOpenPlanni
               </Button>
               {lessonLog && onOpenLessonLog ? (
                 <Button type="button" variant="outline" size="icon"
-                  className={cn("h-12 w-12 shrink-0 rounded-button", lessonLog === "pending" ? "border-warning-border bg-warning-soft text-warning-strong hover:bg-warning-soft" : "text-brand-strong")}
-                  aria-label={`Cahier de textes de ${schedule.subject_name} · ${schedule.class_name}${lessonLog === "pending" ? " : à rédiger" : ""}`}
+                  className={cn("h-12 w-12 shrink-0 rounded-button", lessonLog === "pending" || lessonLog === "correction" ? "border-warning-border bg-warning-soft text-warning-strong hover:bg-warning-soft" : "text-brand-strong")}
+                  aria-label={`Cahier de textes de ${schedule.subject_name} · ${schedule.class_name}${lessonLog === "pending" ? " : à rédiger" : lessonLog === "correction" ? " : correction demandée" : ""}`}
                   onClick={() => onOpenLessonLog(schedule)}>
                   <NotebookText className="h-5 w-5" aria-hidden="true" />
                 </Button>

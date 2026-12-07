@@ -415,14 +415,19 @@ export const teacherScheduleApi = {
   getStudentRollCall: async (
     scheduleId: string,
     date: string
-  ): Promise<Array<{ student_id: string; status: "present" | "absent" | "excused" | "unmarked" }>> => {
-    const response = await api.get<{
-      data?: Array<{ student_id: string; status: "present" | "absent" | "excused" | "unmarked" }>
-    }>("/attendance/students/roll-call", {
+  ): Promise<StudentRollCallItem[]> => {
+    const response = await api.get<{ data?: StudentRollCallItem[] }>("/attendance/students/roll-call", {
       params: { schedule_id: scheduleId, date },
     })
     return response.data?.data ?? []
   },
+}
+
+/** Statut d'un élève à l'appel d'un cours ; `has_spontaneous_grade` : noté pendant ce cours, il ne peut pas être absent. */
+export type StudentRollCallItem = {
+  student_id: string
+  status: "present" | "absent" | "excused" | "unmarked"
+  has_spontaneous_grade?: boolean
 }
 
 // ── Exports standalone (pointage et rejeu hors ligne) ─────────────────────────

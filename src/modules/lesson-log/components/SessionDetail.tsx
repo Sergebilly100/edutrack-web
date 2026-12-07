@@ -22,6 +22,7 @@ import {
   publishLessonLogEntries,
   requestLessonLogCorrection,
   type LessonLogAttachment,
+  type LessonSpontaneousGrade,
   type SessionKey,
 } from "../lesson-log.api"
 import {
@@ -32,6 +33,8 @@ import {
   formatLongDate,
   formatShortDate,
   openSignedDownload,
+  sessionSteps,
+  spontaneousGradeLabel,
 } from "../lesson-log.logic"
 import { LessonLogStatusPill } from "./LessonLogStatusPill"
 
@@ -62,9 +65,11 @@ type SessionDetailProps = {
   onChanged: () => void
 }
 
+const STEP_COLUMNS: Record<number, string> = { 3: "grid-cols-3", 4: "grid-cols-4" }
+
 function Stepper({ steps }: { steps: Array<{ label: string; done: boolean }> }) {
   return (
-    <ol className="grid grid-cols-4 gap-2" aria-label="Avancement de la séance">
+    <ol className={cn("grid gap-2", STEP_COLUMNS[steps.length] ?? "grid-cols-4")} aria-label="Avancement de la séance">
       {steps.map((step) => (
         <li key={step.label} className="space-y-2">
           <span aria-hidden="true" className={cn("block h-1.5 rounded-full", step.done ? "bg-primary" : "bg-muted")} />
@@ -76,6 +81,31 @@ function Stepper({ steps }: { steps: Array<{ label: string; done: boolean }> }) 
         </li>
       ))}
     </ol>
+  )
+}
+
+/** Notes spontanées données pendant la séance : partie du résumé pédagogique, affichée seulement s'il y en a eu. */
+function SpontaneousGradesSection({ grades }: { grades: LessonSpontaneousGrade[] }) {
+  if (grades.length === 0) return null
+  return (
+    <section className="space-y-2" aria-labelledby="lesson-log-spontaneous-title">
+      <h3 id="lesson-log-spontaneous-title" className="font-semibold">Notes spontanées · {grades.length}</h3>
+      <ul className="divide-y overflow-hidden rounded-card border">
+        {grades.map((grade, index) => (
+          <li key={`${grade.studentId}-${grade.kind}-${index}`} className="flex items-start gap-3 p-3">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{grade.studentName}</span>
+              <span className="block text-sm text-muted-foreground">
+                {grade.kind === "grade" ? "Note sur 20" : "Bonus / malus"}{grade.comment ? ` · ${grade.comment}` : ""}
+              </span>
+            </span>
+            <LessonLogStatusPill tone={grade.kind === "bonus" && (grade.points ?? 0) < 0 ? "danger" : grade.kind === "bonus" ? "success" : "neutral"}>
+              {spontaneousGradeLabel(grade)}
+            </LessonLogStatusPill>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -136,7 +166,7 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
     return <QueryErrorState title="Séance indisponible" message={errorMessageOf(detailQuery.error, "Impossible de charger cette séance.")} onRetry={() => void detailQuery.refetch()} isRetrying={detailQuery.isFetching} />
   }
 
-  const { session, entry, steps, lastReminder, teacherRecentEntries, validationRequired } = detailQuery.data
+  const { session, entry, steps, lastReminder, teacherRecentEntries, validationRequired, spontaneousGrades = [] } = detailQuery.data
   const badge = directionBadge(session)
   const written = session.status === "to_validate" || session.status === "published"
   const canPublish = can.validate && entry && (entry.status === "submitted" || (entry.status === "published" && entry.modifiedAfterPublication))
@@ -154,12 +184,7 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
         </p>
       </header>
 
-      <Stepper steps={[
-        { label: "Séance tenue", done: steps.held },
-        { label: "Rappel envoyé", done: steps.reminderSent },
-        { label: "Rédigée", done: steps.written },
-        { label: "Publiée", done: steps.published },
-      ]} />
+      <Stepper steps={sessionSteps(steps)} />
 
       {!written ? (
         <>
@@ -172,6 +197,7 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
               </p>
             </div>
           </div>
+          <SpontaneousGradesSection grades={spontaneousGrades} />
           <section className="space-y-1">
             <h3 className="font-semibold">Dernier rappel</h3>
             <p className="text-sm text-muted-foreground">
@@ -222,6 +248,7 @@ export function SessionDetail({ sessionKey, can, onRemind, onChanged }: SessionD
               </div>
             </section>
           ) : null}
+          <SpontaneousGradesSection grades={spontaneousGrades} />
           <section className="space-y-2">
             <h3 className="font-semibold">Pièces jointes · {entry.attachments.length}</h3>
             {entry.attachments.length === 0 ? <p className="text-sm text-muted-foreground">Aucune pièce jointe.</p> : (

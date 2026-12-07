@@ -164,19 +164,57 @@ describe("TeacherDashboardPage", () => {
     expect(screen.queryByRole("link", { name: /Cahier de textes/ })).not.toBeInTheDocument()
   })
 
-  it("montre le cahier de textes dès qu’une séance a été tenue", async () => {
-    lessonLogMock.mockResolvedValue({ held: 3, toWrite: 0, late: 0, pendingSessions: [] })
+  it("n’affiche pas l’alerte du cahier de textes quand il est à jour", async () => {
+    lessonLogMock.mockResolvedValue({ held: 3, toWrite: 0, late: 0, pendingSessions: [], corrections: 0, correctionSessions: [] })
     renderWithClient(<TeacherDashboardPage />)
 
-    expect(await screen.findByRole("link", { name: /Cahier de textes/ })).toHaveTextContent("À jour")
+    expect(await screen.findByText("Prochain cours")).toBeInTheDocument()
+    await waitFor(() => expect(lessonLogMock).toHaveBeenCalled())
+    expect(screen.queryByRole("link", { name: /Cahier de textes/ })).not.toBeInTheDocument()
+  })
+
+  it("affiche l’alerte du cahier de textes avec la mention quand une correction est demandée", async () => {
+    lessonLogMock.mockResolvedValue({
+      held: 3, toWrite: 0, late: 0, pendingSessions: [],
+      corrections: 1, correctionSessions: [{ scheduleId: "slot-0", sessionDate: "2026-10-14" }],
+    })
+    renderWithClient(<TeacherDashboardPage />)
+
+    expect(await screen.findByRole("link", { name: /Cahier de textes/ })).toHaveTextContent("1 correction demandée")
+  })
+
+  it("annonce ensemble les séances à rédiger et les corrections demandées", async () => {
+    lessonLogMock.mockResolvedValue({ held: 5, toWrite: 2, late: 0, pendingSessions: [], corrections: 2, correctionSessions: [] })
+    renderWithClient(<TeacherDashboardPage />)
+
+    expect(await screen.findByRole("link", { name: /Cahier de textes/ })).toHaveTextContent("2 à rédiger · 2 corrections demandées")
+  })
+
+  it("masque « Saisir les notes » quand la classe du cours n’a aucune note à saisir", async () => {
+    scopeMock.mockResolvedValue({
+      preparation: [{
+        subjectId: "subject-1", subjectName: "Mathématiques", status: "in_progress", calculationStarted: false, noEvaluation: false,
+        correctionStatus: null, evaluationCount: 1, expectedGrades: 12, enteredGrades: 12, missingGrades: 0, reasons: [],
+        canStartCalculation: true, canRecalculate: false, canFinalize: false,
+      }],
+      evaluations: [
+        { id: "ev-1", label: "Devoir 1", type: "scheduled", subjectId: "subject-1", evaluationDate: "2026-10-01", grades: Array.from({ length: 12 }), statuses: [] },
+      ],
+      periodState: { isClosed: false },
+    })
+    renderWithClient(<TeacherDashboardPage />)
+
+    expect(await screen.findByRole("button", { name: /Préparer le cours/ })).toBeInTheDocument()
+    await waitFor(() => expect(scopeMock).toHaveBeenCalled())
+    expect(screen.queryByRole("button", { name: "Saisir les notes" })).not.toBeInTheDocument()
   })
 
   it("ouvre T2 pour la saisie pendant la revue de T1", async () => {
     contextMock.mockResolvedValue({
       classes: [{ id: "class-1", name: "6ème A", levelId: "level-1", levelName: "6ème", schoolYearId: "year-1", schoolYearLabel: "2098-2099" }],
       gradingPeriods: [
-        { id: "period-1", label: "1er trimestre", isCurrent: true, notesEntryOpen: false, conductReviewOpen: true },
-        { id: "period-2", label: "2e trimestre", isCurrent: true, notesEntryOpen: true, conductReviewOpen: false },
+        { id: "period-1", schoolYearId: "year-1", label: "1er trimestre", isCurrent: true, notesEntryOpen: false, conductReviewOpen: true },
+        { id: "period-2", schoolYearId: "year-1", label: "2e trimestre", isCurrent: true, notesEntryOpen: true, conductReviewOpen: false },
       ],
     })
     renderWithClient(<TeacherDashboardPage />)

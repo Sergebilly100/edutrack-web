@@ -35,6 +35,7 @@ import { useStudentLabels, type StudentLabels } from "@/shared/hooks/useStudentL
 import { useRollCallStore, type FlowState } from "@/shared/store/rollCall.store"
 import { OFFLINE_QUEUE_KEYS } from "@/shared/store/offline-processors"
 import { syncOfflineQueue } from "@/shared/store/offline.store"
+import { apiErrorCode, userMessageOf } from "@/shared/api/api-error"
 import { getRoomByToken } from "@/shared/utils/indexedDB"
 import { AbsentIcon, CheckIcon, PresentIcon } from "@/shared/components/icons"
 import { X } from "lucide-react"
@@ -253,6 +254,13 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
     return { absentCount: absent, presentCount: present, excusedCount: excused, unmarkedCount: unmarked }
   }, [studentStatuses])
 
+  // Élèves notés pendant ce cours (note spontanée, bonus / malus) : ils étaient présents,
+  // l'absence annulerait leur note. Le serveur refuse aussi (STUDENT_GRADED_DURING_LESSON).
+  const gradedStudentIds = useMemo(
+    () => new Set((rollCallQuery.data ?? []).filter((r) => r.has_spontaneous_grade).map((r) => r.student_id)),
+    [rollCallQuery.data]
+  )
+
   // Tous les élèves marqués = présents + absents = total
   const totalStudents = studentsQuery.data?.length ?? 0
   const allStudentsMarked = totalStudents > 0 && unmarkedCount === 0
@@ -271,11 +279,12 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
           // Une absence justifiée reste affichée comme telle et n'est pas modifiable.
           const mapped: StudentRollCallStatus =
             status === "absent" || status === "present" || status === "excused" ? status : "unmarked"
-          return [s.id, mapped]
+          // Noté pendant le cours sans être encore marqué : il était présent.
+          return [s.id, mapped === "unmarked" && gradedStudentIds.has(s.id) ? "present" : mapped]
         })
       )
     )
-  }, [studentsQuery.data, rollCallQuery.data])
+  }, [studentsQuery.data, rollCallQuery.data, gradedStudentIds])
 
   // ── Étape 1 - Le prof indique sa présence (local uniquement) ─────────────
   /**
@@ -524,6 +533,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
   // ── Étape 3 - Appel élèves ────────────────────────────────────────────────
 
   const markStudent = (studentId: string, status: StudentRollCallStatus) => {
+    if (status === "absent" && gradedStudentIds.has(studentId)) return
     setStudentStatuses((prev) => {
       if (prev.get(studentId) === "excused") return prev
       const next = new Map(prev)
@@ -588,10 +598,12 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
       }
       void queryClient.invalidateQueries({ queryKey: ["teacher-attendance", attendanceDate] })
       onClose()
-    } catch {
+    } catch (error) {
       toast({
         title: "Appel non envoyé",
-        description: "Impossible d'envoyer la liste des absents. Vérifiez la connexion, puis réessayez.",
+        description: apiErrorCode(error) === "STUDENT_GRADED_DURING_LESSON"
+          ? userMessageOf(error, "Un élève noté pendant ce cours ne peut pas être marqué absent.")
+          : "Impossible d'envoyer la liste des absents. Vérifiez la connexion, puis réessayez.",
         variant: "destructive",
       })
     }
@@ -975,6 +987,7 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
                     const isPresent = status === "present"
                     const isAbsent = status === "absent"
                     const isExcused = status === "excused"
+                    const isGraded = gradedStudentIds.has(student.id)
 
                     return (
                       <div
@@ -998,6 +1011,11 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
                           )}
                         >
                           {student.full_name}
+                          {isGraded ? (
+                            <span data-testid={`teacher-student-graded-${student.id}`} className="block text-xs font-normal text-muted-foreground">
+                              Noté pendant le cours
+                            </span>
+                          ) : null}
                         </span>
 
                         {isExcused ? (
@@ -1036,6 +1054,8 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
                                 ? "border-red-300 bg-red-100 text-red-700 hover:bg-red-200 dark:bg-red-700 dark:text-red-300 dark:hover:bg-red-600"
                                 : "border-border text-muted-foreground hover:border-red-300 hover:bg-red-50 hover:text-red-700"
                             )}
+                            disabled={isGraded}
+                            aria-label={isGraded ? `${student.full_name} : noté pendant le cours, ne peut pas être absent` : undefined}
                             onClick={() => markStudent(student.id, "absent")}
                           >
                             <AbsentIcon className="mr-1 h-3.5 w-3.5" />

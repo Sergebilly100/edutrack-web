@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 
 import { clearLessonLogDraft, loadLessonLogDraft, persistLessonLogDraft } from "../lesson-log-draft"
-import { dictationBlocker, dictationErrorMessage, directionBadge, hasManySessions, summarizeTeacherSessions, formatDayHeading, groupByDay, groupSessionsByTeacher, parseSessionKey, relativeDueLabel, sessionKeyOf, teacherEntryBadge } from "../lesson-log.logic"
+import { dictationBlocker, dictationErrorMessage, directionBadge, hasManySessions, summarizeTeacherSessions, formatDayHeading, groupByDay, groupSessionsByTeacher, parseSessionKey, relativeDueLabel, sessionKeyOf, sessionSteps, spontaneousGradeLabel, teacherEntryBadge, teacherLessonLogAlert } from "../lesson-log.logic"
 import type { LessonLogSession } from "../lesson-log.api"
 
 const session = (overrides: Partial<LessonLogSession> = {}): LessonLogSession => ({
@@ -91,5 +91,32 @@ describe("cahier de textes — dictée vocale", () => {
     expect(dictationErrorMessage("audio-capture")).toMatch(/Aucun micro/)
     expect(dictationErrorMessage("network")).toMatch(/internet/)
     expect(dictationErrorMessage(undefined)).toMatch(/Réessayez/)
+  })
+})
+
+describe("cahier de textes — étapes, notes spontanées, alerte professeur", () => {
+  const steps = (overrides: Partial<{ held: boolean; reminderSent: boolean; written: boolean; published: boolean }>) =>
+    sessionSteps({ held: true, reminderSent: false, written: false, published: false, ...overrides }).map((step) => step.label)
+
+  it("« Rappel envoyé » : montré s'il a eu lieu ou tant que la séance n'est pas rédigée, jamais vide sinon", () => {
+    expect(steps({})).toEqual(["Séance tenue", "Rappel envoyé", "Rédigée", "Publiée"])
+    expect(steps({ written: true })).toEqual(["Séance tenue", "Rédigée", "Publiée"])
+    expect(steps({ written: true, published: true })).toEqual(["Séance tenue", "Rédigée", "Publiée"])
+    expect(steps({ written: true, reminderSent: true })).toEqual(["Séance tenue", "Rappel envoyé", "Rédigée", "Publiée"])
+  })
+
+  it("note spontanée lisible : note sur 20, bonus, malus", () => {
+    expect(spontaneousGradeLabel({ kind: "grade", score: 12.5, maxScore: 20, points: null })).toBe("12,5/20")
+    expect(spontaneousGradeLabel({ kind: "bonus", score: null, maxScore: null, points: 1 })).toBe("+1 pt")
+    expect(spontaneousGradeLabel({ kind: "bonus", score: null, maxScore: null, points: -2 })).toBe("−2 pts")
+  })
+
+  it("alerte professeur : rien quand tout est à jour, mention des corrections demandées", () => {
+    expect(teacherLessonLogAlert({ toWrite: 0, late: 0, corrections: 0 })).toBeNull()
+    expect(teacherLessonLogAlert({ toWrite: 0, late: 0 })).toBeNull()
+    expect(teacherLessonLogAlert({ toWrite: 2, late: 0 })).toEqual({ label: "2 à rédiger", tone: "warning" })
+    expect(teacherLessonLogAlert({ toWrite: 2, late: 1 })).toEqual({ label: "2 à rédiger", tone: "danger" })
+    expect(teacherLessonLogAlert({ toWrite: 0, late: 0, corrections: 1 })).toEqual({ label: "1 correction demandée", tone: "danger" })
+    expect(teacherLessonLogAlert({ toWrite: 1, late: 0, corrections: 3 })?.label).toBe("1 à rédiger · 3 corrections demandées")
   })
 })

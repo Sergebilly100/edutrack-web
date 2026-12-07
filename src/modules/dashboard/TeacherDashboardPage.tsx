@@ -33,6 +33,7 @@ import { OfflineIndicator } from "@/shared/components/OfflineIndicator"
 import { useNetworkStatus } from "@/shared/hooks/useNetworkStatus"
 import { fetchTeacherLessonLogSummary } from "@/modules/lesson-log/lesson-log.api"
 import { LessonLogTodayRow } from "@/modules/lesson-log/components/LessonLogTodayRow"
+import { teacherLessonLogAlert } from "@/modules/lesson-log/lesson-log.logic"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 
 const formatToday = (date: Date) =>
@@ -87,7 +88,10 @@ export default function TeacherDashboardPage() {
     enabled: canWriteLessonLog,
     refetchInterval: isOnline ? 120_000 : false,
   })
-  const pendingLessonLog = new Set((lessonLogQuery.data?.pendingSessions ?? []).map((session) => `${session.scheduleId}_${session.sessionDate}`))
+  const sessionKeyOf = (session: { scheduleId: string; sessionDate: string }) => `${session.scheduleId}_${session.sessionDate}`
+  const pendingLessonLog = new Set((lessonLogQuery.data?.pendingSessions ?? []).map(sessionKeyOf))
+  const correctionLessonLog = new Set((lessonLogQuery.data?.correctionSessions ?? []).map(sessionKeyOf))
+  const lessonLogAlert = lessonLogQuery.data ? teacherLessonLogAlert(lessonLogQuery.data) : null
   const progress = useTeacherClassProgress(academicQuery.data)
   const closedCourses = useRollCallStore((state) => state.closed)
 
@@ -108,6 +112,8 @@ export default function TeacherDashboardPage() {
     ? `/academic/notes?classId=${encodeURIComponent(focusSchedule.class_id)}&gradingPeriodId=${encodeURIComponent(currentPeriod.id)}`
     : "/academic/notes"
   const periodLabel = progress.rows.find((row) => row.periodLabel)?.periodLabel ?? currentPeriod?.label ?? ""
+  // « Saisir les notes » seulement si la classe du cours a des notes dues (devoir passé dont des notes manquent).
+  const focusClassHasGradesToEnter = (progress.rows.find((row) => row.classId === focusSchedule?.class_id)?.dueMissing ?? 0) > 0
 
   const rollCallDone = new Set((attendanceQuery.data ?? []).filter((entry) => entry.student_rollcall_done).map((entry) => entry.schedule_id))
   const rollCallOf = (schedule: (typeof schedules)[number]) => getRollCallState(schedule, rollCallDone.has(schedule.id), now)
@@ -155,12 +161,14 @@ export default function TeacherDashboardPage() {
             startsIn={formatStartsIn(new Date(focusSchedule.start_at), now)}
             onOpenCourse={goPlanning}
             onEnterNotes={() => navigate(notesUrl)}
+            canEnterNotes={focusClassHasGradesToEnter}
           />
         ) : null}
         {showSummary && dayState.kind === "finished" ? <DayDoneCard className={TEACHER_BAND_OVERLAP} total={dayState.count} absences={absences} onOpenPlanning={goPlanning} /> : null}
         {showSummary && dayState.kind === "free" ? <FreeDayCard className={TEACHER_BAND_OVERLAP} onOpenPlanning={goPlanning} /> : null}
 
-        {lessonLogQuery.data && (lessonLogQuery.data.held ?? lessonLogQuery.data.toWrite) > 0 ? <LessonLogTodayRow toWrite={lessonLogQuery.data.toWrite} late={lessonLogQuery.data.late} /> : null}
+        {/* Cahier de textes à jour : pas d'alerte. Séances à rédiger ou correction demandée : l'alerte le dit. */}
+        {lessonLogQuery.data && lessonLogAlert ? <LessonLogTodayRow toWrite={lessonLogQuery.data.toWrite} late={lessonLogQuery.data.late} corrections={lessonLogQuery.data.corrections} /> : null}
 
         {conductQuery.isError ? <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center justify-between gap-2"><span>Impossible de charger les avis de conduite à renseigner.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void conductQuery.refetch()}>Réessayer</Button></AlertDescription></Alert> : null}
         <TodoSection items={todo} onOpen={(href) => navigate(href)} />
@@ -175,7 +183,9 @@ export default function TeacherDashboardPage() {
             lessonLogOf={canWriteLessonLog ? (schedule) => {
               const held = schedule.attendance_status === "present" || schedule.attendance_status === "late"
               if (!held) return null
-              return pendingLessonLog.has(`${schedule.id}_${businessDate}`) ? "pending" : "open"
+              const key = sessionKeyOf({ scheduleId: schedule.id, sessionDate: businessDate })
+              if (pendingLessonLog.has(key)) return "pending"
+              return correctionLessonLog.has(key) ? "correction" : "open"
             } : undefined}
             onOpenLessonLog={(schedule) => navigate(`/cahier-de-textes/${schedule.id}/${businessDate}`, { state: { from: fromDashboard } })}
           />

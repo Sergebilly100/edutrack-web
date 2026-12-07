@@ -107,6 +107,18 @@ export type LessonLogDetail = {
   reminderCount: number
   teacherRecentEntries: Array<{ id: string; className: string; subjectName: string; sessionDate: string; content: string }>
   validationRequired: boolean
+  /** Notes spontanées données pendant la séance (note sur 20 ou bonus / malus) : vide s'il n'y en a pas eu. */
+  spontaneousGrades?: LessonSpontaneousGrade[]
+}
+
+export type LessonSpontaneousGrade = {
+  studentId: string
+  studentName: string
+  kind: "grade" | "bonus"
+  score: number | null
+  maxScore: number | null
+  points: number | null
+  comment: string | null
 }
 
 export type ReminderHistoryItem = {
@@ -233,7 +245,17 @@ export type SaveEntryResult = {
   skipped: Array<{ scheduleId: string; sessionDate: string; reason: string }>
 }
 
-export const fetchTeacherLessonLogSummary = async (): Promise<{ held?: number; toWrite: number; late: number; pendingSessions: SessionKey[] }> =>
+export type TeacherLessonLogSummary = {
+  held?: number
+  toWrite: number
+  late: number
+  pendingSessions: SessionKey[]
+  /** Séances dont la direction a demandé la correction (absent d'une réponse en cache d'une version antérieure). */
+  corrections?: number
+  correctionSessions?: SessionKey[]
+}
+
+export const fetchTeacherLessonLogSummary = async (): Promise<TeacherLessonLogSummary> =>
   (await apiClient.get("/cahier-textes/teacher/summary")).data
 
 export const fetchTeacherLessonLog = async (query: { gradingPeriodId?: string; classId?: string; month?: string }): Promise<TeacherLessonLogList> =>

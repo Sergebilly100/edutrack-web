@@ -310,7 +310,7 @@ export default function TeacherSchedulePage() {
 
 
       {/* Accès permanent au cahier de textes, même quand toutes les séances sont rédigées (« À jour »). */}
-      {lessonLogQuery.data ? <LessonLogTodayRow toWrite={lessonLogQuery.data.toWrite} late={lessonLogQuery.data.late} /> : null}
+      {lessonLogQuery.data ? <LessonLogTodayRow toWrite={lessonLogQuery.data.toWrite} late={lessonLogQuery.data.late} corrections={lessonLogQuery.data.corrections} /> : null}
 
       <div data-tour="teacher-app-daypicker">
         <DayPicker
