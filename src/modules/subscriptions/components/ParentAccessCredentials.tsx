@@ -3,6 +3,7 @@ import { CheckCircle2, CircleAlert, Clock } from "lucide-react"
 
 import type { ParentAccessResetResult } from "../subscriptions.api"
 import type { ParentAccessSendState } from "../useParentAccessReset"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 const STATUS_LABEL: Record<ParentAccessSendState["status"], string> = {
   queued: "mis en file",
@@ -23,7 +24,7 @@ export function ParentAccessCredentials({ result, states, statusError, notes, ac
   return (
     <div className="space-y-4" aria-live="polite">
       <div className="space-y-2 rounded-md border bg-muted/40 p-4 text-sm">
-        <p className="break-all">Identifiant : <strong>{result.login}</strong></p>
+        <p className="break-all">Identifiant : <strong>{formatIvorianPhone(result.login)}</strong></p>
         <p className="break-all">Mot de passe temporaire : <strong>{result.new_temp_password}</strong></p>
         <p className="text-xs text-muted-foreground">Affiché une seule fois : il disparaît en quittant cet écran.</p>
       </div>

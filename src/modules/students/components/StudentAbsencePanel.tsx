@@ -33,6 +33,7 @@ import { DateInput, EmptyState } from "@/shared/components"
 import { busyZoneClass } from "@/shared/components/BusyZone"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { usePdfExportJob } from "@/shared/hooks/usePdfExportJob"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 const smsConfig: Record<
   "all_sent" | "partial" | "none",
@@ -57,7 +58,7 @@ const smsBadgeConfig = (summary: StudentAbsenceStat["smsSummary"]) =>
 
 const formatRate = (value: number | null | undefined) => `${(value ?? 0).toFixed(2)}%`
 
-const formatPhone = (value: string | null) => (value ? `+${value}` : "-")
+const formatPhone = (value: string | null) => formatIvorianPhone(value) || "-"
 
 const STATS_PAGE_SIZE = 20
 

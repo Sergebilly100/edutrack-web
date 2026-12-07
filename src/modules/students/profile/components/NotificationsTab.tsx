@@ -12,6 +12,7 @@ import { EmptyState } from "@/shared/components/EmptyState"
 import { ShowAllButton } from "@/shared/components/ShowAllButton"
 import { previewItems } from "@/shared/lib/preview-list"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 type ParentSms = StudentDetail["parentSms"][number]
 
@@ -80,7 +81,7 @@ export function NotificationsTab({ studentId, rows, canRetry }: NotificationsTab
                     <TableCell className="whitespace-nowrap">{formatDateTime(row.date)}</TableCell>
                     <TableCell>Absence</TableCell>
                     <TableCell className="min-w-64">{row.reason}</TableCell>
-                    <TableCell className="whitespace-nowrap">{row.recipientPhone}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatIvorianPhone(row.recipientPhone)}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap items-center gap-2">
                         <ToneBadge tone={presentation.tone}>{presentation.label}</ToneBadge>

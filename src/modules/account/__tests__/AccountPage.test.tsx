@@ -79,9 +79,9 @@ describe("Compte professeur", () => {
       fireEvent.click(screen.getByRole("button", { name: "Enregistrer le profil" }))
     }
 
-    it.each(["12345678", "0700", "abcdefghij", "07000000011"])("refuse un numéro incorrect (%s)", async (value) => {
+    it.each(["12345678", "0700", "abcdefghij"])("refuse un numéro incorrect (%s)", async (value) => {
       await submitPhone(value)
-      expect(await screen.findByText(/Numéro invalide/)).toBeInTheDocument()
+      expect(await screen.findByText(/Saisissez un numéro à 10 chiffres/)).toBeInTheDocument()
       expect(updateMyProfile).not.toHaveBeenCalled()
     })
 

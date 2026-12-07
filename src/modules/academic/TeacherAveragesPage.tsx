@@ -69,11 +69,11 @@ export default function TeacherAveragesPage() {
   return <section className="space-y-3" aria-label="Moyennes">
     {contextQuery.isLoading || scopeQuery.isLoading ? <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Chargement des moyennes…</p> : null}
     {contextQuery.isError || scopeQuery.isError ? <Alert variant="destructive"><AlertDescription>Impossible de charger les moyennes. Vérifiez votre accès à cette classe et à cette période.</AlertDescription></Alert> : null}
-    {!contextQuery.isLoading && contextQuery.data?.classes.length === 0 ? <EmptyState title="Aucune classe attribuée" description="Demandez à la direction de vérifier vos affectations." /> : null}
-    {Boolean(contextQuery.data?.classes.length) && (!classId || !periodId) ? <EmptyState title="Choisissez une classe et une période" description="La préparation des matières apparaîtra ici." /> : null}
-    {classId && selection.periods.length === 0 && !contextQuery.isLoading ? <EmptyState title="Aucune période accessible" description="Demandez à la direction de vérifier l’année scolaire de cette classe." /> : null}
+    {!contextQuery.isLoading && contextQuery.data?.classes.length === 0 ? <EmptyState headingLevel={2} title="Aucune classe attribuée" description="Demandez à la direction de vérifier vos affectations." /> : null}
+    {Boolean(contextQuery.data?.classes.length) && (!classId || !periodId) ? <EmptyState headingLevel={2} title="Choisissez une classe et une période" description="La préparation des matières apparaîtra ici." /> : null}
+    {classId && selection.periods.length === 0 && !contextQuery.isLoading ? <EmptyState headingLevel={2} title="Aucune période accessible" description="Demandez à la direction de vérifier l’année scolaire de cette classe." /> : null}
     {periodState && (periodState.reason || periodState.isClosed || periodState.reviewOpen) ? <Alert className="border-muted-foreground/20 rounded-card bg-brand-tint p-3 text-muted-foreground"><AlertDescription className="text-xs">{periodState.reason === "SCHOOL_YEAR_CLOSED" ? "Année scolaire clôturée : calculs en lecture seule." : periodState.reason === "CLASS_INACTIVE" ? "Classe inactive : calculs en lecture seule." : periodState.isClosed ? "Classe et période clôturées : calculs en lecture seule." : "Revue en cours : les matières restent révisables jusqu’à leur validation."}</AlertDescription></Alert> : null}
-    {scopeQuery.data && preparation.length === 0 ? <EmptyState title="Aucune matière attribuée" description="Demandez à la direction de vérifier vos matières ou choisissez une autre classe." /> : null}
+    {scopeQuery.data && preparation.length === 0 ? <EmptyState headingLevel={2} title="Aucune matière attribuée" description="Demandez à la direction de vérifier vos matières ou choisissez une autre classe." /> : null}
     {preparation.map((subject, index) => <SubjectPreparationCard
       key={subject.subjectId}
       subject={subject}

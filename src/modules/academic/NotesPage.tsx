@@ -175,7 +175,7 @@ export default function NotesPage() {
       <div className={cn("space-y-2", showAddEvaluation && "pb-16")}>
         {contextQuery.isError ? <p className="text-sm text-destructive">Impossible de charger vos classes.</p> : null}
         {!scopeEnabled ? (
-          <EmptyState
+          <EmptyState headingLevel={2}
             title="Choisissez une classe et une période"
             description={`Vos évaluations et vos ${studentLabels.pluralLower} s’afficheront ici.`}
             classNameRendu="py-0"
@@ -219,7 +219,7 @@ export default function NotesPage() {
 
             <div data-tour="notes-evaluations" className="space-y-5">
               {scheduledEvaluations.length === 0 ? (
-                <EmptyState title="Aucune évaluation programmée"
+                <EmptyState headingLevel={2} title="Aucune évaluation programmée"
                   description={canCreateEvaluation && !allSubjectsCompleted ? "Programmez votre première évaluation avec le bouton Évaluation." : "Aucune évaluation n’a été programmée sur cette période."}
                   classNameRendu="py-6" icon="none" />
               ) : null}

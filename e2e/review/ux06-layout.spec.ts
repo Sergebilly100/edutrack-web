@@ -6,6 +6,16 @@ const periodId = "22222222-2222-4222-8222-222222222222"
 async function mockReview(page: Page) {
   const user = { id: "director-ux06", role: "director", name: "Direction Démo", phone: null,
     email: null, profilePhotoUrl: null, mustChangePassword: false }
+  const devoir = { id: "evaluation-1", label: "Devoir 1", date: "2026-10-01",
+    type: "scheduled", coefficient: 2, expectedCount: 2, enteredCount: 1,
+    lastReminderAt: null, subject: { id: "subject-1", name: "Mathématiques" },
+    teacher: { id: "teacher-1", name: "Professeur A" },
+    class: { id: "class-1", name: "6e A" },
+    level: { id: "level-1", name: "6e" },
+    period: { id: periodId, name: "Premier trimestre" },
+    notes: [{ studentId: "student-1", studentName: "Kouassi Awa", score: 14,
+      maxScore: 20, comment: null }, { studentId: "student-2", studentName: "Koné Moussa",
+      score: null, maxScore: null, comment: null }] }
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname
     const payload = path.endsWith("/auth/refresh")
@@ -25,18 +35,10 @@ async function mockReview(page: Page) {
                   subjects: [{ id: "subject-1", label: "Mathématiques", levelId: "level-1" }],
                   teachers: [{ id: "teacher-1", label: "Professeur A" }] }
               : path.endsWith("/academic/evaluations")
-                ? { items: [{ id: "evaluation-1", label: "Devoir 1", date: "2026-10-01",
-                    type: "scheduled", coefficient: 2, expectedCount: 2, enteredCount: 1,
-                    lastReminderAt: null, subject: { id: "subject-1", name: "Mathématiques" },
-                    teacher: { id: "teacher-1", name: "Professeur A" },
-                    class: { id: "class-1", name: "6e A" },
-                    level: { id: "level-1", name: "6e" },
-                    period: { id: periodId, name: "Premier trimestre" },
-                    notes: [{ studentId: "student-1", studentName: "Kouassi Awa", score: 14,
-                      maxScore: 20, comment: null }, { studentId: "student-2", studentName: "Koné Moussa",
-                      score: null, maxScore: null, comment: null }] }],
-                  summary: { evaluations: 1, grades: 1, missing: 1 },
-                  policy: { graceDays: 7, lateDays: 14 }, page: 1, pageSize: 20, total: 1 }
+                // Le tri n'est proposé qu'à partir de deux évaluations.
+                ? { items: [devoir, { ...devoir, id: "evaluation-2", label: "Devoir 2" }],
+                  summary: { evaluations: 2, grades: 2, missing: 2 },
+                  policy: { graceDays: 7, lateDays: 14 }, page: 1, pageSize: 20, total: 2 }
                 : { data: [] }
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) })
   })

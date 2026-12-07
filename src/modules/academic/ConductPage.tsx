@@ -64,7 +64,7 @@ export default function ConductPage({ openScopes, decisionScopes = [] }: { openS
     <div className="space-y-3">
       {/* L'aide est déjà proposée par l'en-tête de l'espace d'enseignement. */}
       <p className="text-xs text-muted-foreground">{subtitle}</p>
-      {choices.length === 0 ? <EmptyState title="Fenêtre de revue terminée" description="Les avis de conduite ne sont plus modifiables pour cette période." /> : null}
+      {choices.length === 0 ? <EmptyState headingLevel={2} title="Fenêtre de revue terminée" description="Les avis de conduite ne sont plus modifiables pour cette période." /> : null}
       {choices.length > 0 ? (
         <div className="grid grid-cols-2 gap-2" data-tour="conduct-filters">
           <div className="space-y-1">
@@ -243,7 +243,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
         ) : scopeQuery.isError ? (
           <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive"><span>Impossible de charger les {studentLabels.pluralLower} de cette classe.</span><Button type="button" variant="outline" className="min-h-12" onClick={() => void scopeQuery.refetch()}>Réessayer</Button></div>
         ) : scopeQuery.data?.isAvailable === false ? (
-          <EmptyState
+          <EmptyState headingLevel={2}
             title="Revue de conduite indisponible"
             description="Les avis sont accessibles dès l’ouverture de la revue de conduite."
           />
@@ -316,7 +316,7 @@ function TeacherConductSection({ scope }: { scope: ConductReviewAction }) {
               />
             })}
             {students.length === 0 ? (
-              <EmptyState title={`Aucun ${studentLabels.singularLower} confirmé`} description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." />
+              <EmptyState headingLevel={2} title={`Aucun ${studentLabels.singularLower} confirmé`} description="Aucune inscription confirmée dans cette classe pour l’année scolaire de la saisie." />
             ) : null}
           </div>
         ) : null}

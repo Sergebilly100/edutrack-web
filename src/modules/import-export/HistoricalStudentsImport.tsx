@@ -24,6 +24,7 @@ import { getCountryName } from "@/shared/lib/nationality"
 import { userMessageOf } from "@/shared/api/api-error"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { adaptStudentWording } from "@/shared/utils/student-label"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 const identitySummary = (values: Record<string, string>): string =>
   [values.sex === "M" || values.sex === "F" ? SEX_LABELS[values.sex] : "", values.nationality ? getCountryName(values.nationality) : "", values.birth_place ? `né(e) à ${values.birth_place}` : ""]
@@ -137,8 +138,8 @@ export function HistoricalStudentsImport() {
               <TableCell className="text-xs">{row.sheetName || studentLabels.plural} · {row.rowNumber}</TableCell>
               <TableCell><p className="whitespace-nowrap font-medium">{row.values.nom} {row.values.prenom}</p><p className="text-xs text-muted-foreground">{row.values.matricule || "Sans matricule"}{row.values.birth_date ? ` · ${row.values.birth_date}` : ""}</p>{identitySummary(row.values) ? <p className="text-xs text-muted-foreground">{identitySummary(row.values)}</p> : null}</TableCell>
               <TableCell>{row.values.historical_class || "Non renseignée"}</TableCell>
-              <TableCell><p>{row.values.parent_name || "Non renseigné"}</p><p className="whitespace-nowrap text-xs text-muted-foreground">{row.values.parent_phone || "Sans téléphone"}</p><p className="text-xs text-muted-foreground">{row.values.parent_email}</p></TableCell>
-              <TableCell><p>{row.values.parent_name_2 || "Non renseigné"}</p><p className="whitespace-nowrap text-xs text-muted-foreground">{row.values.parent_phone_2}</p></TableCell>
+              <TableCell><p>{row.values.parent_name || "Non renseigné"}</p><p className="whitespace-nowrap text-xs text-muted-foreground">{formatIvorianPhone(row.values.parent_phone) || "Sans téléphone"}</p><p className="text-xs text-muted-foreground">{row.values.parent_email}</p></TableCell>
+              <TableCell><p>{row.values.parent_name_2 || "Non renseigné"}</p><p className="whitespace-nowrap text-xs text-muted-foreground">{formatIvorianPhone(row.values.parent_phone_2)}</p></TableCell>
             </TableRow>)}</TableBody>
           </Table></div> : <EmptyState title="Aucun profil à prévisualiser" description="Vérifiez les lignes de données de votre fichier." />}
           <p className="text-xs text-muted-foreground">Les contacts sont enregistrés sur le profil {studentLabels.singularLower}. L’inscription et les accès parents seront préparés plus tard, depuis sa fiche.</p>

@@ -40,6 +40,8 @@ import { useDebounce } from "@/shared/hooks/useDebounce"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { userMessageOf } from "@/shared/api/api-error"
 import { PAYMENT_METHOD_OPTIONS, ParentAvatar, Panel, RecapRow, WizardSteps } from "./subscription-ui"
+import { formatIvorianPhone, PHONE_CI_REGEX, PHONE_INVALID_MESSAGE } from "@/shared/utils/phone"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 type PaymentMethod = "cash" | "momo_mtn" | "momo_orange"
 type DurationMonths = number
@@ -88,8 +90,6 @@ type CreateSubscriptionModalProps = {
   onSubmit: (payload: CreateSubscriptionPayload) => Promise<CreateSubscriptionSuccess>
   onGoToSettings?: () => void
 }
-
-const PHONE_REGEX = /^225\d{10}$/
 
 const formatIsoDate = (isoDate: string) =>
   new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00.000Z`))
@@ -158,7 +158,7 @@ export default function CreateSubscriptionModal({
   const maxDuration = maxDurationMonths ?? 12
 
   const fullNameValid = form.full_name.trim().length >= 2
-  const phoneValid = PHONE_REGEX.test(form.phone.trim())
+  const phoneValid = PHONE_CI_REGEX.test(form.phone.trim())
   const emailValid = form.email.trim().length === 0 || /.+@.+\..+/.test(form.email.trim())
   const studentsValid = form.student_ids.length > 0
   const priceConfigured = typeof smsUnitPriceFcfa === "number" && smsUnitPriceFcfa > 0
@@ -300,7 +300,7 @@ export default function CreateSubscriptionModal({
       return
     }
 
-    const text = `Téléphone : ${success.credentials.phone}\nMot de passe : ${success.credentials.temp_password}`
+    const text = `Téléphone : ${formatIvorianPhone(success.credentials.phone)}\nMot de passe : ${success.credentials.temp_password}`
     if (await copyText(text)) toast({ title: "Accès copiés", description: "Transmettez-les au parent par un moyen sûr." })
     else toast({ title: "Copie impossible", description: "Sélectionnez et copiez le texte affiché.", variant: "destructive" })
   }
@@ -412,7 +412,7 @@ export default function CreateSubscriptionModal({
                                         </Badge>
                                       ) : null}
                                     </span>
-                                    <span className="block text-xs font-normal text-muted-foreground">{parent.phone}</span>
+                                    <span className="block text-xs font-normal text-muted-foreground">{formatIvorianPhone(parent.phone)}</span>
                                     <span className="block space-y-0.5 text-xs font-normal text-muted-foreground">
                                       {parent.students.map((student) => (
                                         <span key={student.id} className="block break-words">
@@ -464,17 +464,16 @@ export default function CreateSubscriptionModal({
 
                       <div className="space-y-2">
                         <Label htmlFor="parent-phone" className="block text-sm">Téléphone</Label>
-                        <Input
+                        <PhoneInput
                           id="parent-phone"
                           className="h-12"
                           value={form.phone}
-                          onChange={(event) => {
-                            setForm((prev) => ({ ...prev, phone: event.target.value.replace(/\s+/g, "") }))
+                          onValueChange={(phone) => {
+                            setForm((prev) => ({ ...prev, phone }))
                             setParentFormTouched((current) => ({ ...current, phone: true }))
                           }}
-                          placeholder="2250700000000"
                         />
-                        {parentFormTouched.phone && !phoneValid ? <p className="text-[0.8125rem] text-danger-strong">Format requis: 225 + 10 chiffres.</p> : null}
+                        {parentFormTouched.phone && !phoneValid ? <p className="text-[0.8125rem] text-danger-strong">{PHONE_INVALID_MESSAGE}</p> : null}
                       </div>
 
                       <div className="space-y-2">
@@ -771,7 +770,7 @@ export default function CreateSubscriptionModal({
               {success.credentials ? (
                 <div className="rounded-md border border-success-border bg-white p-3 text-sm text-slate-800 dark:border-green-900/40 dark:bg-slate-900 dark:text-slate-100">
                   <p className="mb-2 font-medium">Accès parent créé</p>
-                  <p>Téléphone : {success.credentials.phone}</p>
+                  <p>Téléphone : {formatIvorianPhone(success.credentials.phone)}</p>
                   <p>Mot de passe : {success.credentials.temp_password}</p>
                 </div>
               ) : (

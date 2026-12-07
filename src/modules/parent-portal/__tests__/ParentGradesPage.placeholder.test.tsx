@@ -14,8 +14,8 @@ vi.mock("@/modules/lesson-log/lesson-log.api", () => ({ markParentNotificationsR
 
 import ParentGradesPage from "../ParentGradesPage"
 
-const t1 = { id: "period-t1", label: "Trimestre 1", isCurrent: false }
-const t2 = { id: "period-t2", label: "Trimestre 2", isCurrent: true }
+const t1 = { id: "period-t1", label: "Trimestre 1", isCurrent: false, isFuture: false }
+const t2 = { id: "period-t2", label: "Trimestre 2", isCurrent: true, isFuture: false }
 const response = (periodId: string, subject: string) => ({
   schoolYear: { id: "year", label: "2026-2027" }, periods: [t2, t1], selectedGradingPeriodId: periodId,
   resultsInRevision: false, conductGrade: null,

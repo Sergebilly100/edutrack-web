@@ -52,9 +52,10 @@ import {
 import { userMessageOf } from "@/shared/api/api-error"
 import { schoolInfoQuery, type SchoolInfoPayload as SharedSchoolInfo } from "@/shared/api/school-info.query"
 import { SUPPORT_EMAIL } from "@/shared/lib/support-contact"
-import { formatIvorianPhone, normalizeIvorianPhone, PHONE_CI_REGEX } from "@/shared/utils/phone"
+import { normalizeIvorianPhone, PHONE_CI_REGEX, PHONE_INVALID_MESSAGE } from "@/shared/utils/phone"
 import { SCHOOL_READY_PATH } from "@/modules/welcome/welcome.paths"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 type SchoolInfoField = "name" | "address" | "phone"
 
@@ -62,7 +63,7 @@ type SchoolInfoField = "name" | "address" | "phone"
 function schoolInfoErrors(info: Record<SchoolInfoField, string>): Partial<Record<SchoolInfoField, string>> {
   const errors: Partial<Record<SchoolInfoField, string>> = {}
   if (info.name.trim().length < 2) errors.name = "Saisissez le nom de l’école."
-  if (!PHONE_CI_REGEX.test(normalizeIvorianPhone(info.phone))) errors.phone = "Saisissez un numéro à 10 chiffres, par exemple 07 01 23 45 67."
+  if (!PHONE_CI_REGEX.test(normalizeIvorianPhone(info.phone))) errors.phone = PHONE_INVALID_MESSAGE
   if (info.address.trim().length < 3) errors.address = "Saisissez l’adresse de l’école (quartier, ville)."
   return errors
 }
@@ -196,8 +197,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
   const [schoolInfo, setSchoolInfo] = useState({
     name: school.name ?? "",
     address: school.address ?? "",
-    // Le numéro stocké (2250701234567) est montré comme sur un téléphone ; il est renormalisé à l'envoi.
-    phone: formatIvorianPhone(school.phone ?? ""),
+    phone: normalizeIvorianPhone(school.phone ?? ""),
   })
   // Validation graduée : les erreurs de champ n'apparaissent qu'après une première tentative d'enregistrement.
   const [showFieldErrors, setShowFieldErrors] = useState(false)
@@ -517,7 +517,7 @@ function SchoolOnboarding({ school, schoolId }: { school: SchoolInfoResponse; sc
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="school-phone">Téléphone du directeur</Label>
-                      <Input id="school-phone" type="tel" inputMode="tel" autoComplete="tel" className="min-h-12" value={schoolInfo.phone} aria-invalid={Boolean(fieldErrors.phone)} aria-describedby={fieldErrors.phone ? "school-phone-error" : "school-phone-hint"} onChange={(event) => setSchoolInfo((current) => ({ ...current, phone: event.target.value }))} />
+                      <PhoneInput id="school-phone" autoComplete="tel" className="min-h-12" value={schoolInfo.phone} aria-invalid={Boolean(fieldErrors.phone)} aria-describedby={fieldErrors.phone ? "school-phone-error" : "school-phone-hint"} onValueChange={(phone) => setSchoolInfo((current) => ({ ...current, phone }))} />
                       {fieldErrors.phone
                         ? <p id="school-phone-error" className="text-sm font-medium text-destructive">{fieldErrors.phone}</p>
                         : <p id="school-phone-hint" className="text-sm text-muted-foreground">10 chiffres, par exemple 07 01 23 45 67. C’est aussi votre identifiant de connexion.</p>}

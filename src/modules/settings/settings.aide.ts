@@ -175,6 +175,6 @@ export const settingsAide: AidePage = {
     "Les informations de l'école (nom, ville, plan, type d'enseignement) sont gérées par IvoirEdu : contactez-nous pour les corriger.",
     "Le nombre de postes administratifs est limité par votre forfait, et seul IvoirEdu peut le modifier.",
     "Le nouveau mot de passe d'un utilisateur doit avoir au moins 8 caractères.",
-    "Les téléphones se saisissent au format 225 suivi de 10 chiffres.",
+    "Les téléphones se saisissent sur 10 chiffres, par exemple 07 01 23 45 67.",
   ],
 }

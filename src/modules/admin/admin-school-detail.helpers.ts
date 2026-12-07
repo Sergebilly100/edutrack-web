@@ -2,6 +2,7 @@ import type {
   TeachingType,
   TenantStatus,
 } from "@/modules/admin/admin.api"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 export const TEACHING_OPTIONS: TeachingType[] = [
   "primaire",
@@ -38,7 +39,7 @@ export const formatDateTime = (value: string | null) =>
   value ? new Date(value).toLocaleString("fr-FR") : "-"
 
 export const credentialLabel = (phone: string | null, email: string | null) =>
-  email ?? phone ?? "-"
+  email ?? (formatIvorianPhone(phone) || "-")
 
 export const toBarWidthClass = (pct: number) => {
   if (pct >= 100) return "w-full"

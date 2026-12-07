@@ -91,7 +91,7 @@ test("C17 : parcours continu sur une école neuve", async ({ page, browser }) =>
     // (onboarding.progress.ts) : l'assistant ouvre l'étape 1 avec l'adresse reprise.
     await expect(director.getByRole("heading", { name: "Informations de l'école" })).toBeVisible()
     await expect(director.getByLabel("Adresse", { exact: true })).toHaveValue("Rue C17, Cocody")
-    await director.getByLabel("Téléphone", { exact: true }).fill(directorPhone)
+    await director.getByLabel("Téléphone du directeur", { exact: true }).fill(directorPhone)
     await director.getByRole("button", { name: "Enregistrer et continuer" }).click()
     await expect(director.getByRole("heading", { name: "Référentiel scolaire" })).toBeVisible()
     await expect(director.getByRole("button", { name: /Ajouter le professeur|Ajouter l’élève|Ajouter un créneau/ })).toHaveCount(0)

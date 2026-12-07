@@ -145,10 +145,17 @@ test.describe("Dashboard directeur", () => {
     const card = page.locator("[data-tour='dashboard-today']")
     await expect(card.getByText("Aucun cours en ce moment")).toBeVisible({ timeout: 10000 })
     await card.getByRole("button", { name: "Afficher tout (1 autres)" }).click()
-    await expect(page.getByRole("columnheader", { name: "Heure" })).toBeVisible()
-    await expect(page.getByRole("columnheader", { name: "Professeur" })).toBeVisible()
-    await expect(page.getByRole("columnheader", { name: "Matière" })).toBeVisible()
-    await expect(page.getByText("Mme Konate")).toBeVisible()
+    // Tableau de bord compacté (06/12) : une liste sur téléphone, le tableau à partir de 640 px.
+    const line = card.getByRole("list", { name: "Présences professeurs aujourd’hui" }).getByRole("listitem")
+    await expect(line).toContainText("Mme Konate")
+    await expect(line).toContainText("Mathématiques · 6A")
+    await expect(card.getByRole("table")).toBeHidden()
+
+    await page.setViewportSize({ width: 1024, height: 800 })
+    await expect(card.getByRole("columnheader", { name: "Heure" })).toBeVisible()
+    await expect(card.getByRole("columnheader", { name: "Professeur" })).toBeVisible()
+    await expect(card.getByRole("columnheader", { name: "Matière" })).toBeVisible()
+    await expect(card.getByRole("cell", { name: "Mme Konate" })).toBeVisible()
   })
 
   test("ne présente plus les anciennes vues comme des onglets internes", async ({ page }) => {

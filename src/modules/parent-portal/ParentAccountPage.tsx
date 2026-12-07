@@ -22,6 +22,7 @@ import { PARENT_PRIMARY_BUTTON, ParentCard, ParentCardsSkeleton, ParentPageHeade
 import { getInitials } from "@/shared/utils/avatar"
 import { ParentNotificationPreferencesCard } from "@/modules/lesson-log/components/ParentNotificationPreferencesCard"
 import { userMessageOf } from "@/shared/api/api-error"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 const subscriptionStatusLabel = {
   active: "Actif",
@@ -97,7 +98,7 @@ export default function ParentAccountPage() {
         </div>
         <div className="space-y-3">
           <ContactRow icon={Mail} label="Email" value={parentUser?.email ?? "Non renseigné"} />
-          <ContactRow icon={Phone} label="Téléphone" value={parentUser?.phone ?? "Non renseigné"} />
+          <ContactRow icon={Phone} label="Téléphone" value={formatIvorianPhone(parentUser?.phone) || "Non renseigné"} />
         </div>
       </ParentCard>
 

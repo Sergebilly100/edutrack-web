@@ -43,7 +43,10 @@ for (const width of [320, 360, 393]) {
       expect(await container.evaluate((element) => element.scrollWidth <= element.clientWidth
         || ["auto", "scroll"].includes(getComputedStyle(element).overflowX))).toBe(true)
     }
+    // Menu à vues (06/12) : « Recouvrement détaillé » est un onglet de « Vue financière », plus une entrée du menu.
+    await expect(page.getByRole("tab", { name: "Recouvrement détaillé" })).toHaveAttribute("aria-selected", "true")
     await page.getByRole("button", { name: "Ouvrir le menu de navigation" }).click()
-    await expect(page.getByRole("dialog", { name: "Navigation principale" }).getByRole("link", { name: "Recouvrement détaillé" })).toBeVisible()
+    const menu = page.getByRole("dialog", { name: "Navigation principale" })
+    await expect(menu.getByRole("link", { name: /^Vue financière/ })).toBeVisible()
   })
 }

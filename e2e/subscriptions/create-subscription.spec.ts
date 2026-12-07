@@ -1,12 +1,18 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Locator } from "@playwright/test"
 import { loginAsDirectorUI } from "../director/helpers"
 import { navigateMenu, returningUser } from "../ui-helpers"
+
+// La liste de la classe se replie dès qu'un élève est choisi : la case disparaît, le récapitulatif la remplace.
+async function selectStudent(dialog: Locator) {
+  await dialog.getByRole("checkbox", { name: /^RECETTE Aya/ }).click()
+  await expect(dialog.getByRole("listitem").filter({ hasText: "RECETTE Aya" })).toBeVisible()
+}
 
 // Real API/database. Each mutation targets this test's own newly created parent.
 test.beforeEach(async ({ page }) => {
   await returningUser(page)
   await loginAsDirectorUI(page)
-  await navigateMenu(page, "Abonnements", "Abonnements parents")
+  await navigateMenu(page, "Finance", "Abonnements parents")
   await page.getByRole("button", { name: "Nouvel abonnement", exact: true }).click()
   await page.getByRole("button", { name: "Ajouter un autre parent" }).click()
 })
@@ -19,7 +25,7 @@ test("F31 : crée, annule avec motif puis propose un nouvel abonnement", async (
   await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
   await dialog.getByRole("combobox").click()
   await page.getByRole("option", { name: /^Classe QA/ }).click()
-  await dialog.getByRole("checkbox", { name: /^RECETTE Aya/ }).check()
+  await selectStudent(dialog)
   await dialog.getByRole("spinbutton").fill("2")
   await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
   // Récapitulatif refondu : libellé « Total » et montant sont deux éléments distincts de la liste de description.
@@ -34,7 +40,7 @@ test("F31 : crée, annule avec motif puis propose un nouvel abonnement", async (
   await dialog.getByRole("button", { name: "Fermer", exact: true }).click()
   await page.reload()
   const row = page.getByRole("row", { name: /Parent Abonnement QA/ })
-  await expect(row).toContainText(phone)
+  await expect(row).toContainText("+225 07 00 00 88 77")
   await expect(row).toContainText("Actif")
   await row.getByRole("button", { name: "Actions pour Parent Abonnement QA" }).click()
   await page.getByRole("menuitem", { name: "Annuler l'abonnement", exact: true }).click()
@@ -51,15 +57,15 @@ test("F31 : crée, annule avec motif puis propose un nouvel abonnement", async (
   await expect(row.getByRole("button", { name: /^Renouveler/ })).toHaveCount(0)
   await row.getByRole("button", { name: "Nouvel abonnement pour Parent Abonnement QA" }).click()
   const again = page.getByRole("dialog", { name: "Nouvel abonnement parent" })
-  await expect(again.getByLabel("Rechercher un parent lié à un élève")).toHaveValue(phone)
+  await expect(again.getByLabel("Rechercher un parent lié à un élève")).toHaveValue("+225 07 00 00 88 77")
 })
 
 test("F31 : refuse les numéros invalides avant de choisir les enfants", async ({ page }) => {
   const dialog = page.getByRole("dialog")
   await dialog.getByLabel("Nom complet").fill("Parent Validation QA")
-  for (const phone of ["225070", "0700000000000"]) {
+  for (const phone of ["070000", "07000000"]) {
     await dialog.getByLabel("Téléphone", { exact: true }).fill(phone)
-    await expect(dialog.getByText("Format requis: 225 + 10 chiffres.")).toBeVisible()
+    await expect(dialog.getByText("Saisissez un numéro à 10 chiffres, par exemple 07 01 23 45 67.")).toBeVisible()
     await expect(dialog.getByRole("button", { name: "Continuer", exact: true })).toBeDisabled()
   }
   await dialog.getByLabel("Téléphone", { exact: true }).fill("2250700008866")
@@ -84,7 +90,7 @@ test("F31 : prolonge un abonnement actif à partir du lendemain de son échéanc
   await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
   await dialog.getByRole("combobox").click()
   await page.getByRole("option", { name: /^Classe QA/ }).click()
-  await dialog.getByRole("checkbox", { name: /^RECETTE Aya/ }).check()
+  await selectStudent(dialog)
   await dialog.getByRole("spinbutton").fill("1")
   await dialog.getByRole("button", { name: "Continuer", exact: true }).click()
   const created = page.waitForResponse((r) => r.url().endsWith("/subscriptions/parents") && r.request().method() === "POST")

@@ -15,6 +15,7 @@ import { SEX_LABELS, formatNationality } from "@/shared/lib/identity"
 import { cn } from "@/lib/utils"
 import { formatPersonName } from "@/shared/utils/person-name"
 import { apiErrorCode, axiosErrorOf, userMessageOf } from "@/shared/api/api-error"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 const SERVER_ERROR_MESSAGES: Record<string, string> = {
   TEACHER_TYPE_CHANGE_BLOCKED: "Changement de type impossible : tous les salaires du professeur doivent d'abord être marqués comme payés.",
@@ -98,11 +99,6 @@ const formatBirthDate = (value: string | null): string | null =>
   value ? new Date(`${value.slice(0, 10)}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : null
 
 const formatAmount = (value: number | null): string | null => (value ? new Intl.NumberFormat("fr-FR").format(value) : null)
-
-const formatPhone = (value: string | null): string | null => {
-  if (!value) return null
-  return value.startsWith("225") ? `+225 ${value.slice(3)}` : value
-}
 
 export const formatLastUpdate = (teacher: Pick<TeacherListItem, "updatedAt" | "updatedByName">): string | null => {
   if (!teacher.updatedAt) return null
@@ -408,7 +404,7 @@ export function TeacherInfosTab({ teacherId, canEditTeacher, canResetTeacherPass
                 <CardHeader className="pb-3  border-none"><SectionTitle icon={Phone}>Contact</SectionTitle></CardHeader>
                 <CardContent>
                   <dl className="grid gap-3">
-                    <InfoTile icon={Phone} label="Téléphone" value={formatPhone(teacher.phone)} onAdd={addHandler} />
+                    <InfoTile icon={Phone} label="Téléphone" value={formatIvorianPhone(teacher.phone) || null} onAdd={addHandler} />
                     <InfoTile icon={Mail} label="Email" value={teacher.email} onAdd={addHandler} />
                   </dl>
                 </CardContent>

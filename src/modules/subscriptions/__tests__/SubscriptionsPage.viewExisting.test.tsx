@@ -61,7 +61,7 @@ describe("SubscriptionsPage – voir l'abonnement d'un parent déjà souscrit", 
     fireEvent.click(await screen.findByRole("button", { name: "Voir l’abonnement (test)" }))
 
     expect(await screen.findByText("Dossier abonnement parent")).toBeInTheDocument()
-    expect(screen.getByText(/Parent Coulibaly · 2250700000010/)).toBeInTheDocument()
+    expect(screen.getByText(/Parent Coulibaly · \+225 07 00 00 00 10/)).toBeInTheDocument()
     await waitFor(() => expect(mocks.details).toHaveBeenCalledWith("parent-9"))
   })
 

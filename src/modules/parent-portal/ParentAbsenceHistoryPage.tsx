@@ -37,7 +37,9 @@ export default function ParentAbsenceHistoryPage() {
   const [selectedStudentId, setSelectedStudentId] = useState(
     () => sessionStorage.getItem(SELECTED_STUDENT_STORAGE_KEY) ?? ""
   )
-  const [month, setMonth] = useState(currentIsoMonth())
+  const [chosenMonth, setMonth] = useState(currentIsoMonth())
+  // Hors année scolaire (vacances), le mois courant n'est pas proposé : on affiche le dernier mois de l'année.
+  const month = schoolMonths.length > 0 && !schoolMonths.includes(chosenMonth) ? schoolMonths[0]! : chosenMonth
 
   useEffect(() => {
     const students = studentsQuery.data ?? []

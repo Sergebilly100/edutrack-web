@@ -56,7 +56,8 @@ test("résumé professeur terminé lisible sur mobile en clair et sombre", async
       const region = page.getByRole("region", { name: "Résumé des cours du jour" })
       await expect(region.getByRole("heading", { name: "Journée terminée" })).toBeVisible()
       await expect(region).toContainText("Vos 2 cours prévus aujourd’hui sont terminés")
-      await expect(page.getByText("Absent", { exact: true })).toBeVisible()
+      // Un cours « absent » enregistré par le système se lit « Non pointé », comme sur « Mon planning ».
+      await expect(page.getByText("Non pointé", { exact: true })).toBeVisible()
       await expect(page.getByText("Terminé", { exact: true })).toBeVisible()
       await expect(page.getByText("10:17", { exact: true })).toBeVisible()
       const button = region.getByRole("button", { name: "Voir le planning" })

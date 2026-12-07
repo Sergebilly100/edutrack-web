@@ -208,7 +208,7 @@ export default function ParentGradesPage() {
     }
   }, [selectedStudentId, students]) // eslint-disable-line react-hooks/exhaustive-deps -- une fois par enfant affiché
   const [selectedGradingPeriodId, setSelectedGradingPeriodId] = useState<string | null>(null)
-  const [periods, setPeriods] = useState<Array<{ id: string; label: string; isCurrent: boolean }>>([])
+  const [periods, setPeriods] = useState<Array<{ id: string; label: string; isCurrent: boolean; isFuture: boolean }>>([])
   const [dismissedReportCards, setDismissedReportCards] = useState(readDismissedReportCards)
   const dismissedReportCardId = dismissedReportCards[selectedStudentId] ?? null
   const [openSubjectId, setOpenSubjectId] = useState<string | null>(null)
@@ -337,8 +337,8 @@ export default function ParentGradesPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {periods.map((period) => (
-                    <SelectItem key={period.id} value={period.id}>
-                      {period.label}{period.isCurrent ? " · En cours" : ""}
+                    <SelectItem key={period.id} value={period.id} disabled={period.isFuture}>
+                      {period.label}{period.isCurrent ? " · En cours" : period.isFuture ? " · À venir" : ""}
                     </SelectItem>
                   ))}
                 </SelectContent>

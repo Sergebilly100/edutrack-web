@@ -58,7 +58,7 @@ describe("StudentProfileHeader", () => {
 
   it("affiche le parent principal avec un lien tel: et sans bouton Appeler", () => {
     render(<StudentProfileHeader student={base} className="3ème A" yearLabel="2026" isRepeating={false} />)
-    expect(screen.getByRole("link", { name: "2250700000071" })).toHaveAttribute("href", "tel:2250700000071")
+    expect(screen.getByRole("link", { name: "+225 07 00 00 00 71" })).toHaveAttribute("href", "tel:+2250700000071")
     expect(screen.queryByRole("button", { name: /Appeler/ })).not.toBeInTheDocument()
   })
 
@@ -244,7 +244,7 @@ describe("ParentsTab", () => {
     wrap(<ParentsTab studentId="s" student={student} canEdit canManageAccess={false} />)
     fireEvent.click(screen.getAllByRole("button", { name: "Modifier" })[0])
     fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "12" } })
-    expect(screen.getByText("Le téléphone doit respecter le format 225XXXXXXXXXX.")).toBeInTheDocument()
+    expect(screen.getByText("Saisissez un numéro à 10 chiffres, par exemple 07 01 23 45 67.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Enregistrer" })).toBeDisabled()
   })
 

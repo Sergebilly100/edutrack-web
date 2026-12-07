@@ -9,6 +9,7 @@ import { useSchoolPlan } from "@/shared/hooks/useSchoolPlan"
 import { isUsableEmail, isUsablePhone, type ParentAccessChannel } from "../parent-access-channels"
 import { useParentAccessReset, type UseParentAccessResetOptions } from "../useParentAccessReset"
 import { ParentAccessCredentials } from "./ParentAccessCredentials"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 type Channel = ParentAccessChannel
 
@@ -89,7 +90,7 @@ export function ParentAccessResetDialog({
             <label className="flex min-h-10 items-center gap-3 rounded-lg border p-3">
               <Checkbox checked={sms && phoneAvailable} onCheckedChange={(checked) => { setSms(checked === true); if (checked === true) setPhysicalDelivery(false) }} disabled={!phoneAvailable || pending} aria-label="Envoyer par SMS" />
               <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="min-w-0 text-sm">SMS <span className="block break-all text-muted-foreground">{!smsEnabled ? "Non inclus dans le plan de l’école" : phoneNumberValid ? parent.phone : "Numéro absent ou invalide"}</span></span>
+              <span className="min-w-0 text-sm">SMS <span className="block break-all text-muted-foreground">{!smsEnabled ? "Non inclus dans le plan de l’école" : phoneNumberValid ? formatIvorianPhone(parent.phone) : "Numéro absent ou invalide"}</span></span>
             </label>
             <label className="flex min-h-10 items-center gap-3 rounded-lg border p-3">
               <Checkbox checked={email} onCheckedChange={(checked) => { setEmail(checked === true); if (checked === true) setPhysicalDelivery(false) }} disabled={!emailAvailable || pending} aria-label="Envoyer par e-mail" />

@@ -55,7 +55,7 @@ export const directorDashboardAide: AidePage = {
       etapes: [
         "Cliquez sur le bouton « Actualiser » en haut de la page.",
         "Attendez la fin de la mise à jour.",
-        "Lisez l'heure de dernière actualisation à côté du bouton.",
+        "Lisez l'heure de dernière actualisation en dessous du bouton.",
       ],
     },
     {

@@ -17,8 +17,8 @@ const students = [
   { id: "aya", first_name: "Aya", last_name: "Koné", class_name: "6ème A" },
   { id: "yao", first_name: "Yao", last_name: "Koné", class_name: "5ème B" },
 ]
-const t1 = { id: "period-t1", label: "Trimestre 1", isCurrent: false }
-const t2 = { id: "period-t2", label: "Trimestre 2", isCurrent: true }
+const t1 = { id: "period-t1", label: "Trimestre 1", isCurrent: false, isFuture: false }
+const t2 = { id: "period-t2", label: "Trimestre 2", isCurrent: true, isFuture: false }
 
 const gradeResponse = (periodId: string, withSubject = true, inRevision = false) => ({
   schoolYear: { id: "year-active", label: "2026-2027" },

@@ -67,6 +67,8 @@ import { subscriptionsTourSteps } from "@/shared/lib/tour-steps"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { userMessageOf } from "@/shared/api/api-error"
 import { DaysRemaining, Kpi, Panel, ParentAvatar, RecapRow } from "@/modules/subscriptions/components/subscription-ui"
+import { formatIvorianPhone, normalizeIvorianPhone, PHONE_CI_REGEX, toPhoneSearchTerm } from "@/shared/utils/phone"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 const formatFcfa = (value: number) => `${new Intl.NumberFormat("fr-FR").format(value)} FCFA`
 const EXPIRING_SOON_DAYS = 7
@@ -284,7 +286,7 @@ export default function SubscriptionsPage() {
         page,
         limit: SUBSCRIPTIONS_PAGE_SIZE,
         status: status === "all" ? undefined : status,
-        search: search.trim() || undefined,
+        search: toPhoneSearchTerm(search.trim()) || undefined,
         month: month === ALL_MONTHS ? undefined : month,
         created_by: createdBy === "all" ? undefined : createdBy,
       }),
@@ -366,13 +368,13 @@ export default function SubscriptionsPage() {
 
   // Abonnement annulé : un nouvel abonnement est créé pour ce parent, comme depuis son dossier.
   const openNewSubscriptionFor = (item: SubscriptionListItem) => {
-    setCreateSearch(item.phone)
+    setCreateSearch(formatIvorianPhone(item.phone))
     setCreateOpen(true)
   }
 
   const openContactEditor = (item: SubscriptionListItem) => {
     setContactTarget(item)
-    setContactPhone(item.phone)
+    setContactPhone(normalizeIvorianPhone(item.phone))
     setContactEmail(item.email ?? "")
   }
 
@@ -527,7 +529,7 @@ export default function SubscriptionsPage() {
                 <ParentAvatar name={item.full_name} />
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-sm">{item.full_name}</p>
-                  <p className="text-xs text-muted-foreground">{item.phone}</p>
+                  <p className="text-xs text-muted-foreground">{formatIvorianPhone(item.phone)}</p>
                 </div>
                 {latest ? <SubscriptionStatusBadge status={latest.status} ends_at={latest.ends_at} /> : <Badge variant="outline">Sans abonnement</Badge>}
               </div>
@@ -590,7 +592,7 @@ export default function SubscriptionsPage() {
                       <ParentAvatar name={item.full_name} />
                       <div className="min-w-0">
                         <p className="font-bold">{item.full_name}</p>
-                        <p className="text-xs text-muted-foreground">{item.phone}</p>
+                        <p className="text-xs text-muted-foreground">{formatIvorianPhone(item.phone)}</p>
                       </div>
                     </div>
                   </td>
@@ -698,7 +700,7 @@ export default function SubscriptionsPage() {
             })
             return
           }
-          setStatus("all"); setCreatedBy("all"); setSearch(parent.phone)
+          setStatus("all"); setCreatedBy("all"); setSearch(formatIvorianPhone(parent.phone))
         }}
         open={createOpen}
         onOpenChange={(open) => {
@@ -810,12 +812,11 @@ export default function SubscriptionsPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="parent-contact-phone" className="block text-sm">Téléphone</Label>
-              <Input
+              <PhoneInput
                 id="parent-contact-phone"
                 className="h-10"
                 value={contactPhone}
-                onChange={(event) => setContactPhone(event.target.value)}
-                placeholder="2250700000000"
+                onValueChange={setContactPhone}
               />
             </div>
             <div className="space-y-2">
@@ -847,7 +848,7 @@ export default function SubscriptionsPage() {
                 className="min-h-10"
                 disabled={
                   updateContactMutation.isPending ||
-                  !/^225\d{10}$/.test(contactPhone.trim()) ||
+                  !PHONE_CI_REGEX.test(contactPhone.trim()) ||
                   (contactEmail.trim().length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim()))
                 }
                 onClick={() => {
@@ -875,7 +876,7 @@ export default function SubscriptionsPage() {
           <DialogHeader>
             <DialogTitle>Dossier abonnement parent</DialogTitle>
             <DialogDescription>
-              {detailsTarget?.full_name} · {detailsTarget?.phone}
+              {detailsTarget?.full_name} · {formatIvorianPhone(detailsTarget?.phone)}
             </DialogDescription>
           </DialogHeader>
           {detailsQuery.isLoading ? <p className="text-sm text-muted-foreground">Chargement du dossier parent…</p> : null}
@@ -924,7 +925,7 @@ export default function SubscriptionsPage() {
                           onClick={() => {
                             setDetailsTarget(null)
                             if (isCancelled) {
-                              setCreateSearch(parent.phone)
+                              setCreateSearch(formatIvorianPhone(parent.phone))
                               setCreateOpen(true)
                               return
                             }

@@ -30,9 +30,10 @@ import { TEACHER_BAND_OVERLAP, TeacherBandBridge, TeacherPageBand } from "@/shar
 import { PasswordChecklist } from "@/shared/components/PasswordChecklist"
 import { passwordRuleError } from "@/shared/lib/password-rules"
 import { useAuthStore } from "@/shared/store/auth.store"
-import { normalizeIvorianPhone, PHONE_CI_REGEX } from "@/shared/utils/phone"
+import { normalizeIvorianPhone, PHONE_CI_REGEX, PHONE_INVALID_MESSAGE } from "@/shared/utils/phone"
 import { cn } from "@/lib/utils"
 import { userMessageOf } from "@/shared/api/api-error"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, "Nom requis"),
@@ -40,7 +41,7 @@ const profileSchema = z.object({
   phone: z
     .string()
     .trim()
-    .refine((value) => PHONE_CI_REGEX.test(normalizeIvorianPhone(value)), "Numéro invalide : saisissez 10 chiffres (ex. 07 00 00 00 01)"),
+    .refine((value) => PHONE_CI_REGEX.test(normalizeIvorianPhone(value)), PHONE_INVALID_MESSAGE),
 })
 
 const passwordSchema = z
@@ -102,7 +103,7 @@ export default function AccountPage() {
     resolver: zodResolver(profileSchema),
     defaultValues: {
       name: user?.name ?? "",
-      phone: user?.phone ?? "",
+      phone: normalizeIvorianPhone(user?.phone ?? ""),
     },
   })
 
@@ -139,7 +140,7 @@ export default function AccountPage() {
         profilePhotoUrl: updatedUser.profilePhotoUrl,
       })
       // Le formulaire repart de ce qui vient d'être enregistré : « Enregistrer » se grise tant que rien ne change.
-      profileForm.reset({ name: updatedUser.name, phone: updatedUser.phone ?? "" })
+      profileForm.reset({ name: updatedUser.name, phone: normalizeIvorianPhone(updatedUser.phone ?? "") })
       toast({ title: "Profil mis à jour" })
     },
     onError: (error) => {
@@ -290,7 +291,7 @@ export default function AccountPage() {
                     <FormItem>
                       <FormLabel className={labelClass}>Numéro de téléphone</FormLabel>
                       <FormControl>
-                        <Input type="tel" inputMode="tel" autoComplete="tel" className={fieldClass} {...field} />
+                        <PhoneInput autoComplete="tel" className={fieldClass} ref={field.ref} name={field.name} onBlur={field.onBlur} value={field.value} onValueChange={field.onChange} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

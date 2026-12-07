@@ -43,6 +43,7 @@ import { ImportLoadingOverlay } from "./ImportLoadingOverlay"
 import { useImportDraft } from "./hooks/useImportDraft"
 import { userMessageOf } from "@/shared/api/api-error"
 import { adaptStudentWording } from "@/shared/utils/student-label"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 type WizardStep = 1 | 2 | 3
 
@@ -1428,7 +1429,7 @@ export default function ImportWizard({
                               />
                               <span className="min-w-0">
                                 <span className="block truncate text-sm font-medium">{parent.fullName}</span>
-                                <span className="block text-xs text-muted-foreground">{parent.phone}</span>
+                                <span className="block text-xs text-muted-foreground">{formatIvorianPhone(parent.phone)}</span>
                               </span>
                             </label>
                             {isQueued ? (

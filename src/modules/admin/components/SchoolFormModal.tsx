@@ -45,8 +45,8 @@ import {
   type SchoolPlanDraft,
 } from "@/modules/admin/school-plan-draft"
 import { useAuthStore } from "@/shared/store/auth.store"
-
-const PHONE_CI_REGEX = /^225\d{10}$/
+import { formatIvorianPhone, PHONE_CI_REGEX, PHONE_INVALID_MESSAGE } from "@/shared/utils/phone"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 const schoolFormSchema = z.object({
   schoolName: z.string().trim().min(2, "Le nom de l'école est requis"),
@@ -59,7 +59,7 @@ const schoolFormSchema = z.object({
   address: z.string().trim().min(3, "L'adresse est requise"),
   teachingType: z.enum(["primaire", "secondaire", "superieur", "mixte"]),
   directorName: z.string().trim().min(2, "Le nom du directeur est requis"),
-  directorPhone: z.string().trim().regex(PHONE_CI_REGEX, "Format attendu : 225XXXXXXXXXX"),
+  directorPhone: z.string().trim().regex(PHONE_CI_REGEX, PHONE_INVALID_MESSAGE),
   directorEmail: z
     .string()
     .trim()
@@ -214,7 +214,7 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
       [
         `École: ${createdCredentials.schoolSchemaName}`,
         `Directeur: ${credentials.name}`,
-        `Téléphone: ${credentials.phone}`,
+        `Téléphone: ${formatIvorianPhone(credentials.phone)}`,
         `Mot de passe: ${credentials.password}`,
       ].join("\n")
     )
@@ -262,7 +262,7 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
                 </div>
                 <div>
                   <dt className="text-xs text-muted-foreground">Téléphone</dt>
-                  <dd className="font-medium">{createdCredentials.directorCredentials.phone}</dd>
+                  <dd className="font-medium">{formatIvorianPhone(createdCredentials.directorCredentials.phone)}</dd>
                 </div>
                 <div className="sm:col-span-2">
                   <dt className="text-xs text-muted-foreground">Mot de passe généré</dt>
@@ -431,7 +431,7 @@ export default function SchoolFormModal({ open, onOpenChange, onCreated }: Schoo
                       <FormItem>
                         <FormLabel>Téléphone</FormLabel>
                         <FormControl>
-                          <Input placeholder="2250700000000" {...field} />
+                          <PhoneInput ref={field.ref} name={field.name} onBlur={field.onBlur} value={field.value} onValueChange={field.onChange} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

@@ -110,7 +110,7 @@ describe("StudentAbsencePanel", () => {
   it("affiche le numéro de téléphone parent", () => {
     render(<StudentAbsencePanel />, { wrapper })
 
-    expect(screen.getAllByText("+2250701234567").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("+225 07 01 23 45 67").length).toBeGreaterThan(0)
   })
 
   it("ouvre le détail d'absence au clic sur Voir détail", () => {

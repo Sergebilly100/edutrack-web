@@ -96,7 +96,7 @@ describe("TeacherInfosTab", () => {
     expect(save).toBeDisabled()
     expect(screen.getByPlaceholderText("Ex. Abidjan")).toBeInTheDocument()
     expect(screen.getByPlaceholderText("Ex. MAT-2026-001")).toBeInTheDocument()
-    expect(screen.getByPlaceholderText("Ex. 0701234567")).toBeInTheDocument()
+    expect(screen.getByPlaceholderText("07 01 23 45 67")).toBeInTheDocument()
     expect(screen.queryByPlaceholderText("2250701234567")).not.toBeInTheDocument()
     expect(screen.getByText("+225")).toBeInTheDocument()
     expect(inputValue("Salaire fixe")).toBe("180 000")

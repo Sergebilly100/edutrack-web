@@ -46,9 +46,9 @@ export const validationsAide: AidePage = {
       titre: "Comment traiter un scan de fin oublié ?",
       etapes: [
         "Ouvrez l'onglet « Scan de fin ».",
-        "Repérez le cours concerné.",
+        "Repérez le professeur et le cours concerné.",
         "Cliquez sur « Tolérer avec avertissement » ou sur « Sanctionner ».",
-        "Confirmez : un message est envoyé au professeur.",
+        "Confirmez : le salaire du professeur est mis à jour et une notification lui est envoyée.",
       ],
       requires: ["validations.approve"],
       reserve: "Réservé aux personnes qui peuvent valider les présences",
@@ -58,9 +58,9 @@ export const validationsAide: AidePage = {
       titre: "Comment traiter une présence suspecte ?",
       etapes: [
         "Ouvrez l'onglet « Présences suspectes ».",
-        "Regardez l'écart GPS entre le scan et la salle.",
-        "Cliquez sur « Valider » si la présence est bonne.",
-        "Cliquez sur « Marquer absent » sinon, et saisissez le motif du refus.",
+        "Consultez l'écart GPS entre la position du scan et celle de la salle.",
+        "Si la présence est confirmée, cliquez sur « Valider ».",
+        "Sinon, cliquez sur « Marquer absent » et saisissez le motif du refus.",
       ],
       requires: ["validations.approve", "validations.reject"],
       reserve: "Réservé aux personnes qui peuvent valider les présences",
@@ -69,8 +69,8 @@ export const validationsAide: AidePage = {
       id: "annuler-sanction",
       titre: "Comment annuler une sanction ?",
       etapes: [
-        "Ouvrez l'onglet « Scan de fin ».",
-        "Repérez le cours sanctionné.",
+        "Ouvrez l'onglet correspondant à la sanction.",
+        "Repérez le cours sanctionné dans l'historique.",
         "Cliquez sur « Annuler la sanction » puis confirmez.",
       ],
       requires: ["validations.approve"],
@@ -80,7 +80,7 @@ export const validationsAide: AidePage = {
   bonASavoir: [
     "Les heures en attente ne sont pas comptées dans les salaires des vacataires : traitez-les avant de calculer le mois.",
     "Un permanent a un salaire fixe : valider ou refuser ses heures n'a aucun impact financier. Cela change l'heure réelle présentée et son assiduité, et le message qu'il reçoit ne parle pas de paie.",
-    "Un cours sanctionné n'est pas comptabilisé : le professeur doit se justifier à l'administration.",
+    "Un cours sanctionné n'est pas comptabilisé : le professeur doit se justifier à l'administration en vue d'une révision.",
     "(cours ≤ X min) indique la durée maximale possible pour un cours court. Cela vous aide à prendre la bonne décision.",
   ],
 }

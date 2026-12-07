@@ -94,9 +94,10 @@ import {
   type AdminSchoolDetailLocationState,
   type CreatedDirectorCredentials,
 } from "./admin-school-detail.helpers"
+import { formatIvorianPhone, normalizeIvorianPhone, PHONE_CI_REGEX, PHONE_INVALID_MESSAGE } from "@/shared/utils/phone"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 const SCHOOL_YEAR_REGEX = /^\d{2}\/\d{4} - \d{2}\/\d{4}$/
-const PHONE_CI_REGEX = /^225\d{10}$/
 
 const clampInt = (raw: string, min: number, max: number, fallback: number): number => {
   const parsed = Number.parseInt(raw, 10)
@@ -338,7 +339,7 @@ export default function AdminSchoolDetailPage() {
     if (!director || isDirectorEditing) return
     setDirectorDraft({
       name: director.name,
-      phone: director.phone ?? "",
+      phone: normalizeIvorianPhone(director.phone ?? ""),
       email: director.email ?? "",
     })
   }, [isDirectorEditing, schoolUsersQuery.data?.director])
@@ -990,7 +991,7 @@ export default function AdminSchoolDetailPage() {
                   <AlertDescription className="space-y-1 text-sm">
                     <p className="font-medium text-foreground">Accès responsable créé</p>
                     <p>Nom: <strong>{createdDirectorCredentials.name}</strong></p>
-                    <p>Téléphone: <strong>{createdDirectorCredentials.phone}</strong></p>
+                    <p>Téléphone: <strong>{formatIvorianPhone(createdDirectorCredentials.phone)}</strong></p>
                     <p>Email: <strong>{createdDirectorCredentials.email ?? "-"}</strong></p>
                     <p>Mot de passe: <strong>{createdDirectorCredentials.password}</strong></p>
                   </AlertDescription>
@@ -1060,21 +1061,13 @@ export default function AdminSchoolDetailPage() {
                           </div>
                           <div className="space-y-2">
                             <Label htmlFor="director-phone">Téléphone</Label>
-                            <Input
+                            <PhoneInput
                               id="director-phone"
                               value={directorDraft.phone}
-                              onChange={(event) =>
-                                setDirectorDraft((prev) => ({
-                                  ...prev,
-                                  phone: event.target.value.replace(/\D/g, "").slice(0, 13),
-                                }))
-                              }
-                              inputMode="tel"
-                              maxLength={13}
-                              placeholder="2250700000000"
+                              onValueChange={(phone) => setDirectorDraft((prev) => ({ ...prev, phone }))}
                             />
                             {directorPhone.length > 0 && !PHONE_CI_REGEX.test(directorPhone) ? (
-                              <p className="text-xs text-destructive">Format attendu: 225XXXXXXXXXX.</p>
+                              <p className="text-xs text-destructive">{PHONE_INVALID_MESSAGE}</p>
                             ) : null}
                           </div>
                           <div className="space-y-2">
@@ -1107,7 +1100,7 @@ export default function AdminSchoolDetailPage() {
                               const director = schoolUsersQuery.data?.director
                               setDirectorDraft({
                                 name: director?.name ?? "",
-                                phone: director?.phone ?? "",
+                                phone: normalizeIvorianPhone(director?.phone ?? ""),
                                 email: director?.email ?? "",
                               })
                               setIsDirectorEditing(false)
@@ -1124,7 +1117,7 @@ export default function AdminSchoolDetailPage() {
                     ) : (
                       <div className="space-y-2">
                         <p>Nom: <strong>{schoolUsersQuery.data.director.name}</strong></p>
-                        <p>Téléphone: <strong>{schoolUsersQuery.data.director.phone ?? "-"}</strong></p>
+                        <p>Téléphone: <strong>{formatIvorianPhone(schoolUsersQuery.data.director.phone) || "-"}</strong></p>
                         <p>Email: <strong>{schoolUsersQuery.data.director.email ?? "-"}</strong></p>
                       </div>
                     )}
@@ -1193,7 +1186,7 @@ export default function AdminSchoolDetailPage() {
                           <TableRow key={item.id}>
                             <TableCell>{item.name}</TableCell>
                             <TableCell>{item.username ?? "-"}</TableCell>
-                            <TableCell>{item.phone ?? "-"}</TableCell>
+                            <TableCell className="whitespace-nowrap">{formatIvorianPhone(item.phone) || "-"}</TableCell>
                             <TableCell>{formatDateTime(item.lastLoginAt)}</TableCell>
                           </TableRow>
                         ))}

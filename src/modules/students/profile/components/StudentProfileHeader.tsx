@@ -13,6 +13,7 @@ import { formatInitials, formatPersonName } from "@/shared/utils/person-name"
 import { StatusPill, type StatusTone } from "@/shared/components/StatusPill"
 import type { StudentDetail } from "@/modules/students/students.api"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { formatIvorianPhone, phoneHref } from "@/shared/utils/phone"
 
 type HeaderStudent = Pick<
   StudentDetail,
@@ -130,7 +131,7 @@ export function StudentProfileHeader({ student, className, yearLabel, isRepeatin
             <p className="text-sm text-muted-foreground">Parent principal</p>
             <p className="mt-0.5 truncate text-sm font-semibold">{student.parentName?.trim() || "—"}</p>
             {phone ? (
-              <a href={`tel:${phone}`} className="inline-flex min-h-10 items-center text-base font-semibold text-primary underline-offset-2 hover:underline">{phone}</a>
+              <a href={phoneHref(phone)} className="inline-flex min-h-10 items-center text-base font-semibold text-primary underline-offset-2 hover:underline">{formatIvorianPhone(phone)}</a>
             ) : <p className="text-base font-semibold">—</p>}
             {email ? <p className="truncate text-sm text-muted-foreground">{email}</p> : null}
           </div>

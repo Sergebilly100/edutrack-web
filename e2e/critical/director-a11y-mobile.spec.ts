@@ -41,4 +41,6 @@ test("directeur mobile : graphiques lisibles, lien d'évitement et focus au chan
   await page.getByRole("link", { name: /Élèves confirmés/ }).click()
   await expect(page).toHaveURL(/\/students/)
   await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("H1")
+  // Un rechargement du résumé financier peut encore être en vol : il ne doit pas faire échouer le test à sa fermeture.
+  await page.unrouteAll({ behavior: "ignoreErrors" })
 })

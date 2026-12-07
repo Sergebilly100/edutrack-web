@@ -28,7 +28,7 @@ const SAMPLE_VALUES: Record<string, string> = {
   studentFirstName: "Awa",
   subject: "Mathématiques",
   date: "12/10",
-  schoolPhone: "07 00 00 00 00",
+  schoolPhone: "+2250700000000",
 }
 
 const variableKey = (name: string) => name.replace(/^\{|\}$/g, "")

@@ -115,7 +115,7 @@ test.describe("Directeur - settings/students/import", () => {
     await navigateMenu(page, "Administration", "Paramètres")
 
     await expect(page).toHaveURL(/\/settings/)
-    await expect(page.getByText("Paramètres école")).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Paramètres école" })).toBeVisible()
     await expect(page.getByText("Informations école")).toBeVisible()
   })
 

@@ -13,9 +13,9 @@ import { NationalityCombobox } from "@/shared/components/NationalityCombobox"
 import { yesterdayInBusinessTimezone } from "@/shared/lib/date-validation"
 import type { EnrollmentIdentityDraft } from "@/shared/lib/enrollment-class-flow"
 import { BIRTH_PLACE_MAX, SEX_LABELS, type Sex } from "@/shared/lib/identity"
-import { normalizePhoneInput } from "@/shared/utils/phone"
 import type { FieldKey } from "./enrollment-form.helpers"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 /** Ce que chaque carte attend de la page : la saisie, et l'état d'affichage de chaque champ. */
 export type FormBinding = {
@@ -142,7 +142,7 @@ export function ParentCard({ binding }: { binding: FormBinding }) {
           {(control) => <Input {...control} value={form.parentName} placeholder="Ex. Parent Koffi" onChange={(event) => set("parentName", event.target.value)} />}
         </FormField>
         <FormField id="parent-phone" label="Téléphone" error={errorOf("parentPhone")} onLeave={() => leave("parentPhone")}>
-          {(control) => <Input {...control} inputMode="tel" value={form.parentPhone} placeholder="2250700000000" onChange={(event) => set("parentPhone", normalizePhoneInput(event.target.value))} />}
+          {(control) => <PhoneInput {...control} value={form.parentPhone} onValueChange={(value) => set("parentPhone", value)} />}
         </FormField>
         <FormField id="parent-email" label="E-mail du parent" className="col-span-full" error={errorOf("parentEmail")} onLeave={() => leave("parentEmail")}>
           {(control) => <Input {...control} type="email" value={form.parentEmail} placeholder="nom@exemple.com" onChange={(event) => set("parentEmail", event.target.value)} />}
@@ -153,7 +153,7 @@ export function ParentCard({ binding }: { binding: FormBinding }) {
               {(control) => <Input {...control} autoFocus={openedByUser} value={form.parentName2} onChange={(event) => set("parentName2", event.target.value)} />}
             </FormField>
             <FormField id="parent-phone-2" label="Second téléphone" error={errorOf("parentPhone2")} onLeave={() => leave("parentPhone2")}>
-              {(control) => <Input {...control} inputMode="tel" value={form.parentPhone2} placeholder="2250700000000" onChange={(event) => set("parentPhone2", normalizePhoneInput(event.target.value))} />}
+              {(control) => <PhoneInput {...control} value={form.parentPhone2} onValueChange={(value) => set("parentPhone2", value)} />}
             </FormField>
           </>
         ) : null}

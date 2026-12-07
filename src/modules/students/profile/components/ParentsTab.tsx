@@ -15,8 +15,9 @@ import {
 } from "@/modules/students/students.api"
 import { ParentAccessResetDialog, type ParentAccessDialogTarget } from "@/modules/subscriptions/components/ParentAccessResetDialog"
 import { QueryErrorState } from "@/shared/components/QueryErrorState"
-import { isValidOptionalPhone, normalizePhoneInput } from "@/shared/utils/phone"
+import { formatIvorianPhone, isValidOptionalPhone, normalizeIvorianPhone, PHONE_INVALID_MESSAGE, phoneHref } from "@/shared/utils/phone"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 type Slot = "primary" | "secondary"
 
@@ -26,8 +27,8 @@ const isValidOptionalEmail = (email: string) => !email.trim() || /^[^\s@]+@[^\s@
 
 const valuesOf = (student: Pick<StudentDetail, "parentName" | "parentPhone" | "parentEmail" | "parentName2" | "parentPhone2">, slot: Slot): ParentValues =>
   slot === "primary"
-    ? { name: student.parentName ?? "", phone: student.parentPhone ?? "", email: student.parentEmail ?? "" }
-    : { name: student.parentName2 ?? "", phone: student.parentPhone2 ?? "", email: "" }
+    ? { name: student.parentName ?? "", phone: normalizeIvorianPhone(student.parentPhone ?? ""), email: student.parentEmail ?? "" }
+    : { name: student.parentName2 ?? "", phone: normalizeIvorianPhone(student.parentPhone2 ?? ""), email: "" }
 
 const hasParent = (values: ParentValues) => Boolean(values.name.trim() || values.phone.trim())
 
@@ -100,7 +101,7 @@ function ParentCard({ slot, title, studentId, values, canEdit, accessAccount }: 
           <div><dt className="text-xs text-muted-foreground">Nom complet</dt><dd className="font-semibold">{values.name || "—"}</dd></div>
           <div>
             <dt className="text-xs text-muted-foreground">Téléphone</dt>
-            <dd>{values.phone ? <a href={`tel:${values.phone}`} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">{values.phone}</a> : <span className="font-semibold">—</span>}</dd>
+            <dd>{values.phone ? <a href={phoneHref(values.phone)} className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-2 hover:underline">{formatIvorianPhone(values.phone)}</a> : <span className="font-semibold">—</span>}</dd>
           </div>
           {slot === "primary" ? <div><dt className="text-xs text-muted-foreground">Email</dt><dd className="font-semibold">{values.email || "—"}</dd></div> : null}
         </dl>
@@ -124,9 +125,9 @@ function ParentCard({ slot, title, studentId, values, canEdit, accessAccount }: 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`${idPrefix}-phone`}>Téléphone</Label>
-        <Input id={`${idPrefix}-phone`} className="min-h-11" inputMode="tel" maxLength={13} placeholder="2250701234567" value={draft.phone} aria-invalid={!phoneValid} aria-describedby={`${idPrefix}-phone-help`} onChange={(event) => setDraft({ ...draft, phone: normalizePhoneInput(event.target.value) })} />
+        <PhoneInput id={`${idPrefix}-phone`} className="min-h-11" value={draft.phone} aria-invalid={!phoneValid} aria-describedby={`${idPrefix}-phone-help`} onValueChange={(phone) => setDraft({ ...draft, phone })} />
         <p id={`${idPrefix}-phone-help`} className={cn("text-xs", phoneValid ? "text-muted-foreground" : "text-destructive")}>
-          {phoneValid ? "Le téléphone identifie le compte : le modifier peut rattacher un autre compte existant." : "Le téléphone doit respecter le format 225XXXXXXXXXX."}
+          {phoneValid ? "Le téléphone identifie le compte : le modifier peut rattacher un autre compte existant." : PHONE_INVALID_MESSAGE}
         </p>
       </div>
       {slot === "primary" ? (
@@ -154,7 +155,7 @@ export function ParentsTab({ studentId, student, canEdit, canManageAccess }: Par
   })
   const primary = valuesOf(student, "primary")
   const accounts = accessQuery.data?.parents ?? []
-  const primaryAccount = primary.phone ? accounts.find((account) => account.phone === primary.phone) : undefined
+  const primaryAccount = primary.phone ? accounts.find((account) => normalizeIvorianPhone(account.phone) === primary.phone) : undefined
 
   return (
     <div className="space-y-4">
@@ -183,7 +184,7 @@ export function ParentsTab({ studentId, student, canEdit, canManageAccess }: Par
                 <li key={parent.id} className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{parent.fullName}</p>
-                    <p className="truncate text-sm text-muted-foreground">{parent.phone}</p>
+                    <p className="truncate text-sm text-muted-foreground">{formatIvorianPhone(parent.phone)}</p>
                     {parent.accessPending ? <p className="text-xs text-muted-foreground">Identifiants déjà en file d’envoi</p> : null}
                   </div>
                   <Button

@@ -29,6 +29,7 @@ import { TourGuide } from "@/shared/components/TourGuide"
 import { useTourGuide } from "@/shared/hooks/useTourGuide"
 import { subscriptionRevenueTourSteps } from "@/shared/lib/tour-steps"
 import { useSchoolYearMonths } from "@/shared/hooks/useSchoolYearMonths"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 const toMonth = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`
 const monthLabel = (month: string) => {
@@ -315,7 +316,7 @@ export default function SubscriptionRevenuePage() {
 	                {monthSubscriptionRows.map((item) => (
 	                  <TableRow key={item.payment_id}>
 	                    <TableCell>{item.full_name}</TableCell>
-	                    <TableCell>{item.phone}</TableCell>
+	                    <TableCell className="whitespace-nowrap">{formatIvorianPhone(item.phone)}</TableCell>
 	                    <TableCell>{item.students_count}</TableCell>
 	                    <TableCell>{item.paid_at.slice(0, 10)}</TableCell>
 	                    <TableCell>{item.duration_months} mois</TableCell>

@@ -163,7 +163,7 @@ describe("Nouvelle inscription · étape 1", () => {
   it("ouvre d’emblée le second parent déjà renseigné, sans bloquer un ancien contact incomplet non modifié", async () => {
     mocks.getStudent.mockResolvedValue({ ...student, parentPhone2: "2250500000000" })
     mount("/enrollments/enrollment-1/edit")
-    expect(await screen.findByLabelText("Second téléphone")).toHaveValue("2250500000000")
+    expect(await screen.findByLabelText("Second téléphone")).toHaveValue("05 00 00 00 00")
     await waitFor(() => expect(submitButton()).toBeEnabled())
     type("Second téléphone", "2250500000001")
     expect(submitButton()).toBeDisabled()

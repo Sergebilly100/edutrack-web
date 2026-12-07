@@ -42,8 +42,8 @@ import { cn } from "@/lib/utils"
 import { listClasses, listSubjects } from "@/modules/academic/academic.api"
 import type { TeacherType, TeacherUpsertPayload } from "@/modules/teachers/teachers.api"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
-
-const PHONE_CI_REGEX = /^225\d{10}$/
+import { normalizeIvorianPhone, PHONE_CI_REGEX, PHONE_INVALID_MESSAGE, PHONE_PLACEHOLDER } from "@/shared/utils/phone"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 const teacherFormSchema = z
   .object({
@@ -55,7 +55,7 @@ const teacherFormSchema = z
     nationality: z.string(),
     birthPlace: z.string().refine((value) => !birthPlaceError(value), { message: "Le lieu de naissance doit contenir entre 2 et 120 caractères." }),
     phone: z.string().trim().refine((value) => !value || PHONE_CI_REGEX.test(value), {
-        message: "Le téléphone doit respecter le format 225XXXXXXXXXX",
+        message: PHONE_INVALID_MESSAGE,
       }),
     email: z.string().trim().max(255).refine(
       (value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),
@@ -126,19 +126,6 @@ const teacherFormSchema = z
 type TeacherFormValues = z.infer<typeof teacherFormSchema>
 
 export type TeacherFormServerError = { field: "phone" | "email" | "type" | "hourlyRate" | "monthlySalary" | "assignmentBlocks"; message: string }
-
-const PHONE_PREFIX = "225"
-const PHONE_LOCAL_LENGTH = 10
-
-/** Saisie du téléphone : on affiche les 10 chiffres locaux, on stocke « 225 » + 10 chiffres. */
-const toStoredPhone = (typed: string): string => {
-  let digits = typed.replace(/\D/g, "")
-  if (digits.length > PHONE_LOCAL_LENGTH && digits.startsWith(PHONE_PREFIX)) digits = digits.slice(PHONE_PREFIX.length)
-  digits = digits.slice(0, PHONE_LOCAL_LENGTH)
-  return digits ? `${PHONE_PREFIX}${digits}` : ""
-}
-const toDisplayedPhone = (stored: string): string =>
-  stored.startsWith(PHONE_PREFIX) ? stored.slice(PHONE_PREFIX.length) : stored
 
 /** Montant : « 180000 » s'affiche « 180 000 », la valeur stockée reste « 180000 ». */
 const toDigits = (typed: string): string => typed.replace(/\D/g, "").slice(0, 9)
@@ -336,7 +323,7 @@ export default function TeacherForm({
       sex: initialValues?.sex ?? "",
       nationality: initialValues?.nationality ?? "",
       birthPlace: initialValues?.birthPlace ?? "",
-      phone: initialValues?.phone ?? "",
+      phone: normalizeIvorianPhone(initialValues?.phone ?? ""),
       email: initialValues?.email ?? "",
       type: initialValues?.type ?? "vacataire",
       assignmentBlocks: groupTeachingAssignments(initialValues?.teachingAssignments ?? []),
@@ -501,21 +488,18 @@ export default function TeacherForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Téléphone</FormLabel>
-                <AdornedInput prefix="+225">
-                  <FormControl>
-                    <Input
-                      placeholder="Ex. 0701234567"
-                      inputMode="tel"
-                      maxLength={PHONE_LOCAL_LENGTH + PHONE_PREFIX.length}
-                      autoComplete="tel"
-                      className={`min-h-10 pl-14 ${FIELD_PLACEHOLDER}`}
-                      {...field}
-                      value={toDisplayedPhone(field.value)}
-                      onChange={(event) => field.onChange(toStoredPhone(event.target.value))}
-                    />
-                  </FormControl>
-                  </AdornedInput>
-                <p className="text-xs text-muted-foreground">Format attendu : 10 chiffres suivant +225.</p>
+                <FormControl>
+                  <PhoneInput
+                    autoComplete="tel"
+                    className={`min-h-10 ${FIELD_PLACEHOLDER}`}
+                    ref={field.ref}
+                    name={field.name}
+                    onBlur={field.onBlur}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  />
+                </FormControl>
+                <p className="text-xs text-muted-foreground">10 chiffres, par exemple {PHONE_PLACEHOLDER}.</p>
                 <FormMessage />
               </FormItem>
             )}

@@ -350,83 +350,83 @@ export default function SettingsPage() {
             </section>
           ) : null}
 
-          <div className="space-y-1 !mt-[3rem]"><h2 className="text-xl font-semibold">Paramètres financiers & Service Alertes Parents</h2><p className="text-sm text-muted-foreground">Gérez les coordonnées utilisées pour les versements manuels.</p></div>
+          {canManageSchoolSettings && parentSmsMonetized ? (<div className="space-y-1 !mt-[3rem]"><h2 className="text-xl font-semibold">Paramètres financiers & Service Alertes Parents</h2><p className="text-sm text-muted-foreground">Gérez les coordonnées utilisées pour les versements manuels.</p></div>) : null}
 
           <div className={cn("grid gap-6", canViewFinanceSettings && canManageSchoolSettings && parentSmsMonetized && "xl:grid-cols-2 xl:items-start")}>
           
-          {canManageSchoolSettings && parentSmsMonetized ? (
-            <section className="space-y-4 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900/70 dark:bg-emerald-950/20" data-tour="settings-sms">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold">Service Alertes Parents</h2>
-                  <p className="text-xs text-muted-foreground">Tarif mensuel par {studentLabels.singularLower}, obligation à l’inscription, période et reçu scolaire.</p>
+            {canManageSchoolSettings && parentSmsMonetized ? (
+              <section className="space-y-4 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900/70 dark:bg-emerald-950/20" data-tour="settings-sms">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold">Service Alertes Parents</h2>
+                    <p className="text-xs text-muted-foreground">Tarif mensuel par {studentLabels.singularLower}, obligation à l’inscription, période et reçu scolaire.</p>
+                  </div>
+                  <Badge variant="default">Activé</Badge>
                 </div>
-                <Badge variant="default">Activé</Badge>
-              </div>
-              <ChangeHistory subject={{ subject: "parent_alerts" }} label="Service Alertes Parents" />
+                <ChangeHistory subject={{ subject: "parent_alerts" }} label="Service Alertes Parents" />
 
-              {!(smsFeatureQuery.data?.sms_unit_price_fcfa) ? <ContextualHelp title="À configurer : fixez le tarif" tone="warning">1. Saisissez le tarif mensuel par {studentLabels.singularLower}. 2. Choisissez si les alertes sont obligatoires à l’inscription. 3. Cliquez sur « Enregistrer les paramètres ». Sans tarif, aucun parent ne peut être abonné.</ContextualHelp> : null}
-              {smsFeatureQuery.data?.is_enabled ? (
-                <Form {...smsPriceForm}>
-                  <form onSubmit={smsPriceForm.handleSubmit((values) => saveSmsPriceMutation.mutate(values))} className="space-y-4">
-                    <FormField control={smsPriceForm.control} name="smsUnitPriceFcfa" render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <Label htmlFor="sms-unit-price">Tarif mensuel par {studentLabels.singularLower} (FCFA)</Label>
-                        <FormControl><Input id="sms-unit-price" inputMode="numeric" maxLength={5} placeholder="Ex: 2000" {...field} onChange={(event) => field.onChange(Number(event.target.value.replace(/\D/g, "")))} value={field.value === 0 ? "" : String(field.value)} /></FormControl>
-                        <FormMessage />
-                        <p className="text-xs text-muted-foreground">Entier entre 1 et 50000.</p>
-                      </FormItem>
-                    )} />
-                    <FormField control={smsPriceForm.control} name="mandatoryAtEnrollment" render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-2 text-sm">
-                            <Checkbox checked={field.value} onCheckedChange={(checked) => {
-                              field.onChange(checked === true)
-                              if (checked !== true) smsPriceForm.setValue("imposedDurationMonths", null, { shouldDirty: true })
-                              else if (smsPriceForm.getValues("imposedDurationMonths") === null) smsPriceForm.setValue("imposedDurationMonths", 1, { shouldDirty: true })
-                            }} />
-                            <span>Obligatoire à l’inscription</span>
-                          </label>
-                        </FormControl>
-                      </FormItem>
-                    )} />
-                    {mandatoryAtEnrollment ? (
-                      <FormField control={smsPriceForm.control} name="imposedDurationMonths" render={({ field }) => (
-                        <FormItem className="max-w-sm space-y-2">
-                          <Label htmlFor="parent-alerts-duration">Période imposée</Label>
-                          <Select value={field.value ? String(field.value) : ""} onValueChange={(value) => field.onChange(Number(value))}>
-                            <FormControl><SelectTrigger id="parent-alerts-duration" className="min-h-10"><SelectValue placeholder="Choisir une période" /></SelectTrigger></FormControl>
-                            <SelectContent>
-                              <SelectItem value="1">1 mois</SelectItem><SelectItem value="3">3 mois</SelectItem>
-                              <SelectItem value="6">6 mois</SelectItem><SelectItem value="12">12 mois</SelectItem>
-                            </SelectContent>
-                          </Select>
+                {!(smsFeatureQuery.data?.sms_unit_price_fcfa) ? <ContextualHelp title="À configurer : fixez le tarif" tone="warning">1. Saisissez le tarif mensuel par {studentLabels.singularLower}. 2. Choisissez si les alertes sont obligatoires à l’inscription. 3. Cliquez sur « Enregistrer les paramètres ». Sans tarif, aucun parent ne peut être abonné.</ContextualHelp> : null}
+                {smsFeatureQuery.data?.is_enabled ? (
+                  <Form {...smsPriceForm}>
+                    <form onSubmit={smsPriceForm.handleSubmit((values) => saveSmsPriceMutation.mutate(values))} className="space-y-4">
+                      <FormField control={smsPriceForm.control} name="smsUnitPriceFcfa" render={({ field }) => (
+                        <FormItem className="space-y-2">
+                          <Label htmlFor="sms-unit-price">Tarif mensuel par {studentLabels.singularLower} (FCFA)</Label>
+                          <FormControl><Input id="sms-unit-price" inputMode="numeric" maxLength={5} placeholder="Ex: 2000" {...field} onChange={(event) => field.onChange(Number(event.target.value.replace(/\D/g, "")))} value={field.value === 0 ? "" : String(field.value)} /></FormControl>
                           <FormMessage />
+                          <p className="text-xs text-muted-foreground">Entier entre 1 et 50000.</p>
                         </FormItem>
                       )} />
-                    ) : null}
-                    <FormField control={smsPriceForm.control} name="showOnSchoolReceipt" render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-2 text-sm">
-                            <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
-                            <span>Afficher la ligne « Alertes Parents » sur le reçu scolaire</span>
-                          </label>
-                        </FormControl>
-                      </FormItem>
-                    )} />
-                    <div className="flex flex-wrap items-center gap-3">
-                      {saveSmsPriceMutation.isSuccess && !smsPriceForm.formState.isDirty ? <div className="flex items-center gap-2 text-green-600 animate-in fade-in duration-300"><CheckCircle className="h-4 w-4" /><span className="text-sm font-medium">Paramètres sauvegardés</span></div> : <OfflineGuard><Button type="submit" disabled={saveSmsPriceMutation.isPending || !smsPriceForm.formState.isDirty || !smsPriceForm.formState.isValid}>{saveSmsPriceMutation.isPending ? "Sauvegarde..." : "Enregistrer les paramètres"}</Button></OfflineGuard>}
-                      <p className="text-sm text-muted-foreground">Commission plateforme : <strong>{smsFeatureQuery.data.commission_pct}%</strong> (définie par IvoirEdu)</p>
-                    </div>
-                  </form>
-                </Form>
-              ) : <ContextualHelp title="Activation requise" tone="warning">Le portail d&apos;abonnement parent et les notifications Alertes Parents restent masqués tant que le service n&apos;est pas activé par IvoirEdu.</ContextualHelp>}
-            </section>
-          ) : null}
-          
-          {canViewFinanceSettings ? <FinanceSettings canManageProviders={canManageSchoolSettings} /> : null}
+                      <FormField control={smsPriceForm.control} name="mandatoryAtEnrollment" render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-2 text-sm">
+                              <Checkbox checked={field.value} onCheckedChange={(checked) => {
+                                field.onChange(checked === true)
+                                if (checked !== true) smsPriceForm.setValue("imposedDurationMonths", null, { shouldDirty: true })
+                                else if (smsPriceForm.getValues("imposedDurationMonths") === null) smsPriceForm.setValue("imposedDurationMonths", 1, { shouldDirty: true })
+                              }} />
+                              <span>Obligatoire à l’inscription</span>
+                            </label>
+                          </FormControl>
+                        </FormItem>
+                      )} />
+                      {mandatoryAtEnrollment ? (
+                        <FormField control={smsPriceForm.control} name="imposedDurationMonths" render={({ field }) => (
+                          <FormItem className="max-w-sm space-y-2">
+                            <Label htmlFor="parent-alerts-duration">Période imposée</Label>
+                            <Select value={field.value ? String(field.value) : ""} onValueChange={(value) => field.onChange(Number(value))}>
+                              <FormControl><SelectTrigger id="parent-alerts-duration" className="min-h-10"><SelectValue placeholder="Choisir une période" /></SelectTrigger></FormControl>
+                              <SelectContent>
+                                <SelectItem value="1">1 mois</SelectItem><SelectItem value="3">3 mois</SelectItem>
+                                <SelectItem value="6">6 mois</SelectItem><SelectItem value="12">12 mois</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                      ) : null}
+                      <FormField control={smsPriceForm.control} name="showOnSchoolReceipt" render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-2 text-sm">
+                              <Checkbox checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
+                              <span>Afficher la ligne « Alertes Parents » sur le reçu scolaire</span>
+                            </label>
+                          </FormControl>
+                        </FormItem>
+                      )} />
+                      <div className="flex flex-wrap items-center gap-3">
+                        {saveSmsPriceMutation.isSuccess && !smsPriceForm.formState.isDirty ? <div className="flex items-center gap-2 text-green-600 animate-in fade-in duration-300"><CheckCircle className="h-4 w-4" /><span className="text-sm font-medium">Paramètres sauvegardés</span></div> : <OfflineGuard><Button type="submit" disabled={saveSmsPriceMutation.isPending || !smsPriceForm.formState.isDirty || !smsPriceForm.formState.isValid}>{saveSmsPriceMutation.isPending ? "Sauvegarde..." : "Enregistrer les paramètres"}</Button></OfflineGuard>}
+                        <p className="text-sm text-muted-foreground">Commission plateforme : <strong>{smsFeatureQuery.data.commission_pct}%</strong> (définie par IvoirEdu)</p>
+                      </div>
+                    </form>
+                  </Form>
+                ) : <ContextualHelp title="Activation requise" tone="warning">Le portail d&apos;abonnement parent et les notifications Alertes Parents restent masqués tant que le service n&apos;est pas activé par IvoirEdu.</ContextualHelp>}
+              </section>
+            ) : null}
+            
+            {canViewFinanceSettings ? <FinanceSettings canManageProviders={canManageSchoolSettings} /> : null}
 
           </div>
         </TabsContent>

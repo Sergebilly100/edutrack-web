@@ -239,9 +239,21 @@ export const fetchParentSchoolInfo = async (): Promise<{ name: string }> => {
   return { name: response.data.name ?? "Votre école" }
 }
 
-export const fetchParentSchoolConfig = async (): Promise<{ activeSchoolYear: string | null }> => {
-  const response = await apiClient.get<{ activeSchoolYear?: string | null }>("/parent/school-config")
-  return { activeSchoolYear: response.data.activeSchoolYear ?? null }
+export type ParentSchoolConfig = {
+  /** UUID de l'année active (endpoints finance). */
+  activeSchoolYear: string | null
+  /** Bornes de l'année active, au format AAAA-MM-JJ. */
+  activeSchoolYearStartDate: string | null
+  activeSchoolYearEndDate: string | null
+}
+
+export const fetchParentSchoolConfig = async (): Promise<ParentSchoolConfig> => {
+  const response = await apiClient.get<Partial<ParentSchoolConfig>>("/parent/school-config")
+  return {
+    activeSchoolYear: response.data.activeSchoolYear ?? null,
+    activeSchoolYearStartDate: response.data.activeSchoolYearStartDate ?? null,
+    activeSchoolYearEndDate: response.data.activeSchoolYearEndDate ?? null,
+  }
 }
 
 // ── Bulletins publiés (Tâche 5e) ────────────────────────────────────────────
@@ -306,7 +318,7 @@ export type ParentGradeSubject = {
 
 export type ParentGradesResponse = {
   schoolYear: { id: string; label: string }
-  periods: Array<{ id: string; label: string; isCurrent: boolean }>
+  periods: Array<{ id: string; label: string; isCurrent: boolean; isFuture: boolean }>
   selectedGradingPeriodId: string | null
   subjects: ParentGradeSubject[]
   conductGrade: number | null
@@ -319,6 +331,8 @@ const ParentGradesResponseSchema = z.object({
     id: z.string().uuid(),
     label: z.string(),
     isCurrent: z.boolean(),
+    // Réponses en cache d'une version antérieure : sans le champ, la période n'est pas grisée.
+    isFuture: z.boolean().default(false),
   })),
   selectedGradingPeriodId: z.string().uuid().nullable(),
   subjects: z.array(z.object({

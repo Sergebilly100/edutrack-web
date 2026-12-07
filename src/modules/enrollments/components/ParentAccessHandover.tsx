@@ -16,6 +16,7 @@ import type { CreateEnrollmentResult } from "../enrollments.api"
 import { AccessDeliveryChoice, type DeliveryOption } from "./handover/AccessDeliveryChoice"
 import { HandoverTimeline, type HandoverStep } from "./handover/HandoverTimeline"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 type ParentAccess = NonNullable<CreateEnrollmentResult["parentAccess"]>
 
@@ -92,7 +93,7 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
   const startOver = () => { reset.clear(); setResetting(true) }
 
   const options: DeliveryOption[] = [
-    { value: "sms", disabled: !smsAvailable, description: smsAvailable ? `Envoi au ${access.phone}` : smsEnabled ? "Numéro absent ou invalide" : "Non inclus dans le plan de l’école" },
+    { value: "sms", disabled: !smsAvailable, description: smsAvailable ? `Envoi au ${formatIvorianPhone(access.phone)}` : smsEnabled ? "Numéro absent ou invalide" : "Non inclus dans le plan de l’école" },
     { value: "email", disabled: !emailAvailable, description: emailAvailable ? "Envoi à l’adresse du parent" : "Adresse absente ou invalide" },
     { value: "manual", disabled: false, description: "Remettre les identifiants au parent" },
   ]
@@ -148,7 +149,7 @@ export function ParentAccessHandover({ studentName, access, documentWarning, onD
                   <p className="break-words font-bold">{access.fullName}</p>
                   <Badge variant="outline" className="rounded-md">Parent titulaire</Badge>
                 </div>
-                <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Phone aria-hidden="true" className="h-3.5 w-3.5" />{access.phone}</p>
+                <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><Phone aria-hidden="true" className="h-3.5 w-3.5" />{formatIvorianPhone(access.phone)}</p>
               </div>
             </div>
 

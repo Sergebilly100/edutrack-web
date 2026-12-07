@@ -41,6 +41,7 @@ import { formatFcfa } from "@/shared/utils/formatting"
 import { getInitials } from "@/shared/utils/avatar"
 import { studentsTourSteps } from "@/shared/lib/tour-steps"
 import { userMessageOf } from "@/shared/api/api-error"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 type StudentTableRow = StudentItem & {
   name: string
@@ -218,7 +219,7 @@ export default function StudentsPage() {
         ...student,
         name: `${formatPersonName({ lastName: student.lastName, firstName: student.firstName })}`.trim(),
         parentDisplayName: student.parentName ?? student.parentName2 ?? "Non renseigné",
-        parentPhoneDisplay: student.parentPhone ?? student.parentPhone2 ?? "Non renseigné",
+        parentPhoneDisplay: formatIvorianPhone(student.parentPhone ?? student.parentPhone2) || "Non renseigné",
         monthlyAbsences: absencesMap[student.id] ?? 0,
       })),
     [absencesMap, students]
@@ -567,7 +568,7 @@ export default function StudentsPage() {
                     {canViewAttendance ? (
                       <span className="text-xs font-semibold tabular-nums text-muted-foreground">{student.monthlyAbsences} abs.</span>
                     ) : null}
-                    <span className="max-w-28 truncate text-xs text-muted-foreground">{student.parentPhoneDisplay}</span>
+                    <span className="whitespace-nowrap text-xs text-muted-foreground">{student.parentPhoneDisplay}</span>
                   </div>
                   <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
                 </Button>

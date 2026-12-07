@@ -111,7 +111,7 @@ describe("StudentAbsenceDetail", () => {
       { wrapper }
     )
 
-    await screen.findByText("2250701234567")
+    await screen.findByText("+225 07 01 23 45 67")
   })
 
   it("affiche EmptyState si aucune absence", async () => {

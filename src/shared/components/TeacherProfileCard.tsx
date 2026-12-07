@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { getAvatarColor, getInitials } from "@/shared/utils/avatar"
 import { formatDecimalHours } from "@/shared/utils/time"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 type TeacherProfile = {
   id: string
@@ -69,7 +70,7 @@ export function TeacherProfileCard({
               : "Aucune classe affectée"}
           </p>
           <p className="text-sm text-muted-foreground">
-            {teacher.phone?.trim() || "Téléphone non renseigné"}
+            {formatIvorianPhone(teacher.phone) || "Téléphone non renseigné"}
           </p>
           <p className="text-sm text-muted-foreground break-all">
             {teacher.email?.trim() || "Email non renseigné"}

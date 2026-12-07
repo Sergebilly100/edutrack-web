@@ -6,7 +6,7 @@ export const dashboardTourSteps: AideStep[] = [
   {
     target: "[data-tour='dashboard-context']",
     title: "Période",
-    content: "Le tableau de bord suit l'année scolaire active (rappelée sous le titre). Choisissez ici la période à regarder : la progression pédagogique et les élèves à suivre suivent ce choix.",
+    content: "Le tableau de bord suit l'année scolaire active (rappelée en haut de la page, sous le titre). Choisissez ici la période à regarder : la progression pédagogique et les élèves à suivre suivent ce choix.",
     placement: "bottom",
     skipBeacon: true,
   },
@@ -19,7 +19,7 @@ export const dashboardTourSteps: AideStep[] = [
   {
     target: "[data-tour='dashboard-refresh']",
     title: "Actualiser les données",
-    content: "Cliquez ici pour mettre à jour tous les chiffres, par exemple après avoir validé des présences. L'heure de la dernière mise à jour s'affiche à côté.",
+    content: "Cliquez ici pour mettre à jour tous les chiffres, par exemple après avoir validé des présences. L'heure de la dernière mise à jour s'affiche en dessous du bouton.",
     placement: "bottom",
   },
   {
@@ -43,7 +43,7 @@ export const dashboardTourSteps: AideStep[] = [
   {
     target: "[data-tour='dashboard-academic']",
     title: "Progression pédagogique",
-    content: "Par niveau : moyenne générale et son évolution, matières clôturées, part des notes à 10/20 ou plus, et rédaction du cahier de textes. « Détails » ouvre le suivi des évaluations.",
+    content: "Par niveau : Indicateurs par niveau : moyenne générale et son évolution, matières clôturées, part des notes supérieures ou égales à 10/20 et renseignement du cahier de textes. « Détails » ouvre le suivi des évaluations.",
     placement: "top",
   },
   {

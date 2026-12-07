@@ -85,7 +85,7 @@ test.describe("Console Super Admin - Écoles", () => {
 
     await expect(dialog.getByText("Identifiants directeur", { exact: true })).toBeVisible()
     await expect(dialog.getByText(directorName, { exact: true })).toBeVisible()
-    await expect(dialog.getByText(directorPhone, { exact: true })).toBeVisible()
+    await expect(dialog.getByText(`+225 ${directorPhone.slice(3).replace(/(\d{2})(?=\d)/g, "$1 ")}`, { exact: true })).toBeVisible()
     await expect(dialog.getByText("Mot de passe généré").locator("..").locator("dd")).not.toBeEmpty()
     await dialog.getByRole("button", { name: "Accéder à la config école" }).click()
     await expect(page).toHaveURL(/\/admin\/schools\/.+/)

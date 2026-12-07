@@ -146,13 +146,13 @@ describe("CreateSubscriptionModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter un autre parent" }))
 
     expect(screen.queryByText("Minimum 2 caractères requis.")).not.toBeInTheDocument()
-    expect(screen.queryByText("Format requis: 225 + 10 chiffres.")).not.toBeInTheDocument()
+    expect(screen.queryByText("Saisissez un numéro à 10 chiffres, par exemple 07 01 23 45 67.")).not.toBeInTheDocument()
 
     fireEvent.change(screen.getByLabelText("Nom complet"), { target: { value: "A" } })
     fireEvent.change(screen.getByLabelText("Téléphone"), { target: { value: "225" } })
 
     expect(screen.getByText("Minimum 2 caractères requis.")).toBeInTheDocument()
-    expect(screen.getByText("Format requis: 225 + 10 chiffres.")).toBeInTheDocument()
+    expect(screen.getByText("Saisissez un numéro à 10 chiffres, par exemple 07 01 23 45 67.")).toBeInTheDocument()
   })
 
   it("réinitialise l'assistant après avoir consulté le dossier d'un parent déjà abonné", async () => {

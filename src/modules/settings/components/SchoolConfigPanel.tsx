@@ -71,11 +71,10 @@ import { SchoolIdentitySection } from "../identity/SchoolIdentitySection"
 import { isAlreadyNamed, POSITION_SUGGESTIONS } from "../setup-suggestions"
 import { SuggestionChips } from "./SuggestionChips"
 import { apiErrorStatus, userMessageOf } from "@/shared/api/api-error"
+import { formatIvorianPhone, normalizeIvorianPhone, PHONE_CI_REGEX, PHONE_INVALID_MESSAGE } from "@/shared/utils/phone"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 const SETTINGS_QUERY_KEY = ["settings", "school-config"] as const
-const PHONE_CI_REGEX = /^225\d{10}$/
-
-const normalizePhoneInput = (value: string) => value.replace(/\D/g, "").slice(0, 13)
 
 const smsPriceSchema = z.object({
   smsUnitPriceFcfa: z.number().int().min(1).max(50000),
@@ -481,7 +480,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     if (phone && !PHONE_CI_REGEX.test(phone)) {
       toast({
         title: "Téléphone invalide",
-        description: "Le téléphone doit respecter le format 225XXXXXXXXXX.",
+        description: PHONE_INVALID_MESSAGE,
         variant: "destructive",
       })
       return
@@ -509,7 +508,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
     setEditingUserId(schoolUser.id)
     setNewUserName(schoolUser.name)
     setNewUserEmail(schoolUser.email ?? "")
-    setNewUserPhone(schoolUser.phone ?? "")
+    setNewUserPhone(normalizeIvorianPhone(schoolUser.phone ?? ""))
     setNewUserPassword("")
   }
 
@@ -1077,16 +1076,13 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="new-admin-phone" className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Téléphone</Label>
-                  <Input
+                  <PhoneInput
                     id="new-admin-phone"
                     value={newUserPhone}
-                    onChange={(event) => setNewUserPhone(normalizePhoneInput(event.target.value))}
-                    inputMode="tel"
-                    maxLength={13}
-                    placeholder="2250700000000"
+                    onValueChange={setNewUserPhone}
                   />
                   <p className={isAdministrativePhoneValid ? "text-xs text-muted-foreground" : "text-xs text-destructive"}>
-                    Format attendu : 225 suivi de 10 chiffres (ex. 2250700000000).
+                    {PHONE_INVALID_MESSAGE}
                   </p>
                 </div>
               </div>
@@ -1184,7 +1180,7 @@ export default function SchoolConfigPanel({ section = "all" }: { section?: "all"
                       </div>
                       <div className="min-w-0 space-y-0.5 text-muted-foreground sm:flex-1">
                         <p className="break-all">{schoolUser.email ?? "-"}</p>
-                        <p>{schoolUser.phone ?? "-"}</p>
+                        <p>{formatIvorianPhone(schoolUser.phone) || "-"}</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                         <Button

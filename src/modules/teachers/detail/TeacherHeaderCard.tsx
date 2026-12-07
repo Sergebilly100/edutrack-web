@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { StatusPill } from "@/shared/components"
 import { getInitials } from "@/shared/utils/avatar"
 import type { TeacherListItem } from "@/modules/teachers/teachers.api"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 type Props = {
   teacher: TeacherListItem
@@ -50,7 +51,7 @@ export function TeacherHeaderCard({ teacher, canToggleBlocked, canEditTeacher, i
             <div className="flex flex-wrap items-center gap-x-4 text-sm">
               <span className="break-all">{teacher.email?.trim() || "Email non renseigné"}</span>
               {phone ? (
-                <span>{phone}</span>
+                <span>{formatIvorianPhone(phone)}</span>
               ) : (
                 <span className="inline-flex flex-wrap items-center text-muted-foreground">
                   Téléphone non renseigné

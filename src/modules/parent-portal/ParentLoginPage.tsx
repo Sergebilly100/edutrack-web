@@ -11,6 +11,7 @@ import { useParentAuthStore } from "@/modules/parent-portal/parent-auth.store"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { PasswordInput } from "@/shared/components/PasswordInput"
 import { userMessageOf } from "@/shared/api/api-error"
+import { PhoneInput } from "@/shared/components/PhoneInput"
 
 export default function ParentLoginPage() {
   const navigate = useNavigate()
@@ -89,7 +90,7 @@ export default function ParentLoginPage() {
               onSubmit={(event) => {
                 event.preventDefault()
                 setErrorMessage(null)
-                loginMutation.mutate({ phone: phone.replace(/\s+/g, ""), password })
+                loginMutation.mutate({ phone, password })
               }}
             >
               <div className="space-y-1.5">
@@ -99,13 +100,11 @@ export default function ParentLoginPage() {
                 >
                   Numéro de téléphone
                 </Label>
-                <Input
+                <PhoneInput
                   id="parent-phone"
-                  type="tel"
                   autoComplete="tel"
-                  placeholder="07 00 00 00 00"
                   value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
+                  onValueChange={setPhone}
                   required
                   className="h-11 border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus-visible:border-blue-500 focus-visible:ring-blue-500/20 dark:border-white/10 dark:bg-white/[0.07] dark:text-white dark:placeholder:text-white/25 dark:focus-visible:border-blue-500/70 dark:focus-visible:ring-blue-500/20"
                 />

@@ -36,6 +36,7 @@ import { AssignmentCard, IdentityCard, ParentCard, type FormBinding } from "./co
 import { createEnrollment, getEnrollment, listStudentDocuments, updateEnrollment, verifyStudentDocuments, type Enrollment } from "./enrollments.api"
 import { countMissingMandatoryDocuments } from "./enrollments.helpers"
 import { useDocumentUpload } from "./useDocumentUpload"
+import { normalizeIvorianPhone } from "@/shared/utils/phone"
 
 const EMPTY_FORM: EnrollmentIdentityDraft = {
   firstName: "", lastName: "", birthDate: "", matricule: "", parentName: "",
@@ -131,10 +132,10 @@ function EnrollmentForm() {
       birthDate: student.birthDate?.slice(0, 10) ?? "",
       matricule: student.matricule ?? "",
       parentName: student.parentName ?? "",
-      parentPhone: student.parentPhone ?? "",
+      parentPhone: normalizeIvorianPhone(student.parentPhone ?? ""),
       parentEmail: student.parentEmail ?? "",
       parentName2: student.parentName2 ?? "",
-      parentPhone2: student.parentPhone2 ?? "",
+      parentPhone2: normalizeIvorianPhone(student.parentPhone2 ?? ""),
       sex: student.sex ?? "",
       nationality: student.nationality ?? "",
       birthPlace: student.birthPlace ?? "",
@@ -244,7 +245,7 @@ function EnrollmentForm() {
   const birthDateError = (birthDateUnchanged ? null : birthDateIssue(form.birthDate)) ?? birthInputError
   const storedStudent = historicalStudentQuery.data
   const keepStoredSecondParent = Boolean(enrollment && storedStudent
-    && form.parentName2 === (storedStudent.parentName2 ?? "") && form.parentPhone2 === (storedStudent.parentPhone2 ?? ""))
+    && form.parentName2 === (storedStudent.parentName2 ?? "") && form.parentPhone2 === normalizeIvorianPhone(storedStudent.parentPhone2 ?? ""))
   const errors: FieldErrors = {
     ...enrollmentFieldErrors(form, { classChosen: Boolean(classId && selectedClass), birthDateError, keepStoredSecondParent, studentLabels }),
     ...(serverError.matricule ? { matricule: serverError.matricule } : {}),

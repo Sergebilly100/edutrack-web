@@ -35,6 +35,7 @@ import {
 import { EmptyState } from "@/shared/components"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { formatIvorianPhone } from "@/shared/utils/phone"
 
 type StudentAbsenceDetailProps = {
   open: boolean
@@ -227,7 +228,7 @@ export default function StudentAbsenceDetail({
 
                     {record.smsPhone1.phone ? (
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="text-muted-foreground">{record.smsPhone1.phone}</span>
+                        <span className="text-muted-foreground">{formatIvorianPhone(record.smsPhone1.phone)}</span>
                         <Badge
                           variant="outline"
                           className={smsConfig[record.smsPhone1.status].className}
@@ -244,7 +245,7 @@ export default function StudentAbsenceDetail({
 
                     {record.smsPhone2.phone ? (
                       <div className="flex items-center gap-2 text-xs">
-                        <span className="text-muted-foreground">{record.smsPhone2.phone} (2)</span>
+                        <span className="text-muted-foreground">{formatIvorianPhone(record.smsPhone2.phone)} (2)</span>
                         <Badge
                           variant="outline"
                           className={smsConfig[record.smsPhone2.status].className}
