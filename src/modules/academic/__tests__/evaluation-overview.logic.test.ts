@@ -69,3 +69,13 @@ describe("classifyEvaluation avec absents et dispensés", () => {
     expect(classifyEvaluation(base, { studentIds: ["s1", "s2", "s3"], closed: false, today: "2026-11-18" })).toBe("to-enter")
   })
 })
+
+describe("devoir du jour pas encore tenu", () => {
+  it("le compte « à venir », jamais « à saisir »", () => {
+    const upcoming = { ...evaluation("a", today), gradeEntry: { state: "upcoming" as const, opensAt: "10:00" } }
+    const notHeld = { ...evaluation("b", "2026-11-17"), gradeEntry: { state: "not_held" as const, opensAt: null } }
+    const groups = groupEvaluations([upcoming, notHeld], { studentIds, isClosed: () => false, today })
+    expect(groups.counts).toEqual({ toEnter: 0, upcoming: 2, finished: 0 })
+    expect(groups.pending.map((item) => item.bucket)).toEqual(["not-held", "upcoming"])
+  })
+})

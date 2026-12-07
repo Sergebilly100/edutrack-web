@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, ClipboardList } from "lucide-react"
 
 import { QueryErrorState } from "@/shared/components"
 import { busyZoneClass } from "@/shared/components/BusyZone"
 import { keepPreviousWithin } from "@/shared/lib/query-placeholder"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { getParentSchedule, listParentStudents, type ParentSlotStatus } from "@/modules/parent-portal/parent.api"
+import { getParentSchedule, listParentStudents, type ParentScheduleDay, type ParentScheduleSlot } from "@/modules/parent-portal/parent.api"
 import { parentSlotStatusMeta } from "@/modules/parent-portal/parent-slot-status"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
 import {
@@ -15,6 +15,7 @@ import {
   ParentCardsSkeleton,
   ParentEmpty,
   ParentPageHeader,
+  ParentPill,
   ParentSlotPill,
 } from "@/modules/parent-portal/ParentUi"
 import { currentIsoWeek, shiftIsoWeek, weekDaysFr } from "@/modules/parent-portal/parent.utils"
@@ -25,15 +26,12 @@ const SELECTED_STUDENT_STORAGE_KEY = "parent_selected_student_id"
 type DayViewItem = {
   date: string
   label: string
-  slots: Array<{
-    time: string
-    subject: string
-    subjectDisplay?: string
-    teacher: string
-    room: string
-    status: ParentSlotStatus
-  }>
+  slots: ParentScheduleSlot[]
+  evaluations: NonNullable<ParentScheduleDay["evaluations"]>
 }
+
+const hasEvaluation = (day: DayViewItem) =>
+  day.evaluations.length > 0 || day.slots.some((slot) => (slot.evaluations?.length ?? 0) > 0)
 
 export default function ParentSchedulePage() {
   const studentsQuery = useQuery({
@@ -79,6 +77,7 @@ export default function ParentSchedulePage() {
           date: day.day,
           label: weekDaysFr[index] ?? "Jour",
           slots: day.slots,
+          evaluations: day.evaluations ?? [],
         }))
         .filter((day) => new Date(`${day.date}T00:00:00.000Z`).getUTCDay() !== 0),
     [scheduleQuery.data]
@@ -171,7 +170,7 @@ export default function ParentSchedulePage() {
               <Button
                 key={day.date}
                 type="button"
-                aria-label={`Afficher les cours du ${day.label} ${new Date(`${day.date}T00:00:00.000Z`).getUTCDate()}`}
+                aria-label={`Afficher les cours du ${day.label} ${new Date(`${day.date}T00:00:00.000Z`).getUTCDate()}${hasEvaluation(day) ? ", évaluation prévue" : ""}`}
                 aria-pressed={isSelected}
                 onClick={() => setSelectedDayIndex(index)}
                 className={cn(
@@ -185,6 +184,8 @@ export default function ParentSchedulePage() {
               >
                 <span className="text-xs font-semibold leading-tight">{day.label}</span>
                 <span className="text-section font-extrabold leading-tight tabular-nums">{new Date(`${day.date}T00:00:00.000Z`).getUTCDate()}</span>
+                {/* Pastille : ce jour a un devoir à préparer (dit aussi dans le libellé du bouton). */}
+                <span aria-hidden="true" className={cn("mt-0.5 h-1.5 w-1.5 rounded-full", hasEvaluation(day) ? "bg-warning-strong" : "bg-transparent", isSelected && hasEvaluation(day) && "bg-primary-foreground")} />
               </Button>
             )
           })}
@@ -200,10 +201,17 @@ export default function ParentSchedulePage() {
             onRetry={() => void scheduleQuery.refetch()}
             isRetrying={scheduleQuery.isFetching}
           />
-        ) : (days[selectedDayIndex]?.slots.length ?? 0) === 0 ? (
+        ) : (days[selectedDayIndex]?.slots.length ?? 0) === 0 && (days[selectedDayIndex]?.evaluations.length ?? 0) === 0 ? (
           <ParentEmpty title="Pas de cours ce jour" message="Aucun cours au programme." />
         ) : (
           <div className="space-y-1.5" data-tour="parent-schedule-slots">
+            {(days[selectedDayIndex]?.evaluations ?? []).map((evaluation) => (
+              <div key={evaluation.id} className="rounded-card border border-warning-border bg-warning-tint p-4">
+                <ParentPill tone="warning" icon={ClipboardList}>Évaluation</ParentPill>
+                <p className="mt-2 break-words text-base font-extrabold leading-tight">{evaluation.subject}</p>
+                <p className="break-words text-sm text-muted-foreground">{evaluation.label}</p>
+              </div>
+            ))}
             {(days[selectedDayIndex]?.slots ?? []).map((slot, index) => {
               const meta = parentSlotStatusMeta[slot.status]
               const [startTime, endTime] = slot.time.split("-").map((item) => item?.trim())
@@ -220,6 +228,12 @@ export default function ParentSchedulePage() {
                     </div>
                     <ParentSlotPill status={slot.status} withIcon />
                   </div>
+                  {(slot.evaluations ?? []).map((evaluation) => (
+                    <p key={evaluation.id} className="mt-2 flex items-start gap-2 rounded-field border border-warning-border bg-warning-tint px-3 py-2 text-sm font-semibold text-warning-strong">
+                      <ClipboardList className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 break-words">Évaluation : {evaluation.label}</span>
+                    </p>
+                  ))}
                   {slot.status === "not_held" || slot.status === "not_recorded" ? (
                     <p className="mt-2 text-xs text-muted-foreground">{meta.description}</p>
                   ) : null}

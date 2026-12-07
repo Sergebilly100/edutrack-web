@@ -289,6 +289,9 @@ export type EvaluationGradeItem = {
 
 export type GradeStatus = "absent" | "exempt"
 
+/** Saisie d'un devoir : ouverte, pas encore tenu, ou à reprogrammer (présence du professeur non confirmée). */
+export type GradeEntry = { state: "open" | "upcoming" | "not_held"; opensAt: string | null }
+
 export type EvaluationWithGrades = {
   id: string
   label: string
@@ -304,6 +307,10 @@ export type EvaluationWithGrades = {
   grades: EvaluationGradeItem[]
   /** Élèves déclarés absents ou dispensés à ce devoir : pas de note, mais compté comme saisi. */
   statuses?: Array<{ studentId: string; status: GradeStatus }>
+  /** Calculés par le serveur pour les devoirs programmés (absents d'une réponse en cache antérieure). */
+  gradeEntry?: GradeEntry
+  missingGrades?: number
+  editable?: boolean
 }
 
 /**
@@ -366,6 +373,10 @@ export type SubjectPreparation = {
   expectedGrades: number
   enteredGrades: number
   missingGrades: number
+  /** Répartition des notes manquantes : à saisir maintenant, sur des devoirs à venir, ou non tenus. */
+  dueMissingGrades?: number
+  upcomingGrades?: number
+  notHeldGrades?: number
   /** Bonus / malus encore en attente d'un devoir : ils bloquent le calcul. */
   pendingAdjustments?: number
   reasons: Array<"PERIOD_CLOSED" | "SCHOOL_YEAR_CLOSED" | "CLASS_INACTIVE" | "NO_EVALUATIONS" | "GRADES_INCOMPLETE" | "ADJUSTMENTS_PENDING" | "SUBJECT_COMPLETED">

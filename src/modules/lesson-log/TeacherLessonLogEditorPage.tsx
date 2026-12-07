@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { useNavigate, useParams } from "react-router-dom"
+import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Camera, Check, CheckCircle2, ChevronDown, CircleAlert, CloudOff, FileText, History, Info, Mic, MicOff, Paperclip, PenLine, Trash2, Upload } from "lucide-react"
 
@@ -22,6 +22,7 @@ import { OfflineMutationQueuedError, useOfflineMutation } from "@/shared/hooks/u
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { OFFLINE_QUEUE_KEYS } from "@/shared/store/offline-processors"
+import { lessonLogReturnFrom } from "./lesson-log-return"
 import { errorMessageOf } from "./lesson-log-errors"
 import { clearLessonLogDraft, loadLessonLogDraft, persistLessonLogDraft } from "./lesson-log-draft"
 import {
@@ -85,6 +86,7 @@ export default function TeacherLessonLogEditorPage() {
   const { scheduleId = "", sessionDate = "" } = useParams()
   const key = useMemo(() => ({ scheduleId, sessionDate }), [scheduleId, sessionDate])
   const navigate = useNavigate()
+  const origin = lessonLogReturnFrom(useLocation().state)
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const { isOnline } = useNetworkStatus()
@@ -168,7 +170,7 @@ export default function TeacherLessonLogEditorPage() {
     }
     if (action === "submit" && hasHomework && !homeworkDescription.trim()) {
       setHomeworkOpen(true)
-      toast({ title: "Travail à faire incomplet", description: "Décrivez le devoir, ou désactivez « Il y a un devoir ».", variant: "destructive", duration: 6000 })
+      toast({ title: "Travail à faire incomplet", description: "Décrivez le travail, ou désactivez « Il y a du travail à la maison ».", variant: "destructive", duration: 6000 })
       return
     }
     try {
@@ -184,7 +186,7 @@ export default function TeacherLessonLogEditorPage() {
           ? `Aussi pour ${result.duplicated.map((item) => item.className).join(", ")}.${result.skipped.length ? ` ${result.skipped.length} classe(s) ignorée(s) : déjà rédigée(s).` : ""}`
           : undefined,
       })
-      if (action === "submit") navigate("/cahier-de-textes")
+      if (action === "submit") navigate(origin.to)
     } catch (error) {
       if (error instanceof OfflineMutationQueuedError) {
         setSyncState("queued")
@@ -232,7 +234,7 @@ export default function TeacherLessonLogEditorPage() {
       clearLessonLogDraft(userId, key)
       toast({ title: "Brouillon supprimé" })
       void queryClient.invalidateQueries({ queryKey: ["lesson-log"] })
-      navigate("/cahier-de-textes")
+      navigate(origin.to)
     },
     onError: (error) => toast({ title: "Suppression impossible", description: errorMessageOf(error, "Réessayez."), variant: "destructive", duration: 6000 }),
   })
@@ -285,7 +287,7 @@ export default function TeacherLessonLogEditorPage() {
   if (contextQuery.isLoading) {
     return (
       <>
-        <TeacherPageBand title="Rédiger la séance" back={{ to: "/cahier-de-textes", label: "Cahier de textes" }} />
+        <TeacherPageBand title="Rédiger la séance" back={origin} />
         <div role="status" aria-label="Chargement de la séance" className="space-y-4"><Skeleton className="h-48 rounded-card" /><Skeleton className="h-32 rounded-card" /></div>
       </>
     )
@@ -293,7 +295,7 @@ export default function TeacherLessonLogEditorPage() {
   if (contextQuery.isError || !context) {
     return (
       <>
-        <TeacherPageBand title="Rédiger la séance" back={{ to: "/cahier-de-textes", label: "Cahier de textes" }} />
+        <TeacherPageBand title="Rédiger la séance" back={origin} />
         <QueryErrorState title="Séance indisponible" message={errorMessageOf(contextQuery.error, "Vérifiez la connexion puis réessayez.")} onRetry={() => void contextQuery.refetch()} isRetrying={contextQuery.isFetching} />
       </>
     )
@@ -317,7 +319,7 @@ export default function TeacherLessonLogEditorPage() {
 
   return (
     <>
-      <TeacherPageBand title="Rédiger la séance" back={{ to: "/cahier-de-textes", label: "Cahier de textes" }} tourId="teacher-lesson-log-editor">
+      <TeacherPageBand title="Rédiger la séance" back={origin} tourId="teacher-lesson-log-editor">
         <div className="flex items-center justify-between gap-3 rounded-card bg-white/15 p-4">
           <div className="min-w-0">
             <p className="truncate text-xl font-semibold">{session.subjectName} · {session.className}</p>
@@ -393,7 +395,7 @@ export default function TeacherLessonLogEditorPage() {
           </CollapsibleTrigger>
           <CollapsibleContent className="space-y-4 border-t p-4">
             <div className="flex items-center justify-between gap-3">
-              <Label htmlFor="ll-has-homework" className="text-item font-semibold">Il y a un devoir</Label>
+              <Label htmlFor="ll-has-homework" className="text-item font-semibold">Il y a du travail à la maison</Label>
               <Switch id="ll-has-homework" checked={hasHomework} onCheckedChange={(checked) => {
                 setHasHomework(checked)
                 if (checked && !dueDate) setDueDate(nextCourseDate ?? addDays(today, 2))
@@ -401,7 +403,7 @@ export default function TeacherLessonLogEditorPage() {
             </div>
             {hasHomework ? (
               <>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Type de devoir">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Type de travail">
                   {HOMEWORK_TYPES.map((type) => (
                     <Button key={type} type="button" variant="outline" aria-pressed={homeworkType === type} className={cn(CHIP, homeworkType === type && CHIP_ON)} onClick={() => setHomeworkType(type)}>
                       {homeworkType === type ? <Check className="h-4 w-4" aria-hidden="true" /> : null}{HOMEWORK_TYPE_LABEL[type]}
@@ -409,7 +411,7 @@ export default function TeacherLessonLogEditorPage() {
                   ))}
                 </div>
                 <div>
-                  <Label htmlFor="ll-homework" className="sr-only">Description du devoir</Label>
+                  <Label htmlFor="ll-homework" className="sr-only">Description du travail à la maison</Label>
                   <Textarea id="ll-homework" value={homeworkDescription} onChange={(event) => setHomeworkDescription(event.target.value)} rows={2} maxLength={2000}
                     placeholder="Ex. Exercices 8 et 9 page 53" className="rounded-field text-base" />
                 </div>

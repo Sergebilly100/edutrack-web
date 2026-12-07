@@ -6,13 +6,12 @@ import { cn } from "@/lib/utils"
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import type { SubjectPreparation } from "../academic.api"
 import { teacherClaimStatusLabel } from "../report-card-claims"
+import { describeMissingGrades } from "../teacher-class-progress.logic"
 
 type Reason = SubjectPreparation["reasons"][number]
 
 const ACTION = "min-h-12 w-full gap-2 rounded-button text-item font-bold shadow-none"
 const CLOSED_REASONS: Reason[] = ["PERIOD_CLOSED", "SCHOOL_YEAR_CLOSED", "CLASS_INACTIVE", "SUBJECT_COMPLETED"]
-
-const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`
 
 function reasonSentence(reason: Reason, subject: SubjectPreparation, canCreateEvaluation: boolean): string {
   switch (reason) {
@@ -23,7 +22,7 @@ function reasonSentence(reason: Reason, subject: SubjectPreparation, canCreateEv
     case "NO_EVALUATIONS": return canCreateEvaluation
       ? "Programmez au moins une évaluation pour pouvoir calculer les moyennes."
       : "Le calcul des moyennes de la dernière période a commencé : plus aucune nouvelle évaluation cette année."
-    case "GRADES_INCOMPLETE": return `Terminez la saisie des notes : ${plural(subject.missingGrades, "note")} manquante${subject.missingGrades > 1 ? "s" : ""}.`
+    case "GRADES_INCOMPLETE": return describeMissingGrades(subject).sentence
     case "ADJUSTMENTS_PENDING": return `Rattachez ou annulez les bonus / malus en attente (${subject.pendingAdjustments ?? 0}).`
   }
 }
@@ -32,7 +31,11 @@ function SubjectBadge({ subject, completed }: { subject: SubjectPreparation; com
   if (completed) return subject.noEvaluation ? <StatusBadge tone="neutral">Sans évaluation</StatusBadge> : <StatusBadge tone="success">Validée</StatusBadge>
   if (subject.calculationStarted) return <StatusBadge tone="info">En calcul</StatusBadge>
   if (subject.evaluationCount === 0) return <StatusBadge tone="warning" icon={AlertCircle}>Sans évaluation</StatusBadge>
-  if (subject.missingGrades > 0) return <StatusBadge tone="warning">Saisie incomplète</StatusBadge>
+  if (subject.missingGrades > 0) {
+    const { kind } = describeMissingGrades(subject)
+    if (kind === "upcoming") return <StatusBadge tone="info">Devoir à venir</StatusBadge>
+    return <StatusBadge tone="warning">{kind === "not-held" ? "À reprogrammer" : "Saisie incomplète"}</StatusBadge>
+  }
   if ((subject.pendingAdjustments ?? 0) > 0) return <StatusBadge tone="warning">Bonus en attente</StatusBadge>
   return <StatusBadge tone="info">Prête à calculer</StatusBadge>
 }
@@ -68,7 +71,12 @@ export function SubjectPreparationCard({ subject, context, periodNoun, isTourTar
   const reason = completed ? undefined : subject.reasons[0]
   const isClosed = subject.reasons.some((item) => CLOSED_REASONS.includes(item))
   const mustSchedule = !completed && !isClosed && subject.evaluationCount === 0 && subject.reasons.includes("NO_EVALUATIONS") && canCreateEvaluation
-  const mustEnterGrades = !completed && subject.evaluationCount > 0 && subject.reasons.some((item) => item === "GRADES_INCOMPLETE" || item === "ADJUSTMENTS_PENDING")
+  const missingKind = subject.missingGrades > 0 ? describeMissingGrades(subject).kind : null
+  const mustEnterGrades = !completed && subject.evaluationCount > 0
+    && (missingKind === "due" || subject.reasons.includes("ADJUSTMENTS_PENDING"))
+  const mustSeeEvaluations = !completed && !isClosed && !mustEnterGrades && (missingKind === "upcoming" || missingKind === "not-held")
+  // Les notes d'un devoir qui n'a pas eu lieu ne sont pas encore attendues.
+  const dueExpected = subject.expectedGrades - (subject.upcomingGrades ?? 0) - (subject.notHeldGrades ?? 0)
   const demonstrative = periodNoun === "période" ? "sur cette période" : `ce ${periodNoun}`
 
   return (
@@ -86,7 +94,7 @@ export function SubjectPreparationCard({ subject, context, periodNoun, isTourTar
       ) : (
         <ul className="divide-y border-t">
           <ProgressLine label="Évaluations" value={String(subject.evaluationCount)} done={subject.evaluationCount > 0} />
-          <ProgressLine label="Notes saisies" value={`${subject.enteredGrades} / ${subject.expectedGrades}`} done={subject.expectedGrades > 0 && subject.missingGrades === 0} />
+          <ProgressLine label="Notes saisies" value={dueExpected === 0 && subject.missingGrades > 0 ? "Pas encore" : `${subject.enteredGrades} / ${dueExpected}`} done={subject.expectedGrades > 0 && subject.missingGrades === 0} />
           <ProgressLine label="Moyennes" value={completed ? "Validées" : subject.calculationStarted ? "En calcul" : "À calculer"} done={completed} />
         </ul>
       )}
@@ -95,7 +103,8 @@ export function SubjectPreparationCard({ subject, context, periodNoun, isTourTar
       {reason ? (
         <p className={cn(
           "rounded-card border p-3 text-sm",
-          CLOSED_REASONS.includes(reason) ? "border-border bg-muted text-muted-foreground" : "border-warning-border bg-warning-tint text-warning-strong",
+          CLOSED_REASONS.includes(reason) || (reason === "GRADES_INCOMPLETE" && missingKind === "upcoming")
+            ? "border-border bg-muted text-muted-foreground" : "border-warning-border bg-warning-tint text-warning-strong",
         )}>
           {reasonSentence(reason, subject, canCreateEvaluation)}
         </p>
@@ -112,6 +121,9 @@ export function SubjectPreparationCard({ subject, context, periodNoun, isTourTar
         ) : null}
         {mustEnterGrades ? (
           <Button asChild variant={subject.canStartCalculation ? "outline" : "default"} className={ACTION}><Link to={notesUrl}>Saisir les notes</Link></Button>
+        ) : null}
+        {mustSeeEvaluations ? (
+          <Button asChild variant="outline" className={ACTION}><Link to={notesUrl}>Voir les évaluations</Link></Button>
         ) : null}
         {subject.calculationStarted && !subject.noEvaluation ? (
           <Button asChild variant="outline" className={ACTION}><Link to={detailUrl}>{completed ? "Consulter" : subject.canRecalculate ? "Reprendre le calcul" : "Consulter le calcul"}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></Button>

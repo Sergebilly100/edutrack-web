@@ -16,7 +16,7 @@ import {
 const OPTIONS: Array<{ key: keyof ParentNotificationPreferences; label: string; hint: string }> = [
   { key: "evaluations", label: "Évaluations prévues", hint: "Quand une évaluation est planifiée ou déplacée." },
   { key: "grades", label: "Nouvelles notes", hint: "Quand une note est consultable, sans la valeur de la note." },
-  { key: "lessonLog", label: "Cahier de textes", hint: "Séances publiées et devoirs à faire." },
+  { key: "lessonLog", label: "Cahier de textes", hint: "Séances publiées et travail à la maison." },
 ]
 
 const QUERY_KEY = ["parent", "notification-preferences"]

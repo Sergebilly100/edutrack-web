@@ -74,9 +74,9 @@ describe("Rédiger la séance", () => {
     api.save.mockResolvedValue({ entry: { id: "e1", status: "submitted" }, duplicated: [{ entryId: "e2", className: "6ème A" }], skipped: [] })
     mount()
     fireEvent.change(await screen.findByRole("textbox", { name: "Contenu du cours" }), { target: { value: "Fractions" } })
-    fireEvent.click(screen.getByRole("switch", { name: "Il y a un devoir" }))
+    fireEvent.click(screen.getByRole("switch", { name: "Il y a du travail à la maison" }))
     expect(screen.getByRole("button", { name: /Prochain cours · mar\. 1 déc\./ })).toHaveAttribute("aria-pressed", "true")
-    fireEvent.change(screen.getByLabelText("Description du devoir"), { target: { value: "Exercices 8 et 9 page 53" } })
+    fireEvent.change(screen.getByLabelText("Description du travail à la maison"), { target: { value: "Exercices 8 et 9 page 53" } })
     fireEvent.click(screen.getByRole("checkbox"))
     fireEvent.click(screen.getByRole("button", { name: "Envoyer pour validation" }))
     await waitFor(() => expect(api.save.mock.calls[0]?.[0]).toEqual(expect.objectContaining({

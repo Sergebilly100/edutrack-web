@@ -167,8 +167,8 @@ export const teacherAppAide: AidePage = {
   bonASavoir: [
     "Sans scan de fin, votre présence passe en validation manuelle par la direction.",
     "La note spontanée reste possible jusqu'à 24 heures après la fin du cours ; un bonus / malus ne fait jamais dépasser 0 ni 20.",
-    "« Poursuivre le pointage » reprend un pointage commencé si vous avez fermé la fenêtre.",
-    "Un cours sans pointage apparaît « Non pointé » : prévenez la direction.",
+    "« Poursuivre le pointage » reprend un pointage commencé ; un cours sans pointage apparaît « Non pointé » : prévenez la direction.",
+    "La pastille « Évaluation prévue » rappelle un devoir programmé sur ce cours ; elle disparaît à la fin du cours.",
   ],
 }
 
@@ -317,7 +317,7 @@ export const teacherNotesAide: AidePage = {
   ],
   bonASavoir: [
     "Après validation, les moyennes d'une matière ne se modifient plus : seule une correction demandée par la direction les rouvre.",
-    "La saisie ouvre le jour de l'évaluation. Une classe et une période clôturées restent consultables, mais plus modifiables.",
+    "La saisie ouvre après le cours du devoir, présence confirmée (sinon, reprogrammez-le). Une période clôturée ne se modifie plus.",
     "« Absent » et « Dispensé » n'entrent dans aucune moyenne : n'en usez que si l'élève ne peut pas être noté.",
     "« Notes spontanées » n'apparaît que si vous en avez donné : touchez une ligne pour le détail.",
   ],

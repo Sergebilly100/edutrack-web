@@ -31,6 +31,7 @@ import {
   type ParentSlotStatus,
 } from "@/modules/parent-portal/parent.api"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
+import { evaluationsThisWeek, ParentEvaluationNotice, useUpcomingEvaluations } from "@/modules/parent-portal/ParentUpcomingEvaluations"
 import {
   PARENT_ERROR_CLASS,
   ParentCard,
@@ -139,6 +140,7 @@ export default function ParentDashboardPage() {
     queryFn: () => fetchParentLessonLog(selectedStudentId, "all"),
     enabled: selectedStudentId.length > 0,
   })
+  const upcomingQuery = useUpcomingEvaluations(selectedStudentId)
   const statsQuery = useQuery({
     queryKey: ["parent", "stats", selectedStudentId],
     queryFn: () => getParentStats(selectedStudentId),
@@ -246,6 +248,8 @@ export default function ParentDashboardPage() {
     return <ParentEmpty title={`Aucun ${studentLabels.singularLower} rattaché`} message="Contactez l'école pour rattacher votre compte à votre enfant." />
   }
 
+  const homeworkCount = lessonLogQuery.data?.weekHomeworkCount ?? 0
+  const evaluationCount = evaluationsThisWeek(upcomingQuery.data ?? []).length
   const latestCard = overviewQuery.data?.latestPublishedReportCard ?? null
   const financial = overviewQuery.data?.financial ?? null
 
@@ -259,6 +263,7 @@ export default function ParentDashboardPage() {
 
       {/* Titre de l'écran pour les lecteurs d'écran (audit UI du 06/12, 2.6) : la présence du jour est une section. */}
       <h1 className="sr-only">Accueil</h1>
+      {selectedStudentId ? <ParentEvaluationNotice studentId={selectedStudentId} /> : null}
       <section className="space-y-4" data-tour="parent-today-status">
         {scheduleQuery.isError && !scheduleQuery.data ? (
           <QueryErrorState
@@ -433,17 +438,22 @@ export default function ParentDashboardPage() {
           data-tour="parent-lesson-log-card"
           className="col-span-2 flex items-center gap-3 rounded-card border bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <IconBox icon={NotebookText} className={(lessonLogQuery.data?.weekHomeworkCount ?? 0) > 0 ? "bg-warning-soft text-warning-strong" : undefined} />
+          <IconBox icon={NotebookText} className={homeworkCount > 0 || evaluationCount > 0 ? "bg-warning-soft text-warning-strong" : undefined} />
           <div className="min-w-0 flex-1">
             <p className="text-base font-extrabold">Cahier de textes</p>
             {lessonLogQuery.isLoading ? <Skeleton className="mt-1 h-4 w-32" /> : (
-              <p className="truncate text-sm text-muted-foreground">
+              <p className="break-words text-sm text-muted-foreground">
                 {lessonLogQuery.isError ? "Ce qui a été vu et le travail à faire"
-                  : lessonLogQuery.data && lessonLogQuery.data.weekHomeworkCount > 0
-                    ? `${lessonLogQuery.data.weekHomeworkCount} devoir${lessonLogQuery.data.weekHomeworkCount > 1 ? "s" : ""} à faire${lessonLogQuery.data.nextDueDate ? ` · prochain ${formatLessonLogDate(lessonLogQuery.data.nextDueDate)}` : ""}`
-                    : "Aucun devoir cette semaine"}
+                  : homeworkCount > 0
+                    ? `${homeworkCount} ${homeworkCount > 1 ? "travaux" : "travail"} à la maison${lessonLogQuery.data?.nextDueDate ? ` · prochain ${formatLessonLogDate(lessonLogQuery.data.nextDueDate)}` : ""}`
+                    : "Aucun travail à la maison cette semaine"}
               </p>
             )}
+            {evaluationCount > 0 ? (
+              <p className="text-sm font-bold text-warning-strong">
+                {evaluationCount} évaluation{evaluationCount > 1 ? "s" : ""} à préparer
+              </p>
+            ) : null}
           </div>
           <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Link>

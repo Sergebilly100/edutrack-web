@@ -136,7 +136,7 @@ describe("ParentGradesPage", () => {
         expect(row).not.toHaveTextContent("/ 20")
         expect(row).not.toHaveTextContent("Coefficient")
       }
-      expect(screen.getByText("Points donnés en cours : ils compteront dès qu’ils seront rattachés à un devoir.")).toBeInTheDocument()
+      expect(screen.getByText("Points donnés en cours : ils compteront avec la note d’un devoir, dès qu’elle sera disponible.")).toBeInTheDocument()
       expect(screen.getByTestId("parent-points-adjustment-pending")).toHaveTextContent("Bonne réponse")
       expect(screen.getByTestId("parent-points-adjustment-legacy")).toHaveTextContent("Ancienne note")
       // Note spontanée sur 20 : une note avec son coefficient et son motif.

@@ -141,11 +141,11 @@ describe("cahier de textes (parent)", () => {
 
   it("devoirs de la semaine, filtres, marque lues les notifications du cahier", async () => {
     wrap(<ParentLessonLogPage />, "/parent/cahier-de-textes")
-    expect(await screen.findByText("Devoirs à faire cette semaine")).toBeInTheDocument()
+    expect(await screen.findByText("Travail à la maison cette semaine")).toBeInTheDocument()
     expect(screen.getByText("Prochain : lundi 30 novembre")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Devoirs · 1" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Travail à la maison · 1" })).toBeInTheDocument()
     await waitFor(() => expect(api.readTarget.mock.calls[0]?.[0]).toEqual({ studentId: "st1", target: "lesson_log" }))
-    fireEvent.click(screen.getByRole("button", { name: "Devoirs · 1" }))
+    fireEvent.click(screen.getByRole("button", { name: "Travail à la maison · 1" }))
     await waitFor(() => expect(api.parentList).toHaveBeenCalledWith("st1", "homework", { gradingPeriodId: undefined, month: undefined }))
   })
 

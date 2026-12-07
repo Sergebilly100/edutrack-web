@@ -27,17 +27,21 @@ export const classStateTone: Record<ClassProgressState, StatusTone> = {
   closed: "neutral",
   "to-schedule": "neutral",
   "in-progress": "info",
+  upcoming: "neutral",
+  "to-reschedule": "warning",
   "to-validate": "warning",
 }
 
 /** Carte du cours en cours ou du prochain cours : elle chevauche le bas du bandeau bleu de l'accueil. */
-export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnterNotes, className }: {
+export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnterNotes, className, evaluationReminder }: {
   kind: "current" | "next"
   schedule: TeacherSchedule
   startsIn: string
   onOpenCourse: () => void
   onEnterNotes: () => void
   className?: string
+  /** Rappel d'un devoir prévu sur ce cours (« Évaluation prévue »). */
+  evaluationReminder?: string
 }) {
   return (
     <Card className={cn(CARD, className)} data-tour="teacher-dashboard-course" role="region" aria-label="Résumé des cours du jour">
@@ -52,6 +56,7 @@ export function FocusCourseCard({ kind, schedule, startsIn, onOpenCourse, onEnte
           </span>
         </div>
         <h2 className="text-balance break-words text-[1.625rem] font-extrabold leading-tight tracking-tight">{schedule.subject_name} · {schedule.class_name}</h2>
+        {evaluationReminder ? <StatusBadge tone="warning" icon={ClipboardList} className="rounded-full border-transparent px-2.5 py-1 text-xs font-bold">{evaluationReminder}</StatusBadge> : null}
         <dl className="grid grid-cols-2 gap-3">
           <div className="min-w-0 rounded-field bg-brand-tint px-3 py-2.5">
             <dt className="text-xs text-muted-foreground">Horaire</dt>
@@ -235,6 +240,8 @@ export function ClassProgressRow({ row, onOpen, className }: { row: TeacherClass
   const progress = row.progress
   // Début de période : une barre « 0/0 » et un badge n'apprennent rien, une phrase dit quoi faire.
   const notStarted = progress?.state === "to-schedule" && progress.expected === 0
+  // Aucun devoir n'a encore eu lieu : « Notes 0/0 » n'apprendrait rien.
+  const nothingDue = progress?.expected === 0 && (progress.state === "upcoming" || progress.state === "to-reschedule")
   return (
     <Button type="button" variant="ghost" className={cn(LIST_ROW, CARD, "items-start gap-3 py-4 hover:bg-card", className)} onClick={onOpen}>
       <span className="min-w-0 flex-1 space-y-2">
@@ -243,7 +250,7 @@ export function ClassProgressRow({ row, onOpen, className }: { row: TeacherClass
           {progress && !notStarted ? <StatusBadge tone={classStateTone[progress.state]} icon={null} className="shrink-0 rounded-full border-transparent">{classStateLabel[progress.state]}</StatusBadge> : null}
         </span>
         {progress && progress.subjectNames.length > 0 ? <span className="-mt-1.5 block truncate text-sm text-muted-foreground">{progress.subjectNames.join(", ")}</span> : null}
-        {notStarted ? <span className="block text-xs text-muted-foreground">Aucune évaluation pour le moment · touchez pour en programmer une</span> : progress ? (
+        {notStarted ? <span className="block text-xs text-muted-foreground">Aucune évaluation pour le moment · touchez pour en programmer une</span> : nothingDue ? <span className="block text-xs text-muted-foreground">{progress.state === "upcoming" ? "Devoir à venir · rien à saisir pour l’instant" : "Devoir non tenu · à reprogrammer"}</span> : progress ? (
           <>
             <Progress value={progress.percent} aria-label={`Notes saisies en ${row.className}`} className="h-2 bg-border" />
             <span className="block text-xs text-muted-foreground">Notes {progress.entered}/{progress.expected} · {classStateSummary[progress.state]}</span>

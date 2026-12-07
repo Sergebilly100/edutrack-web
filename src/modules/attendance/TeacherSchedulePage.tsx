@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { Navigate, useNavigate } from "react-router-dom"
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 
 import { teacherScheduleApi, type ScheduleSlot } from "@/modules/attendance/attendance.api"
@@ -8,6 +8,7 @@ import DayPicker, { startOfWeekMonday, toDateKey } from "@/modules/attendance/co
 import TeacherCheckInFlow from "@/modules/attendance/components/TeacherCheckInFlow"
 import { SpontaneousGradeSheet } from "@/modules/academic/components/SpontaneousGradeSheet"
 import { fetchTeacherAcademicContext } from "@/modules/academic/academic.api"
+import { usePlannedEvaluations } from "@/modules/academic/usePlannedEvaluations"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -29,6 +30,7 @@ import { StatusBadge } from "@/shared/components/StatusBadge"
 import { attendanceTone } from "@/shared/utils/status-tone"
 import { fetchTeacherLessonLogSummary } from "@/modules/lesson-log/lesson-log.api"
 import { LessonLogTodayRow } from "@/modules/lesson-log/components/LessonLogTodayRow"
+import { fromCourse } from "@/modules/lesson-log/lesson-log-return"
 import { usePermissions } from "@/shared/hooks/usePermissions"
 
 // JS getDay() : 0=Dim → remap ISO 1=Lun … 6=Sam, 7=Dim
@@ -60,11 +62,21 @@ const getDefaultTeachingDate = () => {
   return date
 }
 
+/** Jour demandé dans l'adresse (retour depuis le cahier de textes), sinon le prochain jour de cours. */
+const parseRequestedDate = (value: string | null): Date | null => {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const date = new Date(`${value}T00:00:00`)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 const getCurrentMonthKey = (date = new Date()) => {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, "0")
   return `${year}-${month}`
 }
+
+const courseRefOf = (slot: ScheduleSlot) =>
+  ({ classId: slot.class_id, subjectId: slot.subject_id, date: slot.date ?? "", startTime: slot.start_time })
 
 export default function TeacherSchedulePage() {
   const user = useAuthStore((state) => state.user)
@@ -80,7 +92,9 @@ export default function TeacherSchedulePage() {
   })
   const pendingLessonLog = new Set((lessonLogQuery.data?.pendingSessions ?? []).map((session) => `${session.scheduleId}_${session.sessionDate}`))
 
-  const [selectedDate, setSelectedDate] = useState(getDefaultTeachingDate)
+  const [searchParams] = useSearchParams()
+  const returnCourseId = searchParams.get("cours")
+  const [selectedDate, setSelectedDate] = useState(() => parseRequestedDate(searchParams.get("date")) ?? getDefaultTeachingDate())
   const [activeSlot, setActiveSlot] = useState<ScheduleSlot | null>(null)
   const [spontaneousGradeSlot, setSpontaneousGradeSlot] = useState<ScheduleSlot | null>(null)
   // true quand le flux est ouvert en mode « correction de l'appel » (étape 3 directe).
@@ -169,6 +183,17 @@ export default function TeacherSchedulePage() {
       .map((slot) => ({ ...slot, date: selectedDateKey }))
       .sort(sortByTime)
   }, [scheduleQuery.data, selectedDateKey, selectedDayOfWeek])
+
+  const evaluationReminderOf = usePlannedEvaluations(teacherContextQuery.data, daySlots.map(courseRefOf))
+  // Retour sur un cours : on le replace au milieu de l'écran, une fois la liste affichée.
+  const hasReturnCourse = daySlots.some((slot) => slot.id === returnCourseId)
+  useEffect(() => {
+    if (!hasReturnCourse) return
+    const frame = requestAnimationFrame(() => {
+      document.querySelector(`[data-course-id="${returnCourseId}"]`)?.scrollIntoView?.({ block: "center" })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [hasReturnCourse, returnCourseId])
 
   useEffect(() => {
     // Les pointages du jour précédent ne disent rien du jour affiché : pas de fermeture automatique tant qu'ils sont là.
@@ -335,13 +360,14 @@ export default function TeacherSchedulePage() {
               key={slot.id}
               tourAnchors={index === 0}
               slot={slot}
+              evaluationReminder={evaluationReminderOf(courseRefOf(slot))}
               attendance={attendanceBySchedule.get(slot.id)}
               onStartCourse={(s) => { if (isDaySwitching) return; setEditingRollCall(false); setActiveSlot(s) }}
               onEditRollCall={(s) => { if (isDaySwitching) return; setEditingRollCall(true); setActiveSlot(s) }}
               onAddSpontaneousGrade={closedClassIds.has(slot.class_id) ? undefined : (s) => { if (!isDaySwitching) setSpontaneousGradeSlot(s) }}
               lessonLog={canWriteLessonLog && slot.date ? {
                 pending: pendingLessonLog.has(`${slot.id}_${slot.date}`),
-                onOpen: (course) => { if (!isDaySwitching) navigate(`/cahier-de-textes/${course.id}/${course.date}`) },
+                onOpen: (course) => { if (!isDaySwitching && course.date) navigate(`/cahier-de-textes/${course.id}/${course.date}`, { state: { from: fromCourse(course.date, course.id) } }) },
               } : undefined}
             />
           ))}

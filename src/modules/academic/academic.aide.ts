@@ -279,6 +279,7 @@ export const evaluationsAide: AidePage = {
   bonASavoir: [
     "Un seul message est envoyé par professeur, même si plusieurs évaluations sont relancées.",
     "Seules les évaluations en retard peuvent être relancées.",
+    "« À venir » : le devoir n'a pas eu lieu. « À reprogrammer » : la présence du professeur n'est pas confirmée.",
     "Cette page consulte les notes : elles se saisissent dans l'espace du professeur.",
   ],
 }

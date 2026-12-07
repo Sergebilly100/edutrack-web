@@ -1,4 +1,4 @@
-import { CircleAlert, ClipboardEdit, Flag, ListChecks, NotebookText, PenLine, Play, RotateCw, Users } from "lucide-react"
+import { CircleAlert, ClipboardEdit, ClipboardList, Flag, ListChecks, NotebookText, PenLine, Play, RotateCw, Users } from "lucide-react"
 
 import { StatusBadge } from "@/shared/components/StatusBadge"
 import { Button } from "@/components/ui/button"
@@ -18,6 +18,8 @@ interface CourseCardProps {
   tourAnchors?: boolean
   /** Cahier de textes : accès à la séance d'un cours assuré, mis en évidence s'il est à rédiger. */
   lessonLog?: { pending: boolean; onOpen: (slot: ScheduleSlot) => void }
+  /** Rappel d'un devoir prévu sur ce cours (« Évaluation prévue »), tant que le cours n'est pas fini. */
+  evaluationReminder?: string
 }
 
 /** Pastille de statut : même habillage que « Planning du jour » (accueil), icône conservée pour ne pas dépendre de la couleur. */
@@ -77,7 +79,7 @@ const getStatus = (
   return "upcoming"
 }
 
-export default function CourseCard({ slot, attendance, onStartCourse, onEditRollCall, onAddSpontaneousGrade, tourAnchors = false, lessonLog }: CourseCardProps) {
+export default function CourseCard({ slot, attendance, onStartCourse, onEditRollCall, onAddSpontaneousGrade, tourAnchors = false, lessonLog, evaluationReminder }: CourseCardProps) {
   const studentLabels = useStudentLabels()
   const now = new Date()
 
@@ -236,10 +238,12 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
   ].filter(Boolean)
 
   const hasPrimaryAction = canStart || canResume || canDoRollCall || canFinishWithoutRollCall || canFinishCourse
+  const showEvaluationReminder = Boolean(evaluationReminder) && !courseClosed && now <= end
 
   return (
     <li
       data-testid={`teacher-course-card-${slot.id}`}
+      data-course-id={slot.id}
       className={cn(
         "relative min-h-[80px] overflow-hidden rounded-card border bg-card p-3 pl-5 shadow-soft transition-[background-color,border-color,box-shadow] duration-150 ease-out-quint",
         inProgress && "border-primary",
@@ -283,6 +287,13 @@ export default function CourseCard({ slot, attendance, onStartCourse, onEditRoll
       <div data-tour={tourAnchors ? "teacher-app-course-actions" : undefined}>
         {/* Statuts : un libellé court et une icône pour chaque état, jamais la couleur seule. */}
         <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
+          {/* Devoir prévu pendant ce cours : à avoir en tête avant d'entrer en classe. */}
+          {showEvaluationReminder ? (
+            <StatusBadge tone="warning" icon={ClipboardList} className={CHIP} data-testid={`teacher-course-evaluation-${slot.id}`}>
+              {evaluationReminder}
+            </StatusBadge>
+          ) : null}
+
           {/* Cours terminé avec pointage */}
           {status === "done" ? (
             <StatusBadge

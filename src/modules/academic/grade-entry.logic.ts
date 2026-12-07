@@ -1,4 +1,5 @@
 import { businessToday } from "@/shared/lib/academic-calendar"
+import type { GradeEntry } from "./academic.api"
 
 const addDays = (isoDate: string, days: number): string => {
   const date = new Date(`${isoDate}T00:00:00Z`)
@@ -11,9 +12,16 @@ export function isEvaluationEditable(evaluationDate: string | null | undefined, 
   return !evaluationDate || today <= addDays(evaluationDate, 1)
 }
 
-/** Même règle que l'API : les notes se saisissent à partir du jour de l'évaluation. */
-export function isGradeEntryOpen(evaluationDate: string | null | undefined, today = businessToday()): boolean {
-  return !evaluationDate || evaluationDate <= today
+/**
+ * État de saisie calculé par le serveur (heure du cours et pointage). À défaut, réponse en cache d'une version
+ * antérieure : la date seule.
+ */
+export function gradeEntryState(
+  evaluation: { evaluationDate?: string | null; gradeEntry?: GradeEntry },
+  today = businessToday(),
+): GradeEntry["state"] {
+  if (evaluation.gradeEntry) return evaluation.gradeEntry.state
+  return !evaluation.evaluationDate || evaluation.evaluationDate <= today ? "open" : "upcoming"
 }
 
 /** Note saisie au clavier (virgule acceptée) ; `null` si vide ou hors barème. */

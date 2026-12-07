@@ -174,7 +174,10 @@ export default function NotesPage() {
     <>
       <div className={cn("space-y-2", showAddEvaluation && "pb-16")}>
         {contextQuery.isError ? <p className="text-sm text-destructive">Impossible de charger vos classes.</p> : null}
-        {!scopeEnabled ? (
+        {contextQuery.isSuccess && teacherClasses.length === 0 ? (
+          // Même message que l'onglet Moyennes : sans affectation, il n'y a ni classe ni période à choisir.
+          <EmptyState headingLevel={2} title="Aucune classe attribuée" description="Demandez à la direction de vérifier vos affectations." />
+        ) : !scopeEnabled ? (
           <EmptyState headingLevel={2}
             title="Choisissez une classe et une période"
             description={`Vos évaluations et vos ${studentLabels.pluralLower} s’afficheront ici.`}
@@ -465,6 +468,7 @@ function Counter({ label, value, tone }: { label: string; value: number; tone: s
 const BUCKET_BADGE: Record<EvaluationBucket, { tone: "warning" | "info" | "success" | "neutral"; label: string }> = {
   "to-enter": { tone: "warning", label: "Notes à saisir" },
   upcoming: { tone: "info", label: "Programmée" },
+  "not-held": { tone: "warning", label: "À reprogrammer" },
   done: { tone: "success", label: "Toutes notées" },
   closed: { tone: "neutral", label: "Clôturée" },
 }
@@ -480,13 +484,17 @@ function EvaluationCard({ evaluation, bucket, studentCount, adjustmentCount, tod
   const badge = BUCKET_BADGE[bucket]
   const graded = new Set([...evaluation.grades, ...(evaluation.statuses ?? [])].map((item) => item.studentId)).size
   const average = bucket === "done" || bucket === "closed" ? evaluationClassAverage(evaluation) : null
-  const side = bucket === "upcoming" ? formatDaysUntil(evaluation.evaluationDate, today) : `${Math.min(graded, studentCount)} / ${studentCount} notes`
+  const until = formatDaysUntil(evaluation.evaluationDate, today)
+  const opensAt = evaluation.gradeEntry?.opensAt
+  const side = bucket === "upcoming"
+    ? until && evaluation.evaluationDate === today && opensAt ? `saisie à partir de ${opensAt}` : until
+    : bucket === "not-held" ? "présence non confirmée" : `${Math.min(graded, studentCount)} / ${studentCount} notes`
   const meta = [evaluationContextLabel(evaluation), average !== null ? `moyenne de classe ${formatScoreFr(average)}` : null].filter(Boolean).join(" · ")
   return (
     <article className="overflow-hidden rounded-card bg-card shadow-soft">
       <Button type="button" variant="ghost" className="h-auto min-h-10 w-full flex-col items-stretch gap-1.5 whitespace-normal rounded-none px-4 py-3.5 text-left font-normal" onClick={onOpen}>
         <span className="flex items-center justify-between gap-2">
-          <StatusBadge tone={badge.tone} icon={bucket === "closed" ? Lock : bucket === "upcoming" ? CalendarClock : undefined}>{badge.label}</StatusBadge>
+          <StatusBadge tone={badge.tone} icon={bucket === "closed" ? Lock : bucket === "upcoming" || bucket === "not-held" ? CalendarClock : undefined}>{badge.label}</StatusBadge>
           {side ? <span className="text-xs text-muted-foreground">{side}</span> : null}
         </span>
         <span className="block text-item font-extrabold leading-snug">{evaluation.label}</span>

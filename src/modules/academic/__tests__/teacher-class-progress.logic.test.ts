@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { SubjectPreparation } from "../academic.api"
-import { classBadge, classNextStepLabel, countDueMissingGrades, countOtherPendingClasses, daysUntilPeriodEnd, defaultEntryPeriodId, describePriorityContext, oldestPendingEvaluation, pickPriorityAction, summarizeClassProgress, type ClassProgress } from "../teacher-class-progress.logic"
+import { classBadge, classNextStepLabel, countDueMissingGrades, countOtherPendingClasses, daysUntilPeriodEnd, defaultEntryPeriodId, describeMissingGrades, describePriorityContext, oldestPendingEvaluation, pickPriorityAction, summarizeClassProgress, type ClassProgress } from "../teacher-class-progress.logic"
 
 const subject = (overrides: Partial<SubjectPreparation> = {}): SubjectPreparation => ({
   subjectId: "s1", subjectName: "Anglais", status: "in_progress", calculationStarted: false, noEvaluation: false,
@@ -135,5 +135,27 @@ describe("contexte de la classe prioritaire", () => {
   it("ne compte comme autres classes que celles qui ont du travail", () => {
     const row = (state: ClassProgress["state"]) => ({ progress: { state, entered: 0, expected: 0, missing: 0, percent: 0, subjectNames: [] } as ClassProgress })
     expect(countOtherPendingClasses([row("in-progress"), row("validated"), row("to-validate"), row("closed")], 0)).toBe(1)
+  })
+})
+
+describe("devoir qui n’a pas encore eu lieu", () => {
+  const waiting = (extra: Partial<SubjectPreparation>) => subject({ evaluationCount: 1, expectedGrades: 24, enteredGrades: 0, missingGrades: 24, dueMissingGrades: 0, ...extra })
+
+  it("ne dit pas « saisie en cours » et ne compte aucune note à saisir", () => {
+    const result = summarizeClassProgress([waiting({ upcomingGrades: 24 })], false)
+    expect(result).toMatchObject({ state: "upcoming", missing: 0, expected: 0 })
+    expect(classNextStepLabel(result)).toBe("Rien à saisir avant le devoir")
+    expect(describeMissingGrades(waiting({ upcomingGrades: 24 })).kind).toBe("upcoming")
+  })
+
+  it("demande de reprogrammer un devoir qui n’a pas eu lieu", () => {
+    expect(summarizeClassProgress([waiting({ notHeldGrades: 24 })], false).state).toBe("to-reschedule")
+    expect(describeMissingGrades(waiting({ notHeldGrades: 24 })).kind).toBe("not-held")
+  })
+
+  it("suit l’état du serveur le jour du devoir", () => {
+    const evaluation = { type: "scheduled" as const, subjectId: "m", evaluationDate: "2026-11-18", grades: [], statuses: [], missingGrades: 24 }
+    const count = (state: "open" | "upcoming" | "not_held") => countDueMissingGrades([{ ...evaluation, gradeEntry: { state, opensAt: null } }], [], "2026-11-18")
+    expect([count("upcoming"), count("not_held"), count("open")]).toEqual([0, 0, 24])
   })
 })

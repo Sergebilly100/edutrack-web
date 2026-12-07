@@ -1423,7 +1423,7 @@ export const evaluationsTourSteps: AideStep[] = [
   {
     target: "[data-tour='evaluations-list']",
     title: "La liste des évaluations",
-    content: "Chaque ligne est une évaluation, avec son professeur, sa classe, son retard éventuel et la barre de saisie des notes. Cliquez dessus pour voir la progression élève par élève. « Relancer » prévient le professeur d'une note manquante.",
+    content: "Chaque ligne est une évaluation, avec son professeur, sa classe, son retard éventuel et la barre de saisie des notes. « À venir » : le devoir n'a pas eu lieu. « À reprogrammer » : le cours n'a pas été confirmé. Cliquez dessus pour voir la progression élève par élève. « Relancer » prévient le professeur d'une note manquante.",
     placement: "top",
   },
 ]
@@ -1634,7 +1634,7 @@ export const teacherLessonLogTourSteps: AideStep[] = [
   {
     target: "[data-tour='teacher-lesson-log-entries']",
     title: "Vos séances rédigées",
-    content: "Rangées par jour, avec le devoir, les pièces jointes et l’état : « En attente de validation » ou « Publiée ». Le crayon permet de modifier.",
+    content: "Rangées par jour, avec le travail à la maison, les pièces jointes et l’état : « En attente de validation » ou « Publiée ». Le crayon permet de modifier.",
     placement: "top",
   },
 ]
@@ -1649,8 +1649,8 @@ export const parentLessonLogTourSteps: AideStep[] = [
   },
   {
     target: "[data-tour='parent-lesson-log-homework']",
-    title: "Les devoirs de la semaine",
-    content: "Le nombre de devoirs à rendre dans les 7 prochains jours, et la date du prochain.",
+    title: "Le travail à la maison",
+    content: "Le nombre de travaux à rendre dans les 7 prochains jours, et la date du prochain.",
     placement: "bottom",
   },
   {
@@ -1662,7 +1662,7 @@ export const parentLessonLogTourSteps: AideStep[] = [
   {
     target: "[data-tour='parent-lesson-log-filters']",
     title: "Filtrer",
-    content: "« Tout », seulement les « Devoirs », ou seulement les séances avec des « Pièces jointes ».",
+    content: "« Tout », seulement le « Travail à la maison », ou seulement les séances avec des « Pièces jointes ».",
     placement: "bottom",
   },
   {

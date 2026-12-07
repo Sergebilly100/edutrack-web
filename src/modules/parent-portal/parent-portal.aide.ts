@@ -59,7 +59,7 @@ export const parentDashboardAide: AidePage = {
     },
   ],
   bonASavoir: [
-    "La cloche signale les évaluations prévues, les nouvelles notes et le cahier de textes ; la carte « Cahier de textes » ouvre les devoirs.",
+    "La cloche signale les évaluations prévues, les nouvelles notes et le cahier de textes ; la carte « Cahier de textes » ouvre le travail à la maison et les évaluations à préparer.",
     "Un taux d'absence du mois au-dessus de 20 % s'affiche en rouge. Il ne compte que les cours où l'appel a été fait : un cours non assuré (professeur absent) n'est jamais une absence de votre enfant.",
     "Un bandeau « Abonnement bientôt expiré » apparaît quand il reste peu de jours : voir « Compte ».",
     "Sans abonnement, vous ne recevez pas les alertes d'absence en temps réel, mais vous pouvez toujours consulter les pages.",

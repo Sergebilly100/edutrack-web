@@ -17,6 +17,7 @@ vi.mock("../parent.api", () => ({
     },
   }),
   getParentSchedule: vi.fn().mockResolvedValue({ days: [] }),
+  getParentUpcomingEvaluations: vi.fn().mockResolvedValue([]),
   getParentAbsences: vi.fn().mockResolvedValue([]),
 }))
 vi.mock("@/shared/components", async (importOriginal) => ({

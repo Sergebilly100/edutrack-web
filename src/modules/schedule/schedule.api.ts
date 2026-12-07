@@ -9,6 +9,7 @@ export type TeacherSchedule = {
   class_id: string
   class_name: string
   subject_name: string
+  subject_id?: string | null
   room_id: string
   room_name: string
   start_at: string
@@ -306,6 +307,7 @@ export const fetchTeacherSchedule = async (): Promise<TeacherSchedule[]> => {
     class_id: item.class.id,
     class_name: item.class.name,
     subject_name: item.subjectDisplay || item.subject,
+    subject_id: item.subjectId ?? null,
     room_id: item.room.id,
     room_name: item.room.name,
     start_at: toIsoDateTime(payload.date, item.timeSlot.startTime),

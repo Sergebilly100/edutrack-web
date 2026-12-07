@@ -55,6 +55,21 @@ describe("ParentSchedulePage", () => {
     expect(getSubscriptionStatusMock).not.toHaveBeenCalled()
   })
 
+  it("signale le devoir prévu sur le créneau et celui sans horaire", async () => {
+    getScheduleMock.mockResolvedValueOnce({
+      week_label: "Semaine courante",
+      days: [{
+        day: "2026-08-17",
+        slots: [{ time: "08:00 - 09:00", subject: "Mathématiques", teacher: "Mme Koné", room: "A1", status: "upcoming", evaluations: [{ id: "e1", label: "Devoir 2" }] }],
+        evaluations: [{ id: "e2", label: "Interrogation", subject: "Anglais" }],
+      }],
+    })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={queryClient}><ParentSchedulePage /></QueryClientProvider>)
+    expect(await screen.findByText(/Devoir 2/)).toBeInTheDocument()
+    expect(screen.getByText(/Interrogation/)).toBeInTheDocument()
+  })
+
   it("affiche l’abréviation du créneau quand elle est fournie", async () => {
     getScheduleMock.mockResolvedValueOnce({
       week_label: "Semaine courante",

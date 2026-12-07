@@ -46,6 +46,8 @@ export type ParentScheduleSlot = {
   teacher: string
   room: string
   status: ParentSlotStatus
+  /** Devoirs programmés sur ce cours. */
+  evaluations?: Array<{ id: string; label: string }>
 }
 
 /**
@@ -60,6 +62,8 @@ export type ParentSlotStatus = (typeof PARENT_SLOT_STATUSES)[number]
 export type ParentScheduleDay = {
   day: string
   slots: ParentScheduleSlot[]
+  /** Devoirs du jour sans cours correspondant à l'emploi du temps. */
+  evaluations?: Array<{ id: string; label: string; subject: string }>
 }
 
 export type ParentScheduleResponse = {
@@ -78,7 +82,10 @@ const ParentScheduleResponseSchema = z.object({
       teacher: z.string(),
       room: z.string(),
       status: z.enum(PARENT_SLOT_STATUSES),
+      // Absent des réponses mises en cache avant l'affichage des devoirs.
+      evaluations: z.array(z.object({ id: z.string(), label: z.string() })).default([]),
     })),
+    evaluations: z.array(z.object({ id: z.string(), label: z.string(), subject: z.string() })).default([]),
   })),
 })
 
@@ -200,8 +207,23 @@ export const getParentSchedule = async (studentId: string, week: string): Promis
     days: parsed.days.map((day) => ({
       day: day.day,
       slots: day.slots.map((slot) => ({ ...slot, subjectDisplay: slot.subjectDisplay || slot.subject })),
+      evaluations: day.evaluations,
     })),
   }
+}
+
+export type ParentUpcomingEvaluation = {
+  id: string
+  label: string
+  subject: string
+  date: string
+  startTime: string | null
+  endTime: string | null
+}
+
+export const getParentUpcomingEvaluations = async (studentId: string): Promise<ParentUpcomingEvaluation[]> => {
+  const response = await apiClient.get<{ data: ParentUpcomingEvaluation[] }>(`/parent/students/${studentId}/evaluations/upcoming`)
+  return response.data.data
 }
 
 export const getParentAbsences = async (studentId: string, month: string): Promise<ParentAbsenceRow[]> => {

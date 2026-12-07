@@ -168,7 +168,7 @@ function SubjectEvaluations({ subject }: { subject: ParentGradeSubject }) {
       ) : null}
       {pending.length > 0 ? (
         <section aria-label="Points en attente d’un devoir" className={cn(evaluations.length > 0 && "border-t")}>
-          <p className="pt-3 text-xs text-muted-foreground">Points donnés en cours : ils compteront dès qu’ils seront rattachés à un devoir.</p>
+          <p className="pt-3 text-xs text-muted-foreground">Points donnés en cours : ils compteront avec la note d’un devoir, dès qu’elle sera disponible.</p>
           <ul className="divide-y">{pending.map((adjustment) => <PointsRow key={adjustment.id} adjustment={adjustment} />)}</ul>
         </section>
       ) : null}

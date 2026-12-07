@@ -29,7 +29,7 @@ import { deleteEvaluation, updateEvaluation, upsertEvaluationGrade, type Evaluat
 import { describePointsAdjustment, formatScoreFr, retainedScore } from "@/shared/lib/grade-points"
 import { statusToneText } from "@/shared/utils/status-tone"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
-import { gradeEntryCounts, isEvaluationEditable, isGradeEntryOpen, parseGrade } from "../grade-entry.logic"
+import { gradeEntryCounts, gradeEntryState, isEvaluationEditable, parseGrade } from "../grade-entry.logic"
 import { loadGradeDraft, persistGradeDraft } from "../grade-draft.storage"
 import { useAuthStore } from "@/shared/store/auth.store"
 import { userMessageOf } from "@/shared/api/api-error"
@@ -87,8 +87,9 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
 
-  const editable = isEvaluationEditable(evaluation.evaluationDate)
-  const entryOpen = isGradeEntryOpen(evaluation.evaluationDate)
+  const editable = evaluation.editable ?? isEvaluationEditable(evaluation.evaluationDate)
+  const entry = gradeEntryState(evaluation)
+  const entryOpen = entry === "open"
   const inputsLocked = readOnly || !entryOpen
   const savedScores = useMemo(() => new Map(evaluation.grades.map((grade) => [grade.studentId, String(grade.score)])), [evaluation.grades])
   const statusByStudent = useMemo(() => new Map((evaluation.statuses ?? []).map((item) => [item.studentId, item.status])), [evaluation.statuses])
@@ -244,7 +245,9 @@ function GradesDialogBody({ evaluation, adjustments = [], classId, gradingPeriod
       {!entryOpen && !readOnly ? (
         <div className="flex items-start gap-3 border-b bg-muted/40 px-5 py-4 text-sm sm:px-6" role="status">
           <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-          <p>La saisie des notes ouvre le jour de l’évaluation, le {formatDate(evaluation.evaluationDate)}.</p>
+          <p>{entry === "not_held"
+            ? "Votre présence à ce cours n’est pas confirmée : faites-la valider par la direction, ou reprogrammez le devoir avec « Modifier l’évaluation »."
+            : `La saisie des notes ouvre après le devoir, le ${formatDate(evaluation.evaluationDate)}${evaluation.gradeEntry?.opensAt ? ` à partir de ${evaluation.gradeEntry.opensAt}` : ""}.`}</p>
         </div>
       ) : null}
       {entryOpen || readOnly ? <div className="space-y-3 border-b px-5 py-3 sm:px-6" aria-live="polite">

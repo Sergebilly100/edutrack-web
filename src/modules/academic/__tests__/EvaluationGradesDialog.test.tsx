@@ -20,7 +20,7 @@ vi.mock("@/modules/academic/academic.api", async () => {
 })
 
 import { EvaluationGradesDialog, evaluationContextLabel } from "@/modules/academic/components/EvaluationGradesDialog"
-import { gradeEntryCounts, isEvaluationEditable, isGradeEntryOpen, parseGrade } from "@/modules/academic/grade-entry.logic"
+import { gradeEntryCounts, gradeEntryState, isEvaluationEditable, parseGrade } from "@/modules/academic/grade-entry.logic"
 import { businessToday } from "@/shared/lib/academic-calendar"
 
 const shift = (days: number) => {
@@ -227,9 +227,22 @@ describe("EvaluationGradesDialog", () => {
 
   it("n’ouvre la saisie des notes qu’à partir du jour de l’évaluation", () => {
     renderDialog({ evaluation: { ...evaluation, grades: [], evaluationDate: shift(3) } })
-    expect(screen.getByText(`La saisie des notes ouvre le jour de l’évaluation, le ${frDate(shift(3))}.`)).toBeInTheDocument()
+    expect(screen.getByText(`La saisie des notes ouvre après le devoir, le ${frDate(shift(3))}.`)).toBeInTheDocument()
     expect(screen.queryByRole("spinbutton", { name: "Note de KONÉ Awa" })).toBeDisabled()
     expect(screen.queryByRole("button", { name: /Enregistrer/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Modifier l’évaluation" })).toBeInTheDocument()
+  })
+
+  it("reste fermée le jour même tant que le cours n’est pas terminé, avec l’heure d’ouverture", () => {
+    renderDialog({ evaluation: { ...evaluation, grades: [], evaluationDate: shift(0), gradeEntry: { state: "upcoming", opensAt: "10:00" } } })
+    expect(screen.getByText(`La saisie des notes ouvre après le devoir, le ${frDate(shift(0))} à partir de 10:00.`)).toBeInTheDocument()
+    expect(screen.getByRole("spinbutton", { name: "Note de KONÉ Awa" })).toBeDisabled()
+  })
+
+  it("propose de reprogrammer un devoir qui n’a pas eu lieu, même plus de 24 h après", () => {
+    renderDialog({ evaluation: { ...evaluation, grades: [], evaluationDate: shift(-5), gradeEntry: { state: "not_held", opensAt: null }, editable: true } })
+    expect(screen.getByText(/Votre présence à ce cours n’est pas confirmée/)).toBeInTheDocument()
+    expect(screen.getByRole("spinbutton", { name: "Note de KONÉ Awa" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Modifier l’évaluation" })).toBeInTheDocument()
   })
 })
@@ -240,8 +253,9 @@ describe("règles de dates d’une évaluation", () => {
     expect(isEvaluationEditable("2026-10-19", "2026-10-21")).toBe(false)
   })
 
-  it("se note à partir de sa date", () => {
-    expect(isGradeEntryOpen("2026-10-20", "2026-10-20")).toBe(true)
-    expect(isGradeEntryOpen("2026-10-21", "2026-10-20")).toBe(false)
+  it("suit l’état du serveur, et à défaut la date", () => {
+    expect(gradeEntryState({ evaluationDate: "2026-10-20" }, "2026-10-20")).toBe("open")
+    expect(gradeEntryState({ evaluationDate: "2026-10-21" }, "2026-10-20")).toBe("upcoming")
+    expect(gradeEntryState({ evaluationDate: "2026-10-20", gradeEntry: { state: "upcoming", opensAt: "10:00" } }, "2026-10-20")).toBe("upcoming")
   })
 })

@@ -36,6 +36,8 @@ export type ReviewEvaluation = {
   expectedCount: number
   enteredCount: number
   lastReminderAt: string | null
+  /** Même règle que la saisie du professeur : `upcoming` pas encore eu lieu, `not_held` à reprogrammer. */
+  gradeEntry?: { state: "open" | "upcoming" | "not_held"; opensAt: string | null }
 }
 export type ReviewResult = {
   items: ReviewEvaluation[]

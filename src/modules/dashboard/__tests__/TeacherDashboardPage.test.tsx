@@ -104,6 +104,21 @@ describe("TeacherDashboardPage", () => {
     expect(navigateMock).toHaveBeenCalledWith("/academic/notes?tab=evaluations&classId=class-1&gradingPeriodId=period-1&claimId=claim-1")
   })
 
+  it("rappelle sur le prochain cours qu'une évaluation y est prévue", async () => {
+    scheduleMock.mockResolvedValue([{
+      id: "slot-1", class_id: "class-1", class_name: "6ème A", subject_name: "Maths", subject_id: "subject-1",
+      room_id: "room-1", room_name: "A1", start_at: "2026-10-15T14:00:00.000Z", end_at: "2026-10-15T15:00:00.000Z",
+    }])
+    contextMock.mockResolvedValue({
+      classes: [{ id: "class-1", name: "6ème A", levelId: "level-1", levelName: "6ème", schoolYearId: "year-1", schoolYearLabel: "2026-2027" }],
+      gradingPeriods: [{ id: "period-1", schoolYearId: "year-1", label: "1er trimestre", startDate: "2026-09-01", endDate: "2026-12-20", isCompleted: false, isCurrent: true, notesEntryOpen: true }],
+    })
+    renderWithClient(<TeacherDashboardPage />)
+
+    expect(await screen.findByText("Prochain cours")).toBeInTheDocument()
+    expect(await screen.findByText("Évaluation prévue")).toBeInTheDocument()
+  })
+
   it("donne accès au cours du jour et aux notes de la classe attribuée", async () => {
     renderWithClient(<TeacherDashboardPage />)
 

@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useToast } from "@/components/ui/use-toast"
 import { cn } from "@/lib/utils"
 import { listParentStudents } from "@/modules/parent-portal/parent.api"
+import { ParentUpcomingEvaluations } from "@/modules/parent-portal/ParentUpcomingEvaluations"
 import { ParentStudentSelector } from "@/modules/parent-portal/ParentStudentSelector"
 import {
   PARENT_ERROR_CLASS,
@@ -121,7 +122,10 @@ function EntryDetailSheet({ studentId, entryId, onClose }: { studentId: string; 
   )
 }
 
-/** Cahier de textes côté parent : séances publiées de l'enfant, devoirs de la semaine, détail en pop-up. */
+/**
+ * Cahier de textes côté parent : évaluations à préparer, séances publiées de l'enfant, détail en pop-up.
+ * Le travail donné s'y appelle « travail à la maison » : « devoir » désigne aussi une évaluation.
+ */
 export default function ParentLessonLogPage() {
   const studentLabels = useStudentLabels()
   const tour = useTourGuide("parent-lesson-log", true)
@@ -184,7 +188,7 @@ export default function ParentLessonLogPage() {
   const data = listQuery.data
   const filters: Array<{ id: Filter; label: string }> = [
     { id: "all", label: "Tout" },
-    { id: "homework", label: `Devoirs${data ? ` · ${data.counts.homework}` : ""}` },
+    { id: "homework", label: `Travail à la maison${data ? ` · ${data.counts.homework}` : ""}` },
     { id: "attachments", label: `Pièces jointes${data ? ` · ${data.counts.attachments}` : ""}` },
   ]
 
@@ -197,6 +201,7 @@ export default function ParentLessonLogPage() {
       ) : (
         <>
           <ParentStudentSelector students={students} selectedStudentId={studentId} onSelect={selectStudent} />
+          {studentId ? <ParentUpcomingEvaluations studentId={studentId} /> : null}
           {/* Toujours affichés (désactivés le temps de connaître les options) : la page ne se décale pas à l'arrivée des données. */}
           <div className="grid grid-cols-2 gap-3" data-tour="parent-lesson-log-range">
             <div className="min-w-0 space-y-1">
@@ -221,10 +226,10 @@ export default function ParentLessonLogPage() {
           ) : (
             <>
               <div data-tour="parent-lesson-log-homework">
-                <ParentHeroFigure label="Devoirs à faire cette semaine" value={data.weekHomeworkCount}
-                  footer={data.nextDueDate ? <ParentPill tone="warning">Prochain : {formatLongDate(data.nextDueDate)}</ParentPill> : <p className="text-sm text-muted-foreground">Aucun devoir dans les 7 prochains jours.</p>} />
+                <ParentHeroFigure label="Travail à la maison cette semaine" value={data.weekHomeworkCount}
+                  footer={data.nextDueDate ? <ParentPill tone="warning">Prochain : {formatLongDate(data.nextDueDate)}</ParentPill> : <p className="text-sm text-muted-foreground">Rien à rendre dans les 7 prochains jours.</p>} />
               </div>
-              <div className="-mb-0.5 -mt-1.5 flex gap-2 overflow-x-auto py-1.5" role="group" aria-label="Filtrer les séances" data-tour="parent-lesson-log-filters">
+              <div className="-mb-0.5 -mt-1.5 flex flex-wrap gap-2 py-1.5" role="group" aria-label="Filtrer les séances" data-tour="parent-lesson-log-filters">
                 {filters.map((item) => (
                   <Button key={item.id} type="button" variant="outline" aria-pressed={filter === item.id}
                     className={cn("min-h-10 shrink-0 rounded-full px-5 text-base font-bold shadow-none", filter === item.id && "border-ink bg-ink text-ink-foreground hover:bg-ink hover:text-ink-foreground")}
@@ -234,7 +239,7 @@ export default function ParentLessonLogPage() {
               {listQuery.isFetching && !listQuery.isLoading ? <span className="sr-only" role="status">Mise à jour…</span> : null}
               <div className={`space-y-4 ${busyZoneClass(listQuery.isPlaceholderData)}`} aria-busy={listQuery.isPlaceholderData}>
               {data.entries.length === 0 ? (
-                <ParentEmpty headingLevel={2} title={filter === "homework" ? "Aucun devoir" : filter === "attachments" ? "Aucune pièce jointe" : "Aucune séance publiée"} message={period || month ? "Aucune séance publiée sur cette période. Essayez une autre période ou un autre mois." : "Les séances apparaissent ici dès que l’école les publie."} />
+                <ParentEmpty headingLevel={2} title={filter === "homework" ? "Aucun travail à la maison" : filter === "attachments" ? "Aucune pièce jointe" : "Aucune séance publiée"} message={period || month ? "Aucune séance publiée sur cette période. Essayez une autre période ou un autre mois." : "Les séances apparaissent ici dès que l’école les publie."} />
               ) : groupByDay(data.entries).map((group) => (
                 <section key={group.date} className="space-y-3" aria-labelledby={`parent-ll-${group.date}`} data-tour="parent-lesson-log-list">
                   <h2 id={`parent-ll-${group.date}`} className="text-section font-semibold">{formatDayHeading(group.date)}</h2>
@@ -252,7 +257,7 @@ export default function ParentLessonLogPage() {
                             <span className="line-clamp-2 break-words">{entry.content}</span>
                             <span className="flex items-center gap-2">
                               <span className="flex min-w-0 flex-1 flex-wrap gap-2">
-                                {entry.homework?.dueDate ? <ParentPill tone="warning" icon={PenLine}>Pour {formatShortDate(entry.homework.dueDate)}</ParentPill> : entry.homework ? <ParentPill tone="warning" icon={PenLine}>Devoir</ParentPill> : null}
+                                {entry.homework?.dueDate ? <ParentPill tone="warning" icon={PenLine}>Pour {formatShortDate(entry.homework.dueDate)}</ParentPill> : entry.homework ? <ParentPill tone="warning" icon={PenLine}>À la maison</ParentPill> : null}
                                 {entry.attachmentCount > 0 ? <ParentPill tone="neutral" icon={Paperclip}>{entry.attachmentCount} PJ</ParentPill> : null}
                               </span>
                               <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />

@@ -35,6 +35,7 @@ import {
   type GradeAdjustment,
 } from "./academic.api";
 import { adjustmentStatus, studentPointsOn } from "./spontaneous-grade.logic";
+import { describeMissingGrades, dueMissingOf } from "./teacher-class-progress.logic";
 import { describePointsAdjustment, retainedScore, sumPoints } from "@/shared/lib/grade-points";
 import { statusToneText } from "@/shared/utils/status-tone";
 import { cn } from "@/lib/utils";
@@ -202,7 +203,7 @@ export default function CalculationPage() {
     return (
       <EmptyState
         title="Saisie encore ouverte"
-        description={preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.missingGrades > 0 ? `${preparation.missingGrades} note(s) manquante(s) avant le calcul.` : preparation.reasons.includes("ADJUSTMENTS_PENDING") ? `${preparation.pendingAdjustments ?? 0} bonus / malus en attente d’un devoir : rattachez-les ou annulez-les depuis Évaluations.` : "Démarrez le calcul de cette matière depuis Moyennes."}
+        description={preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.missingGrades > 0 ? (describeMissingGrades(preparation).kind === "due" ? `${dueMissingOf(preparation)} note(s) manquante(s) avant le calcul.` : describeMissingGrades(preparation).sentence) : preparation.reasons.includes("ADJUSTMENTS_PENDING") ? `${preparation.pendingAdjustments ?? 0} bonus / malus en attente d’un devoir : rattachez-les ou annulez-les depuis Évaluations.` : "Démarrez le calcul de cette matière depuis Moyennes."}
         action={{
           label: "Retour aux moyennes",
           onClick: () => navigate(averagesUrl),
@@ -319,7 +320,7 @@ export default function CalculationPage() {
             </div>
             {!preparation.canFinalize ? (
               <p className="text-center text-xs text-muted-foreground">
-                {preparation.missingGrades > 0 ? `${preparation.missingGrades} note(s) manquante(s) avant la validation.` : preparation.reasons.includes("ADJUSTMENTS_PENDING") ? `${preparation.pendingAdjustments ?? 0} bonus / malus en attente d’un devoir : rattachez-les ou annulez-les depuis Évaluations.` : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : "La validation est indisponible pour cette matière."}
+                {preparation.missingGrades > 0 ? (describeMissingGrades(preparation).kind === "due" ? `${dueMissingOf(preparation)} note(s) manquante(s) avant la validation.` : describeMissingGrades(preparation).sentence) : preparation.reasons.includes("ADJUSTMENTS_PENDING") ? `${preparation.pendingAdjustments ?? 0} bonus / malus en attente d’un devoir : rattachez-les ou annulez-les depuis Évaluations.` : preparation.reasons.includes("NO_EVALUATIONS") ? "Programmez au moins une évaluation depuis Évaluations." : preparation.reasons.includes("SCHOOL_YEAR_CLOSED") ? "Cette année scolaire est clôturée." : preparation.reasons.includes("CLASS_INACTIVE") ? "Cette classe est inactive." : preparation.reasons.includes("PERIOD_CLOSED") ? "Cette classe et cette période sont clôturées." : "La validation est indisponible pour cette matière."}
               </p>
             ) : null}
           </div>

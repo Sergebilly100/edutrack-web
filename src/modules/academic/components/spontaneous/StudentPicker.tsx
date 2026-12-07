@@ -14,6 +14,8 @@ const SKELETON_WIDTHS = ["w-3/5", "w-3/4", "w-2/3", "w-4/5", "w-1/2"]
 
 type Props = {
   students: StudentItem[]
+  /** Élèves notés absents à l'appel de ce cours : affichés, mais pas notables. */
+  absentIds?: ReadonlySet<string>
   className: string
   loading: boolean
   disabled: boolean
@@ -23,7 +25,7 @@ type Props = {
 }
 
 /** Première étape : toucher une ligne choisit l'élève et ouvre le formulaire. */
-export function StudentPicker({ students, className, loading, disabled, search, onSearch, onPick }: Props) {
+export function StudentPicker({ students, absentIds, className, loading, disabled, search, onSearch, onPick }: Props) {
   const labels = useStudentLabels()
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("fr")
@@ -87,21 +89,26 @@ export function StudentPicker({ students, className, loading, disabled, search, 
         </div>
       ) : (
         <ul className="divide-y overflow-hidden rounded-card border bg-card">
-          {filtered.map((student) => (
+          {filtered.map((student) => {
+            const absent = absentIds?.has(student.id) ?? false
+            return (
             <li key={student.id}>
               <Button
                 type="button"
                 variant="ghost"
-                disabled={disabled}
+                disabled={disabled || absent}
                 className="h-auto min-h-[4.25rem] w-full justify-start gap-3 rounded-none px-3.5 py-2 hover:translate-y-0 focus-visible:ring-inset focus-visible:ring-offset-0"
                 onClick={() => onPick(student.id)}
               >
                 <StudentAvatar student={student} />
                 <StudentIdentity name={formatPersonName(student)} matricule={student.matricule} />
-                <ChevronRight aria-hidden="true" className="text-muted-foreground" />
+                {absent
+                  ? <span className="shrink-0 text-xs font-bold text-warning-strong">Absent à l’appel</span>
+                  : <ChevronRight aria-hidden="true" className="text-muted-foreground" />}
               </Button>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </section>

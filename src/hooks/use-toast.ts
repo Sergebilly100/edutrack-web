@@ -11,6 +11,14 @@ import type {
 const TOAST_LIMIT = 1
 const TOAST_REMOVE_DELAY = 1000000
 
+/**
+ * La disparition automatique est gérée ici, pas par Radix : sa pause (survol, focus) reste bloquée quand le
+ * message est fermé pendant qu'il est touché, et plus aucun message suivant ne partait tout seul.
+ */
+export const TOAST_DURATION_MS = 4000
+export const TOAST_ERROR_DURATION_MS = 6000
+export const TOAST_ACTION_DURATION_MS = 8000
+
 type ToasterToast = ToastProps & {
   id: string
   title?: React.ReactNode
@@ -151,11 +159,15 @@ function toast({ ...props }: Toast) {
       toast: { ...props, id },
     })
   const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id })
+  const lifetime = props.duration
+    ?? (props.action ? TOAST_ACTION_DURATION_MS : props.variant === "destructive" ? TOAST_ERROR_DURATION_MS : TOAST_DURATION_MS)
+  if (Number.isFinite(lifetime)) setTimeout(dismiss, lifetime)
 
   dispatch({
     type: "ADD_TOAST",
     toast: {
       ...props,
+      duration: Number.POSITIVE_INFINITY,
       id,
       open: true,
       onOpenChange: (open) => {

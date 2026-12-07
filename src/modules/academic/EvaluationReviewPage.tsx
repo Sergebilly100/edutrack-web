@@ -261,7 +261,7 @@ export default function EvaluationReviewPage() {
           <span className="block text-xs text-muted-foreground">{result.summary.atLeastTen ?? 0} sur {result.summary.scored ?? 0} notes</span>
         </CardContent></Card>
         <Card><CardContent className="space-y-2 p-4 sm:p-5">
-          <strong className="block text-3xl font-semibold tabular-nums">{completionPercent(result.summary.grades, result.summary.grades + result.summary.missing)} %</strong>
+          <strong className="block text-3xl font-semibold tabular-nums">{result.summary.grades + result.summary.missing > 0 ? `${completionPercent(result.summary.grades, result.summary.grades + result.summary.missing)} %` : "—"}</strong>
           <span className="text-sm text-muted-foreground">Complétion des notes</span>
           <Progress value={completionPercent(result.summary.grades, result.summary.grades + result.summary.missing)}
             aria-label="Complétion des notes" aria-valuenow={completionPercent(result.summary.grades, result.summary.grades + result.summary.missing)} aria-valuemin={0} aria-valuemax={100} />
@@ -300,9 +300,14 @@ export default function EvaluationReviewPage() {
           const previousGroup = index > 0 ? (sort === "teacher" ? result.items[index - 1]?.teacher.id : result.items[index - 1]?.class.name) : null
           const lastReminder = evaluation.lastReminderAt ? new Date(evaluation.lastReminderAt) : null
           const remindedRecently = lastReminder !== null && renderedAt - lastReminder.getTime() < 24 * 60 * 60 * 1000
+          // Rien à saisir ni à suivre tant que le devoir n'a pas eu lieu.
+          const entryClosedNotice = entered > 0 ? null
+            : status.state === "future" ? "La saisie des notes s’ouvrira après le devoir."
+              : status.state === "not-held" ? "Présence du professeur non confirmée à ce cours : devoir à reprogrammer."
+                : null
           const badgeClass = status.state === "complete" ? "border-green-200 bg-green-50 text-green-700" :
             status.state === "late" ? "border-red-200 bg-red-50 text-red-700" :
-            status.state === "expected" ? "border-amber-200 bg-amber-50 text-amber-700" :
+            status.state === "expected" || status.state === "not-held" ? "border-amber-200 bg-amber-50 text-amber-700" :
             "border-slate-200 bg-slate-50 text-slate-700"
           return <div key={evaluation.id} className="space-y-3">
             {group && group !== previousGroup ? <h3 className="pt-2 text-base font-semibold">{groupLabel}</h3> : null}
@@ -326,14 +331,15 @@ export default function EvaluationReviewPage() {
                 onClick={() => { if (!isReviewSwitching) setRemindTarget(evaluation) }}>Relancer</Button> : null}
             </div>
             </div>
+            {entryClosedNotice ? <p className="mt-3 text-sm text-muted-foreground">{entryClosedNotice}</p> :
             <div className="mt-3 flex items-center gap-3"><Progress value={completionPercent(entered, expected)} aria-label={`Progression des notes de ${evaluation.label}`} aria-valuenow={completionPercent(entered, expected)} aria-valuemin={0} aria-valuemax={100} className="flex-1" />
-              <span className="shrink-0 text-sm font-medium tabular-nums">{entered}/{expected} notes</span></div>
+              <span className="shrink-0 text-sm font-medium tabular-nums">{entered}/{expected} notes</span></div>}
             {lastReminder && !Number.isNaN(lastReminder.getTime()) ? <p className="mt-2 text-xs text-muted-foreground">Dernière relance : {lastReminder.toLocaleString("fr-FR", { timeZone: "Africa/Abidjan", dateStyle: "short", timeStyle: "short" })}{remindedRecently ? " · relance récente" : ""}</p> : null}
             {open ? <div id={`notes-${evaluation.id}`} className="mt-4 border-t pt-3">
               {evaluation.notes.length === 0 ? <EmptyState title={`Aucun ${studentLabels.singularLower} dans cette classe`} description={`Aucun ${studentLabels.singularLower} rattaché à cette classe pour l’année sélectionnée.`} classNameRendu="py-6" /> :
                 <div className="divide-y">{evaluation.notes.map((note) => <div key={note.studentId} className="grid gap-1 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-4">
                   <div className="min-w-0"><span className="font-medium">{note.studentName}</span>{note.studentMatricule ? <span className="block text-xs text-muted-foreground">{note.studentMatricule}</span> : null}{note.comment ? <p className="mt-1 text-muted-foreground">{note.comment}</p> : null}</div>
-                  <span className="tabular-nums sm:text-right">{note.score === null ? "Note manquante" : `${note.score} / ${note.maxScore}`}</span>
+                  <span className="tabular-nums sm:text-right">{note.score !== null ? `${note.score} / ${note.maxScore}` : entryClosedNotice ? "Pas de note attendue" : "Note manquante"}</span>
                 </div>)}</div>}
             </div> : null}
           </article></div>

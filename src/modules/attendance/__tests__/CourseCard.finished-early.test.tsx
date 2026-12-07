@@ -39,6 +39,13 @@ describe("CourseCard · cours terminé avant l'heure de fin", () => {
     expect(screen.getByTestId("teacher-course-status-schedule-1")).toHaveTextContent("Présent")
   })
 
+  it("rappelle l'évaluation prévue tant que le cours n'est pas terminé", () => {
+    const { rerender } = render(<CourseCard slot={slot} attendance={checkedIn} onStartCourse={vi.fn()} evaluationReminder="Évaluation prévue" />)
+    expect(screen.getByTestId("teacher-course-evaluation-schedule-1")).toHaveTextContent("Évaluation prévue")
+    rerender(<CourseCard slot={slot} attendance={{ ...checkedIn, checked_out_at: new Date().toISOString() }} onStartCourse={vi.fn()} evaluationReminder="Évaluation prévue" />)
+    expect(screen.queryByTestId("teacher-course-evaluation-schedule-1")).not.toBeInTheDocument()
+  })
+
   it("reste « En cours » tant que le cours n'est pas terminé", () => {
     render(<CourseCard slot={slot} attendance={checkedIn} onStartCourse={vi.fn()} />)
     expect(screen.getByText("En cours")).toBeInTheDocument()

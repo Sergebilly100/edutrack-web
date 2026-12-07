@@ -18,7 +18,7 @@ import { Sheet } from "@/components/ui/sheet"
 import { apiErrorCode, isNetworkUnavailable, userMessageOf } from "@/shared/api/api-error"
 import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { formatPersonName } from "@/shared/utils/person-name"
-import { hasValidatedTeacherPresence, type ScheduleSlot, type TeacherAttendance } from "@/modules/attendance/attendance.api"
+import { hasValidatedTeacherPresence, teacherScheduleApi, type ScheduleSlot, type TeacherAttendance } from "@/modules/attendance/attendance.api"
 import {
   createSpontaneousGrade,
   fetchEntryPeriod,
@@ -172,6 +172,19 @@ function SheetBody({ slot, attendance, onDirtyChange, onDone }: {
     enabled: Boolean(gradingPeriod?.id),
   })
 
+  // L'appel de ce cours : un élève absent ne peut pas recevoir de note spontanée (le serveur le refuse aussi).
+  const rollCallQuery = useQuery({
+    queryKey: ["student-roll-call", slot.id, lessonDate],
+    queryFn: () => teacherScheduleApi.getStudentRollCall(slot.id, lessonDate),
+    enabled: Boolean(slot.id && lessonDate),
+    staleTime: 0,
+    refetchOnMount: "always",
+  })
+  const absentIds = useMemo(
+    () => new Set((rollCallQuery.data ?? []).filter((row) => row.status === "absent" || row.status === "excused").map((row) => row.student_id)),
+    [rollCallQuery.data],
+  )
+
   const students = useMemo(
     () => [...(studentsQuery.data?.data ?? [])].sort((a, b) => formatPersonName(a).localeCompare(formatPersonName(b), "fr")),
     [studentsQuery.data],
@@ -313,14 +326,15 @@ function SheetBody({ slot, attendance, onDirtyChange, onDone }: {
     </Alert>
   ) : null
 
-  if (picking || !student) {
+  if (picking || !student || absentIds.has(student.id)) {
     return (
       <SheetScrollArea key="student">
         {alert}
         <StudentPicker
           students={students}
+          absentIds={absentIds}
           className={slot.class_name}
-          loading={entryPeriodQuery.isLoading || studentsQuery.isLoading}
+          loading={entryPeriodQuery.isLoading || studentsQuery.isLoading || rollCallQuery.isLoading}
           disabled={locked}
           search={search}
           onSearch={setSearch}

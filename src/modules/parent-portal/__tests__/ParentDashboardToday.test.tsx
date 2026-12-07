@@ -3,9 +3,10 @@ import { render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, expect, it, vi } from "vitest"
 
+import { addDays } from "@/modules/lesson-log/lesson-log.logic"
 import { todayInBusinessTimezone } from "@/shared/lib/business-date"
 
-const api = vi.hoisted(() => ({ schedule: vi.fn(), overview: vi.fn() }))
+const api = vi.hoisted(() => ({ schedule: vi.fn(), overview: vi.fn(), upcoming: vi.fn() }))
 vi.mock("../parent.api", () => ({
   listParentStudents: vi.fn().mockResolvedValue([
     { id: "student-1", first_name: "Aya", last_name: "Koné", class_name: "6ème A" },
@@ -14,6 +15,7 @@ vi.mock("../parent.api", () => ({
   getParentStats: vi.fn().mockResolvedValue({ absences_this_week: 1, absences_this_month: 1, absence_rate_month: 10, total_absences_year: 1 }),
   getParentOverview: api.overview,
   getParentSchedule: api.schedule,
+  getParentUpcomingEvaluations: api.upcoming,
   getParentAbsences: vi.fn().mockResolvedValue([]),
 }))
 
@@ -28,6 +30,7 @@ const renderPage = () => {
 
 beforeEach(() => {
   sessionStorage.clear()
+  api.upcoming.mockResolvedValue([])
   api.overview.mockResolvedValue({
     financial: { status: "late", daysLate: 4, totalPaid: 80000, totalDueYear: 300000, remainingDue: 220000, lastComputedAt: "2026-11-23" },
     latestPublishedReportCard: null,
@@ -90,6 +93,23 @@ it("la carte Scolarité montre le reste dû, le statut et mène au paiement de l
     expect(card).toHaveAttribute("href", "/parent/payments?student=student-1")
     expect(card).toHaveTextContent(/220\s000\s*FCFA/)
     expect(within(card as HTMLElement).getByText("En retard")).toBeInTheDocument()
+  } finally {
+    view.unmount()
+    queryClient.clear()
+  }
+})
+
+it("signale dès l'accueil une évaluation de la semaine, avec le lien vers le cahier de textes", async () => {
+  api.schedule.mockResolvedValue({ week_label: "Semaine courante", days: [] })
+  const evaluation = (id: string, subject: string, days: number) =>
+    ({ id, label: "Devoir", subject, date: addDays(todayInBusinessTimezone(), days), startTime: null, endTime: null })
+  api.upcoming.mockResolvedValue([evaluation("e1", "Mathématiques", 1), evaluation("e2", "Anglais", 4), evaluation("e3", "SVT", 20)])
+  const { view, queryClient } = renderPage()
+  try {
+    // Seules les évaluations des 7 prochains jours sont mises en avant.
+    const notice = await screen.findByRole("link", { name: /2 évaluations à préparer.*Mathématiques · demain/ })
+    expect(notice).toHaveAttribute("href", "/parent/cahier-de-textes?student=student-1")
+    expect(screen.getByRole("link", { name: /Cahier de textes.*2 évaluations à préparer/ })).toBeInTheDocument()
   } finally {
     view.unmount()
     queryClient.clear()

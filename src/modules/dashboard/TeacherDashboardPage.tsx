@@ -6,12 +6,14 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { fetchConductTeacherActions, fetchTeacherAcademicContext, listTeacherReportCardClaims, TEACHER_CLAIMS_QUERY_KEY } from "@/modules/academic/academic.api"
 import { useTeacherClassProgress } from "@/modules/academic/useTeacherClassProgress"
+import { usePlannedEvaluations } from "@/modules/academic/usePlannedEvaluations"
 import { defaultEntryPeriodId } from "@/modules/academic/teacher-class-progress.logic"
 import { businessToday } from "@/shared/lib/academic-calendar"
 import { useRollCallStore } from "@/shared/store/rollCall.store"
 import { teacherScheduleApi } from "@/modules/attendance/attendance.api"
-import { fetchTeacherSchedule } from "@/modules/schedule/schedule.api"
+import { fetchTeacherSchedule, type TeacherSchedule } from "@/modules/schedule/schedule.api"
 import { getTeacherDayState } from "@/modules/dashboard/teacher-day-state"
+import { fromDashboard } from "@/modules/lesson-log/lesson-log-return"
 import { buildTeacherTodo, formatStartsIn, getCourseStatus, getRollCallState, rollCallDeadlineLabel } from "@/modules/dashboard/teacher-today.logic"
 import {
   ClassesSection,
@@ -41,6 +43,9 @@ const greetingOf = (name: string | undefined) => {
   const first = name?.trim().split(/\s+/)[0]
   return first ? `Bonjour, ${first}` : "Bonjour"
 }
+
+const courseRefOf = (schedule: TeacherSchedule, date: string) =>
+  ({ classId: schedule.class_id, subjectId: schedule.subject_id, date, startTime: schedule.start_at.slice(11, 16) })
 
 export default function TeacherDashboardPage() {
   const { isOnline } = useNetworkStatus()
@@ -94,6 +99,8 @@ export default function TeacherDashboardPage() {
     checkedOut.has(schedule.id) || closedCourses[`${schedule.id}:${businessDate}`] != null
   const dayState = getTeacherDayState(schedules, now, isFinished)
   const focusSchedule = dayState.kind === "current" || dayState.kind === "next" ? dayState.schedule : null
+  const dayCourses = schedules.map((schedule) => courseRefOf(schedule, businessDate))
+  const evaluationReminderOf = usePlannedEvaluations(academicQuery.data, dayCourses)
   const entryPeriods = academicQuery.data?.gradingPeriods ?? []
   const entryPeriodId = defaultEntryPeriodId(entryPeriods, businessToday())
   const currentPeriod = entryPeriods.find((period) => period.id === entryPeriodId)
@@ -144,6 +151,7 @@ export default function TeacherDashboardPage() {
             className={TEACHER_BAND_OVERLAP}
             kind={dayState.kind === "current" ? "current" : "next"}
             schedule={focusSchedule}
+            evaluationReminder={evaluationReminderOf(courseRefOf(focusSchedule, businessDate))}
             startsIn={formatStartsIn(new Date(focusSchedule.start_at), now)}
             onOpenCourse={goPlanning}
             onEnterNotes={() => navigate(notesUrl)}
@@ -169,7 +177,7 @@ export default function TeacherDashboardPage() {
               if (!held) return null
               return pendingLessonLog.has(`${schedule.id}_${businessDate}`) ? "pending" : "open"
             } : undefined}
-            onOpenLessonLog={(schedule) => navigate(`/cahier-de-textes/${schedule.id}/${businessDate}`)}
+            onOpenLessonLog={(schedule) => navigate(`/cahier-de-textes/${schedule.id}/${businessDate}`, { state: { from: fromDashboard } })}
           />
         ) : null}
 

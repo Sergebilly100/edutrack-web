@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { SpontaneousGradeSheet } from "@/modules/academic/components/SpontaneousGradeSheet"
 import { createSpontaneousGrade, fetchEntryPeriod, fetchEvaluationsScope, type EvaluationsScope } from "@/modules/academic/academic.api"
-import type { ScheduleSlot, TeacherAttendance } from "@/modules/attendance/attendance.api"
+import { teacherScheduleApi, type ScheduleSlot, type TeacherAttendance } from "@/modules/attendance/attendance.api"
 import { listStudents } from "@/modules/students/students.api"
 import { ApiError } from "@/shared/api/api-error"
 
@@ -15,6 +15,10 @@ vi.mock("@/modules/academic/academic.api", () => ({
   fetchEvaluationsScope: vi.fn(),
 }))
 vi.mock("@/modules/students/students.api", () => ({ listStudents: vi.fn() }))
+vi.mock("@/modules/attendance/attendance.api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/modules/attendance/attendance.api")>()
+  return { ...actual, teacherScheduleApi: { ...actual.teacherScheduleApi, getStudentRollCall: vi.fn() } }
+})
 
 const slot: ScheduleSlot = {
   id: "slot-1", class_id: "class-1", class_name: "6ème A",
@@ -74,6 +78,7 @@ describe("SpontaneousGradeSheet", () => {
       state: "open", code: null,
     })
     withDevoirs(older, recent, next)
+    vi.mocked(teacherScheduleApi.getStudentRollCall).mockResolvedValue([])
     vi.mocked(listStudents).mockResolvedValue({
       data: [
         { id: "student-1", firstName: "Awa", lastName: "Koné", matricule: "CI-001" },
@@ -100,6 +105,19 @@ describe("SpontaneousGradeSheet", () => {
       expect(screen.getByText("Aucun élève de 6ème A ne correspond à « Traoré ».")).toBeInTheDocument()
       press("Effacer la recherche")
       expect(screen.getByRole("button", { name: /YAO Moussa/ })).toBeInTheDocument()
+    })
+
+    it("ne laisse pas noter un élève absent à l’appel de ce cours", async () => {
+      vi.mocked(teacherScheduleApi.getStudentRollCall).mockResolvedValue([
+        { student_id: "student-1", status: "absent" },
+        { student_id: "student-2", status: "present" },
+      ])
+      renderSheet()
+      const absent = await screen.findByRole("button", { name: /KONÉ Awa/ })
+      await waitFor(() => expect(absent).toBeDisabled())
+      expect(absent).toHaveTextContent("Absent à l’appel")
+      expect(screen.getByRole("button", { name: /YAO Moussa/ })).toBeEnabled()
+      expect(teacherScheduleApi.getStudentRollCall).toHaveBeenCalledWith("slot-1", "2026-10-13")
     })
 
     it("bloque la saisie tant que la présence du professeur n’est pas validée", async () => {

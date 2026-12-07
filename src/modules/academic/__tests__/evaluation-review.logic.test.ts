@@ -4,7 +4,7 @@ import type { ReviewEvaluation } from '../evaluation-review.api'
 
 const evaluation = (date: string | null, enteredCount = 0, expectedCount = 24) => ({
   date, enteredCount, expectedCount, notes: [],
-}) as Pick<ReviewEvaluation, 'date' | 'enteredCount' | 'expectedCount' | 'notes'>
+}) as Pick<ReviewEvaluation, 'date' | 'enteredCount' | 'expectedCount' | 'notes' | 'gradeEntry'>
 
 describe('statut de saisie des évaluations', () => {
   const policy = { graceDays: 7, lateDays: 14 }
@@ -26,6 +26,14 @@ describe('statut de saisie des évaluations', () => {
     expect(evaluationStatus(evaluation('2026-09-30', 24), policy, today).state).toBe('complete')
     expect(evaluationStatus(evaluation('2026-10-16'), policy, today).canRemind).toBe(false)
     expect(evaluationStatus(evaluation(null), policy, today).canRemind).toBe(false)
+  })
+  it('ne dit pas « en correction » un devoir du jour qui n’a pas eu lieu', () => {
+    const upcoming = { ...evaluation(today), gradeEntry: { state: 'upcoming' as const, opensAt: '10:00' } }
+    expect(evaluationStatus(upcoming, policy, today)).toMatchObject({ state: 'future', label: 'À venir', canRemind: false })
+  })
+  it('signale un devoir non tenu sans permettre la relance, même ancien', () => {
+    const notHeld = { ...evaluation('2026-09-01'), gradeEntry: { state: 'not_held' as const, opensAt: null } }
+    expect(evaluationStatus(notHeld, policy, today)).toMatchObject({ state: 'not-held', label: 'À reprogrammer', canRemind: false })
   })
   it('calcule la barre de complétion', () => {
     expect(completionPercent(6, 24)).toBe(25)

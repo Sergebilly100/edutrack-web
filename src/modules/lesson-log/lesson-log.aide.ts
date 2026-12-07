@@ -92,7 +92,7 @@ export const lessonLogSettingsAide: AidePage = {
   ],
   bonASavoir: [
     "Les parents ne reçoivent rien pendant la plage sans notification (20:00 à 07:00 par défaut) : tout est regroupé au matin.",
-    "Notes et cahier de textes partent en résumés (12:30 et 18:00 par défaut) ; un devoir pour le prochain jour de cours part tout de suite.",
+    "Notes et cahier de textes partent en résumés (12:30 et 18:00 par défaut) ; un travail à la maison pour le prochain jour de cours part tout de suite.",
     "Au-delà du plafond par enfant et par jour, les notifications sont regroupées dans un « Résumé du jour ».",
   ],
 }
@@ -190,10 +190,10 @@ export const parentLessonLogAide: AidePage = {
   taches: [
     {
       id: "devoirs",
-      titre: "Comment voir les devoirs à faire ?",
+      titre: "Comment voir le travail à la maison ?",
       etapes: [
-        "Lisez le nombre de devoirs de la semaine en haut.",
-        "Touchez « Devoirs » pour ne garder que les séances avec un devoir.",
+        "Lisez en haut le nombre de travaux à rendre cette semaine.",
+        "Touchez « Travail à la maison » pour ne garder que ces séances.",
         "Touchez une séance pour voir l’échéance.",
       ],
     },
