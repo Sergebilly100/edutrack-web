@@ -308,8 +308,8 @@ export type EvaluationWithGrades = {
 
 /**
  * Bonus / malus d'une note spontanée (décision nov. 2026) : points ajoutés ou retirés à la note
- * d'un devoir (`evaluationId`), en attente du prochain devoir (`evaluationId` nul), ou ancienne
- * note spontanée conservée sur la moyenne (`appliesTo = "average"`).
+ * d'un devoir (`evaluationId`), en attente (`evaluationId` nul : du prochain devoir, ou à rattacher
+ * par le professeur si `attachLater`), ou ancienne note conservée sur la moyenne (`appliesTo = "average"`).
  */
 export type GradeAdjustment = {
   id: string
@@ -324,6 +324,9 @@ export type GradeAdjustment = {
   reason: string
   appliesTo: "evaluation" | "average"
   evaluationId: string | null
+  attachLater?: boolean
+  /** Horaire du cours où les points ont été donnés (« 01:00-02:30 »). */
+  lessonTime?: string | null
   createdAt: string
 }
 
@@ -488,10 +491,13 @@ type SpontaneousGradeContext = {
   comment: string
 }
 
-/** Note sur 20 (compte comme un devoir) ou bonus / malus (sur un devoir, ou le prochain si `evaluationId` est nul). */
+/**
+ * Note sur 20 (compte comme un devoir) ou bonus / malus (sur un devoir, ou le prochain si `evaluationId` est nul).
+ * `attachLater` : aucun devoir passé ni programmé, le professeur rattachera les points.
+ */
 export type SpontaneousGradePayload =
   | (SpontaneousGradeContext & { kind: "grade"; score: number; coefficient: number })
-  | (SpontaneousGradeContext & { kind: "bonus"; points: number; evaluationId: string | null })
+  | (SpontaneousGradeContext & { kind: "bonus"; points: number; evaluationId: string | null; attachLater?: boolean })
 
 export type AdjustmentTarget = { id: string; label: string; evaluationDate: string | null }
 
@@ -502,10 +508,14 @@ export type SpontaneousGradeResult =
 export const createSpontaneousGrade = (payload: SpontaneousGradePayload) =>
   api.post<SpontaneousGradeResult>("/evaluations/spontaneous", payload).then((response) => response.data)
 
-/** Rattache un bonus / malus à un devoir, ou au prochain devoir (`evaluationId` nul). */
-export const attachGradeAdjustment = (adjustmentId: string, evaluationId: string | null) =>
-  api.patch<{ adjustment: GradeAdjustment; target: AdjustmentTarget | null }>(`/grade-adjustments/${adjustmentId}`, { evaluationId })
-    .then((response) => response.data)
+/**
+ * Rattache un bonus / malus à un devoir, ou au prochain devoir (`evaluationId` nul).
+ * `onlyIfPending` : le serveur refuse si les points ont déjà été rattachés entre-temps.
+ */
+export const attachGradeAdjustment = (adjustmentId: string, evaluationId: string | null, onlyIfPending = false) =>
+  api.patch<{ adjustment: GradeAdjustment; target: AdjustmentTarget | null }>(
+    `/grade-adjustments/${adjustmentId}`, { evaluationId, ...(onlyIfPending ? { onlyIfPending } : {}) },
+  ).then((response) => response.data)
 
 export const cancelGradeAdjustment = (adjustmentId: string) =>
   api.delete<{ cancelled: true }>(`/grade-adjustments/${adjustmentId}`).then((response) => response.data)

@@ -1,48 +1,60 @@
-import { useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowUpDown, CheckCircle2, Loader2, Minus, PenLine, Plus, Search } from "lucide-react"
+import { Loader2 } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useToast } from "@/components/ui/use-toast"
-import { cn } from "@/lib/utils"
-import { EmptyState } from "@/shared/components/EmptyState"
-import { describePointsAdjustment, formatScoreFr, retainedScore } from "@/shared/lib/grade-points"
-import { statusToneText } from "@/shared/utils/status-tone"
+import { Sheet } from "@/components/ui/sheet"
+import { apiErrorCode, isNetworkUnavailable, userMessageOf } from "@/shared/api/api-error"
+import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
 import { formatPersonName } from "@/shared/utils/person-name"
 import { hasValidatedTeacherPresence, type ScheduleSlot, type TeacherAttendance } from "@/modules/attendance/attendance.api"
-import type { StudentItem } from "@/modules/students/students.api"
 import {
   createSpontaneousGrade,
   fetchEntryPeriod,
   fetchEvaluationsScope,
-  type EvaluationWithGrades,
   type SpontaneousGradePayload,
 } from "../academic.api"
 import { invalidateAcademicReportScope } from "../academic-report-cache"
 import { classRosterQueryKey, listClassRoster } from "../class-roster"
 import {
-  QUICK_POINTS,
-  REASON_SUGGESTIONS,
-  SPONTANEOUS_MAX,
+  blockingReason,
   loadPreferredMode,
   parseCoefficient,
   parsePoints,
   parseScore,
   pastEvaluations,
+  pointsAmount,
+  resolveBonusChoice,
   savePreferredMode,
-  studentPointsOn,
   upcomingEvaluation,
   type BonusTarget,
   type SpontaneousMode,
 } from "../spontaneous-grade.logic"
-import { userMessageOf } from "@/shared/api/api-error"
-import { useStudentLabels } from "@/shared/hooks/useStudentLabel"
+import { ModeToggle, PointsCard, ReasonCard, ScoreCard, TargetCard } from "./spontaneous/FormCards"
+import { StudentAvatar, StudentIdentity } from "./spontaneous/parts"
+import { SavedConfirmation, type SavedNote } from "./spontaneous/SavedConfirmation"
+import {
+  FooterHint,
+  SendError,
+  SheetFooterBar,
+  SheetScrollArea,
+  SpontaneousSheetContent,
+  primaryActionClass,
+} from "./spontaneous/SheetFrame"
+import { StudentPicker } from "./spontaneous/StudentPicker"
+
+const NOT_SENT = "La note n’a pas été enregistrée. Vérifiez votre connexion et réessayez."
 
 type Props = {
   open: boolean
@@ -51,58 +63,96 @@ type Props = {
   onOpenChange: (open: boolean) => void
 }
 
-const formatDay = (value: string | null) =>
-  value ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T00:00:00`)) : ""
-const studentName = (student: StudentItem) => formatPersonName({ lastName: student.lastName, firstName: student.firstName })
-/** Valeur des champs écrite à la française (« 1,5 »), comme le reste de l'application. */
-const toFrenchDecimal = (value: number) => String(value).replace(".", ",")
-const errorMessage = (error: unknown) => (userMessageOf(error))
-
 /**
- * Note spontanée depuis la carte du cours : panneau du bas, pensé pour le téléphone en classe.
- * Le panneau reste ouvert après l'enregistrement pour noter plusieurs élèves à la suite.
+ * Note spontanée depuis la carte du cours : choix de l'élève, saisie, puis confirmation.
+ * Fermer avec une saisie en cours demande confirmation.
  */
 export function SpontaneousGradeSheet({ open, slot, attendance, onOpenChange }: Props) {
+  const dirtyRef = useRef(false)
+  const [confirmingClose, setConfirmingClose] = useState(false)
+  const onDirtyChange = useCallback((dirty: boolean) => { dirtyRef.current = dirty }, [])
+  const requestOpenChange = (next: boolean) => {
+    if (!next && dirtyRef.current) setConfirmingClose(true)
+    else onOpenChange(next)
+  }
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="mx-auto flex max-h-[92dvh] w-full max-w-xl flex-col gap-0 rounded-t-lg p-0 sm:bottom-4 sm:rounded-lg sm:border"
-        // Pas de focus automatique : sur téléphone, le clavier masquerait la moitié du panneau.
-        onOpenAutoFocus={(event) => event.preventDefault()}
-      >
-        {/* Le contenu est remonté à chaque cours : aucun brouillon ne passe d'un cours à l'autre. */}
-        {slot ? <SheetBody key={`${slot.id}-${slot.date ?? ""}`} slot={slot} attendance={attendance} /> : null}
-      </SheetContent>
-    </Sheet>
+    <>
+      <Sheet open={open} onOpenChange={requestOpenChange}>
+        <SpontaneousSheetContent
+          title="Note spontanée"
+          subtitle={slot ? `${slot.subject_name} · ${slot.class_name} · ${slot.start_time.slice(0, 5)}-${slot.end_time.slice(0, 5)}` : ""}
+        >
+          {/* Le contenu est remonté à chaque cours : aucun brouillon ne passe d'un cours à l'autre. */}
+          {slot ? (
+            <SheetBody
+              key={`${slot.id}-${slot.date ?? ""}`}
+              slot={slot}
+              attendance={attendance}
+              onDirtyChange={onDirtyChange}
+              onDone={() => onOpenChange(false)}
+            />
+          ) : null}
+        </SpontaneousSheetContent>
+      </Sheet>
+      <AlertDialog open={confirmingClose} onOpenChange={setConfirmingClose}>
+        <AlertDialogContent className="form-screen w-[calc(100%-2rem)] rounded-card">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Abandonner la saisie ?</AlertDialogTitle>
+            <AlertDialogDescription>Ce que vous avez saisi n’a pas été enregistré.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="min-h-[3rem] rounded-field">Continuer la saisie</AlertDialogCancel>
+            <AlertDialogAction className="min-h-[3rem] rounded-field" onClick={() => { dirtyRef.current = false; onOpenChange(false) }}>
+              Abandonner
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }
 
-function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: TeacherAttendance }) {
-  const studentLabels = useStudentLabels()
-  const { toast } = useToast()
+type Draft = {
+  score: string
+  coefficient: string
+  points: string
+  customPoints: boolean
+  target: BonusTarget | null
+  pastEvaluationId: string
+  reason: string
+  customReason: boolean
+}
+
+const EMPTY_DRAFT: Draft = {
+  score: "", coefficient: "1", points: "1", customPoints: false, target: null,
+  pastEvaluationId: "", reason: "", customReason: false,
+}
+
+/** Valeurs propres à un élève : jamais reportées sur le suivant. Coefficient, points et cible restent, bien visibles. */
+const clearStudentValues = (draft: Draft): Draft => ({ ...draft, score: "", pastEvaluationId: "", reason: "", customReason: false })
+
+function SheetBody({ slot, attendance, onDirtyChange, onDone }: {
+  slot: ScheduleSlot
+  attendance?: TeacherAttendance
+  onDirtyChange: (dirty: boolean) => void
+  onDone: () => void
+}) {
+  const labels = useStudentLabels()
   const queryClient = useQueryClient()
   const classId = slot.class_id
   const subjectId = slot.subject_id ?? ""
   const lessonDate = slot.date ?? ""
 
   const [studentId, setStudentId] = useState("")
+  const [picking, setPicking] = useState(true)
   const [search, setSearch] = useState("")
   const [mode, setModeState] = useState<SpontaneousMode>(() => loadPreferredMode(classId, subjectId))
-  const [score, setScore] = useState("")
-  const [coefficient, setCoefficient] = useState("1")
-  const [points, setPoints] = useState("1")
-  const [target, setTarget] = useState<BonusTarget>("next")
-  const [pastEvaluationId, setPastEvaluationId] = useState("")
-  const [comment, setComment] = useState("")
-  const [lastSaved, setLastSaved] = useState<string | null>(null)
-  const bodyRef = useRef<HTMLDivElement>(null)
-
-  const setMode = (next: SpontaneousMode) => {
-    setModeState(next)
-    savePreferredMode(classId, subjectId, next)
-    setComment("")
-  }
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
+  const [dirty, setDirty] = useState(false)
+  const [saved, setSaved] = useState<SavedNote | null>(null)
+  useEffect(() => { onDirtyChange(dirty) }, [dirty, onDirtyChange])
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange])
 
   const entryPeriodQuery = useQuery({
     queryKey: ["evaluations", "entry-period", classId, lessonDate],
@@ -123,21 +173,22 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
   })
 
   const students = useMemo(
-    () => [...(studentsQuery.data?.data ?? [])].sort((a, b) => studentName(a).localeCompare(studentName(b), "fr")),
+    () => [...(studentsQuery.data?.data ?? [])].sort((a, b) => formatPersonName(a).localeCompare(formatPersonName(b), "fr")),
     [studentsQuery.data],
   )
-  const selectedStudent = students.find((student) => student.id === studentId) ?? null
+  const student = students.find((item) => item.id === studentId) ?? null
+  const studentName = student ? formatPersonName(student) : ""
   const evaluations = useMemo(() => scopeQuery.data?.evaluations ?? [], [scopeQuery.data])
-  const adjustments = scopeQuery.data?.adjustments ?? []
   const upcoming = upcomingEvaluation(evaluations, subjectId, lessonDate)
   const past = pastEvaluations(evaluations, subjectId, lessonDate)
-  const targetEvaluation: EvaluationWithGrades | null = target === "next"
-    ? upcoming
-    : past.find((evaluation) => evaluation.id === pastEvaluationId) ?? null
+  const scopeStatus = scopeQuery.data ? "ready" : scopeQuery.isError ? "error" : "loading"
+  const choice = resolveBonusChoice(draft.target, Boolean(upcoming), past.length)
+  const pastTarget = past.find((evaluation) => evaluation.id === draft.pastEvaluationId) ?? null
+  const targetEvaluation = choice === "next" ? upcoming : choice === "previous" ? pastTarget : null
 
-  const parsedScore = parseScore(score)
-  const parsedCoefficient = parseCoefficient(coefficient)
-  const parsedPoints = parsePoints(points)
+  const parsedScore = parseScore(draft.score)
+  const parsedCoefficient = parseCoefficient(draft.coefficient)
+  const parsedPoints = parsePoints(draft.points)
 
   const unavailableReason = (() => {
     if (entryPeriodQuery.isLoading) return null
@@ -149,382 +200,182 @@ function SheetBody({ slot, attendance }: { slot: ScheduleSlot; attendance?: Teac
       : entryPeriodQuery.data?.code === "SCHOOL_YEAR_NOT_STARTED"
         ? "Cette année scolaire n’a pas encore commencé."
         : "Aucune période de saisie n’est ouverte pour cette date. Demandez à la direction de vérifier le calendrier."
-    if (studentsQuery.isError) return `Impossible de charger les ${studentLabels.pluralLower} de cette classe. Réessayez.`
+    if (studentsQuery.isError) return `Impossible de charger les ${labels.pluralLower} de cette classe. Réessayez.`
     if (!subjectId) return "La matière officielle de ce créneau doit être confirmée par la direction."
     return null
   })()
   const locked = Boolean(unavailableReason)
 
-  const valueReady = mode === "grade"
-    ? parsedScore !== null && parsedCoefficient !== null
-    : parsedPoints !== null && (target === "next" || Boolean(pastEvaluationId))
-  const canSave = !locked && Boolean(gradingPeriod && selectedStudent && comment.trim()) && valueReady
+  const reason = blockingReason({
+    invalid: mode === "grade"
+      ? draft.score !== "" && parsedScore === null ? "la note" : null
+      : parsedPoints === null ? "les points" : null,
+    needsDevoir: mode === "bonus" && scopeStatus === "ready" && choice === "previous" && !pastTarget,
+    missing: [
+      ...(mode === "grade" && draft.score === "" ? ["la note"] : []),
+      ...(draft.reason.trim() ? [] : ["le justificatif"]),
+    ],
+  })
+  const canSave = !locked && !reason && Boolean(gradingPeriod && student) && (mode === "grade" || scopeStatus === "ready")
 
   const mutation = useMutation({
-    mutationFn: () => {
-      if (!gradingPeriod || !selectedStudent) throw new Error(`Cours ou ${studentLabels.singularLower} indisponible`)
-      const context = {
-        lessonSlotId: slot.id,
-        subjectId,
-        classId,
-        gradingPeriodId: gradingPeriod.id,
-        evaluationDate: lessonDate,
-        studentId: selectedStudent.id,
-        comment: comment.trim(),
-      }
-      const payload: SpontaneousGradePayload = mode === "grade"
-        ? { ...context, kind: "grade", score: parsedScore!, coefficient: parsedCoefficient! }
-        : { ...context, kind: "bonus", points: parsedPoints!, evaluationId: target === "previous" ? pastEvaluationId : null }
-      return createSpontaneousGrade(payload)
+    mutationFn: ({ payload }: { payload: SpontaneousGradePayload; studentName: string; matricule: string | null }) =>
+      createSpontaneousGrade(payload),
+    onSuccess: (result, { payload, studentName: name, matricule }) => {
+      const base = { studentName: name, matricule, reason: payload.comment }
+      setSaved(payload.kind === "grade"
+        ? { ...base, kind: "grade", score: payload.score, coefficient: payload.coefficient }
+        : {
+          ...base, kind: "bonus", points: payload.points, later: Boolean(payload.attachLater),
+          targetLabel: result.kind === "bonus" ? result.target?.label ?? null : null,
+        })
+      setDirty(false)
+      void invalidateAcademicReportScope(queryClient, classId, payload.gradingPeriodId)
     },
-    onSuccess: async (result) => {
-      if (gradingPeriod) await invalidateAcademicReportScope(queryClient, classId, gradingPeriod.id)
-      const name = selectedStudent ? studentName(selectedStudent) : `l’${studentLabels.singularLower}`
-      const detail = result.kind === "bonus"
-        ? result.target ? `Appliqué à « ${result.target.label} ».` : "En attente du prochain devoir."
-        : "Compte dans la moyenne comme un devoir."
-      setLastSaved(`${name} : ${mode === "grade" ? `${formatScoreFr(parsedScore!)}/20` : describePointsAdjustment(parsedPoints!).text}. ${detail}`)
-      toast({ title: "Note spontanée enregistrée", description: `${name} · ${detail}` })
-      // Le panneau reste ouvert : le mode et le devoir visé sont conservés pour l'élève suivant.
-      setStudentId("")
-      setSearch("")
-      setScore("")
-      setComment("")
-      // Retour en haut : la confirmation et la recherche de l'élève suivant sont visibles.
-      bodyRef.current?.scrollTo?.({ top: 0, behavior: "smooth" })
+    onError: (error) => {
+      // Un devoir a été programmé entre-temps : la liste se recharge et propose de le choisir.
+      if (apiErrorCode(error) === "ADJUSTMENT_ATTACH_LATER_UNAVAILABLE") void scopeQuery.refetch()
     },
-    onError: (error) => toast({ title: "Enregistrement impossible", description: errorMessage(error), variant: "destructive" }),
   })
+  const notSent = mutation.isError && isNetworkUnavailable(mutation.error)
+  const sendError = !mutation.isError ? null : notSent ? NOT_SENT : userMessageOf(mutation.error, NOT_SENT)
 
-  const filteredStudents = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase("fr")
-    if (!query) return students
-    return students.filter((student) =>
-      `${studentName(student)} ${student.matricule ?? ""}`.toLocaleLowerCase("fr").includes(query))
-  }, [search, students])
-
-  const summary = (() => {
-    if (!selectedStudent) return `Choisissez un ${studentLabels.singularLower}.`
-    const name = studentName(selectedStudent)
-    if (mode === "grade") {
-      return parsedScore === null ? `${name} : saisissez une note entre 0 et 20.`
-        : `${name} : ${formatScoreFr(parsedScore)}/20, coefficient ${formatScoreFr(parsedCoefficient ?? 1)}.`
+  const patch = (values: Partial<Draft>) => {
+    setDraft((current) => ({ ...current, ...values }))
+    setDirty(true)
+    if (mutation.isError) mutation.reset()
+  }
+  const setMode = (next: SpontaneousMode) => {
+    if (next === mode) return
+    setModeState(next)
+    savePreferredMode(classId, subjectId, next)
+    // Les motifs proposés diffèrent d'un type à l'autre : rien de masqué ne doit partir.
+    setDraft((current) => ({ ...current, reason: "", customReason: false }))
+    mutation.reset()
+  }
+  const pickStudent = (id: string) => {
+    if (id !== studentId) setDraft(clearStudentValues)
+    setStudentId(id)
+    setPicking(false)
+    setSearch("")
+    mutation.reset()
+  }
+  const gradeAnother = () => {
+    setDraft(clearStudentValues)
+    setStudentId("")
+    setPicking(true)
+    setSaved(null)
+    mutation.reset()
+  }
+  const save = () => {
+    if (!canSave || mutation.isPending || !gradingPeriod || !student) return
+    const context = {
+      lessonSlotId: slot.id,
+      subjectId,
+      classId,
+      gradingPeriodId: gradingPeriod.id,
+      evaluationDate: lessonDate,
+      studentId: student.id,
+      comment: draft.reason.trim(),
     }
-    if (parsedPoints === null) return `${name} : choisissez un nombre de points.`
-    const text = describePointsAdjustment(parsedPoints).text
-    if (!targetEvaluation) {
-      return target === "previous" ? `${name} : ${text}. Choisissez le devoir.` : `${name} : ${text}, en attente du prochain devoir.`
-    }
-    const grade = targetEvaluation.grades.find((item) => item.studentId === selectedStudent.id)
-    if (!grade) return `${name} : ${text} sur « ${targetEvaluation.label} », dès que la note sera saisie.`
-    const existing = studentPointsOn(adjustments, targetEvaluation.id, selectedStudent.id)
-    const before = retainedScore(grade.score, grade.maxScore, existing)
-    const after = retainedScore(grade.score, grade.maxScore, [...existing, parsedPoints])
-    return `${name} : ${text} sur « ${targetEvaluation.label} », ${formatScoreFr(before)} → ${formatScoreFr(after)}/${grade.maxScore}.`
-  })()
+    const payload: SpontaneousGradePayload = mode === "grade"
+      ? { ...context, kind: "grade", score: parsedScore!, coefficient: parsedCoefficient! }
+      : {
+        ...context, kind: "bonus", points: parsedPoints!,
+        evaluationId: choice === "previous" ? pastTarget!.id : null,
+        ...(choice === "later" ? { attachLater: true } : {}),
+      }
+    mutation.mutate({ payload, studentName, matricule: student.matricule ?? null })
+  }
 
   const actionLabel = mode === "grade"
-    ? parsedScore === null ? "Enregistrer la note" : `Enregistrer ${formatScoreFr(parsedScore)}/20`
-    : parsedPoints === null ? "Enregistrer" : parsedPoints > 0
-      ? `Ajouter ${describePointsAdjustment(parsedPoints).text.replace("+", "")}`
-      : `Retirer ${describePointsAdjustment(parsedPoints).text.replace("−", "")}`
+    ? parsedScore === null ? "Enregistrer la note" : `Enregistrer ${draft.score.trim()} / 20`
+    : parsedPoints === null ? "Enregistrer les points" : `${parsedPoints > 0 ? "Ajouter" : "Retirer"} ${pointsAmount(parsedPoints)}`
+  const reminder = mode === "grade"
+    ? `${studentName} · coefficient ${draft.coefficient}`
+    : `${studentName} · ${choice === "later" ? "à rattacher plus tard" : targetEvaluation?.label ?? ""}`
 
-  const pointsTone = parsedPoints === null ? "neutral" : describePointsAdjustment(parsedPoints).tone
-  const stepPoints = (delta: number) => {
-    const current = parsePoints(points) ?? 0
-    let next = current + delta
-    if (next === 0) next += delta
-    setPoints(toFrenchDecimal(Math.max(-SPONTANEOUS_MAX, Math.min(SPONTANEOUS_MAX, next))))
-  }
-  const stepCoefficient = (delta: number) => {
-    const current = parseCoefficient(coefficient) ?? 1
-    setCoefficient(toFrenchDecimal(Math.max(0.5, Math.min(SPONTANEOUS_MAX, current + delta))))
+  if (saved) {
+    return (
+      <>
+        <SheetScrollArea><SavedConfirmation saved={saved} /></SheetScrollArea>
+        <SheetFooterBar>
+          <Button type="button" className={primaryActionClass} onClick={gradeAnother}>{`Noter un autre ${labels.singularLower}`}</Button>
+          <Button type="button" variant="ghost" className="min-h-[3rem] w-full rounded-field font-bold text-brand-strong hover:text-brand-strong" onClick={onDone}>Terminer</Button>
+        </SheetFooterBar>
+      </>
+    )
   }
 
+  const alert = unavailableReason ? (
+    <Alert className="rounded-field border-warning-border bg-warning-tint text-warning-strong">
+      <AlertDescription>{unavailableReason}</AlertDescription>
+    </Alert>
+  ) : null
+
+  if (picking || !student) {
+    return (
+      <SheetScrollArea key="student">
+        {alert}
+        <StudentPicker
+          students={students}
+          className={slot.class_name}
+          loading={entryPeriodQuery.isLoading || studentsQuery.isLoading}
+          disabled={locked}
+          search={search}
+          onSearch={setSearch}
+          onPick={pickStudent}
+        />
+      </SheetScrollArea>
+    )
+  }
+
+  const busy = mutation.isPending
+  const disabled = locked || busy
   return (
     <>
-      <SheetHeader className="border-b px-4 pb-3 pt-4 text-left sm:px-6">
-        <SheetTitle>Note spontanée</SheetTitle>
-        <SheetDescription>
-          {slot.subject_name} · {slot.class_name} · {slot.start_time.slice(0, 5)}-{slot.end_time.slice(0, 5)}
-        </SheetDescription>
-      </SheetHeader>
-
-      <div ref={bodyRef} className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4 sm:px-6">
-        {entryPeriodQuery.isLoading || studentsQuery.isLoading ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
-            <Loader2 className="h-4 w-4 animate-spin" />Chargement de la classe…
-          </p>
-        ) : null}
-        {unavailableReason ? (
-          <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-            <AlertDescription>{unavailableReason}</AlertDescription>
-          </Alert>
-        ) : null}
-        {lastSaved ? (
-          <p className="flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800 animate-in fade-in duration-200 dark:border-green-900 dark:bg-green-950/40 dark:text-green-200" role="status">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{lastSaved}</span>
-          </p>
-        ) : null}
-
-        <section aria-labelledby="spontaneous-student" className="space-y-2">
-          <h3 id="spontaneous-student" className="text-sm font-medium">{studentLabels.singular}</h3>
-          {selectedStudent ? (
-            <div className="flex min-h-12 items-center justify-between gap-3 rounded-lg border bg-muted/40 px-3 py-2">
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{studentName(selectedStudent)}</p>
-                {selectedStudent.matricule ? <p className="text-xs text-muted-foreground">Matricule {selectedStudent.matricule}</p> : null}
-              </div>
-              <Button type="button" variant="ghost" className="min-h-12 shrink-0" onClick={() => setStudentId("")}>Changer</Button>
-            </div>
-          ) : (
-            <>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input
-                  type="search"
-                  aria-label={`Rechercher un ${studentLabels.singularLower}`}
-                  placeholder="Nom, prénom ou matricule"
-                  className="min-h-12 pl-9"
-                  disabled={locked}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </div>
-              <div className="max-h-56 overflow-y-auto rounded-lg border">
-                {!studentsQuery.isLoading && filteredStudents.length === 0 ? (
-                  <EmptyState
-                    icon="none"
-                    classNameRendu="py-6"
-                    title={students.length === 0 ? `Aucun ${studentLabels.singularLower} confirmé` : `Aucun ${studentLabels.singularLower} trouvé`}
-                    description={students.length === 0 ? `La classe n’a pas encore d’${studentLabels.singularLower} inscrit.` : "Vérifiez l’orthographe ou le matricule."}
-                  />
-                ) : (
-                  <ul className="divide-y">
-                    {filteredStudents.map((student) => (
-                      <li key={student.id}>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          disabled={locked}
-                          className="h-auto min-h-12 w-full justify-between gap-3 rounded-none px-3 py-2 text-left font-normal"
-                          onClick={() => { setStudentId(student.id); setLastSaved(null) }}
-                        >
-                          <span className="truncate font-medium">{studentName(student)}</span>
-                          {student.matricule ? <span className="shrink-0 text-xs text-muted-foreground">{student.matricule}</span> : null}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </>
-          )}
-        </section>
-
-        <section aria-labelledby="spontaneous-kind" className="space-y-3">
-          <h3 id="spontaneous-kind" className="text-sm font-medium">Type de note</h3>
-          <Tabs value={mode} onValueChange={(value) => setMode(value as SpontaneousMode)}>
-            <TabsList aria-label="Type de note spontanée" className="grid h-auto w-full grid-cols-2">
-              <TabsTrigger value="grade" disabled={locked} className="min-h-12 gap-2"><PenLine className="h-4 w-4" aria-hidden="true" />Note sur 20</TabsTrigger>
-              <TabsTrigger value="bonus" disabled={locked} className="min-h-12 gap-2"><ArrowUpDown className="h-4 w-4" aria-hidden="true" />Bonus / malus</TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          {mode === "grade" ? (
-            <div className="space-y-3 animate-in fade-in duration-150">
-              <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="spontaneous-score">Note</Label>
-                  <div className="flex items-baseline gap-2">
-                    <Input
-                      id="spontaneous-score"
-                      inputMode="decimal"
-                      autoComplete="off"
-                      placeholder="–"
-                      disabled={locked}
-                      aria-invalid={score !== "" && parsedScore === null}
-                      className="h-14 w-28 text-center text-2xl font-semibold tabular-nums"
-                      value={score}
-                      onChange={(event) => setScore(event.target.value)}
-                    />
-                    <span className="text-lg text-muted-foreground">/ 20</span>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label id="spontaneous-coefficient-label">Coefficient</Label>
-                  <div className="flex items-center gap-2" role="group" aria-labelledby="spontaneous-coefficient-label">
-                    <Button type="button" variant="outline" className="h-12 w-12 p-0" aria-label="Diminuer le coefficient" disabled={locked || (parsedCoefficient ?? 1) <= 0.5} onClick={() => stepCoefficient(-0.5)}><Minus className="h-4 w-4" /></Button>
-                    <Input
-                      aria-labelledby="spontaneous-coefficient-label"
-                      inputMode="decimal"
-                      disabled={locked}
-                      aria-invalid={parsedCoefficient === null}
-                      className="h-12 w-16 text-center text-lg font-semibold tabular-nums"
-                      value={coefficient}
-                      onChange={(event) => setCoefficient(event.target.value)}
-                    />
-                    <Button type="button" variant="outline" className="h-12 w-12 p-0" aria-label="Augmenter le coefficient" disabled={locked} onClick={() => stepCoefficient(0.5)}><Plus className="h-4 w-4" /></Button>
-                  </div>
-                </div>
-              </div>
-              {score !== "" && parsedScore === null ? <p className="text-sm text-destructive" role="alert">La note doit être comprise entre 0 et 20.</p> : null}
-              <p className="text-xs text-muted-foreground">Elle compte dans la moyenne de la matière comme un devoir de ce coefficient.</p>
-            </div>
-          ) : (
-            <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="space-y-2">
-                <Label htmlFor="spontaneous-points">Points</Label>
-                <div className="flex items-center gap-3">
-                  <Button type="button" variant="outline" className="h-14 w-14 shrink-0 p-0" aria-label="Retirer un point" disabled={locked} onClick={() => stepPoints(-1)}><Minus className="h-5 w-5" /></Button>
-                  <Input
-                    id="spontaneous-points"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    disabled={locked}
-                    aria-invalid={parsedPoints === null}
-                    aria-describedby="spontaneous-points-hint"
-                    className={cn("h-14 min-w-0 flex-1 text-center text-3xl font-semibold tabular-nums", statusToneText[pointsTone])}
-                    value={points}
-                    onChange={(event) => setPoints(event.target.value)}
-                  />
-                  <Button type="button" variant="outline" className="h-14 w-14 shrink-0 p-0" aria-label="Ajouter un point" disabled={locked} onClick={() => stepPoints(1)}><Plus className="h-5 w-5" /></Button>
-                </div>
-                <div className="grid grid-cols-4 gap-2" aria-label="Raccourcis de points">
-                  {QUICK_POINTS.map((value) => (
-                    <Button
-                      key={value}
-                      type="button"
-                      variant={parsedPoints === value ? "secondary" : "outline"}
-                      aria-pressed={parsedPoints === value}
-                      disabled={locked}
-                      className={cn("min-h-12 tabular-nums", statusToneText[value > 0 ? "success" : "danger"], parsedPoints === value && "border-primary ring-1 ring-primary")}
-                      onClick={() => setPoints(String(value))}
-                    >
-                      {value > 0 ? `+${value}` : `−${Math.abs(value)}`}
-                    </Button>
-                  ))}
-                </div>
-                <p id="spontaneous-points-hint" className="text-xs text-muted-foreground">
-                  {parsedPoints === null ? "Entre −20 et +20, différent de 0." : "Ajoutés à la note du devoir ou retirés, sans dépasser 0 ni 20."}
-                </p>
-              </div>
-
-              <fieldset className="space-y-2" disabled={locked}>
-                <legend className="text-sm font-medium">S’applique à</legend>
-                <RadioGroup value={target} onValueChange={(value) => setTarget(value as BonusTarget)} className="grid gap-2">
-                  <TargetOption
-                    value="next"
-                    checked={target === "next"}
-                    title="Prochain devoir"
-                    description={upcoming
-                      ? `« ${upcoming.label} » du ${formatDay(upcoming.evaluationDate)}`
-                      : "Aucun devoir à venir : il attendra le prochain que vous programmerez."}
-                  />
-                  <TargetOption
-                    value="previous"
-                    checked={target === "previous"}
-                    disabled={past.length === 0}
-                    title="Un devoir passé"
-                    description={past.length === 0
-                      ? "Aucun devoir passé dans cette période."
-                      : `${past.length} devoir${past.length > 1 ? "s" : ""} de cette période`}
-                  />
-                </RadioGroup>
-                {target === "previous" && past.length > 0 ? (
-                  <RadioGroup
-                    aria-label="Devoir concerné"
-                    value={pastEvaluationId}
-                    onValueChange={setPastEvaluationId}
-                    className="max-h-48 gap-0 divide-y overflow-y-auto rounded-lg border animate-in fade-in duration-150"
-                  >
-                    {past.map((evaluation) => {
-                      const grade = selectedStudent ? evaluation.grades.find((item) => item.studentId === selectedStudent.id) : undefined
-                      return (
-                        <Label key={evaluation.id} htmlFor={`past-${evaluation.id}`} className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 font-normal">
-                          <RadioGroupItem id={`past-${evaluation.id}`} value={evaluation.id} />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate font-medium">{evaluation.label}</span>
-                            <span className="block text-xs text-muted-foreground">{[formatDay(evaluation.evaluationDate), `coef. ${formatScoreFr(evaluation.coefficient)}`].filter(Boolean).join(" · ")}</span>
-                          </span>
-                          {selectedStudent ? (
-                            <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                              {grade ? `${formatScoreFr(grade.score)}/${grade.maxScore}` : "pas encore notée"}
-                            </span>
-                          ) : null}
-                        </Label>
-                      )
-                    })}
-                  </RadioGroup>
-                ) : null}
-              </fieldset>
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-2">
-          <Label htmlFor="spontaneous-comment">Justificatif</Label>
-          <div className="flex flex-wrap gap-2">
-            {REASON_SUGGESTIONS[mode].map((suggestion) => (
-              <Button
-                key={suggestion}
-                type="button"
-                variant={comment === suggestion ? "secondary" : "outline"}
-                aria-pressed={comment === suggestion}
-                disabled={locked}
-                className={cn("min-h-12", comment === suggestion && "border-primary ring-1 ring-primary")}
-                onClick={() => setComment(suggestion)}
-              >
-                {suggestion}
-              </Button>
-            ))}
-          </div>
-          <Input
-            id="spontaneous-comment"
-            className="min-h-12"
-            disabled={locked}
-            maxLength={2000}
-            placeholder="Ou écrivez le motif"
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
+      <SheetScrollArea key="form">
+        {alert}
+        <div className="flex items-center gap-3 rounded-card border bg-card p-3.5">
+          <StudentAvatar student={student} />
+          <StudentIdentity name={studentName} matricule={student.matricule} />
+          <Button type="button" variant="outline" className="min-h-[2.75rem] shrink-0 rounded-field bg-card font-bold text-brand-strong" disabled={busy} onClick={() => setPicking(true)}>
+            Changer
+          </Button>
+        </div>
+        <ModeToggle mode={mode} disabled={disabled} onChange={setMode} />
+        {mode === "grade" ? (
+          <ScoreCard
+            score={draft.score}
+            coefficient={draft.coefficient}
+            disabled={disabled}
+            onScore={(score) => patch({ score })}
+            onCoefficient={(coefficient) => patch({ coefficient })}
           />
-          <p className="text-xs text-muted-foreground">Le parent voit ce justificatif.</p>
-        </section>
-      </div>
-
-      <div className="space-y-2 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-        <p className="text-sm" aria-live="polite" data-testid="spontaneous-summary">{summary}</p>
-        <Button type="button" className="min-h-12 w-full" disabled={!canSave || mutation.isPending} onClick={() => mutation.mutate()}>
-          {mutation.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Enregistrement…</> : actionLabel}
+        ) : (
+          <>
+            <PointsCard points={draft.points} custom={draft.customPoints} disabled={disabled} onChange={(points, customPoints) => patch({ points, customPoints })} />
+            <TargetCard
+              status={scopeStatus}
+              choice={choice}
+              upcoming={upcoming}
+              past={past}
+              pastEvaluationId={draft.pastEvaluationId}
+              disabled={disabled}
+              onChoice={(target) => patch({ target })}
+              onPast={(pastEvaluationId) => patch({ pastEvaluationId })}
+              onRetry={() => void scopeQuery.refetch()}
+            />
+          </>
+        )}
+        <ReasonCard mode={mode} reason={draft.reason} custom={draft.customReason} disabled={disabled} onChange={(value, customReason) => patch({ reason: value, customReason })} />
+      </SheetScrollArea>
+      <SheetFooterBar>
+        {sendError ? <SendError message={sendError} /> : locked ? null : <FooterHint reason={reason} reminder={reminder} />}
+        <Button type="button" className={primaryActionClass} disabled={!canSave || busy} aria-busy={busy} onClick={save}>
+          {busy ? <><Loader2 className="animate-spin" aria-hidden="true" />Enregistrement…</> : notSent ? "Réessayer" : actionLabel}
         </Button>
-      </div>
+      </SheetFooterBar>
     </>
-  )
-}
-
-function TargetOption({ value, checked, disabled = false, title, description }: {
-  value: BonusTarget
-  checked: boolean
-  disabled?: boolean
-  title: string
-  description: string
-}) {
-  const id = `spontaneous-target-${value}`
-  return (
-    <Label
-      htmlFor={id}
-      className={cn(
-        "flex min-h-12 cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors duration-150",
-        checked ? "border-primary bg-blue-50 dark:bg-blue-950/40" : "bg-background",
-        disabled && "cursor-not-allowed opacity-100 text-muted-foreground",
-      )}
-    >
-      <RadioGroupItem id={id} value={value} disabled={disabled} className="mt-0.5" />
-      <span className="min-w-0">
-        <span className="block font-medium">{title}</span>
-        <span className="block text-sm text-muted-foreground">{description}</span>
-      </span>
-    </Label>
   )
 }

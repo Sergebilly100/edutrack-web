@@ -257,6 +257,7 @@ export default function NotesPage() {
 
             {hasNothingRecorded && !canCreateEvaluation ? null : <SpontaneousNotesPanel
               classId={classId}
+              className={selectedClass?.name}
               gradingPeriodId={gradingPeriodId}
               evaluations={scopeQuery.data?.evaluations ?? []}
               adjustments={adjustments}

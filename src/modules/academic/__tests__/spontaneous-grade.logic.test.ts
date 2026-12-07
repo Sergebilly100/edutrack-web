@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest"
 import type { EvaluationWithGrades } from "@/modules/academic/academic.api"
 import {
   adjustmentStatus,
+  blockingReason,
   parseCoefficient,
   parsePoints,
   parseScore,
   pastEvaluations,
+  pointsAmount,
+  resolveBonusChoice,
   upcomingEvaluation,
 } from "@/modules/academic/spontaneous-grade.logic"
 import { retainedScore } from "@/shared/lib/grade-points"
@@ -33,6 +36,23 @@ describe("note spontanée : règles d’affichage", () => {
     expect(upcomingEvaluation(evaluations, "maths", "2026-10-13")?.id).toBe("proche")
     expect(pastEvaluations(evaluations, "maths", "2026-10-13").map((item) => item.id)).toEqual(["proche", "passé", "ancien-sans-date"])
     expect(upcomingEvaluation(evaluations, "maths", "2026-12-01")).toBeNull()
+  })
+
+  it("range les points selon les devoirs disponibles", () => {
+    expect(resolveBonusChoice(null, true, 2)).toBe("next")
+    expect(resolveBonusChoice("previous", true, 2)).toBe("previous")
+    expect(resolveBonusChoice("previous", true, 0)).toBe("next")
+    expect(resolveBonusChoice(null, false, 1)).toBe("previous")
+    expect(resolveBonusChoice("next", false, 1)).toBe("previous")
+    expect(resolveBonusChoice("previous", false, 0)).toBe("later")
+  })
+
+  it("dit pourquoi le bouton est grisé, et écrit les quantités", () => {
+    expect(blockingReason({ invalid: "la note", needsDevoir: true, missing: ["le justificatif"] })).toBe("Corrigez la note pour continuer.")
+    expect(blockingReason({ invalid: null, needsDevoir: true, missing: ["le justificatif"] })).toBe("Choisissez le devoir concerné.")
+    expect(blockingReason({ invalid: null, needsDevoir: false, missing: ["la note"] })).toBe("1 champ obligatoire restant : la note.")
+    expect(blockingReason({ invalid: null, needsDevoir: false, missing: [] })).toBeNull()
+    expect([pointsAmount(1), pointsAmount(-3), pointsAmount(1.5)]).toEqual(["1 pt", "3 pts", "1,5 pt"])
   })
 
   it("borne la note retenue et distingue les états d’un bonus / malus", () => {

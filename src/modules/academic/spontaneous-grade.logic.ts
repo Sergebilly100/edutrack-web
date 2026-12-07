@@ -1,3 +1,4 @@
+import { describePointsAdjustment } from "@/shared/lib/grade-points"
 import type { EvaluationWithGrades, GradeAdjustment } from "./academic.api"
 
 /**
@@ -7,6 +8,8 @@ import type { EvaluationWithGrades, GradeAdjustment } from "./academic.api"
  */
 export type SpontaneousMode = "grade" | "bonus"
 export type BonusTarget = "next" | "previous"
+/** `later` : ni devoir passé ni devoir programmé, les points seront rattachés par le professeur. */
+export type BonusChoice = BonusTarget | "later"
 export type AdjustmentStatus = "applied" | "pending" | "average"
 
 export const SPONTANEOUS_MAX = 20
@@ -74,6 +77,37 @@ export function studentPointsOn(adjustments: GradeAdjustment[], evaluationId: st
     .filter((adjustment) => adjustment.evaluationId === evaluationId && adjustment.studentId === studentId)
     .map((adjustment) => adjustment.points)
 }
+
+/**
+ * Où vont les points selon les devoirs disponibles : sans aucun devoir, à rattacher plus tard ;
+ * sinon le choix du professeur s'il est possible, à défaut le prochain devoir.
+ */
+export function resolveBonusChoice(picked: BonusTarget | null, hasUpcoming: boolean, pastCount: number): BonusChoice {
+  if (!hasUpcoming && pastCount === 0) return "later"
+  if (picked === "previous" && pastCount > 0) return "previous"
+  return hasUpcoming ? "next" : "previous"
+}
+
+/** Ce qui empêche d'enregistrer, écrit au-dessus du bouton grisé ; `null` quand tout est prêt. */
+export function blockingReason({ invalid, needsDevoir, missing }: {
+  invalid: "la note" | "les points" | null
+  needsDevoir: boolean
+  missing: string[]
+}): string | null {
+  if (invalid) return `Corrigez ${invalid} pour continuer.`
+  if (needsDevoir) return "Choisissez le devoir concerné."
+  if (missing.length === 0) return null
+  return missing.length === 1
+    ? `1 champ obligatoire restant : ${missing[0]}.`
+    : `${missing.length} champs obligatoires restants : ${missing.join(" et ")}.`
+}
+
+/** Quantité sans le signe, pour les boutons : « 1 pt », « 3 pts ». */
+export const pointsAmount = (points: number): string => describePointsAdjustment(points).text.slice(1)
+
+/** Jour et mois d'une date civile : « 07/12 ». */
+export const formatDay = (value: string | null): string =>
+  value ? new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T00:00:00`)) : ""
 
 const modeKey = (classId: string, subjectId: string) => `ivoiredu:spontaneous-mode:${classId}:${subjectId}`
 

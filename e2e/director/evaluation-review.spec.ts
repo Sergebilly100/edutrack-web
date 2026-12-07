@@ -96,7 +96,7 @@ test("la direction consulte les évaluations et notes depuis le menu Académique
   await expect(spontaneous.getByText("+3 pts")).toBeVisible()
   await expect(spontaneous.getByText("Bonus / malus sur « Devoir 1 »")).toBeVisible()
   await expect(spontaneous.getByText("−2 pts")).toBeVisible()
-  await expect(spontaneous.getByText("Bonus / malus en attente du prochain devoir")).toBeVisible()
+  await expect(spontaneous.getByText("Bonus / malus en attente d’un devoir")).toBeVisible()
   await expect(spontaneous.getByText("Note manquante")).toHaveCount(0)
   await expect(spontaneous.getByRole("navigation", { name: "Pagination des élèves" })).toContainText("Page 1 sur 50")
   await spontaneous.getByLabel("Aller à la page").fill("17")

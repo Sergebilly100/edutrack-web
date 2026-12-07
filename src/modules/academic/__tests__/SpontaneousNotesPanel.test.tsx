@@ -32,6 +32,7 @@ const renderPanel = (adjustments: GradeAdjustment[], closed = false) => render(
   <QueryClientProvider client={new QueryClient()}>
     <SpontaneousNotesPanel
       classId="c1"
+      className="6ème A"
       gradingPeriodId="p1"
       evaluations={[devoir, noteSur20]}
       adjustments={adjustments}
@@ -69,11 +70,36 @@ describe("SpontaneousNotesPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Motif a1/ }))
     const detail = await screen.findByRole("dialog", { name: "KONÉ Awa" })
     expect(within(detail).getByText("Prochain devoir")).toBeInTheDocument()
-    fireEvent.click(within(detail).getByRole("button", { name: "Rattacher à un devoir" }))
-    const sheet = await screen.findByRole("dialog", { name: "Rattacher à un devoir" })
+    fireEvent.click(within(detail).getByRole("button", { name: "Rattacher les points" }))
+    const sheet = await screen.findByRole("dialog", { name: "Rattacher les points" })
+    // Rien de présélectionné, et seules les évaluations de la matière sont proposées.
+    expect(within(sheet).getByRole("radiogroup", { name: "Évaluation" })).toBeInTheDocument()
+    expect(within(sheet).getByRole("radio", { name: /Devoir 1/ })).not.toBeChecked()
+    expect(within(sheet).getAllByRole("radio")).toHaveLength(1)
+    expect(within(sheet).getByRole("button", { name: "Rattacher 1 pt" })).toBeDisabled()
+    expect(within(sheet).getByTestId("spontaneous-summary")).toHaveTextContent("Choisissez l’évaluation.")
     fireEvent.click(within(sheet).getByRole("radio", { name: /Devoir 1/ }))
+    expect(within(sheet).getByTestId("spontaneous-summary")).toHaveTextContent("KONÉ Awa · Devoir 1")
+    fireEvent.click(within(sheet).getByRole("button", { name: "Rattacher 1 pt" }))
+    await waitFor(() => expect(attachGradeAdjustment).toHaveBeenCalledWith("a1", "e1", true))
+  })
+
+  it("signale les points à rattacher et garde « Changer de devoir » une fois rattachés", async () => {
+    renderPanel([{ ...adjustment("a1", 1, null), attachLater: true, lessonTime: "01:00-02:30" }, adjustment("a2", -2, "e1")])
+    const pending = screen.getByRole("button", { name: /Motif a1/ })
+    expect(within(pending).getByText("À rattacher")).toBeInTheDocument()
+    fireEvent.click(pending)
+    fireEvent.click(await screen.findByRole("button", { name: "Rattacher les points" }))
+    expect(await screen.findByRole("dialog", { name: "Rattacher les points" })).toHaveAccessibleDescription("Mathématiques · 6ème A · 01:00-02:30")
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }))
+
+    fireEvent.click(await screen.findByRole("button", { name: /Motif a2/ }))
+    fireEvent.click(await screen.findByRole("button", { name: "Changer de devoir" }))
+    const sheet = await screen.findByRole("dialog", { name: "Changer de devoir" })
+    expect(within(sheet).getByRole("radio", { name: /Devoir 1/ })).toBeChecked()
+    fireEvent.click(within(sheet).getByRole("radio", { name: /Prochain devoir/ }))
     fireEvent.click(within(sheet).getByRole("button", { name: "Enregistrer le rattachement" }))
-    await waitFor(() => expect(attachGradeAdjustment).toHaveBeenCalledWith("a1", "e1"))
+    await waitFor(() => expect(attachGradeAdjustment).toHaveBeenCalledWith("a2", null, false))
   })
 
   it("montre le contexte d'une note sur 20 dans le détail", async () => {

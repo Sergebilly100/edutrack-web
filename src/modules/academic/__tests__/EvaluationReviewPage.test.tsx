@@ -275,7 +275,7 @@ describe("EvaluationReviewPage", () => {
     expect(within(section).getByText("\u22122 pts")).toBeInTheDocument()
     expect(within(section).getByText("15/20")).toBeInTheDocument()
     expect(within(section).getByText("Bonus / malus sur « Devoir 1 »")).toBeInTheDocument()
-    expect(within(section).getByText("Bonus / malus en attente du prochain devoir")).toBeInTheDocument()
+    expect(within(section).getByText("Bonus / malus en attente d’un devoir")).toBeInTheDocument()
     expect(within(section).getByText("Note sur 20 · coef. 2")).toBeInTheDocument()
     expect(within(section).getByText(/02\/10\/2026 · Professeur A/)).toBeInTheDocument()
     expect(within(section).getByText(/03\/10\/2026 · Professeur B/)).toBeInTheDocument()

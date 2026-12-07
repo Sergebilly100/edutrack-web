@@ -453,7 +453,7 @@ function StudentNotesDialog({
     return {
       key: adjustment.id,
       label: status === "applied" ? `Sur « ${labelOf.get(adjustment.evaluationId ?? "") ?? "devoir"} »`
-        : status === "pending" ? "En attente du prochain devoir" : "Ancienne note, comptée sur la moyenne",
+        : status === "pending" ? "En attente d’un devoir" : "Ancienne note, comptée sur la moyenne",
       coefficient: undefined,
       value: points.text,
       retained: null,

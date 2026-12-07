@@ -118,7 +118,7 @@ describe("CalculationPage", () => {
     expect(screen.getByText("Justificatif : Exposé")).toBeInTheDocument()
     expect(screen.getByText("Bonus / malus")).toBeInTheDocument()
     expect(screen.getByText("Justificatif : Participation")).toBeInTheDocument()
-    expect(screen.getByText(/En attente du prochain devoir/)).toBeInTheDocument()
+    expect(screen.getByText(/En attente d’un devoir/)).toBeInTheDocument()
     expect(screen.getByText(/18\/20 retenu/)).toBeInTheDocument()
   })
 

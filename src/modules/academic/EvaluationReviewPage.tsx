@@ -51,7 +51,7 @@ function SpontaneousValue({ note }: { note: SpontaneousNote }) {
 const spontaneousContext = (note: SpontaneousNote): string =>
   note.kind === "grade" ? `Note sur 20 · coef. ${formatScoreFr(note.coefficient ?? 1)}`
     : note.status === "applied" ? `Bonus / malus sur « ${note.target?.label ?? "devoir"} »`
-      : note.status === "pending" ? "Bonus / malus en attente du prochain devoir"
+      : note.status === "pending" ? "Bonus / malus en attente d’un devoir"
         : "Ancienne note spontanée, ajoutée à la moyenne"
 
 function ReviewPagination({ label, plural, total, page, pageSize, onPageChange, onPageSizeChange }: {
