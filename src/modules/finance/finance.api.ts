@@ -123,6 +123,7 @@ export type PaymentMappingProfile = {
 }
 
 export type PaymentImportAnalysis = {
+  sheetName?: string
   headers: string[]
   rowCount: number
   sampleRows: Array<{ rowNumber: number; values: Record<string, string | number> }>

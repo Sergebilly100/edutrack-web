@@ -1,5 +1,5 @@
 import { isCivilDate } from "@/shared/lib/date-validation"
-import { addDaysIso } from "@/shared/lib/business-date"
+import { addDaysIso, todayInBusinessTimezone } from "@/shared/lib/business-date"
 import { useEffect, useState } from "react"
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -632,9 +632,16 @@ export default function AdminSchoolDetailPage() {
     config.name.trim().length >= 2 &&
     (trimmedSchoolYear === "" || SCHOOL_YEAR_REGEX.test(trimmedSchoolYear))
 
+  // Un versement constate un paiement déjà reçu : jamais daté dans le futur (règle serveur PAYMENT_DATE_IN_FUTURE).
+  const paymentToday = todayInBusinessTimezone()
+  const paymentDateIssue = !payment.date ? null
+    : !isCivilDate(payment.date) ? "Indiquez une date de paiement réelle."
+      : payment.date > paymentToday ? "La date du paiement ne peut pas être dans le futur."
+        : null
   const canSubmitPayment =
     Number(payment.amount) > 0 &&
     isCivilDate(payment.date) &&
+    !paymentDateIssue &&
     payment.periodFrom.length > 0 &&
     payment.periodTo.length > 0 &&
     payment.periodFrom <= payment.periodTo
@@ -1585,9 +1592,9 @@ export default function AdminSchoolDetailPage() {
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
                         <Label>Date de paiement</Label>
-                        <Input type="date" value={payment.date} aria-invalid={Boolean(payment.date && !isCivilDate(payment.date))}
+                        <Input type="date" value={payment.date} max={paymentToday} aria-invalid={Boolean(paymentDateIssue)}
                           onChange={(e) => setPayment((p) => ({ ...p, date: e.target.value }))} />
-                        {payment.date && !isCivilDate(payment.date) ? <p role="alert" className="text-sm text-destructive">Indiquez une date de paiement réelle.</p> : null}
+                        {paymentDateIssue ? <p role="alert" className="text-sm text-destructive">{paymentDateIssue}</p> : null}
                       </div>
                       <div className="space-y-2">
                         <Label>
@@ -1666,7 +1673,7 @@ export default function AdminSchoolDetailPage() {
                         disabled={addPaymentMutation.isPending || !canSubmitPayment}>
                         {addPaymentMutation.isPending ? "Enregistrement..." : "Enregistrer le paiement"}
                       </Button>
-                      {!canSubmitPayment && Number(payment.amount) > 0 && payment.date.length > 0 && (
+                      {!canSubmitPayment && !paymentDateIssue && Number(payment.amount) > 0 && payment.date.length > 0 && (
                         <p className="text-xs text-muted-foreground">Renseignez la période couverte pour valider.</p>
                       )}
                       {effectiveMrr > 0 && Number(payment.amount) > 0 && Number(payment.amount) < effectiveMrr ? (

@@ -1264,7 +1264,7 @@ export const financeEntryTourSteps: AideStep[] = [
   {
     target: "[data-tour='finance-import-file']",
     title: "Choisir le fichier",
-    content: "Choisissez le fichier Excel de la caisse (.xlsx), avec une ligne d'en-têtes. Vous verrez ensuite les lignes valides et celles en erreur avant d'importer : les lignes en erreur sont ignorées.",
+    content: "Choisissez le fichier Excel de la caisse (.xlsx), avec une ligne d'en-têtes. Vous vérifiez ensuite les lignes à importer et celles écartées (date future, matricule inconnu…) avant de confirmer.",
     placement: "top",
   },
 ]

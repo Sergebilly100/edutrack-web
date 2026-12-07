@@ -29,3 +29,43 @@ export function normalizeRoomQrCodeInput(input: string): string | null {
   const short = compact.toUpperCase()
   return MANUAL_CODE_PATTERN.test(short) ? short : null
 }
+
+const MANUAL_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+const MANUAL_CODE_LENGTH = 8
+
+/**
+ * Code de secours d'un jeton de QR : MÊME calcul que `deriveRoomManualCode` de l'API
+ * (edutrack-api/src/shared/utils/room-manual-code.ts), à garder identique.
+ * `null` hors contexte sécurisé (HTTP sur une IP du réseau) : `crypto.subtle` n'y existe pas.
+ */
+export async function deriveRoomManualCode(qrToken: string): Promise<string | null> {
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle) return null
+  try {
+    const bytes = new TextEncoder().encode(`ivoiredu-room-manual-code:${qrToken}`)
+    const digest = new Uint8Array(await subtle.digest("SHA-256", bytes))
+    let code = ""
+    for (let index = 0; index < MANUAL_CODE_LENGTH; index += 1) {
+      code += MANUAL_CODE_ALPHABET[digest[index]! % MANUAL_CODE_ALPHABET.length]
+    }
+    return code
+  } catch {
+    return null
+  }
+}
+
+/** Ramène un scan caméra (jeton du QR) ou une saisie (code de secours) au code de secours de la salle. */
+async function toRoomManualCode(scanned: string): Promise<string | null> {
+  const value = normalizeRoomQrCodeInput(scanned) ?? scanned.trim()
+  return MANUAL_CODE_PATTERN.test(value) ? value : deriveRoomManualCode(value)
+}
+
+/**
+ * Deux scans désignent-ils la même salle ? Le début peut avoir été fait au code de secours et la fin
+ * à la caméra (ou l'inverse) : on compare les codes de secours, jamais les textes bruts.
+ * `null` quand on ne peut pas trancher sur l'appareil : le serveur décide.
+ */
+export async function isSameRoomScan(first: string, second: string): Promise<boolean | null> {
+  const [firstCode, secondCode] = await Promise.all([toRoomManualCode(first), toRoomManualCode(second)])
+  return firstCode && secondCode ? firstCode === secondCode : null
+}

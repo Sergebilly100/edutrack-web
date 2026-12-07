@@ -45,7 +45,7 @@ vi.mock("html5-qrcode", () => {
   }
 })
 
-import { QR_TIMEOUT_ERROR_MESSAGE, toScannerError, useQRScanner } from "@/shared/hooks/useQRScanner"
+import { PREFERRED_CAMERA, QR_TIMEOUT_ERROR_MESSAGE, toScannerError, useQRScanner } from "@/shared/hooks/useQRScanner"
 
 describe("useQRScanner", () => {
   beforeEach(() => {
@@ -142,6 +142,25 @@ describe("useQRScanner", () => {
 
     expect(scannerInstances[0].start).toHaveBeenCalledTimes(1)
     expect(result.current.isScanning).toBe(true)
+  })
+
+  it("ouvre la caméra avec un réglage accepté par la vraie bibliothèque html5-qrcode", async () => {
+    document.body.innerHTML = '<div id="qr-reader"></div>'
+    const actual = await vi.importActual<typeof import("html5-qrcode")>("html5-qrcode")
+    // Validation interne exécutée par start() avant toute demande d'accès à la caméra.
+    const prototype = actual.Html5Qrcode.prototype as unknown as {
+      createVideoConstraints: (config: string | MediaTrackConstraints) => MediaTrackConstraints
+    }
+
+    const { result } = renderHook(() => useQRScanner({ scheduleId: "s", scanType: "start" }))
+    await act(async () => {
+      await result.current.startScan()
+    })
+
+    const firstConfig = scannerInstances[0].start.mock.calls[0][0] as string | MediaTrackConstraints
+    expect(firstConfig).toEqual(PREFERRED_CAMERA)
+    expect(() => prototype.createVideoConstraints.call({}, firstConfig)).not.toThrow()
+    expect(prototype.createVideoConstraints.call({}, firstConfig)).toEqual({ facingMode: "environment" })
   })
 
   it("retente avec un identifiant de caméra quand facingMode est refusé", async () => {

@@ -148,7 +148,7 @@ export const financeEntryAide: AidePage = {
         "Ouvrez l'onglet « Importer les paiements ».",
         "Choisissez le fichier Excel de la caisse, avec une ligne d'en-têtes.",
         "Associez chaque colonne : matricule, montant, date, référence et mode.",
-        "Vérifiez les lignes valides et celles en erreur.",
+        "Vérifiez les onglets « À importer », « À vérifier » et « Écartées ».",
         "Cliquez sur « Importer » pour enregistrer les paiements valides.",
       ],
     },
@@ -157,7 +157,7 @@ export const financeEntryAide: AidePage = {
     "Un paiement enregistré ne se modifie pas : il s'annule depuis « Historique & reçus ».",
     "Pour un élève dont la réinscription est bloquée, le versement va d'abord à l'année de la dette.",
     "Le profil de correspondance des colonnes est mémorisé pour les imports suivants.",
-    "Les lignes en erreur de l'import sont ignorées : corrigez-les dans le fichier puis réimportez.",
+    "Les lignes écartées de l'import (date future ou hors de l'année active, matricule inconnu…) sont ignorées : corrigez-les dans le fichier puis réimportez.",
   ],
 }
 

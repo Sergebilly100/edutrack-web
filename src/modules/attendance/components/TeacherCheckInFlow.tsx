@@ -37,6 +37,7 @@ import { OFFLINE_QUEUE_KEYS } from "@/shared/store/offline-processors"
 import { syncOfflineQueue } from "@/shared/store/offline.store"
 import { apiErrorCode, userMessageOf } from "@/shared/api/api-error"
 import { getRoomByToken } from "@/shared/utils/indexedDB"
+import { isSameRoomScan } from "@/shared/utils/roomQrCode"
 import { AbsentIcon, CheckIcon, PresentIcon } from "@/shared/components/icons"
 import { X } from "lucide-react"
 
@@ -634,12 +635,13 @@ export default function TeacherCheckInFlow({ open, onClose, slot, editRollCall =
      * a commencé. Le backend refuse ce cas (attendance.service.ts:428-444) ;
      * on duplique la garde côté client pour le comportement offline.
      *
-     * Comparaison stricte de chaîne (qrToken === qrToken). Si le scan début a
-     * été *skip* (qrToken=null), il n'y a aucune référence : on laisse le
-     * serveur trancher (mode dégradé conforme au backend).
+     * Comparaison par salle (isSameRoomScan) : le début peut avoir été saisi au
+     * code de secours et la fin scannée à la caméra (jeton complet), ou l'inverse.
+     * Si le scan début a été *skip* (qrToken=null) ou si l'appareil ne peut pas
+     * trancher, on laisse le serveur décider (mode dégradé conforme au backend).
      */
     const startContext = rollCallStore.getStartScanContext(slot.id, attendanceDate)
-    if (startContext?.qrToken && startContext.qrToken !== trimmedToken) {
+    if (startContext?.qrToken && (await isSameRoomScan(startContext.qrToken, trimmedToken)) === false) {
       toast({
         title: "QR incorrect",
         description:

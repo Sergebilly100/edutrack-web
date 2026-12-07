@@ -93,6 +93,8 @@ export default function FinancePage({ view, studentId, initialSchoolYearId }: { 
   }, [view])
 
   const selectedYear = yearsQuery.data?.find((year) => year.id === schoolYearId)
+  // L'import de paiements écrit toujours dans l'année active (règle serveur) : null = aucune année active.
+  const activeYear = yearsQuery.data ? yearsQuery.data.find((year) => year.status === "active") ?? null : undefined
 
   // Détail financier d'un élève : le fil d'Ariane remplace le titre. La requête partage sa clé avec le panneau (une seule requête réseau).
   const isStudentDetail = view === "history" && Boolean(studentId)
@@ -166,7 +168,7 @@ export default function FinancePage({ view, studentId, initialSchoolYearId }: { 
           <TabsTrigger value="import" className="min-h-12">Importer les paiements</TabsTrigger>
         </TabsList>
         <TabsContent value="enregistrement"><QuickPaymentEntry key={`${schoolYearId}-${initialStudent?.id ?? "none"}`} schoolYearId={schoolYearId} schoolYearLabel={selectedYear.label} schoolYearStartDate={selectedYear.startDate} initialStudent={initialStudent} /></TabsContent>
-        <TabsContent value="import"><PaymentImportPanel /></TabsContent>
+        <TabsContent value="import"><PaymentImportPanel activeYear={activeYear} displayedYearLabel={activeYear && activeYear.id !== selectedYear.id ? selectedYear.label : undefined} /></TabsContent>
       </Tabs>
       ) : null}
       {schoolYearId && selectedYear && view === "journal" ? <CashJournalPanel schoolYearId={schoolYearId} /> : null}

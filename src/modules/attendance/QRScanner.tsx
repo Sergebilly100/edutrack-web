@@ -35,12 +35,8 @@ export default function QRScanner({ onTokenDetected, scheduleId, scanType, showM
     },
   })
 
-  const shouldShowManualFallback =
-    showManualFallback ||
-    manualOpen ||
-    hasPermission === false ||
-    error === "Aucune caméra disponible sur cet appareil" ||
-    error === "Autorisez l'accès à la caméra dans les paramètres de votre navigateur"
+  // Tout échec d'ouverture de la caméra (refus, absente, occupée, HTTP) passe hasPermission à false.
+  const shouldShowManualFallback = showManualFallback || manualOpen || hasPermission === false
 
   const statusLabel = useMemo(() => {
     if (isScanning) {

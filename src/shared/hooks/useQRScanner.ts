@@ -30,6 +30,14 @@ const UNSUPPORTED_BROWSER_ERROR_MESSAGE =
   "Ce navigateur ne permet pas d'accéder à la caméra. Saisissez le code manuellement"
 export const QR_TIMEOUT_ERROR_MESSAGE = "QR code non reconnu après 30 secondes"
 
+/**
+ * Caméra arrière de préférence, sinon la seule disponible (ordinateur portable).
+ * html5-qrcode n'accepte que `facingMode: "…"` ou `facingMode: { exact: "…" }` :
+ * `{ ideal: "…" }` est rejeté avant même la demande d'accès (aucune caméra ne
+ * s'ouvre). La forme texte est déjà une préférence non bloquante pour le navigateur.
+ */
+export const PREFERRED_CAMERA: MediaTrackConstraints = { facingMode: "environment" }
+
 type Html5QrcodeCtor = typeof Html5Qrcode
 
 type TestWindow = Window & {
@@ -220,7 +228,7 @@ export function useQRScanner(options: UseQRScannerOptions): UseQRScannerResult {
 
     try {
       try {
-        await startWith({ facingMode: { ideal: "environment" } })
+        await startWith(PREFERRED_CAMERA)
       } catch (firstError) {
         if (!isConstraintOrMissingDeviceError(firstError)) {
           throw firstError
